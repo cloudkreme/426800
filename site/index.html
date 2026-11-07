@@ -1368,7 +1368,7 @@ details.nr .w{margin-top:6px}
 
   // kunci localStorage yang ikut tersimpan di akun (pengaturan per-perangkat seperti ukuran sidebar & shortcut TIDAK ikut)
   const SYNC_KEYS = ['wh_gm', 'wh_presets_v3', 'wh_cfg_v2', 'wh_adapt_v1', 'wh_bans_v1', 'wh_conf_v1', 'wh_odds_v1',
-    'wh_round_v1', 'wh_bl_v1', 'wh_info_v2', 'wh_rshow_v1', 'wh_opac_v2', 'wh_hideunv', 'wh_custom_v1', 'wh_baseov_v1', 'wh_kbcfg_v1', 'wh_kbign_v1', 'wh_kbchk_v1'];
+    'wh_round_v1', 'wh_bl_v1', 'wh_info_v2', 'wh_rshow_v1', 'wh_opac_v2', 'wh_hideunv', 'wh_custom_v1', 'wh_baseov_v1', 'wh_kbcfg_v1', 'wh_kbign_v1', 'wh_kbchk_v1', 'wh_valid_v1'];
   const SYNC_SET = new Set(SYNC_KEYS);
   const META_KEY = 'wh_sync_meta';
   const rawSet = Storage.prototype.setItem;
@@ -2052,10 +2052,16 @@ function confSeen(v) {
 const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false });
 const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: habis -1 dan sisa 1 -0.5 (di atas grup #1; sudah pernah dipakai), sisa 2 = 0.5 (di bawah #1), sisa 3 = 1.5 (di bawah #2)
+// kandidat Adaptif: awalan yang pernah terlihat di scan + trap di grupmu yang solve-nya sudah tinggal sedikit (walau belum pernah discan)
+function adKeys(near) {
+  const k = new Set(Object.keys(AD.seen));
+  if (near) GROUPS.forEach(g => { if (!g.off) g.suffixes.forEach(s => { if (!k.has(s) && startCount(s) >= 2 && solvesLeft(s) <= 3) k.add(s); }); });
+  return [...k];
+}
 function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
   if (!AD.on) return [];
   const M = MAXLEN[GM], out = [];
-  for (const t in AD.seen) {
+  for (const t of adKeys(true)) {
     if (ADS.has(t) || BL.has(t) || banSet().has(t) || t.length > M || startCount(t) < 2) continue;
     const rem = solvesLeft(t), ec = endCount(t);
     if (rem > 3 || ec < CFG.minEnd) continue;
@@ -2108,7 +2114,7 @@ function renderAd() {
   body.scrollTop = body.scrollHeight;
 }
 function renderAd0() {
-  const rows = Object.keys(AD.seen).map(t => ({ t, n: AD.seen[t], tot: startCount(t), rem: Math.max(solvesLeft(t), 0), sp: false }))
+  const rows = adKeys(true).map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: Math.max(solvesLeft(t), 0), sp: false }))
     .concat([...ADS].map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: 0, sp: true })))
     .sort((a, b) => a.sp - b.sp || a.rem - b.rem || b.n - a.n || (a.t < b.t ? -1 : 1));
   $('adBody').innerHTML = `<button class="irow${AD.on ? ' on' : ''}" onclick="adToggle()"><span class="ms">${AD.on ? 'check' : ''}</span><span><b>Aktif</b><small>Catat awalan dari scan. Trap yang hampir habis naik ke grup Adaptif.</small></span></button>` +
@@ -2206,6 +2212,8 @@ let SMC = null, DCACHE = new Map(), SIG = '';
 const getSM = () => SMC || (SMC = sufMap());
 // blacklist trap: awalan yang dianggap TIDAK akan jadi trap oleh sistem (hanya trap otomatis; trap di grupmu tetap dihitung)
 const BL = new Set(lsGet('wh_bl_v1', []));
+const VALIDM = new Set(lsGet('wh_valid_v1', []));          // trap yang kamu tandai valid sendiri (selain yang terverifikasi lewat scan)
+const validSave = () => lsSet('wh_valid_v1', [...VALIDM]);
 const CTC = new Map();
 function autoTraps() {                                  // trap yang dianggap sistem sendiri (aturan sama dengan tailBase), di luar grup dan blacklist
   const M = MAXLEN[GM], c = CFG[GM], O = effOdds(), SM = getSM(), out = [];
@@ -2920,7 +2928,11 @@ function blRefresh() { blSave(); renderBl(); search(); refreshDisc(); }
 function blAdd(raw) {
   const el = $('blIn'), v = String(raw !== undefined ? raw : el.value).toLowerCase().split(/[\s,;]+/).filter(x => /^[a-z]+$/.test(x));
   if (!v.length) return;
-  v.forEach(x => BL.add(x)); if (raw === undefined) el.value = '';
+  if (raw === undefined && BLT === 'seen') {                       // di tab Valid: tambahkan ke daftar valid (dan keluarkan dari blacklist bila ada)
+    v.forEach(x => { VALIDM.add(x); BL.delete(x); CONF[x] = Math.max(CONF[x] || 0, 1); }); el.value = ''; validSave(); confSave();
+    blRefresh(); toast(v.length === 1 ? `“${v[0]}” Masuk Valid` : `${v.length} Trap Masuk Valid`); return;
+  }
+  v.forEach(x => { BL.add(x); VALIDM.delete(x); }); if (raw === undefined) el.value = ''; validSave();
   blRefresh(); toast(v.length === 1 ? `“${v[0]}” Masuk Blacklist` : `${v.length} Trap Masuk Blacklist`);
 }
 function blDel(t) { BL.delete(t); blRefresh(); }
@@ -2928,12 +2940,15 @@ function blClear() { BL.clear(); blRefresh(); }
 function blMenu(ev, t) { ev.preventDefault(); ev.stopPropagation(); showMenu(ev, [{ t: `<span class="ms">block</span> Blacklist “${t}”`, fn: `blAdd('${t}')` }]); }
 function renderBl() {
   const a = [...BL].sort((x, y) => x.length - y.length || x.localeCompare(y));
-  const cand = autoTraps(), seen = cand.filter(x => x.n > 0), unseen = cand.filter(x => !x.n);
+  const cand = autoTraps(), have = new Set(cand.map(x => x.t));
+  const man = [...VALIDM].filter(t => !have.has(t) && !BL.has(t)).map(t => { const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), e = endCount(t); return { t, e, tot, rem, r: rem <= 0 ? Infinity : e / rem, n: CONF[t] || 0 }; });
+  const seen = cand.filter(x => x.n > 0 || VALIDM.has(x.t)).concat(man).sort((x, y) => (y.r === x.r ? y.e - x.e : y.r - x.r) || (x.t < y.t ? -1 : 1));
+  const unseen = cand.filter(x => !x.n && !VALIDM.has(x.t));
   const tabs = [['bl', 'Blacklist', a.length], ['new', 'Unchecked', unseen.length], ['seen', 'Valid', seen.length]];
   $('blTabs').innerHTML = tabs.map(([k, n, c]) => `<button class="dbt${BLT === k ? ' active' : ''}" onclick="blTab('${k}')">${n} <b>${c.toLocaleString('id-ID')}</b></button>`).join('');
   $('blQ').style.display = BLT === 'bl' ? 'none' : '';
   $('blNote').textContent = BLT === 'bl' ? 'Trap di sini diabaikan sistem, untuk strategi defensif maupun ofensif. Trap di grupmu tidak terpengaruh.'
-    : BLT === 'new' ? 'Unchecked: tebakan sistem yang belum pernah terlihat di scan. Banyak yang mungkin tidak ada di game.' : 'Valid: tebakan sistem yang sudah pernah muncul di game, jadi kemungkinan besar nyata.';
+    : BLT === 'new' ? 'Unchecked: tebakan sistem yang belum pernah terlihat di scan. Banyak yang mungkin tidak ada di game.' : 'Valid: trap yang sudah pernah muncul di game, jadi kemungkinan besar nyata. Ketik awalan di atas lalu Tambah untuk memasukkannya ke Valid.';
   if (BLT === 'bl') {
     $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr><th>Trap</th><th class="n">Solve</th><th class="n">Counter</th><th class="n">Muncul</th><th></th></tr></thead><tbody>${a.map(t => {
       const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), c = trapSolves(t).n, n = CONF[t] || 0;
@@ -2943,7 +2958,7 @@ function renderBl() {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = 150;
     const showN = BLT === 'seen';
     $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr><th>Trap</th><th class="n">Solve</th><th class="n">Rasio</th>${showN ? '<th class="n">Muncul</th>' : ''}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr><td class="tn">${x.t}</td><td class="n" title="Sisa Solve/Total Kata Berawalan Ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" title="${x.e.toLocaleString('id-ID')} Kata Berakhiran Ini">${fmtR(x.r)}</td>${showN ? `<td class="n">${x.n}×</td>` : ''}<td class="x"><button class="sm sq" onclick="blAdd('${x.t}')" title="Masukkan Ke Blacklist"><span class="ms">block</span></button></td></tr>`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')} lagi, persempit pencarian.</div>` : ''}`
+      `<tr><td class="tn">${x.t}</td><td class="n" title="Sisa Solve/Total Kata Berawalan Ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" title="${x.e.toLocaleString('id-ID')} Kata Berakhiran Ini">${fmtR(x.r)}</td>${showN ? `<td class="n">${x.n ? x.n + '×' : '—'}</td>` : ''}<td class="x"><button class="sm sq" onclick="blAdd('${x.t}')" title="Masukkan Ke Blacklist"><span class="ms">block</span></button></td></tr>`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')} lagi, persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = a.length ? a.length + ' Di Blacklist' : '';
