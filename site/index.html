@@ -1304,7 +1304,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #banPred .pl{font-weight:600}
 #banPred .pp{font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
 #banPred .pp small{color:var(--mute);font-weight:600;margin-left:3px;text-transform:none}
-.irow .rsic{margin-left:auto;align-self:center;display:inline-flex}
+.irow .rsic{margin-left:auto;align-self:center;display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}
 .irow.stk{flex-wrap:wrap}
 .irow.stk .rsic{flex:0 0 100%;margin:6px 0 0 26px;align-self:flex-start;justify-content:flex-start}
 .irow .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
@@ -2994,7 +2994,7 @@ function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; l
 function irowFit() {      // contoh pil ditaruh di bawah teks (stack) kalau ruang di kanan tidak cukup untuk teks penjelasan
   document.querySelectorAll('#viewModal .irow').forEach(r => {
     const sm = r.querySelector('.rsic'); if (!sm) return;
-    r.classList.remove('stk'); const room = r.clientWidth - 20 - 18 - 16 - sm.offsetWidth; r.classList.toggle('stk', room < 190);
+    r.classList.remove('stk'); const room = r.clientWidth - 20 - 18 - 16 - sm.offsetWidth; r.classList.remove('stk');
   });
 }
 addEventListener('resize', () => { if ($('viewModal').style.display === 'flex') irowFit(); });
