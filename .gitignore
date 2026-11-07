@@ -1,8 +1,13 @@
 # Salinan kerja pribadi dan paket lama: tetap di komputer, tidak ikut ke GitHub
 WordHelper_Package/
 wordhelper/
+models_cadangan/
 
 # Jangan pernah masuk ke GitHub
+tools/update_private.key
+update.json
+*.zip
+_zip/
 *.pth
 *.pyc
 __pycache__/
@@ -10,7 +15,5 @@ words*.txt
 custom_words.txt
 config.json
 last_ocr.png
-*.zip
 .venv/
 *.log
-update_private.key

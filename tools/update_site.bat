@@ -1,8 +1,8 @@
 @echo off
-cd /d "%~dp0"
-copy /Y "..\wordhelper\index.html" "site\index.html" >nul
+cd /d "%~dp0.."
+copy /Y "wordhelper\index.html" "site\index.html" >nul
 if errorlevel 1 (
-  echo Gagal menyalin. Pastikan folder wordhelper ada di samping folder ini.
+  echo Gagal menyalin. Pastikan folder wordhelper ada di folder utama repo.
   pause
   exit /b 1
 )

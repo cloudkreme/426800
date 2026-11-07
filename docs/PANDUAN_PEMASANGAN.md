@@ -2,17 +2,17 @@
 
 Semua langkah gratis. Total sekitar 30–40 menit.
 
-## Isi folder ini
+## Isi repositori
 
 | Isi | Fungsi |
 |---|---|
-| `site\` | Halaman web yang di-host (`index.html`, `config.js`, `vercel.json`). **Folder inilah yang dipublikasikan Vercel.** |
-| `supabase_setup.sql` | Skema database + aturan keamanan (dijalankan sekali di Supabase). |
-| `Bridge\426800-Bridge\` | Program scan layar untuk teman (tanpa kamus, tanpa halaman). |
-| `426800-Bridge.zip` | Hasil zip folder di atas. **Buat ulang** setelah `site_url.txt` diisi (bagian 9). |
-| `buat_zip.bat` | Membuat `426800-Bridge.zip` dari folder Bridge. |
-| `update_site.bat` | Menyalin `wordhelper\index.html` terbaru ke `site\`. |
-| `tools\powo_to_words.py` | Mengolah berkas WCVP/POWO menjadi daftar kata kecil (opsional, bagian 10). |
+| `site\` | Halaman web yang di-host (`index.html`, `config.js`, `vercel.json`). **Folder inilah yang dipublikasikan Vercel (Root Directory = `site`).** |
+| `bridge\` | Program scan layar untuk teman (tanpa kamus, tanpa halaman). Kodenya ada di GitHub; zip-nya dibagikan lewat Supabase. |
+| `supabase\setup.sql` | Skema database + aturan keamanan (dijalankan sekali di Supabase). |
+| `docs\` | Panduan ini. |
+| `tools\` | Alat bantu: `buat_zip.bat` (membuat `426800-Bridge.zip`), `update_site.bat` (menyalin `wordhelper\index.html` ke `site\`), `sign_update.py` (update otomatis Bridge), `powo_to_words.py` (daftar kata POWO, opsional). |
+
+Folder `wordhelper\`, `WordHelper_Package\`, `models_cadangan\`, file `update.json` dan zip hanya ada di komputermu (diblokir `.gitignore`, tidak masuk GitHub).
 
 ## Urutan singkat
 
@@ -35,7 +35,7 @@ Semua langkah gratis. Total sekitar 30–40 menit.
 ## 2. Pasang skema
 
 1. Menu **SQL Editor → New query**.
-2. Buka `supabase_setup.sql`, salin **semuanya**, tempel, klik **Run**.
+2. Buka `supabase\setup.sql`, salin **semuanya**, tempel, klik **Run**.
 3. Harus muncul "Success". Jika ada pesan error, kirim pesannya ke saya. File ini **aman dijalankan ulang**; kalau kamu pernah menjalankan versi lama, jalankan lagi seluruh isinya (ada bucket penyimpanan baru `bridge` untuk file unduhan Bridge). (Sintaks file ini sudah diperiksa dengan parser PostgreSQL, tetapi belum pernah dijalankan di database Supabase sungguhan.)
 
 ## 3. Atur login
@@ -59,8 +59,8 @@ Di Supabase: **Project Settings → API Keys**. Catat:
 **a. Taruh folder ini di GitHub**
 
 1. Pasang <https://desktop.github.com>, lalu masuk dengan akun GitHub-mu.
-2. **File → Add local repository…** → pilih folder `WordHelper_Web`. Muncul peringatan "does not appear to be a Git repository" → klik **create a repository**, nama `426800-web`, biarkan opsi lain, klik **Create repository**.
-3. Di panel kiri periksa daftar file. Harus ada `site/index.html`, `site/config.js`, `site/vercel.json`, `supabase_setup.sql`, `tools/powo_to_words.py`, dan dokumen. **Tidak boleh** ada `.zip`, `.pth`, atau `words.txt` (sudah diblokir `.gitignore`).
+2. **File → Add local repository…** → pilih folder utama repo (yang berisi `site`, `bridge`, `supabase`, `docs`, `tools`). Kalau muncul peringatan "does not appear to be a Git repository" → klik **create a repository**, nama `426800`.
+3. Di panel kiri periksa daftar file. Harus ada `site/index.html`, `site/config.js`, `site/vercel.json`, `supabase/setup.sql`, dan dokumen. **Tidak boleh** ada `.zip`, `.pth`, `words.txt`, folder `wordhelper` atau `update_private.key` (sudah diblokir `.gitignore`).
 4. Kolom Summary isi `Versi pertama` → **Commit to main**.
 5. Klik **Publish repository** di bar atas. **Centang "Keep this code private"** (file SQL memuat emailmu) → **Publish repository**.
 
@@ -77,7 +77,7 @@ Bagian 5 boleh dikerjakan **lebih dulu** sebelum bagian 1–4. Selama `config.js
 
 ## 6. Isi `site\config.js` lalu perbarui situs
 
-1. Buka `WordHelper_Web\site\config.js` dengan Notepad. Isi dua nilai dari bagian 4:
+1. Buka `site\config.js` dengan Notepad. Isi dua nilai dari bagian 4:
 
    ```js
    window.WH_CONFIG = {
@@ -95,7 +95,7 @@ Bagian 5 boleh dikerjakan **lebih dulu** sebelum bagian 1–4. Selama `config.js
 ## 7. Jadikan dirimu admin (lakukan SEBELUM membagikan link)
 
 1. Buka situsmu → tab **Daftar**: email `hayuchan@outlook.com`, username Roblox `cloudkreme`, dan **password pilihanmu sendiri** (password tidak pernah ditulis di file mana pun; hanya kamu yang mengetiknya).
-2. Setelah layar "Pendaftaran terkirim" muncul, buka Supabase **SQL Editor** dan jalankan dua perintah `update` di bagian paling bawah `supabase_setup.sql` (hapus tanda `--` di depannya).
+2. Setelah layar "Pendaftaran terkirim" muncul, buka Supabase **SQL Editor** dan jalankan dua perintah `update` di bagian paling bawah `supabase\setup.sql` (hapus tanda `--` di depannya).
 3. Muat ulang situs → kamu masuk sebagai admin. Cek: menu **Lainnya (⋯) → Akun & Perangkat** menampilkan peran **Admin**.
 
 Lakukan ini sebelum link dibagikan supaya tidak ada orang lain yang sempat mendaftar dengan email itu lebih dulu.
@@ -107,21 +107,21 @@ Tunggu sampai muncul "kata tersimpan" (sekitar 20 permintaan). Kamus ini kini te
 
 ## 9. Bagikan ke teman
 
-1. Tulis alamat situs (satu baris, tanpa spasi) di `Bridge\426800-Bridge\site_url.txt`, mis. `https://426800-web.vercel.app`.
-2. Klik dua kali `buat_zip.bat` → hasilnya `426800-Bridge.zip` (tidak berisi kamus atau halaman).
+1. Tulis alamat situs (satu baris, tanpa spasi) di `bridge\site_url.txt`, mis. `https://426800-web.vercel.app`.
+2. Klik dua kali `tools\buat_zip.bat` → hasilnya `426800-Bridge.zip` (tidak berisi kamus atau halaman).
 3. Beri tahu teman alamat situs. Mereka **Daftar**, kamu menyetujui di **Lainnya → Akun & Perangkat** (titik merah di ⋯ menandakan ada antrean). Panduan lengkap untuk mereka ada di **Lainnya → Panduan**.
 
 **Cara membagikan zip Bridge (lewat Supabase Storage)**
-Bucket privat `bridge` dibuat otomatis oleh `supabase_setup.sql`. Tidak perlu repositori publik; hanya akun yang sudah masuk dan disetujui yang bisa mengunduh (tautan sementara 2 menit).
-1. Pastikan `supabase_setup.sql` sudah dijalankan (bagian 5b membuat bucket dan aturannya).
-2. Klik dua kali `buat_zip.bat` untuk membuat `426800-Bridge.zip`. Ukurannya kecil karena model OCR **tidak** disertakan; Bridge mengunduhnya sendiri saat pertama dijalankan (butuh internet, sekali saja). Folder `models_cadangan` boleh disimpan sebagai cadangan.
+Bucket privat `bridge` dibuat otomatis oleh `supabase\setup.sql`. Tidak perlu repositori publik; hanya akun yang sudah masuk dan disetujui yang bisa mengunduh (tautan sementara 2 menit).
+1. Pastikan `supabase\setup.sql` sudah dijalankan (bagian 5b membuat bucket dan aturannya).
+2. Klik dua kali `tools\buat_zip.bat` untuk membuat `426800-Bridge.zip`. Ukurannya kecil karena model OCR **tidak** disertakan; Bridge mengunduhnya sendiri saat pertama dijalankan (butuh internet, sekali saja). Folder `models_cadangan` boleh disimpan sebagai cadangan.
 3. Di situs (login admin): **Lainnya → Akun & Perangkat → File unduhan Bridge**, pilih zip, klik **Unggah**. Tombol **Unduh Bridge** lalu muncul di menu Lainnya dan di Panduan untuk akun yang sudah masuk.
 4. Untuk memperbarui, unggah zip baru di tempat yang sama (menimpa). Batas ukuran file paket gratis Supabase: 50 MB.
 
 **Memperbarui Bridge teman secara otomatis**
 Bridge teman memeriksa pembaruan setiap kali tersambung ke situs. Yang dikirim hanya `bridge.py` yang **bertanda tangan digital** milikmu; Bridge menolak apa pun yang tanda tangannya tidak cocok, jadi situs tidak bisa dipakai untuk mengirim kode palsu.
-1. Ubah `Bridge\426800-Bridge\bridge.py` (salin juga ke `wordhelper\bridge.py`), lalu **naikkan angka `BRIDGE_VERSION`** di bagian atas file (1 → 2, dan seterusnya).
-2. Jalankan `python tools\sign_update.py` dari folder `WordHelper_Web`. Hasilnya `update.json`.
+1. Ubah `bridge\bridge.py` (salin juga ke `wordhelper\bridge.py`), lalu **naikkan angka `BRIDGE_VERSION`** di bagian atas file (1 → 2, dan seterusnya).
+2. Jalankan `python tools\sign_update.py` dari folder utama repo. Hasilnya `update.json` (di folder utama).
 3. Di situs (login admin): **Lainnya → Akun & Perangkat → Update otomatis Bridge**, pilih `update.json`, **Unggah**.
 4. Teman cukup membuka situs saat Bridge-nya jalan. Bridge menimpa dirinya lalu restart sendiri lewat `start.bat`. Salinan Bridge yang dibagikan sebelum fitur ini ada perlu diunduh ulang sekali.
 - `tools\update_private.key` adalah **kunci privatmu**: jangan dibagikan, jangan di-commit (sudah di `.gitignore`), dan **simpan cadangannya**. Kalau hilang, Bridge yang sudah terpasang tidak bisa diperbarui lagi dan teman harus mengunduh ulang zip.
@@ -132,12 +132,12 @@ Bridge teman memeriksa pembaruan setiap kali tersambung ke situs. Yang dikirim h
 ## 10. Opsional
 
 **Pindahkan data lokalmu**
-- **Trap, preset, pengaturan**: isi `wordhelper\config.js` dengan URL dan anon key yang sama, lalu buka `http://127.0.0.1:8000/?cloud=1` dan masuk. Data lokal di browser itu otomatis diunggah ke akunmu.
+- **Trap, preset, pengaturan**: isi `wordhelper\config.js` dengan URL dan Publishable key yang sama, lalu buka `http://127.0.0.1:8000/?cloud=1` dan masuk. Data lokal di browser itu otomatis diunggah ke akunmu.
 - **Kata tambahan**: salin isi `wordhelper\custom_words.txt`, lalu tempel di popup **+ Kata** pada situs.
 
 **Daftar kata POWO untuk Eksplor Kata Baru**
 1. Siapkan `wcvp_names.csv` dan `wcvp_distribution.csv` (dari Kew/POWO).
-2. Jalankan (Command Prompt, di folder `WordHelper_Web\tools`):
+2. Jalankan (Command Prompt, di folder `tools`):
 
    ```
    python powo_to_words.py --names C:\Users\frant\Downloads\wcvp\wcvp_names.csv --dist C:\Users\frant\Downloads\wcvp\wcvp_distribution.csv --synonyms --variants --out C:\Users\frant\Downloads\wcvp\wcvp_indonesia_words_lengkap.txt
@@ -158,10 +158,10 @@ Jika `bridge.py` berubah, jalankan `buat_zip.bat` lagi dan kirim zip baru ke tem
 |---|---|
 | Situs menampilkan "belum dikonfigurasi" | `site\config.js` belum diisi atau belum di-Push. Ulangi bagian 6. |
 | Vercel menampilkan 404 | Root Directory belum diisi `site`. Settings → General → Root Directory. |
-| "Gagal mendaftarkan perangkat" / "Profil akun tidak ditemukan" | SQL belum dijalankan penuh. Jalankan ulang `supabase_setup.sql` (aman diulang). |
+| "Gagal mendaftarkan perangkat" / "Profil akun tidak ditemukan" | SQL belum dijalankan penuh. Jalankan ulang `supabase\setup.sql` (aman diulang). |
 | Daftar berhasil tetapi tidak muncul di antrean admin | Pastikan kamu sudah menjadi admin (bagian 7) dan buka Lainnya → Akun & Perangkat. |
 | Login gagal "Invalid API key" | Kunci salah salin, atau yang terpasang Secret key. Salin ulang **Publishable key** (`sb_publishable_…`) di bagian 4 lalu Push lagi. |
-| Tombol Unduh Bridge tidak muncul | File belum diunggah admin, atau SQL terbaru (bagian 5b, bucket `bridge`) belum dijalankan. Jalankan ulang `supabase_setup.sql`. |
+| Tombol Unduh Bridge tidak muncul | File belum diunggah admin, atau SQL terbaru (bagian 5b, bucket `bridge`) belum dijalankan. Jalankan ulang `supabase\setup.sql`. |
 | Kamus kosong | Kamus belum diunggah (bagian 8) atau akun belum disetujui. |
 | Ikon tampil sebagai teks (`more_horiz`) | Browser tidak bisa memuat Google Fonts. Cek internet. |
 | Titik Bridge tidak hijau | Jendela `start.bat` harus terbuka, `site_url.txt` harus berisi alamat situs yang benar, dan izinkan akses jaringan lokal di Chrome/Edge. |

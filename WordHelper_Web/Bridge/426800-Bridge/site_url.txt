@@ -1,2 +1,0 @@
-# Tulis alamat situs 426800 di baris di bawah ini (satu baris, tanpa spasi), contoh:
-# https://426800-web.vercel.app

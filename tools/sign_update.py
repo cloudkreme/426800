@@ -1,9 +1,9 @@
 r"""Buat update.json (bridge.py bertanda tangan) untuk dikirim otomatis ke Bridge teman.
 
 Cara pakai:
-  1. Naikkan angka BRIDGE_VERSION di Bridge\426800-Bridge\bridge.py (mis. 1 -> 2) setelah mengubah kodenya.
+  1. Naikkan angka BRIDGE_VERSION di bridge\bridge.py (mis. 1 -> 2) setelah mengubah kodenya.
   2. python tools\sign_update.py
-  3. Unggah update.json (hasilnya di folder WordHelper_Web) lewat situs: Lainnya -> Akun & Perangkat -> Update Bridge.
+  3. Unggah update.json (hasilnya ) lewat situs: Lainnya -> Akun & Perangkat -> Update Bridge.
 Kunci privat (tools\update_private.key) dibuat otomatis pertama kali. JANGAN dibagikan dan jangan di-commit; simpan cadangannya.
 Kalau kunci hilang / diganti, Bridge yang sudah terpasang tidak bisa diperbarui lagi (harus unduh ulang zip)."""
 import base64, json, re, sys
@@ -14,7 +14,7 @@ import ed25519_pure as ed
 HERE = Path(__file__).parent
 ROOT = HERE.parent
 KEY = HERE / "update_private.key"
-SRC = ROOT / "Bridge" / "426800-Bridge" / "bridge.py"
+SRC = ROOT / "bridge" / "bridge.py"
 OUT = ROOT / "update.json"
 
 if not KEY.exists():
