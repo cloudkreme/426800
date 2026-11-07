@@ -2425,7 +2425,7 @@ function npills(ts) {
 // pilihan info di samping kata = sekaligus strategi (tombol di header)
 const INFO_OPTS = [
   ['def', 'Trap Untukku', 'Tiga trap yang bisa lawan kirim balik ke aku lewat jawabannya kalau aku jawab kata ini.', 'def'],
-  ['sum', 'Ringkasan', 'Trap (merah) = peluang lawan kena trapmu, Counter (hijau) = peluang counter. Makin panjang isian warnanya, makin besar peluangnya.', 'def'],
+  ['sum', 'Ringkasan', 'Trap (merah) = peluang lawan kena trapmu, Dibalikin (hijau ke merah) = peluang lawan menjebak balik kamu; makin merah makin bahaya.', 'def'],
   ['spawn', 'Peluang Spawn', 'Awalan yang bisa muncul untuk lawan, peluangnya (sinyal 1-4 batang, makin penuh makin mungkin), dan apakah trap atau aman.', 'off'],
   ['new', 'Trap Baru', 'Tiga trap yang bisa muncul tapi belum ada di grupku. Batang sinyal = kekuatan: 1 merah (lemah), 2 kuning (sedang), 3 hijau muda (kuat), 4 hijau (ganas).', 'off'],
   ['none', 'Bersih', 'Kata saja, tanpa info tambahan.', 'both'],
@@ -2471,8 +2471,9 @@ const RAT_PAL = ['#b91c1c', '#c2410c', '#ca8a04', '#65a30d', '#16a34a'];      //
 const RAT_CL = [0, 0, 1, 2, 3, 4];                                           // indeks TIER_NAME -> kelas warna rasio
 const G3 = '#4ade80', Y3 = '#fbbf24', R3 = '#fb7185';       // tiga warna saja: hijau = menguntungkanmu, kuning = sedang, merah = merugikanmu
 // Jebak = peluang lawan kena trapmu (besar = hijau); Balas = peluang lawan membalas menjebakmu (besar = merah)
+const CNT4 = ['#4ade80', '#fbbf24', '#f97316', '#ef4444'];     // Dibalikin (counter): 4 tingkat, hijau (kecil, aman) -> merah (besar, bahaya)
 const TRAP5 = ['#fb7185', '#fb7185', '#fb7185', '#fb7185', '#fb7185'], CNT5 = ['#4ade80', '#4ade80', '#4ade80', '#4ade80', '#4ade80'];     // satu warna per jenis (Trap merah, Counter hijau); tingkat dibaca dari panjang isiannya
-const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0, c = (isC ? CNT5 : TRAP5)[L], f = [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};background:linear-gradient(to right,color-mix(in srgb,var(--gc) 30%,transparent) ${f}%,color-mix(in srgb,var(--gc) 4%,transparent) ${f}%);opacity:${dim ? 0.55 : [0.38, 0.55, 0.72, 0.88, 1][L]}" title="${tip}">${isC ? 'Counter' : 'Trap'}</i>`; };   // peluang kecil: seluruh pil meredup
+const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0, T = isC ? Math.max(L - 1, 0) : L, c = isC ? CNT4[T] : TRAP5[L], f = isC ? [25, 50, 75, 100][T] : [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};background:linear-gradient(to right,color-mix(in srgb,var(--gc) 30%,transparent) ${f}%,color-mix(in srgb,var(--gc) 4%,transparent) ${f}%);opacity:${dim ? 0.55 : isC ? [0.6, 0.78, 0.9, 1][T] : [0.38, 0.55, 0.72, 0.88, 1][L]}" title="${tip}">${isC ? 'Dibalikin' : 'Trap'}</i>`; };   // peluang kecil: seluruh pil meredup
 const SIG4 = ['#fb7185', '#fbbf24', '#a3e635', '#22c55e'];      // empat tingkat sinyal: Lemah (merah), Sedang (kuning), Kuat (hijau muda), Ganas (hijau)
 const cls4 = t => t <= 1 ? 0 : t === 2 ? 1 : t === 3 ? 2 : 3;     // tier 0-5 -> 4 kelas
 const sigSvg = (n, pre) => `<svg viewBox="0 0 19 9" width="19" height="9" aria-hidden="true" style="margin:${pre ? '0 5px 0 -1px' : '0 0 0 5px'};vertical-align:-1px">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg>`;
@@ -2968,7 +2969,7 @@ function renderView() {
   const RSH = [['pill', 'Solve', 'Pil sisa dari total solve: transparan saat masih banyak, mulai menyala di sisa 4 (kuning), makin sedikit makin merah', C_SOLVE, `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
     ['ratio', 'Rasio', 'Sinyal 4 batang dan tingkat kekuatan: Lemah, Sedang, Kuat, Ganas (hijau = kuat)', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">${sigSvg(3, 1)}Kuat</span>`],
     ['trap', 'Trap', 'Tulisan Trap berwarna merah: makin panjang isian warnanya, peluang lawan kena trapmu makin besar.', TRAP5[3], dot5('target', DOT_TRAP, 'Peluang Trap', false, 3)],
-    ['cnt', 'Counter', 'Tulisan Counter berwarna hijau: makin panjang isian warnanya, peluang counter makin besar.', CNT5[3], dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3)]];
+    ['cnt', 'Counter', 'Dibalikin: peluang lawan menjebak balik kamu. Hijau = kecil (aman), makin penuh dan merah = makin besar (bahaya).', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3)]];
   $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
     `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
   if (['pill', 'ratio', 'trap', 'cnt'].every(k => RSHOW[k])) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:4px;margin-bottom:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Counter']].map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
