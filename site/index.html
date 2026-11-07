@@ -67,6 +67,7 @@
 .gtabs{display:flex;gap:6px}
 .gtabs button{flex:1;padding:9px;font-weight:600}
 .gtabs button.on{border-color:var(--ok);color:var(--ok)}
+.gl{display:flex;flex-direction:column;gap:5px;text-align:left;font-size:12px;font-weight:600;color:var(--mute)}
 .gform{display:flex;flex-direction:column;gap:9px}
 .gform input,.arow input{background:var(--card);color:var(--text);border:1.5px solid var(--line);border-radius:8px;padding:11px 12px;font-size:14px;outline:none;width:100%;min-width:0}
 .gform input:focus,.arow input:focus{border-color:var(--ok)}
@@ -1403,18 +1404,17 @@ details.nr .w{margin-top:6px}
   function authScreen(tab, msg) {
     const su = tab === 'signup';
     show(
-      '<div class="gh">426800</div>' +
       '<div class="gtabs"><button class="' + (su ? '' : 'on') + '" onclick="WHG.tab(\'login\')">Masuk</button><button class="' + (su ? 'on' : '') + '" onclick="WHG.tab(\'signup\')">Daftar</button></div>' +
       '<form class="gform" onsubmit="event.preventDefault();WHG.' + (su ? 'signup' : 'login') + '()">' +
-      '<input id="gEmail" type="email" placeholder="Email" autocomplete="email" required>' +
-      (su ? '<input id="gUser" type="text" placeholder="Username Roblox" autocomplete="username" maxlength="20" required>' : '') +
-      '<input id="gPass" type="password" placeholder="Password' + (su ? ' (min. 8 karakter)' : '') + '" autocomplete="' + (su ? 'new-password' : 'current-password') + '" required>' +
-      (su ? '<input id="gPass2" type="password" placeholder="Ulangi password" autocomplete="new-password" required>' : '') +
+      (su ? '<label class="gl"><span>Username Roblox</span><input id="gUser" type="text" autocomplete="username" maxlength="20" required></label>' : '') +
+      '<label class="gl"><span>Email</span><input id="gEmail" type="email" autocomplete="email" required></label>' +
+      '<label class="gl"><span>Password' + (su ? ' (min. 8 karakter)' : '') + '</span><input id="gPass" type="password" autocomplete="' + (su ? 'new-password' : 'current-password') + '" required></label>' +
+      (su ? '<label class="gl"><span>Ulangi password</span><input id="gPass2" type="password" autocomplete="new-password" required></label>' : '') +
       '<div class="gmsg ' + (msg && msg.ok ? 'gok' : 'gerr') + '" id="gMsg" style="display:' + (msg ? 'block' : 'none') + '">' + esc(msg ? msg.t : '') + '</div>' +
       '<button class="gbtn pri" id="gGo" type="submit">' + (su ? 'Kirim pendaftaran' : 'Masuk') + '</button></form>' +
-      (su ? '<div class="gnote">Pendaftaran harus disetujui admin. Saat mendaftar, admin akan melihat <b>emailmu, jenis perangkat, dan perkiraan provinsi</b> (dicari dari alamat internetmu). Password tidak pernah terlihat oleh siapa pun, termasuk admin. Setelah disetujui kamu hanya bisa masuk dari perangkat ini; perangkat lain harus minta izin lagi.</div>'
+      (su ? '<div class="gnote">Pendaftaran harus disetujui admin. Admin akan melihat emailmu, jenis perangkat, dan perkiraan provinsi. Setelah disetujui, kamu hanya bisa masuk dari perangkat ini.</div>'
           : '<div class="gnote">Belum punya akun? Pilih <b>Daftar</b>. Masuk hanya bisa dari perangkat yang sudah disetujui admin.</div>'));
-    const e = g('gEmail'); if (e) e.focus();
+    const e = g(su ? 'gUser' : 'gEmail'); if (e) e.focus();
   }
   const val = id => (g(id) ? g(id).value : '');
   function msg(t, ok) { const m = g('gMsg'); if (m) { m.textContent = t; m.className = 'gmsg ' + (ok ? 'gok' : 'gerr'); m.style.display = 'block'; } }
