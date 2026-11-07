@@ -1,0 +1,16 @@
+# Salinan kerja pribadi dan paket lama: tetap di komputer, tidak ikut ke GitHub
+WordHelper_Package/
+wordhelper/
+
+# Jangan pernah masuk ke GitHub
+*.pth
+*.pyc
+__pycache__/
+words*.txt
+custom_words.txt
+config.json
+last_ocr.png
+*.zip
+.venv/
+*.log
+update_private.key

@@ -1,0 +1,6 @@
+easyocr
+websockets
+mss
+keyboard
+numpy
+opencv-python-headless
