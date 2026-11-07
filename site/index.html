@@ -101,7 +101,12 @@
 .atb tr:last-child td{border-bottom:none}
 .atb .ate{color:var(--mute);text-align:center;padding:14px}
 .atb .me{margin-left:6px}
-#banBar .bl{flex:none;width:52px;margin:0;padding-top:2px}
+.mcols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mcol{display:flex;flex-direction:column;gap:18px;min-width:0}
+.mgh{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+#setModal .mrow{padding:11px 14px}
+@media (max-width:560px){.mcols{grid-template-columns:1fr}}
+#banBar .bl{flex:none;width:52px;margin:0;padding-top:2px;font-size:11px;font-weight:700}
 #banBar .bpl{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #banBar .bpred .pl{width:52px}
 #banBar .bpred{gap:6px;align-items:center}
@@ -292,26 +297,34 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </header>
 <div id="setModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeSettings()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:320px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:600px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px">
     <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya</div>
-    <div class="menu">
-      <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
-      <button class="mrow" onclick="RETSET=true;closeSettings();openGuide()"><span class="mi"><span class="ms">menu_book</span></span>Panduan</button>
-      <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
-      <button class="mrow" id="bridgeRow" style="display:none" onclick="closeSettings();bridgeDl()"><span class="mi"><span class="ms">download</span></span>Unduh Bridge</button>
-    </div>
-    <div class="menu">
-      <button class="mrow" onclick="RETSET=true;closeSettings();openOdds()"><span class="mi"><span class="ms">percent</span></span>Peluang Awalan</button>
-      <button class="mrow" onclick="RETSET=true;closeSettings();openShortcuts()"><span class="mi"><span class="ms">keyboard</span></span>Shortcuts</button>
-      <button class="mrow sidemenu" onclick="closeSettings();toggleSide()"><span class="mi"><span class="ms">view_sidebar</span></span>Customize Trap</button>
-      <button class="mrow" onclick="RETSET=true;closeSettings();openRules()"><span class="mi"><span class="ms">tune</span></span>Aturan Trap</button>
-      <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Blacklist Trap</button>
-    </div>
-    <div class="menu">
-      <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
-      <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
-      <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
-      <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Backup</button>
+    <div class="mcols">
+      <div class="mcol">
+        <div class="mg"><div class="mgh">Akun</div><div class="menu">
+          <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
+          <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
+          <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Backup</button>
+        </div></div>
+        <div class="mg"><div class="mgh">Bantuan</div><div class="menu">
+          <button class="mrow" onclick="RETSET=true;closeSettings();openGuide()"><span class="mi"><span class="ms">menu_book</span></span>Panduan</button>
+          <button class="mrow" id="bridgeRow" style="display:none" onclick="closeSettings();bridgeDl()"><span class="mi"><span class="ms">download</span></span>Unduh Bridge</button>
+          <button class="mrow" onclick="RETSET=true;closeSettings();openShortcuts()"><span class="mi"><span class="ms">keyboard</span></span>Shortcuts</button>
+        </div></div>
+      </div>
+      <div class="mcol">
+        <div class="mg"><div class="mgh">Strategi</div><div class="menu">
+          <button class="mrow" onclick="RETSET=true;closeSettings();openOdds()"><span class="mi"><span class="ms">percent</span></span>Peluang Awalan</button>
+          <button class="mrow" onclick="RETSET=true;closeSettings();openRules()"><span class="mi"><span class="ms">tune</span></span>Aturan Trap</button>
+          <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Blacklist Trap</button>
+          <button class="mrow sidemenu" onclick="closeSettings();toggleSide()"><span class="mi"><span class="ms">view_sidebar</span></span>Customize Trap</button>
+        </div></div>
+        <div class="mg"><div class="mgh">Kata</div><div class="menu">
+          <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
+          <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
+          <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
+        </div></div>
+      </div>
     </div>
     <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
   </div>
@@ -422,8 +435,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </div></details>
 
 <details class="gd" data-open><summary><span class="ms">download</span> Pasang Bridge (scan layar)</summary><div class="gb">
-<p>Bridge adalah program kecil di PC-mu yang menangkap layar, membaca teksnya, dan mengirimnya ke halaman ini. Unduh lewat tautan di bawah, atau minta file <b>426800-Bridge.zip</b> ke admin.</p>
-<div id="guideBridge" style="margin:8px 0"></div>
+<p>Bridge adalah program kecil di PC-mu yang menangkap layar, membaca teksnya, dan mengirimnya ke halaman ini. Unduh lewat <span id="guideBridge">tautan ini</span>, atau minta file <b>426800-Bridge.zip</b> ke admin.</p>
 <ol>
 <li>Pasang <b>Python 3.12</b> dari python.org. Centang <b>"Add python.exe to PATH"</b> dan biarkan <b>"tcl/tk and IDLE"</b> tercentang.</li>
 <li>Unzip foldernya (mis. ke <code>C:\426800</code>), klik dua kali <b>install.bat</b>, tunggu sampai muncul <i>Done</i> (sekali saja, unduhan ±300 MB).</li>
@@ -1712,7 +1724,7 @@ details.nr .w{margin-top:6px}
   function bridgeUi() {                           // tombol di menu Lainnya + di Panduan; hanya ada bila file sudah diunggah admin
     const ok = !!(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
     const row = g('bridgeRow'); if (row) row.style.display = ok ? '' : 'none';
-    const slot = g('guideBridge'); if (slot) slot.innerHTML = ok ? '<a href="#" onclick="bridgeDl();return false" style="color:var(--ok);text-decoration:underline;font-weight:600;cursor:pointer">Unduh Bridge</a>' : '';
+    const slot = g('guideBridge'); if (slot) slot.innerHTML = ok ? '<a href="#" onclick="bridgeDl();return false" style="color:var(--ok);text-decoration:underline;cursor:pointer">tautan ini</a>' : '<span style="color:var(--mute)">tautan ini (belum tersedia)</span>';
   }
   function postStart() {
     bridgeUi();
@@ -2952,7 +2964,7 @@ function oppPredict() {      // ban lawan b = ia ingin awalan "x+b" (satu huruf 
       const tot = startCount(T), e = endCount(T); if (tot < 1 || e < 1) continue;
       const rem = solvesLeft(T); if (rem > Math.max(CFG.maxSolve, 12)) continue;
       let sup = 0; for (let i = 1; i < T.length; i++) if (ban.has(T.slice(i))) sup++;      // ekor lebih pendek yang diban (oleh siapa pun) menutup jalan
-      cand.push({ t: T, b, rem: Math.max(rem, 0), e, score: sup * 4 + (rem <= 0 ? 12 : 10 / Math.max(rem, 0.5)) + Math.log10(e + 1) * 4 });   // jebakan kuat + mudah dicapai (banyak kata berakhiran itu)
+      cand.push({ t: T, b, rem: Math.max(rem, 0), e, score: Math.log10((rem <= 0 ? e * 2 : e / rem) + 1) * 6 + Math.log10(e + 1) * 3 + sup * 3 });   // utama: rasio mematikan (akhiran : solve), lalu banyaknya kata berakhiran itu, lalu ekor pendek yang ikut diban
     }
     cand.sort((p, q) => q.score - p.score).slice(0, 3).forEach(c => { if (!out.has(c.t) || out.get(c.t).score < c.score) out.set(c.t, c); });
   }
@@ -2966,7 +2978,7 @@ function banBar() {
   el.classList.toggle('has', !!(me.length || op.length));
   const pills = (list, col, who) => list.map(t => `<span class="bp" style="--bc:${col}" title="Ban ${who}">${t}</span>`).join('');   // kamu = oranye, lawan = merah; tanpa tulisan
   const mid = both.map(t => `<span class="bp both" title="Ban kamu & lawan">${t}</span>`).join('');                                    // sama-sama diban: satu chip gradien kuning-merah di tengah
-  let h = '<span class="bl"><span class="ms">gavel</span>Ban</span><span class="bpl">' + ((me.length || op.length) ? pills(me.filter(t => !both.includes(t)), '#ffb020', 'Kamu') + mid + pills(op.filter(t => !both.includes(t)), '#ff5f7e', 'Lawan') : '<span class="em">Belum ada. Klik untuk mengatur.</span>') + '</span>';
+  let h = '<span class="bl">Ban</span><span class="bpl">' + ((me.length || op.length) ? pills(me.filter(t => !both.includes(t)), '#ffb020', 'Kamu') + mid + pills(op.filter(t => !both.includes(t)), '#ff5f7e', 'Lawan') : '<span class="em">Belum ada. Klik untuk mengatur.</span>') + '</span>';
   el.innerHTML = h;
   clearTimeout(BP_T);
   if (!op.length) return;
