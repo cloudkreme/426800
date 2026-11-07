@@ -4408,7 +4408,7 @@ function renderBackup() {
 }
 function bkExtraRows() {
   const row = (n, c, e, i) => '<tr><td>' + n + '</td><td>' + c + '</td><td><div class="arow" style="flex-wrap:nowrap"><button class="gbtn" onclick="' + e + '">Ekspor</button><button class="gbtn" onclick="' + i + '">Impor</button></div></td></tr>';
-  return row('Trap (format Samkat)', '—', 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', BASE.length.toLocaleString('id-ID'), 'bkExportDict()', 'closeBackup();openDict()');
+  return row('Trap (format Samkat)', GROUPS.reduce((n, g) => n + g.suffixes.length, 0).toLocaleString('id-ID'), 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', BASE.length.toLocaleString('id-ID'), 'bkExportDict()', 'closeBackup();openDict()');
 }
 function bkExportDict() {
   if (!BASE.length) { toast('Kamus kosong'); return; }
