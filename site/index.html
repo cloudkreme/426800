@@ -727,24 +727,26 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <div id="oddsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeOdds()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Peluang Awalan</b><button class="sm sq" onclick="closeOdds();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="seg" id="oddsTabs" style="display:flex"></div>
     <div>
       <div class="stt" id="oddsTitle" style="margin-bottom:8px">Peluang Sekarang</div>
       <div class="obar" id="oddsBar"><i id="ob1"></i><i id="ob2"></i><i id="ob3"></i><i id="ob4"></i><i id="ob5"></i><i id="ob6"></i><i id="ob7"></i></div>
       <div class="otiles" id="oddsRow">
-        <div class="otile" id="ot1" style="--oc:#7b8094"><span>1 huruf</span><div><b id="cv1">0</b><em>%</em></div></div>
-        <div class="otile" id="ot2" style="--oc:#c4c8d8"><span>2 huruf</span><div><b id="cv2">0</b><em>%</em></div></div>
-        <div class="otile" id="ot3" style="--oc:#ffcc44"><span>3 huruf</span><div><b id="cv3">0</b><em>%</em></div></div>
-        <div class="otile" id="ot4" style="--oc:#fb923c"><span>4 huruf</span><div><b id="cv4">0</b><em>%</em></div></div>
-        <div class="otile" id="ot5" style="--oc:#ff5f7e"><span>5 huruf</span><div><b id="cv5">0</b><em>%</em></div></div>
-        <div class="otile" id="ot6" style="--oc:#f472b6"><span>6 huruf</span><div><b id="cv6">0</b><em>%</em></div></div>
-        <div class="otile" id="ot7" style="--oc:#c084fc"><span>7 huruf</span><div><b id="cv7">0</b><em>%</em></div></div>
+        <div class="otile" id="ot1" style="--oc:#7b8094"><span>1</span><div><b id="cv1">0</b><em>%</em></div></div>
+        <div class="otile" id="ot2" style="--oc:#c4c8d8"><span>2</span><div><b id="cv2">0</b><em>%</em></div></div>
+        <div class="otile" id="ot3" style="--oc:#ffcc44"><span>3</span><div><b id="cv3">0</b><em>%</em></div></div>
+        <div class="otile" id="ot4" style="--oc:#fb923c"><span>4</span><div><b id="cv4">0</b><em>%</em></div></div>
+        <div class="otile" id="ot5" style="--oc:#ff5f7e"><span>5</span><div><b id="cv5">0</b><em>%</em></div></div>
+        <div class="otile" id="ot6" style="--oc:#f472b6"><span>6</span><div><b id="cv6">0</b><em>%</em></div></div>
+        <div class="otile" id="ot7" style="--oc:#c084fc"><span>7</span><div><b id="cv7">0</b><em>%</em></div></div>
       </div>
       <div class="status" id="oddsSum" style="margin-top:6px"></div>
     </div>
     <div class="omaxbox">
       <div class="stt" style="margin:0">Batas Maksimal</div>
-      <div class="status" style="line-height:1.5;margin:2px 0 8px"><span id="oddsMaxSum" style="float:right"></span>Samakan dengan panel “Prefix Length Odds” di game. Peluang di atas tidak pernah melewati batas ini.</div>
+      <div class="status" style="line-height:1.5;margin:2px 0 8px"><span id="oddsMaxSum" style="float:right"></span>Samakan dengan panel Prefix Length Odds di game.</div>
       <div class="omax"><label><span>1</span><input id="od1" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(1,this.value)"></label><label><span>2</span><input id="od2" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(2,this.value)"></label><label><span>3</span><input id="od3" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(3,this.value)"></label><label><span>4</span><input id="od4" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(4,this.value)"></label><label><span>5</span><input id="od5" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(5,this.value)"></label><label><span>6</span><input id="od6" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(6,this.value)"></label><label><span>7</span><input id="od7" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(7,this.value)"></label></div>
+      <div id="oddsCap" style="margin-top:8px"></div>
       <div id="oddsAdm" style="margin-top:8px"></div>
     </div>
     <div class="stt" style="margin-top:4px">Adaptif Per Ronde</div>
@@ -797,6 +799,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div class="status" id="blNote" style="line-height:1.5"></div>
     <div class="row" style="gap:6px;align-items:stretch"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-size:14px" onkeydown="if(event.key==='Enter')blAdd()"><button onclick="blAdd()">Tambah</button><button onclick="ctOpen('')" data-tip="Tempel hasil bot CEK TRAP"><span class="ms">fact_check</span></button></div>
     <div class="seg" id="blTabs" style="display:flex"></div>
+    <div class="blt"><label>Urutkan<select class="num" id="blSort" onchange="BLF.sort=this.value;renderBl()"><option value="def">Bawaan</option><option value="len">Panjang</option><option value="az">A–Z</option></select></label><button class="sm sq" onclick="BLF.dir=-BLF.dir;renderBl()" title="Balik urutan"><span class="ms">swap_vert</span></button><label>Jumlah huruf<span class="pair"><input class="num" type="number" id="blLmin" min="1" max="7" placeholder="min" onchange="BLF.lmin=this.value;renderBl()"><i>–</i><input class="num" type="number" id="blLmax" min="1" max="7" placeholder="maks" onchange="BLF.lmax=this.value;renderBl()"></span></label></div>
     <input id="blQ" type="search" placeholder="Cari awalan…" autocomplete="off" spellcheck="false" oninput="BLQ=this.value;renderBl()" style="display:none;font-size:14px">
     <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
@@ -825,9 +828,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
       <button onclick="undoUsed()" title="Urungkan (Ctrl+Z)"><span class="ms">undo</span></button>
       <label class="ctog"><input type="checkbox" id="clnEmpty" checked><span>Hapus Grup Kosong</span></label>
       <span style="flex:1"></span>
-      <select id="clnMoveG" class="num" style="height:38px" title="Grup tujuan"></select>
-      <button id="clnMove" onclick="cleanMove()"><span class="ms">drive_file_move</span> Pindahkan</button>
-      <button id="clnApply" onclick="cleanApply()" style="border-color:#ff5f7e;color:#ff5f7e"><span class="ms">delete</span> Hapus</button>
+      <select id="clnMoveG" class="num" style="height:38px;min-width:200px;max-width:100%"></select>
+      <button id="clnMove" onclick="cleanMove()"><span class="ms">drive_file_move</span></button>
+      <button id="clnApply" onclick="cleanApply()" style="border-color:#ff5f7e;color:#ff5f7e"><span class="ms">delete</span></button>
     </div>
     <span id="clnWhere" style="display:none"></span>
   </div>
@@ -1076,7 +1079,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .azacc{display:flex;align-items:center;gap:8px;width:100%;border:none;border-radius:0;background:transparent;padding:9px 12px;font-size:12px;font-weight:600;color:var(--mute);cursor:pointer;text-align:left}
 .azacc .ms{font-size:18px}.azacc .ch{transition:transform .15s;margin-left:2px}.azacc.open .ch{transform:rotate(180deg)}
 .azacc .azsum{margin-left:auto;font-weight:500}.azacc .azsum b{color:var(--ok)}
-.azbody{padding:2px 12px 8px;display:flex;flex-direction:column;gap:6px}
+.azbody{padding:2px 12px 8px;display:flex;flex-direction:column;gap:10px}
+.azc{display:flex;flex-direction:column;gap:6px;min-width:0}
+.azfld{display:flex;gap:18px;flex-wrap:wrap;margin-top:4px}
+.azfld label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.azfld .num{width:70px;padding:5px 8px;font-size:12px}
+@media (min-width:1100px){.azbody{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}.azbody .azx{grid-column:1/-1}}
 .azh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}.azh a{cursor:pointer;text-transform:uppercase;letter-spacing:.6px;font-weight:700}.azh a:hover{color:var(--text)}
 .azg{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;margin-bottom:6px}
 .azt{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 0;border-radius:6px;line-height:1.15}.azt b{font-size:13px}.azt small{font-size:10px;color:var(--mute)}
@@ -1236,6 +1244,12 @@ header #modeSel{flex-direction:row;gap:0;min-width:0;padding:0 4px 0 12px}header
 header .srch>button{padding:0 14px;display:flex;align-items:center;justify-content:center;gap:4px}
 header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .cfil{display:flex;flex-direction:column;gap:8px;flex:none}
+#clnStats{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#clnMove,#clnApply{width:42px;padding:0}
+.rcw{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.rcw .rbar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;min-width:40px}
+.rcw .rbar b{display:block;height:100%;border-radius:3px}
+.rcw .rv{width:42px;text-align:right}
 .cfil .frow{display:flex;gap:6px;flex-wrap:wrap}
 .cfil label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--mute);font-weight:600;letter-spacing:.4px;text-transform:uppercase;flex:1 1 90px;min-width:80px}
 .cfil .num{width:100%;box-sizing:border-box;font-size:12px;padding:5px 7px;text-transform:none;letter-spacing:0}
@@ -1243,7 +1257,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .cfil .chips button{padding:4px 10px;font-size:12px;border-radius:14px;height:auto}
 .ctable{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;flex:1;min-height:120px}.chead .cr,.crow .cr{text-align:right}
 .cth{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:2px;text-align:right}.cth:hover,.cth.on{color:var(--text)}.cth .ms{font-size:14px}
-.chead{display:grid;grid-template-columns:20px minmax(0,1fr) 44px 60px 56px 56px;gap:10px;align-items:center;padding:8px 10px;background:#1a1c28;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);font-weight:600;cursor:pointer;flex:none}#clnList{overflow-y:auto;flex:1;min-height:0}#clnList .crow{border-bottom:1px solid var(--line);border-radius:0}#clnList .crow:last-child{border-bottom:none}#clnList .more{padding:14px;text-align:center}
+.chead{display:grid;grid-template-columns:20px minmax(0,1fr) 44px 60px 56px 150px;gap:10px;align-items:center;padding:8px 10px;background:#1a1c28;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);font-weight:600;cursor:pointer;flex:none}#clnList{overflow-y:auto;flex:1;min-height:0}#clnList .crow{border-bottom:1px solid var(--line);border-radius:0}#clnList .crow:last-child{border-bottom:none}#clnList .more{padding:14px;text-align:center}
 #cleanModal>div>*{flex-shrink:0}#cleanModal .ctable{flex-shrink:1}
 .cfoot>*{height:38px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .ctog{padding:0 12px;border:1px solid var(--line);border-radius:8px;color:var(--mute);font-size:13px;cursor:pointer;background:var(--card);user-select:none}
@@ -1253,7 +1267,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .chipf{display:flex;gap:6px;align-items:center;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:16px;cursor:pointer;color:var(--mute)}
 .chipf.on{border-color:var(--tn);color:var(--text);background:color-mix(in srgb,var(--tn) 12%,var(--card))}
 .chipf b{color:var(--tn)}
-.crow{display:grid;grid-template-columns:20px minmax(0,1fr) 44px 60px 56px 56px;gap:12px;align-items:center;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+.crow{display:grid;grid-template-columns:20px minmax(0,1fr) 44px 60px 56px 150px;gap:12px;align-items:center;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px}
 .crow:hover{background:rgba(255,255,255,.04)}
 .crow .cg{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #clnApply:disabled{opacity:.35;cursor:default}
@@ -1352,6 +1366,12 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .netcol .gh{margin:4px 0 2px}
 .w.net{border-style:dashed;border-color:color-mix(in srgb,#38bdf8 45%,var(--line))}
 .netspin{display:inline-block;width:12px;height:12px;border:2px solid color-mix(in srgb,#38bdf8 30%,transparent);border-top-color:#38bdf8;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+.kin input[type=checkbox]{accent-color:var(--ok);width:18px;height:18px;margin:0;cursor:pointer}
+.blt{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.blt label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--mute);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.blt .num{padding:5px 8px;font-size:12px;text-transform:none;letter-spacing:0}
+.blt .pair{display:flex;gap:4px;align-items:center}.blt .pair .num{width:64px}.blt .pair i{font-style:normal;color:var(--mute)}
+.blt select.num{width:110px}
 .irow.stk{flex-wrap:wrap}
 .irow.stk .rsic{flex:0 0 100%;margin:6px 0 0 26px;align-self:flex-start;justify-content:flex-start}
 .irow .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
@@ -1443,7 +1463,7 @@ details.nr .w{margin-top:6px}
   const toast = t => { try { if (typeof window.toast === 'function') window.toast(t); } catch (e) {} };
 
   // kunci localStorage yang ikut tersimpan di akun (pengaturan per-perangkat seperti ukuran sidebar & shortcut TIDAK ikut)
-  const SYNC_KEYS = ['wh_gm', 'wh_len', 'wh_presets_v3', 'wh_cfg_v2', 'wh_adapt_v1', 'wh_bans_v1', 'wh_conf_v1', 'wh_odds_v1',
+  const SYNC_KEYS = ['wh_gm', 'wh_len', 'wh_ranked', 'wh_presets_v3', 'wh_cfg_v2', 'wh_adapt_v1', 'wh_bans_v1', 'wh_conf_v1', 'wh_odds_v1',
     'wh_round_v1', 'wh_bl_v1', 'wh_info_v2', 'wh_rshow_v1', 'wh_opac_v2', 'wh_hideunv', 'wh_custom_v1', 'wh_baseov_v1', 'wh_kbcfg_v1', 'wh_kbign_v1', 'wh_kbchk_v1', 'wh_valid_v1', 'wh_rsec_v1', 'wh_odds_own_v1', 'wh_rfull_own_v1'];
   const SYNC_SET = new Set(SYNC_KEYS);
   const META_KEY = 'wh_sync_meta';
@@ -2013,9 +2033,16 @@ if (CLOUD) {                                                  // mode web: kata 
 }
 // Mode game: Normal = kata berikutnya diawali maks 3 huruf terakhir (mis. "nya", "ya", "a"); Brutal = maks 5 huruf ("annya").
 const MAXLEN = { normal: 3, brutal: 5 };
-const MAXABS = { normal: 3, brutal: 7 };       // batas mutlak panjang akhiran trap yang boleh disimpan (MAXLEN = panjang yang sedang aktif)
+let RANKED = lsGet('wh_ranked', true) !== false;     // true = Ranked (ban, panjang 5/6/7); false = Brutal biasa (tanpa ban, maks 5 huruf, batas muncul awalan 2 huruf)
+const MAXABS = { normal: 3, get brutal() { return RANKED ? 7 : 5; } };       // batas mutlak panjang akhiran trap yang boleh disimpan (MAXLEN = panjang yang sedang aktif)
 let LEN = +lsGet('wh_len', 5); if (![5, 6, 7].includes(LEN)) LEN = 5;
-MAXLEN.brutal = LEN;
+MAXLEN.brutal = RANKED ? LEN : 5;
+const RNAME = { 5: 'Normal', 6: 'Legend', 7: 'Mythic' };                     // nama tingkat Ranked menurut panjang awalan
+const rk = () => GM === 'brutal' && RANKED;
+const modeName = () => GM === 'normal' ? 'Normal' : RANKED ? 'Ranked (' + RNAME[LEN] + ')' : 'Brutal';
+const oddsKey = () => GM === 'normal' ? 'normal' : RANKED ? 'ranked' : 'brutal';
+const modeMax = k => k === 'normal' ? 3 : k === 'ranked' ? LEN : 5;
+const hiddenTrap = t => GM === 'brutal' && !RANKED && t.length > 5;         // di Brutal biasa trap 6-7 huruf disembunyikan sama sekali
 let GM = lsGet('wh_gm', 'brutal'); if (!MAXLEN[GM]) GM = 'brutal';
 // Tiap mode punya beberapa PRESET; tiap preset berisi daftar grup: [{name, color, suffixes:[...], off?}] (urutan = prioritas)
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -2048,7 +2075,7 @@ const GSTORE = {
 };
 let GROUPS = GSTORE[GM];
 function setGroups(arr) { GSTORE[GM] = arr; GROUPS = arr; }
-let CFG = Object.assign({ minEnd: 20, trap: 5, maxSolve: 15, strategy: 'def', K: 10, normal: { minLen: 1, maxLen: 3 }, brutal: { minLen: 1, maxLen: 5 } }, lsGet('wh_cfg_v2', {}));
+let CFG = Object.assign({ minEnd: 20, trap: 5, maxSolve: 15, strategy: 'def', K: 10, cap2: 6, normal: { minLen: 1, maxLen: 3 }, brutal: { minLen: 1, maxLen: 5 } }, lsGet('wh_cfg_v2', {}));
 
 function buildStats() {
   ENDC = new Map(); STARTC = new Map(); scan_cache = {}; WSET = new Set(WORDS);
@@ -2116,7 +2143,7 @@ const BAN = Object.assign({ meRank: 'legend', oppRank: 'legend', me: [], opp: []
 if (!Array.isArray(BAN.def)) BAN.def = [];
 let BANSET = null;
 const NOBAN = new Set();
-const banSet = () => GM === 'normal' ? NOBAN : (BANSET || (BANSET = new Set([...BAN.me, ...BAN.opp].filter(Boolean))));      // mode Normal tidak punya ban
+const banSet = () => !rk() ? NOBAN : (BANSET || (BANSET = new Set([...BAN.me, ...BAN.opp].filter(Boolean))));      // mode Normal tidak punya ban
 const BAN_SLOTS = 8;                       // jatah maksimal (Mythic); tidak semua kotak harus diisi
 const banSlots = () => BAN_SLOTS;
 let BAN_AREA = false;
@@ -2214,20 +2241,33 @@ function adToggle() { AD.on = !AD.on; adSave(); renderAd(); renderGroups(); sear
 // PELUANG PANJANG AWALAN ronde ini (panel "Prefix Length Odds" di game; berubah tiap ronde, isi lewat kotak 🎲 di atas).
 // Game memilih panjang awalan dengan peluang ini, tapi hanya dari panjang yang bisa dibentuk kata kita (ekor dengan solve >= 2).
 // Peluang sebenarnya = peluang dasar dinormalkan ulang di antara panjang yang valid ("Actual odds depend on your word").
-const ODDS_BUILT = { normal: { 1: 0, 2: 5, 3: 25, 4: 0, 5: 0, 6: 0, 7: 0 }, brutal: { 1: 0, 2: 5, 3: 25, 4: 38, 5: 32, 6: 0, 7: 0 } };
+const ODDS_BUILT = { normal: { 1: 0, 2: 5, 3: 25, 4: 0, 5: 0, 6: 0, 7: 0 }, brutal: { 1: 0, 2: 5, 3: 25, 4: 38, 5: 32, 6: 0, 7: 0 }, ranked: { 1: 0, 2: 5, 3: 25, 4: 38, 5: 32, 6: 0, 7: 0 } };
+const ODMODES = ['normal', 'brutal', 'ranked'];
+let CAPC = { k: '', m: {} };
+function capCount(t) {         // berapa kali awalan 2 huruf t muncul di scan sejak reset
+  const last = AD.log[AD.log.length - 1], k = AD.log.length + '|' + (AD.off || 0) + '|' + (last ? last.t : '');
+  if (CAPC.k !== k) { const m = {}; AD.log.forEach(e => { if (e && e.t && e.t.length === 2) m[e.t] = (m[e.t] || 0) + 1; }); CAPC = { k, m }; }
+  return CAPC.m[t] || 0;
+}
+const capOn = () => GM === 'brutal' && !RANKED && CFG.cap2 > 0;
+const capHit = t => capOn() && t.length === 2 && capCount(t) >= CFG.cap2;      // game memberi huruf terakhir saja (mis. l), bukan yl
+const capSig = () => capOn() ? (capCount('__'), Object.keys(CAPC.m).filter(t => CAPC.m[t] >= CFG.cap2).sort().join(',')) : '';
 const whd = () => (window.WH_DEF && window.WH_DEF.odds) || null;            // default dari admin
 let ODDS_OWN = lsGet('wh_odds_own_v1', null);                                // angka yang kamu ubah sendiri (per akun)
 if (!ODDS_OWN) {                                                             // migrasi: angka lama yang beda dari bawaan dianggap milikmu
-  ODDS_OWN = { normal: {}, brutal: {} };
+  ODDS_OWN = { normal: {}, brutal: {}, ranked: {} };
   const old = lsGet('wh_odds_v1', null);
-  if (old) ['normal', 'brutal'].forEach(m => { for (let L = 1; L <= 7; L++) if (old[m] && old[m][L] !== undefined && +old[m][L] !== ODDS_BUILT[m][L]) ODDS_OWN[m][L] = +old[m][L]; });
+  if (old) for (let L = 1; L <= 7; L++) {          // angka lama 'brutal' = mode lama, sekarang Ranked
+    if (old.normal && old.normal[L] !== undefined && +old.normal[L] !== ODDS_BUILT.normal[L]) ODDS_OWN.normal[L] = +old.normal[L];
+    if (old.brutal && old.brutal[L] !== undefined && +old.brutal[L] !== ODDS_BUILT.ranked[L]) ODDS_OWN.ranked[L] = +old.brutal[L];
+  }
   lsSet('wh_odds_own_v1', ODDS_OWN);
 }
-['normal', 'brutal'].forEach(m => { ODDS_OWN[m] = ODDS_OWN[m] || {}; });
-const ODDS = { normal: {}, brutal: {} };
+ODMODES.forEach(m => { ODDS_OWN[m] = ODDS_OWN[m] || {}; });
+const ODDS = { normal: {}, brutal: {}, ranked: {} };
 function oddsCompute() {
   const d = whd();
-  ['normal', 'brutal'].forEach(m => { for (let L = 1; L <= 7; L++) ODDS[m][L] = ODDS_OWN[m][L] !== undefined ? +ODDS_OWN[m][L] : (d && d[m] && d[m][L] !== undefined ? +d[m][L] : ODDS_BUILT[m][L]); });
+  ODMODES.forEach(m => { for (let L = 1; L <= 7; L++) ODDS[m][L] = ODDS_OWN[m][L] !== undefined ? +ODDS_OWN[m][L] : (d && d[m] && d[m][L] !== undefined ? +d[m][L] : ODDS_BUILT[m][L]); });
 }
 oddsCompute();
 const admSave = () => !!(window.WH_CLOUD && window.WH_CLOUD.isAdmin && lsGet('wh_adm_save_def', false));       // admin menyalakan "simpan sebagai default semua akun"
@@ -2252,7 +2292,7 @@ function rndMul(L, r) {
 let EO = null;
 function effOdds() {                                            // kalau semua 0, jatuh ke peluang sama rata supaya tidak error
   if (EO) return EO;
-  const O = ODDS[GM], M = MAXLEN[GM]; let base = null;
+  const O = ODDS[oddsKey()], M = MAXLEN[GM]; let base = null;
   for (let L = 1; L <= M; L++) if (+O[L] > 0) { base = {}; for (let k = 1; k <= 7; k++) base[k] = +O[k] || 0; break; }
   if (!base) { const u = {}; for (let L = 1; L <= M; L++) u[L] = 1; return (EO = u); }
   return (EO = adaptOdds(base, M));
@@ -2279,11 +2319,11 @@ function rndFullSet(v) {
 }
 function rndRender() {
   $('rndTog').className = 'irow' + (RND.on ? ' on' : '');
-  $('rndTog').innerHTML = `<span class="ms">${RND.on ? 'check' : ''}</span><span><b>Aktif</b><small>Awal game didominasi 2 huruf, lalu 3 sampai 7 huruf naik pelan sampai batas peluang di atas. Ronde dihitung dari jumlah scan.</small></span>`;
+  $('rndTog').innerHTML = `<span class="ms">${RND.on ? 'check' : ''}</span><span><b>Aktif</b><small>Awal game didominasi 2 huruf, lalu 3 sampai 7 huruf naik pelan sampai batas.</small></span>`;
   $('rndBox').style.display = RND.on ? 'flex' : 'none';
-  $('rndBox').innerHTML = `<div class="kbox"><div><b>Ronde Sekarang</b><small>Bertambah tiap scan. Reset ikut mengosongkan.</small></div><div class="kin step"><button onclick="rndStep(-1)">−</button><input class="num" id="rndN" type="number" min="0" value="${RND.n}" onchange="rndSet(this.value)"><button onclick="rndStep(1)">+</button></div></div>
-    <div class="kbox"><div><b>Penuh Di Ronde</b><small>Peluang 3 sampai 7 huruf mencapai batasnya di ronde ini.</small></div><div class="kin step one"><input class="num" id="rndFull" type="number" min="8" value="${RND.full}" onchange="rndFullSet(this.value)"></div></div>`;
-  oddsBar(L => ODDS[GM][L]);
+  $('rndBox').innerHTML = `<div class="kbox"><div><b>Ronde Sekarang</b><small>Naik tiap scan, kembali 0 saat Reset.</small></div><div class="kin step"><button onclick="rndStep(-1)">−</button><input class="num" id="rndN" type="number" min="0" value="${RND.n}" onchange="rndSet(this.value)"><button onclick="rndStep(1)">+</button></div></div>
+    <div class="kbox"><div><b>Penuh Di Ronde</b><small>Ronde saat peluang mencapai batas.</small></div><div class="kin step one"><input class="num" id="rndFull" type="number" min="8" value="${RND.full}" onchange="rndFullSet(this.value)"></div></div>`;
+  oddsBar(L => ODDS[om()][L]);
 }
 const pc = p => Math.round(p * 100) + '%';
 function tailBase(w) {
@@ -2292,6 +2332,7 @@ function tailBase(w) {
   for (let L = M; L >= 1; L--) {                                 // terpanjang -> terpendek, mis. ense, nse, se, e
     const t = w.slice(n - L), tot = startCount(t), base = +O[L] || 0;
     // 0/1 solve di kamus: tidak muncul di game, KECUALI akhiran 1 solve yang sudah kamu masukkan ke grup (kamus bisa belum lengkap)
+    if (capHit(t)) { tails.push({ t, L, ok: false, why: 'batas' }); continue; }                 // awalan 2 huruf sudah mencapai batas muncul
     if (banSet().has(t)) { tails.push({ t, L, ok: false, why: 'ban' }); continue; }                // awalan diban: tidak akan muncul
     if (AD.on && ADS.has(t)) { tails.push({ t, L, ok: false, why: 'spent' }); continue; }     // trap yang sudah memakan korban tidak muncul lagi
     if (tot <= 1 && !(tot === 1 && getSM().has(t))) { tails.push({ t, L, ok: false, why: 'solve' }); continue; }
@@ -2336,6 +2377,14 @@ function autoTraps() {                                  // trap yang dianggap si
   return out.sort((a, b) => (b.r === a.r ? b.e - a.e : b.r - a.r) || (a.t < b.t ? -1 : 1));
 }
 let BLT = 'bl', BLQ = '';
+const BLF = { sort: 'def', dir: 1, lmin: '', lmax: '' };      // urutan dan filter panjang awalan di dialog Blacklist Trap
+const blFilt = () => t => (BLF.lmin === '' || t.length >= +BLF.lmin) && (BLF.lmax === '' || t.length <= +BLF.lmax);
+function blOrder(arr) {
+  if (BLF.sort === 'def' && BLF.dir === 1) return arr;
+  const r = arr.slice();
+  if (BLF.sort === 'len') r.sort((x, y) => (x.t.length - y.t.length) * BLF.dir); else if (BLF.sort === 'az') r.sort((x, y) => (x.t < y.t ? -1 : 1) * BLF.dir); else r.reverse();
+  return r;
+}
 function blTab(t) { BLT = t; renderBl(); }
 function trapTailsOf(x) {                     // semua awalan trap yang akan diterima pemain berikutnya kalau x dijawab (versi daftar dari sendsTrap)
   const n = x.length, M = Math.min(MAXLEN[GM], n - 1), c = CFG[GM], O = effOdds(), SM = getSM(), isUsed = used.has(x), out = [];
@@ -2367,7 +2416,7 @@ function counterTraps(t) {                    // kalau lawan menjawab dengan awa
 }
 function syncCaches() {
   EO = null;                       // kosongkan cache kalau ada yang berubah (grup, kata terpakai, peluang, mode, pengaturan)
-  const sig = [GM, MAXLEN[GM], [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[GM]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
+  const sig = [GM, MAXLEN[GM], RANKED, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[GM]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
     GROUPS.map(g => g.off ? '' : g.suffixes.join(',')).join(';')].join('|');
   if (sig !== SIG) { SIG = sig; SMC = null; DCACHE = new Map(); CTC.clear(); TSM.clear(); TFM.clear(); warmBg(); }
 }
@@ -2437,26 +2486,30 @@ function ocrMenu(ev) {      // satu tombol: pilih scan atau ganti area
 }
 function setLen(n) {      // panjang awalan Brutal: 5, 6, atau 7 huruf
   if (![5, 6, 7].includes(n)) return;
-  const old = LEN, c = CFG.brutal; LEN = n; MAXLEN.brutal = n; lsSet('wh_len', n);
+  const old = LEN, c = CFG.brutal; RANKED = true; lsSet('wh_ranked', true); LEN = n; MAXLEN.brutal = n; lsSet('wh_len', n);
   if (c && c.maxLen >= old) c.maxLen = n; if (c && c.maxLen > n) c.maxLen = n; lsSet('wh_cfg_v2', CFG);       // batas panjang di Aturan Trap ikut kalau sebelumnya di batas atas
-  EO = null; setGM('brutal'); toast(`Brutal (${n} huruf)`);
+  EO = null; setGM('brutal'); toast(`Ranked (${RNAME[n]})`);
+}
+function setGameMode(m) {      // Normal, Brutal (tanpa ban), atau Ranked (ban, panjang Normal/Legend/Mythic)
+  if (m === 'normal') { setGM('normal'); return; }
+  RANKED = m === 'ranked'; lsSet('wh_ranked', RANKED); MAXLEN.brutal = RANKED ? LEN : 5; EO = null; setGM('brutal');
 }
 function gmMenu(ev) {
-  const it = (m, t) => ({ t: `<span class="ms">${GM === m ? 'check' : ''}</span> ${t}`, fn: `setGM('${m}')` });
-  const sub = n => ({ t: `<span style="display:inline-flex;align-items:center;gap:6px;margin-left:22px"><span class="ms">${GM === 'brutal' && LEN === n ? 'check' : ''}</span> ${n} huruf</span>`, fn: `setLen(${n})` });
-  showMenu(ev, [it('normal', 'Normal'), it('brutal', 'Brutal'), sub(5), sub(6), sub(7)], { left: true, gap: 8, compact: true });
+  const it = (m, t, on) => ({ t: `<span class="ms">${on ? 'check' : ''}</span> ${t}`, fn: `setGameMode('${m}')` });
+  const sub = n => ({ t: `<span style="display:inline-flex;align-items:center;gap:6px;margin-left:22px"><span class="ms">${rk() && LEN === n ? 'check' : ''}</span> ${RNAME[n]}</span>`, fn: `setLen(${n})` });
+  showMenu(ev, [it('normal', 'Normal', GM === 'normal'), it('brutal', 'Brutal', GM === 'brutal' && !RANKED), it('ranked', 'Ranked', rk()), sub(5), sub(6), sub(7)], { left: true, gap: 8, compact: true });
 }
 function setK(v) { CFG.K = Math.max(1, Math.round(+v || 5)); lsSet('wh_cfg_v2', CFG); search(); }
 function setOdds(L, v) {
-  v = Math.max(0, Math.min(100, parseFloat(v) || 0)); const m = GM;
+  v = Math.max(0, Math.min(100, parseFloat(v) || 0)); const m = om();
   if (admSave()) {                       // jadi default semua akun; akun admin sendiri ikut default
-    const base = JSON.parse(JSON.stringify(ODDS_BUILT)), d = whd(); if (d) ['normal', 'brutal'].forEach(k => Object.assign(base[k], d[k] || {}));
+    const base = JSON.parse(JSON.stringify(ODDS_BUILT)), d = whd(); if (d) ODMODES.forEach(k => Object.assign(base[k], d[k] || {}));
     base[m][L] = v; whdSet('odds', base); delete ODDS_OWN[m][L];
   } else ODDS_OWN[m][L] = v;
   lsSet('wh_odds_own_v1', ODDS_OWN); oddsCompute(); EO = null; oddsInputs(); search(); refreshDisc(); rndRender(); }
 // bar panjang awalan bergaya panel game: lebar tiap segmen = peluang yang sudah dinormalkan
 function oddsBar(get) {                                          // get(L) = batas maksimal; yang digambar adalah peluang SEKARANG (setelah adaptasi ronde)
-  const M = MAXLEN[GM], mx = {}; let msum = 0;
+  const M = modeMax(om()), mx = {}; let msum = 0;
   for (let L = 1; L <= 7; L++) { mx[L] = L <= M ? Math.max(0, +get(L) || 0) : 0; msum += mx[L]; }
   const cur = msum > 0 ? adaptOdds(mx, M) : mx; let sum = 0;
   for (let L = 1; L <= 7; L++) sum += cur[L];
@@ -2477,21 +2530,29 @@ function oddsAdmRender() {
   if (!(window.WH_CLOUD && window.WH_CLOUD.on)) { el.innerHTML = ''; return; }
   if (window.WH_CLOUD.isAdmin) {
     const on = !!lsGet('wh_adm_save_def', false);
-    el.innerHTML = `<label class="ctog" style="display:flex;gap:8px;align-items:center;width:fit-content"><input type="checkbox" ${on ? 'checked' : ''} onchange="admSaveSet(this.checked)"><span>Simpan sebagai default semua akun</span></label><div class="status" style="margin-top:6px;line-height:1.5">${on ? 'Perubahan di sini jadi default semua akun. Akun yang sudah mengubah sendiri tidak ikut berubah.' : 'Perubahan di sini hanya untuk akunmu.'}</div>`;
+    el.innerHTML = `<div class="kbox"><div><b>Simpan sebagai default semua akun</b>${on ? '<small>Jadi default semua akun</small>' : ''}</div><div class="kin"><input type="checkbox" ${on ? 'checked' : ''} onchange="admSaveSet(this.checked)"></div></div>`;
   } else {
-    const own = ['normal', 'brutal'].some(m => Object.keys(ODDS_OWN[m]).length) || RFULL_OWN > 0;
-    el.innerHTML = (whd() ? '<div class="status" style="line-height:1.5">Angka awal mengikuti default dari admin. Kalau kamu mengubahnya, hanya akunmu yang berubah.</div>' : '') + (own ? '<button style="margin-top:6px" onclick="oddsResetOwn()"><span class="ms">restore</span> Kembalikan ke default admin</button>' : '');
+    const own = ODMODES.some(m => Object.keys(ODDS_OWN[m]).length) || RFULL_OWN > 0;
+    el.innerHTML = (whd() ? '<div class="status" style="line-height:1.5">Angka awal dari default admin.</div>' : '') + (own ? '<button style="margin-top:6px" onclick="oddsResetOwn()"><span class="ms">restore</span> Kembalikan ke default admin</button>' : '');
   }
 }
 function admSaveSet(on) { lsSet('wh_adm_save_def', on); oddsAdmRender(); }
 function oddsResetOwn() {
-  ODDS_OWN = { normal: {}, brutal: {} }; lsSet('wh_odds_own_v1', ODDS_OWN); RFULL_OWN = 0; lsSet('wh_rfull_own_v1', 0);
+  ODDS_OWN = { normal: {}, brutal: {}, ranked: {} }; lsSet('wh_odds_own_v1', ODDS_OWN); RFULL_OWN = 0; lsSet('wh_rfull_own_v1', 0);
   oddsCompute(); RND.full = rfullEff(); EO = null; oddsInputs(); rndChanged(); toast('Kembali ke default admin');
 }
+let OM = null;                                   // mode yang sedang diedit di popup Peluang Awalan (kosong = mode aktif)
+const om = () => OM || oddsKey();
+function oddsTab(k) { OM = k; EO = null; oddsInputs(); }
+function oddsTabsRender() {
+  const el = $('oddsTabs'); if (el) el.innerHTML = [['normal', 'Normal'], ['brutal', 'Brutal'], ['ranked', 'Ranked']].map(([k, n]) => `<button class="dbt${om() === k ? ' active' : ''}" onclick="oddsTab('${k}')">${n}</button>`).join('');
+  const cp = $('oddsCap'); if (cp) cp.innerHTML = om() === 'brutal' ? `<div class="kbox"><div><b>Batas muncul awalan 2 huruf</b><small>Setelah muncul sebanyak ini, kata berakhiran itu tidak ditaruh di kanan lagi. 0 = mati.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CFG.cap2}" onchange="setCap2(this.value)"><span>kali</span></div></div>` : '';
+}
+function setCap2(v) { CFG.cap2 = Math.max(0, Math.round(+v || 0)); lsSet('wh_cfg_v2', CFG); EO = null; renderGroups(); search(); }
 function oddsInputs() {
-  oddsAdmRender();
-  for (let L = 1; L <= 7; L++) { const el = $('od' + L); if (!el) return; el.value = ODDS[GM][L] || 0; el.disabled = GM === 'normal' && L > MAXLEN[GM]; if (el.parentElement) el.parentElement.style.opacity = L > MAXLEN[GM] ? '.45' : ''; }      // Brutal: 6 dan 7 huruf selalu bisa diisi, redup bila belum aktif
-  oddsBar(L => ODDS[GM][L]);
+  oddsTabsRender(); oddsAdmRender();
+  for (let L = 1; L <= 7; L++) { const el = $('od' + L); if (!el) return; el.value = ODDS[om()][L] || 0; el.disabled = L > modeMax(om()) && om() !== 'ranked'; if (el.parentElement) el.parentElement.style.opacity = L > modeMax(om()) ? '.45' : ''; }      // Brutal: 6 dan 7 huruf selalu bisa diisi, redup bila belum aktif
+  oddsBar(L => ODDS[om()][L]);
 }
 // ---- penanda kekuatan yang gampang dibaca (pengganti angka rasio) ----
 // 0..5 batang: makin penuh makin mematikan. 5 = solve sudah habis (lawan tidak bisa menjawab).
@@ -2655,7 +2716,7 @@ function setStrat(v) {
 }
 // semua akhiran milik grupmu yang cocok dengan kata (peta akhiran -> {gi, si}), pakai peta supaya cepat
 // semua akhiran di grupmu ikut (termasuk yang 1 solve: kamus bisa belum lengkap); grup yang disembunyikan (g.off) tidak dihitung
-const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM]) return; m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s); m.set(s, { gi: g, rk: { '-1': -4, '-2': -3, '-3': -2, '-4': -1 }[g], si, suf: s }); }); return m; };
+const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM] || capHit(s)) return; m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s); m.set(s, { gi: g, rk: { '-1': -4, '-2': -3, '-3': -2, '-4': -1 }[g], si, suf: s }); }); return m; };
 function allMatches(w, SM) {
   const n = w.length, out = [];
   for (let L = 1; L <= STATL && L < n; L++) { const x = SM.get(w.slice(n - L)); if (x) out.push(x); }
@@ -2721,11 +2782,12 @@ function delPreset() {
 function toggleOff(i) { GROUPS[i].off = !GROUPS[i].off; changed(); toast(GROUPS[i].off ? `Grup #${i + 1} disembunyikan` : `Grup #${i + 1} ditampilkan`); }
 function setGM(gm) {
   if (!MAXLEN[gm]) return;
+  MAXLEN.brutal = RANKED ? LEN : 5;
   GM = gm; GROUPS = GSTORE[gm]; lsSet('wh_gm', gm); renderPresetBar(); oddsInputs(); banBar();
   $('gmNormal').classList.toggle('active', gm === 'normal');
   $('gmBrutal').classList.toggle('active', gm === 'brutal');
-  const dt = $('gmDropT'), dd = $('gmDrop'); if (dt) { dt.textContent = gm === 'brutal' ? 'Brutal (' + LEN + ')' : 'Normal'; dd.classList.toggle('bru', gm === 'brutal'); }
-  $('sideMode').textContent = gm === 'brutal' ? 'Brutal' : 'Normal'; $('sideMode').style.color = gm === 'brutal' ? '#ff5f7e' : '#ffcc44';
+  const dt = $('gmDropT'), dd = $('gmDrop'); if (dt) { dt.textContent = modeName(); dd.classList.toggle('bru', gm === 'brutal'); }
+  $('sideMode').textContent = modeName(); $('sideMode').style.color = gm === 'brutal' ? '#ff5f7e' : '#ffcc44';
   $('grpNote').style.display = 'none';
   if ($('ruleModal').style.display !== 'none') fillCfg();
   renderGroups(); search(); refreshDisc();
@@ -2733,13 +2795,13 @@ function setGM(gm) {
 let RM = null;
 function ruleModeMenu(ev) {
   const it = (m, t) => ({ t: `<span class="ms">${RM === m ? 'check' : ''}</span> ${t}`, fn: `setRM('${m}')` });
-  showMenu(ev, [it('normal', 'Normal'), it('brutal', 'Brutal')], { left: true, gap: 10, compact: true });
+  showMenu(ev, [it('normal', 'Normal'), it('brutal', 'Brutal / Ranked')], { left: true, gap: 10, compact: true });
 }
 function setRM(m) { RM = m; fillCfg(); }
 function fillCfg() {
   if (!RM) RM = GM;
   const c = CFG[RM], M = MAXLEN[RM];
-  $('cfgMode').textContent = RM === 'brutal' ? 'Brutal' : 'Normal';
+  $('cfgMode').textContent = RM === 'brutal' ? 'Brutal / Ranked' : 'Normal';
   $('cfgMin').value = c.minLen; $('cfgMax').value = c.maxLen; $('cfgMax').max = M; $('cfgMin').max = M;
   $('cfgEnd').value = CFG.minEnd; $('cfgTrap').value = CFG.trap; $('cfgSolve').value = CFG.maxSolve;
 }
@@ -2800,7 +2862,7 @@ function openAddTrap() {
 }
 function closeAddTrap() { $('trapModal').style.display = 'none'; }
 function trapFillWhere() {                          // mode & preset tujuan trap: dropdown (mengganti mode/preset aktif aplikasi)
-  $('trapMode').innerHTML = `<option value="normal"${GM === 'normal' ? ' selected' : ''}>Normal</option><option value="brutal"${GM === 'brutal' ? ' selected' : ''}>Brutal</option>`;
+  $('trapMode').innerHTML = `<option value="normal"${GM === 'normal' ? ' selected' : ''}>Normal</option><option value="brutal"${GM === 'brutal' ? ' selected' : ''}>Brutal / Ranked</option>`;
   const P = PRE[GM]; $('trapPre').innerHTML = P.list.map(p => `<option value="${p.id}"${p.id === P.active ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
 }
 function trapSetMode(m) { setGM(m); LASTGRP = 0; trapFillWhere(); fillTrapGroups(); trapPreview(); }
@@ -2811,7 +2873,7 @@ function trapTip() {                                // area di bawah kolom akhir
     'Tulis beberapa akhiran sekaligus, pisahkan dengan spasi atau koma. Contoh: yl yn ii.',
     `Akhiran dengan solve di atas ${CFG.maxSolve} bukan trap. Makin sedikit solve, makin berbahaya.`,
     'Satu akhiran hanya bisa ada di satu grup. Menambahkannya ke grup lain memindahkannya.',
-    `Mode ${GM === 'brutal' ? 'Brutal' : 'Normal'} menerima akhiran maksimal ${MAXABS[GM]} huruf; yang lebih panjang dari pilihanmu (${MAXLEN[GM]}) redup dan baru aktif saat panjangnya dinaikkan.`,
+    `Mode ${modeName()} menerima akhiran maksimal ${MAXABS[GM]} huruf${rk() ? `; yang lebih panjang dari ${RNAME[LEN]} redup dan baru aktif di tingkat lebih tinggi` : ''}.`,
     'Tekan Enter untuk menambah. Dialog tetap terbuka untuk akhiran berikutnya.',
     'Ubah mode atau preset di bagian atas dialog untuk memasukkan trap ke daftar lain.'
   ];
@@ -2822,7 +2884,7 @@ function trapPreview() {                            // pratinjau langsung: akhir
   if (!parts.length) { $('trapInfo').innerHTML = trapTip(); return; }
   $('trapInfo').innerHTML = parts.slice(0, 8).map(s => {
     const e = endCount(s), tot = startCount(s), long = s.length > MAXABS[GM], dimmed = !long && s.length > MAXLEN[GM], big = tot > CFG.maxSolve;
-    const note = long ? `terlalu panjang (maks ${MAXABS[GM]})` : dimmed ? `redup, aktif di Brutal (${s.length})` : tot === 0 ? '0 solve, tidak akan muncul' : `${tot} solve` + (big ? ` (di atas ${CFG.maxSolve}: bukan trap)` : '');
+    const note = long ? `terlalu panjang (maks ${MAXABS[GM]})` : dimmed ? `redup, aktif di Ranked (${RNAME[s.length] || s.length})` : tot === 0 ? '0 solve, tidak akan muncul' : `${tot} solve` + (big ? ` (di atas ${CFG.maxSolve}: bukan trap)` : '');
     return `<div><b style="color:${long || tot === 0 ? '#ff5f7e' : big ? '#ffcc44' : '#3dffb0'}">${s}</b> · ${e.toLocaleString('id-ID')} akhir · ${note}</div>`;
   }).join('') + (parts.length > 8 ? `<div>… +${parts.length - 8}</div>` : '');
 }
@@ -2841,10 +2903,10 @@ const SC_DEFS = [
   { id: 'addWord', label: 'Tambah kata', def: 'Alt+W', run: () => openAdd() },
   { id: 'addTrap', label: 'Tambah trap', def: 'Alt+T', run: () => openAddTrap() },
   { id: 'sidebar', label: 'Tampil/sembunyikan grup trap', def: 'Alt+G', run: () => toggleSide() },
-  { id: 'mode', label: 'Ganti mode Normal/Brutal', def: 'Alt+M', run: () => setGM(GM === 'normal' ? 'brutal' : 'normal') },
-  { id: 'len5', label: 'Brutal 5 huruf', def: 'Alt+5', run: () => setLen(5) },
-  { id: 'len6', label: 'Brutal 6 huruf', def: 'Alt+6', run: () => setLen(6) },
-  { id: 'len7', label: 'Brutal 7 huruf', def: 'Alt+7', run: () => setLen(7) },
+  { id: 'mode', label: 'Ganti mode Normal/Brutal/Ranked', def: 'Alt+M', run: () => setGameMode(GM === 'normal' ? 'brutal' : RANKED ? 'normal' : 'ranked') },
+  { id: 'len5', label: 'Ranked Normal (5 huruf)', def: 'Alt+5', run: () => setLen(5) },
+  { id: 'len6', label: 'Ranked Legend (6 huruf)', def: 'Alt+6', run: () => setLen(6) },
+  { id: 'len7', label: 'Ranked Mythic (7 huruf)', def: 'Alt+7', run: () => setLen(7) },
   { id: 'reset', label: 'Reset terpakai', def: 'Alt+R', run: () => resetUsed() },
   { id: 'focus', label: 'Fokus ke kolom pencarian', def: 'Alt+S', run: () => { setView('search'); const el = mode === 'end' ? $('b') : $('a'); el.focus(); el.select(); } },
 ];
@@ -3115,8 +3177,8 @@ function groupMenu(ev, gi) {
     { t: g.off ? '<span class="ms">visibility</span> Tampilkan grup' : '<span class="ms">visibility_off</span> Sembunyikan grup', fn: `toggleOff(${gi})` },
     '-', { t: '<span class="ms">delete</span> Hapus grup', fn: `delGroup(${gi})` }]);
 }
-function openOdds() { oddsInputs(); EO = null; rndRender(); $('oddsModal').style.display = 'flex'; }
-function closeOdds() { $('oddsModal').style.display = 'none'; }
+function openOdds() { OM = null; oddsInputs(); EO = null; rndRender(); $('oddsModal').style.display = 'flex'; }
+function closeOdds() { OM = null; $('oddsModal').style.display = 'none'; }
 const OPAC = { def: Object.assign({ 0: 100, 1: 80, 2: 60, n: 50 }, lsGet('wh_opac_v1', {})), off: { 0: 100, 1: 80, 2: 60, n: 50 } };
 Object.assign(OPAC.def, (lsGet('wh_opac_v2', {}) || {}).def || {}); Object.assign(OPAC.off, (lsGet('wh_opac_v2', {}) || {}).off || {});
 const opacOf = k => Math.max(20, Math.min(100, +OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] || 100)) / 100;
@@ -3150,8 +3212,9 @@ const BR_LOG = [      // b = nomor build internal Bridge (angka yang dipakai pem
   { v: '1.0', b: 'build 1', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
+  { v: '1.15', t: ['Mode jadi Normal, Brutal (baru: tanpa ban, maks 5 huruf), dan Ranked (mode lama: ban, tingkat Normal/Legend/Mythic = 5/6/7 huruf)', 'Peluang Awalan bisa diedit terpisah untuk Normal, Brutal, dan Ranked', 'Brutal: awalan 2 huruf (yl, ii) punya batas muncul; setelah penuh tidak ditaruh di kanan lagi', 'Filter Huruf di Database Kata: dua kolom, bisa dipicu lewat N huruf, jumlah huruf min-maks', 'Blacklist Trap bisa diurutkan dan difilter menurut panjang'] },
   { v: '1.14', t: ['Bersihkan jadi Filter Trap: pilih banyak trap lewat filter (rasio jelek, akhir, solve, panjang, grup), lalu pindahkan ke satu grup atau hapus', 'Eksplor Trap bisa memilih banyak baris lalu memasukkannya ke satu grup', 'Scan tanpa hasil langsung mencari kata di internet, bertanda belum terverifikasi', 'Kata terpakai ikut disimpulkan dari beberapa scan yang kandidatnya sama', 'Prediksi ban membuang awalan dengan solve 1 dan lebih mengutamakan akhiran banyak'] },
-  { v: '1.13', t: ['Brutal bisa 5, 6, atau 7 huruf lewat dropdown Brutal (5); Alt+5, Alt+6, Alt+7 untuk ganti', 'Trap 5 sampai 7 huruf bisa campur dalam satu grup; yang lebih panjang dari pilihan redup', 'Peluang Awalan punya Batas Maksimal 6 dan 7 huruf', 'Admin bisa menyimpan Batas Maksimal dan Penuh di ronde sebagai default semua akun'] },
+  { v: '1.13', t: ['Panjang awalan 5, 6, atau 7 huruf lewat dropdown; Alt+5, Alt+6, Alt+7 untuk ganti', 'Trap 5 sampai 7 huruf bisa campur dalam satu grup; yang lebih panjang dari pilihan redup', 'Peluang Awalan punya Batas Maksimal 6 dan 7 huruf', 'Admin bisa menyimpan Batas Maksimal dan Penuh di ronde sebagai default semua akun'] },
   { v: '1.12', t: ['Kotak info kolom trap bisa diseret untuk mengatur urutan pil', 'Muncul catatan: yang paling kiri memudar dulu kalau ruang kurang'] },
   { v: '1.11', t: ['Info kolom trap maksimal 3: Solve, Rasio, Kena, Dibalas', 'Popup Strategi lebih lebar dan teks diringkas', 'Menu Bridge dengan changelog dan unduhan'] },
   { v: '1.10', t: ['Pil bergaya sinyal dan warna bertingkat', 'Solve makin sedikit makin merah', 'Adaptif selalu di paling atas', 'Cari trap di grup, tombol Reset muncul saat ada perubahan'] },
@@ -3199,11 +3262,12 @@ function blDel(t) { BL.delete(t); blRefresh(); }
 function blClear() { BL.clear(); blRefresh(); }
 function blMenu(ev, t) { ev.preventDefault(); ev.stopPropagation(); showMenu(ev, [{ t: `<span class="ms">block</span> Blacklist “${t}”`, fn: `blAdd('${t}')` }]); }
 function renderBl() {
-  const a = [...BL].sort((x, y) => x.length - y.length || x.localeCompare(y));
+  const f = blFilt(); $('blSort').value = BLF.sort; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
+  const a = [...BL].filter(f).sort((x, y) => (BLF.sort === 'az' ? x.localeCompare(y) : x.length - y.length || x.localeCompare(y)) * BLF.dir);
   const cand = autoTraps(), have = new Set(cand.map(x => x.t));
   const man = [...VALIDM].filter(t => !have.has(t) && !BL.has(t)).map(t => { const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), e = endCount(t); return { t, e, tot, rem, r: rem <= 0 ? Infinity : e / rem, n: CONF[t] || 0 }; });
-  const seen = cand.filter(x => x.n > 0 || VALIDM.has(x.t)).concat(man).sort((x, y) => (y.r === x.r ? y.e - x.e : y.r - x.r) || (x.t < y.t ? -1 : 1));
-  const unseen = cand.filter(x => !x.n && !VALIDM.has(x.t));
+  const seen = blOrder(cand.filter(x => x.n > 0 || VALIDM.has(x.t)).concat(man).filter(x => f(x.t)).sort((x, y) => (y.r === x.r ? y.e - x.e : y.r - x.r) || (x.t < y.t ? -1 : 1)));
+  const unseen = blOrder(cand.filter(x => !x.n && !VALIDM.has(x.t) && f(x.t)));
   const tabs = [['bl', 'Blacklist', a.length], ['new', 'Unchecked', unseen.length], ['seen', 'Valid', seen.length]];
   $('blTabs').innerHTML = tabs.map(([k, n, c]) => `<button class="dbt${BLT === k ? ' active' : ''}" onclick="blTab('${k}')">${n} <b>${c.toLocaleString('id-ID')}</b></button>`).join('');
   $('blQ').style.display = BLT === 'bl' ? 'none' : '';
@@ -3228,7 +3292,7 @@ const banClean = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice
 let OPP_PRED = { sig: '', list: [] }, BP_T = 0;
 function oppPredict() {      // ban lawan b = ia ingin awalan "x+b" (satu huruf tambahan di kiri) sampai ke kamu: ban b dan ekor pendeknya menutup awalan yang lebih pendek
   const op = [...new Set(BAN.opp.filter(Boolean))]; if (!op.length) return [];
-  const ban = banSet(), M = MAXLEN[GM], O = ODDS[GM] || {};   // peluang dasar (bukan yang diredam ronde): lawan bebas memilih
+  const ban = banSet(), M = MAXLEN[GM], O = ODDS[oddsKey()] || {};   // peluang dasar (bukan yang diredam ronde): lawan bebas memilih
   const sig = [GM, op.join(','), [...ban].join(','), [...BL].join(','), WORDS.length, used.size, CFG.maxSolve, JSON.stringify(O)].join('|');
   if (OPP_PRED.sig === sig) return OPP_PRED.list;
   const out = new Map();
@@ -3249,7 +3313,7 @@ function oppPredict() {      // ban lawan b = ia ingin awalan "x+b" (satu huruf 
 }
 function banBar() {
   const el = $('banBar'); if (!el) return;
-  el.style.display = GM === 'normal' ? 'none' : '';       // ban hanya ada di mode Brutal
+  el.style.display = !rk() ? 'none' : '';       // ban hanya ada di mode Ranked
   const me = BAN.me.filter(Boolean), op = BAN.opp.filter(Boolean), both = me.filter(t => op.includes(t));
   el.classList.toggle('has', !!(me.length || op.length));
   const pills = (list, col, who) => list.map(t => `<span class="bp" style="--bc:${col}" title="Ban ${who}">${t}</span>`).join('');   // kamu = oranye, lawan = merah; tanpa tulisan
@@ -3338,6 +3402,7 @@ function renderGroups() {
         <button class="sm" onclick="groupMenu(event,${i})" title="Pengaturan grup"><span class="ms">settings</span></button>
       </div>
       <div class="srl">${g.suffixes.length ? g.suffixes.map((s, si) => {
+        if (hiddenTrap(s)) return '';
         const e = endCount(s), tot = startCount(s), rem = solvesLeft(s);
         const flag = Math.max(rem, 0), bad = tot <= 1 || rem <= 0;       // angka solve; merah kalau 0 atau 1 (atau habis)
         const tip = stTip(e, rem, tot);
@@ -3485,6 +3550,7 @@ const CLN = { cat: -1, grp: -1, len: 0, q: '', rmin: '', rmax: '', emin: '', ema
 function cleanRows() {
   const rows = [];
   GROUPS.forEach((g, gi) => g.suffixes.forEach(s => {
+    if (hiddenTrap(s)) return;
     const tot = startCount(s), rem = Math.max(solvesLeft(s), 0), e = endCount(s);
     rows.push({ s, gi, tot, rem, e, r: rem <= 0 ? Infinity : e / rem, cat: tot === 0 ? 0 : tot === 1 ? 1 : tot <= CFG.maxSolve ? 2 : 3 });
   }));
@@ -3518,26 +3584,26 @@ function cleanFiltUi() {
   const sel = (t, k, opts, cur) => `<label>${t}<select class="num" onchange="cleanSet('${k}',this.value)">${opts.map(([v, n]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
   const inp = (t, k, ph) => `<label>${t}<input class="num" type="number" step="any" placeholder="${ph}" value="${esc(String(CLN[k]))}" oninput="cleanSet('${k}',this.value)"></label>`;
   const lens = [[0, 'Semua']]; for (let L = 2; L <= MAXABS[GM]; L++) lens.push([L, L + ' huruf']);
-  $('clnFilters').innerHTML = `<div class="chips"><span>Cepat:</span><button onclick="cleanPreset('rasio')">Rasio jelek (di bawah ${CFG.trap})</button><button onclick="cleanPreset('akhir')">Akhir sedikit (di bawah ${CFG.minEnd})</button><button onclick="cleanPreset('solve')">Solve 0 atau 1</button><button onclick="cleanPreset('reset')">Reset filter</button></div>
-    <div class="frow">${sel('Kategori', 'cat', [[-1, 'Semua'], [0, `0 solve (${cnt[0]})`], [1, `1 solve (${cnt[1]})`], [2, `Valid (${cnt[2]})`], [3, `Terlalu banyak (${cnt[3]})`]], CLN.cat)}${sel('Grup', 'grp', [[-1, 'Semua'], ...GROUPS.map((g, k) => [k, `#${k + 1}${g.name ? ' ' + esc(g.name) : ''}`])], CLN.grp)}${sel('Panjang', 'len', lens, CLN.len)}<label>Cari<input class="num" type="search" placeholder="potongan…" value="${esc(CLN.q)}" oninput="cleanSet('q',this.value)"></label></div>
+  $('clnFilters').innerHTML = `<div class="frow">${sel('Kategori', 'cat', [[-1, 'Semua'], [0, `0 solve (${cnt[0]})`], [1, `1 solve (${cnt[1]})`], [2, `Valid (${cnt[2]})`], [3, `Terlalu banyak (${cnt[3]})`]], CLN.cat)}${sel('Grup', 'grp', [[-1, 'Semua'], ...GROUPS.map((g, k) => [k, `#${k + 1}${g.name ? ' ' + esc(g.name) : ''}`])], CLN.grp)}${sel('Panjang', 'len', lens, CLN.len)}<label>Cari<input class="num" type="search" placeholder="potongan…" value="${esc(CLN.q)}" oninput="cleanSet('q',this.value)"></label></div>
     <div class="frow">${inp('Rasio dari', 'rmin', '0')}${inp('Rasio di bawah', 'rmax', String(CFG.trap))}${inp('Akhir min', 'emin', '0')}${inp('Akhir maks', 'emax', '')}${inp('Solve min', 'smin', '0')}${inp('Solve maks', 'smax', '')}</div>`;
 }
 function cleanRender() {
   if (!$('cleanModal')) return;
   const vis = cleanVis(), sel = vis.filter(r => !CLN.off.has(r.s)), tone = ['#ff5f7e', '#ffcc44', '#22c55e', '#7b8094'];
+  const mlog = Math.log(1 + Math.max(1, ...vis.filter(r => r.r !== Infinity).map(r => r.r)));
   $('clnWhere').textContent = '';
   $('clnCols').innerHTML = [['g', 'Grup'], ['e', 'Akhir'], ['s', 'Solve'], ['r', 'Rasio']].map(([k, t]) => `<button class="cth cr${CLN.sk === k ? ' on' : ''}" onclick="cleanSort('${k}')">${t}${CLN.sk === k ? `<span class="ms">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button>`).join('');
-  $('clnStats').textContent = `${vis.length} trap cocok dengan filter, ${sel.length} dipilih. Hapus atau pindahkan yang dipilih.`;
+  $('clnStats').innerHTML = `<span>${vis.length} trap cocok, ${sel.length} dipilih</span><button class="sm" style="width:auto;padding:0 10px" onclick="cleanPreset('reset')">Reset filter</button>`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<label class="crow"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)">
-      <b>${r.s}</b><span class="cg cr" style="color:${gcolor(r.gi)}">#${r.gi + 1}</span><span class="bd cr">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="bd cr">${fmtR(r.r)}</span></label>`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
+      <b>${r.s}</b><span class="cg cr" style="color:${gcolor(r.gi)}">#${r.gi + 1}</span><span class="bd cr">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw"><span class="rbar"><b style="width:${r.r === Infinity ? 100 : Math.max(3, Math.log(1 + r.r) / mlog * 100)}%;background:${dTier(r.r).c}"></b></span><span class="rv">${fmtR(r.r)}</span></span></label>`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
   $('clnList').scrollTop = sc;
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
   $('clnSelN').textContent = `(${sel.length}/${vis.length})`;
   const mg = $('clnMoveG'), keep = mg.value;
   mg.innerHTML = GROUPS.map((g, k) => `<option value="${k}">#${k + 1}${g.name ? ' ' + esc(g.name) : ''}</option>`).join('') + '<option value="new">＋ Grup baru</option>'; if ([...mg.options].some(o => o.value === keep)) mg.value = keep;
-  $('clnApply').innerHTML = `<span class="ms">delete</span> Hapus ${sel.length}`; $('clnApply').disabled = !sel.length;
-  $('clnMove').disabled = !sel.length; $('clnMove').innerHTML = `<span class="ms">drive_file_move</span> Pindahkan ${sel.length}`;
+  $('clnApply').innerHTML = '<span class="ms">delete</span>'; $('clnApply').setAttribute('data-tip', `Hapus ${sel.length} trap`); $('clnApply').disabled = !sel.length;
+  $('clnMove').disabled = !sel.length; $('clnMove').innerHTML = '<span class="ms">drive_file_move</span>'; $('clnMove').setAttribute('data-tip', `Pindahkan ${sel.length} trap ke grup tujuan`);
 }
 function cleanTick(s, on) { on ? CLN.off.delete(s) : CLN.off.add(s); cleanRender(); }
 function cleanAll(on) { const vis = cleanVis(); CLN.off = on ? new Set() : new Set(vis.map(r => r.s)); cleanRender(); }
@@ -3690,7 +3756,7 @@ function discMenu(ev, s) {
 }
 function discData() {
   const M = MAXLEN[GM], mineMap = new Map(), mine = [], cand = [];
-  GROUPS.forEach((g, gi) => g.suffixes.forEach(s => mineMap.set(s, gi)));
+  GROUPS.forEach((g, gi) => g.suffixes.forEach(s => { if (!hiddenTrap(s)) mineMap.set(s, gi); }));
   const mk = (s, gi) => {
     const e = endCount(s), tot = startCount(s), rem = Math.max(solvesLeft(s), 0);
     return { s, e, tot, rem, gi, r: rem <= 0 ? Infinity : e / rem };
@@ -3706,7 +3772,8 @@ function discData() {
     if (DISC.hideUnv && !(CONF[s] > 0)) continue;                       // belum pernah muncul di scan = belum terverifikasi
     cand.push(mk(s, -1));
   }
-  return { mine: DISC.derived ? mine.filter(d => discFrom(d)) : mine, cand };
+  let mn = mine; if (DISC.derived) mn = mn.filter(d => discFrom(d)); if (DISC.len) mn = mn.filter(d => d.s.length === DISC.len);       // Panjang dan Asal juga berlaku untuk trap-ku, bukan hanya kandidat
+  return { mine: mn, cand };
 }
 function renderDisc(focusId) {
   const el = $('disc');
@@ -4148,7 +4215,7 @@ function kbEmptyWhy() {          // daftar kosong: tunjukkan filter mana yang ke
     f.forEach(k => hit(k, f.length === 1));
   }
   const li = [], say = (k, txt) => { if (any[k]) li.push([single[k] || 0, any[k], `<li>${txt}</li>`]); };
-  if (q && !cand) li.push([1e9, 0, `<li>Pencarian <b>“${esc(q)}”</b>: tidak ada awalan ${outLen ? `berpanjang 2–${M} huruf (mode ${GM === 'brutal' ? 'Brutal' : 'Normal'})` : ''} yang mengandung itu${outLen && q.length > M ? `. Awalan itu lebih panjang dari batas mode ini, coba pindah ke Brutal` : ''}.</li>`]);
+  if (q && !cand) li.push([1e9, 0, `<li>Pencarian <b>“${esc(q)}”</b>: tidak ada awalan ${outLen ? `berpanjang 2–${M} huruf (mode ${modeName()})` : ''} yang mengandung itu${outLen && q.length > M ? `. Awalan itu lebih panjang dari batas mode ini, coba pindah ke Brutal` : ''}.</li>`]);
   say('zero', `<b>0 solve</b> (${KBCFG.zero === 'seen' ? 'Terlihat di game' : 'Sembunyikan'}): ${any.zero} awalan 0 solve disembunyikan${single.zero ? `, ${single.zero} di antaranya muncul kalau filter ini diubah` : ''}. Ubah ke <b>Semua</b>.`);
   say('maxS', `<b>Solve maksimal</b> (${KBCFG.maxS}): ${any.maxS} awalan punya solve lebih banyak${single.maxS ? `, ${single.maxS} muncul bila dinaikkan` : ''}.`);
   say('minS', `<b>Solve minimal</b> (${KBCFG.minS}): ${any.minS} awalan punya solve lebih sedikit. Turunkan.`);
@@ -4716,21 +4783,36 @@ function dictApply(m) {
 }
 
 // ---------- database kata: kata tambahan (custom_words.txt) dipisah dari kamus dasar (words.txt) ----------
-const DB = { azOpen: !!lsGet('wh_dbaz', false), sort: 'new', qm: 'start', tab: 'custom', sel: new Set(), recent: new Set(), editing: null, vis: [], fa: new Set(), fz: new Set() };
+const DB = { azOpen: !!lsGet('wh_dbaz', false), sort: 'new', qm: 'start', tab: 'custom', sel: new Set(), recent: new Set(), editing: null, vis: [], fa: new Set(), fz: new Set(), tr: new Set(), lmin: '', lmax: '', umin: '', umax: '' };
 const fmtK = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 10000 ? Math.round(n / 1000) + 'K' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
 function dbAz(k, c) { const S = k === 'a' ? DB.fa : DB.fz, was = S.has(c); S.clear(); if (!was) S.add(c); DB.sel = new Set(); dbRender(); }   // satu pilihan per kategori: klik lagi untuk melepas
+// filter tambahan: kata bisa dipicu lewat awalan N huruf kalau ada kata lain yang berakhiran N huruf pertamanya; panjang kata dan jumlah huruf unik min-maks
+const dbExOn = () => DB.tr.size > 0 || DB.lmin !== '' || DB.lmax !== '' || DB.umin !== '' || DB.umax !== '';
+function dbExOk(w) {
+  const n = w.length;
+  if (DB.lmin !== '' && n < +DB.lmin) return false; if (DB.lmax !== '' && n > +DB.lmax) return false;
+  if (DB.umin !== '' || DB.umax !== '') { const u = new Set(w).size; if (DB.umin !== '' && u < +DB.umin) return false; if (DB.umax !== '' && u > +DB.umax) return false; }
+  if (DB.tr.size) { let ok = false; for (const L of DB.tr) { if (n > L && endCount(w.slice(0, L)) > 0) { ok = true; break; } } if (!ok) return false; }
+  return true;
+}
+function dbTr(L) { DB.tr.has(L) ? DB.tr.delete(L) : DB.tr.add(L); DB.sel = new Set(); dbRender(); }
+function dbEx(k, v) { DB[k] = (v === '' || !isFinite(+v)) ? '' : String(Math.max(0, Math.round(+v))); DB.sel = new Set(); dbRender(); }
+function dbExClear() { DB.tr.clear(); DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); dbRender(); }
 function dbAzClear(k) { (k === 'a' ? DB.fa : DB.fz).clear(); DB.sel = new Set(); dbRender(); }
 let DBAZC = { src: null, n: -1, A: {}, Z: {} };
 function dbAzToggle() { DB.azOpen = !DB.azOpen; lsSet('wh_dbaz', DB.azOpen); dbAzRender(DB.tab === 'custom' ? CUSTOM : BASE); }
 function dbAzRender(src) {
   const one = S => [...S][0].toUpperCase();
-  const sum = [DB.fa.size ? `Awalan <b>${one(DB.fa)}</b>` : '', DB.fz.size ? `Akhiran <b>${one(DB.fz)}</b>` : ''].filter(Boolean).join(' · ');
+  const sum = [DB.fa.size ? `Awalan <b>${one(DB.fa)}</b>` : '', DB.fz.size ? `Akhiran <b>${one(DB.fz)}</b>` : '', dbExOn() ? 'Filter <b>tambahan</b>' : ''].filter(Boolean).join(' · ');
   let body = '';
   if (DB.azOpen) {
     if (DBAZC.src !== src || DBAZC.n !== src.length) { const A = {}, Z = {}; for (const w of src) { const a = w[0], z = w[w.length - 1]; A[a] = (A[a] || 0) + 1; Z[z] = (Z[z] || 0) + 1; } DBAZC = { src, n: src.length, A, Z }; }
     const { A, Z } = DBAZC;
-    const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), row = (k, T, S, lab) => `<div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azg">${L.map(c => `<button class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div>`;
-    body = `<div class="azbody">${row('a', A, DB.fa, 'Awalan')}${row('z', Z, DB.fz, 'Akhiran')}</div>`;
+    const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azg">${L.map(c => `<button class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div></div>`;
+    const num = (k, ph) => `<input class="num" type="number" min="0" placeholder="${ph}" value="${DB[k]}" onchange="dbEx('${k}',this.value)">`;
+    const ex = `<div class="azc azx"><div class="azh"><span>Bisa dipicu lewat awalan</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azg">${[2, 3, 4, 5, 6, 7].map(n => `<button class="azt${DB.tr.has(n) ? ' on' : ''}" onclick="dbTr(${n})"><b>${n}</b><small>huruf</small></button>`).join('')}</div>
+      <div class="azfld"><label>Panjang kata ${num('lmin', 'min')} <span>sampai</span> ${num('lmax', 'maks')}</label><label>Huruf unik ${num('umin', 'min')} <span>sampai</span> ${num('umax', 'maks')}</label></div></div>`;
+    body = `<div class="azbody">${row('a', A, DB.fa, 'Awalan')}${row('z', Z, DB.fz, 'Akhiran')}${ex}</div>`;
   }
   $('dbAZ').innerHTML = `<button class="azacc${DB.azOpen ? ' open' : ''}" onclick="dbAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>${body}`;
 }
@@ -4819,7 +4901,7 @@ function dbSortMenu(ev) {
 }
 function dbSetSort(k) { DB.sort = k; DB.sel = new Set(); dbRender(); }
 function dbScan(v) {                                              // scan OCR saat di halaman database: langsung cari kata yang cocok
-  DB.fa.clear(); DB.fz.clear(); DB.sel = new Set(); $('dbSearch2').value = '';
+  DB.fa.clear(); DB.fz.clear(); DB.tr.clear(); DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); $('dbSearch2').value = '';
   const m = mode === 'end' ? 'end' : 'start'; $('dbSearch').value = v; dbSetMode(m);
 }
 function dbModeMenu(ev) {
@@ -4838,15 +4920,15 @@ function dbRender() {
   if (!document.body.classList.contains('v-db')) return;
   const custom = DB.tab === 'custom', Q = dbQuery(), pred0 = Q.pred, src = custom ? CUSTOM.slice().reverse() : BASE;   // tambahan: yang terbaru di atas
   dbAzRender(src);
-  const fa = DB.fa, fz = DB.fz, pred = w => (!fa.size || fa.has(w[0])) && (!fz.size || fz.has(w[w.length - 1])) && pred0(w);
-  const none = Q.none && !fa.size && !fz.size, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
+  const fa = DB.fa, fz = DB.fz, ex = dbExOn(), pred = w => (!fa.size || fa.has(w[0])) && (!fz.size || fz.has(w[w.length - 1])) && pred0(w) && (!ex || dbExOk(w));
+  const none = Q.none && !fa.size && !fz.size && !ex, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
   const { vis, total } = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
   $('dbNC').textContent = CUSTOM.length.toLocaleString('id-ID'); $('dbNB').textContent = BASE.length.toLocaleString('id-ID');
   $('dbTabC').classList.toggle('active', custom); $('dbTabB').classList.toggle('active', !custom);
   $('dbAddIn').placeholder = custom ? 'Ketik satu kata atau banyak sekaligus, dipisah spasi, koma, atau baris baru.' : 'Ketik satu kata atau banyak sekaligus untuk kamus dasar, dipisah spasi, koma, atau baris baru.';
   $('dbCount').textContent = `${total.toLocaleString('id-ID')} kata${total > DB_CAP ? ` · ${DB_CAP} teratas` : ''}`;
-  const key = [DB.tab, DB.sort, DB.qm, $('dbSearch').value, $('dbSearch2').value, [...fa], [...fz], src.length].join('|'), sc = $('dbList').scrollTop;
+  const key = [DB.tab, DB.sort, DB.qm, $('dbSearch').value, $('dbSearch2').value, [...fa], [...fz], [...DB.tr], DB.lmin, DB.lmax, DB.umin, DB.umax, src.length].join('|'), sc = $('dbList').scrollTop;
   if (key !== DB.key) { DB.key = key; DB.shown = DB_CHUNK; }                                            // kueri baru: mulai dari bagian pertama; edit/hapus: pertahankan posisi
   DB.Q = Q; DB.custom = custom; DB.shown = Math.min(Math.max(DB.shown, DB_CHUNK), vis.length);
   $('dbList').innerHTML = vis.length ? vis.slice(0, DB.shown).map(w => dbRowHtml(w)).join('') : `<div class="more">${custom && !CUSTOM.length ? 'Belum ada kata tambahan. Tambahkan lewat panel Tambah Kata.' : 'Tidak ada kata yang cocok.'}</div>`;
