@@ -483,7 +483,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </div></details>
 
 <details class="gd"><summary><span class="ms">gpp_bad</span> Ban Awalan</summary><div class="gb">
-<p>Di awal match kedua pemain mem-ban awalan. Awalan yang di-ban tidak akan muncul, jadi sistem <b>tidak merekomendasikan trap</b> pada awalan itu. Contoh: kamu ban <code>mus</code> dan <code>us</code>, maka peluang <code>esmus</code> muncul naik, dan itu bagus untuk menyerang.</p>
+<p>Ban hanya ada di mode <b>Brutal</b> (bar Ban disembunyikan di mode Normal). Di awal match kedua pemain mem-ban awalan. Awalan yang di-ban tidak akan muncul, jadi sistem <b>tidak merekomendasikan trap</b> pada awalan itu. Contoh: kamu ban <code>mus</code> dan <code>us</code>, maka peluang <code>esmus</code> muncul naik, dan itu bagus untuk menyerang.</p>
 <ul>
 <li>Klik bar <b>Ban</b> di sidebar. Tiap sisi punya <b>8 slot</b> (boleh tidak diisi). Pil oranye = ban-mu, pil merah = ban lawan.</li>
 <li><b>Scan Ban</b> (<kbd>]</kbd>) membaca panel <i>Banned Prefixes</i> di game (kamu di kiri, lawan di kanan) dan <b>menimpa kedua daftar</b>. Pertama tekan <b>Pilih Area</b> (<kbd>[</kbd>) dan seret kotak di sekitar daftar <b>tanpa judulnya</b>.</li>
@@ -1993,7 +1993,8 @@ const BAN_RANKS = [['bronze', 'Bronze', 1], ['silver', 'Silver', 2], ['gold', 'G
 const BAN = Object.assign({ meRank: 'legend', oppRank: 'legend', me: [], opp: [], def: [] }, lsGet('wh_bans_v1', {}) || {});
 if (!Array.isArray(BAN.def)) BAN.def = [];
 let BANSET = null;
-const banSet = () => BANSET || (BANSET = new Set([...BAN.me, ...BAN.opp].filter(Boolean)));
+const NOBAN = new Set();
+const banSet = () => GM === 'normal' ? NOBAN : (BANSET || (BANSET = new Set([...BAN.me, ...BAN.opp].filter(Boolean))));      // mode Normal tidak punya ban
 const BAN_SLOTS = 8;                       // jatah maksimal (Mythic); tidak semua kotak harus diisi
 const banSlots = () => BAN_SLOTS;
 let BAN_AREA = false;
@@ -2931,6 +2932,7 @@ function oppPredict() {      // ban lawan b = ia ingin awalan "x+b" (satu huruf 
 }
 function banBar() {
   const el = $('banBar'); if (!el) return;
+  el.style.display = GM === 'normal' ? 'none' : '';       // ban hanya ada di mode Brutal
   const me = BAN.me.filter(Boolean), op = BAN.opp.filter(Boolean), both = me.filter(t => op.includes(t));
   el.classList.toggle('has', !!(me.length || op.length));
   const pills = (list, col, who) => list.map(t => `<span class="bp" style="--bc:${col}" title="Ban ${who}">${t}</span>`).join('');   // kamu = oranye, lawan = merah; tanpa tulisan
