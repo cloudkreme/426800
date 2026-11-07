@@ -103,8 +103,8 @@
 .atb .me{margin-left:6px}
 .stt.sep{border-top:1px solid var(--line);margin:6px -16px 0;padding:16px 16px 0}
 .w.g{container-type:inline-size;container-name:wg}
-@container wg (max-width:255px){body.rs-all.rs1-ratio .tails .rk-ratio,body.rs-all.rs1-pill .tails .rk-pill,body.rs-all.rs1-trap .tails .rk-trap,body.rs-all.rs1-cnt .tails .rk-cnt{display:none}}
-@container wg (max-width:175px){body.rs-all.rs2-ratio .tails .rk-ratio,body.rs-all.rs2-pill .tails .rk-pill,body.rs-all.rs2-trap .tails .rk-trap,body.rs-all.rs2-cnt .tails .rk-cnt{display:none}}
+body.rs-all.rs1-ratio .tails .rk-ratio,body.rs-all.rs1-pill .tails .rk-pill,body.rs-all.rs1-trap .tails .rk-trap,body.rs-all.rs1-cnt .tails .rk-cnt{order:-2}   /* yang dipilih "sembunyikan dulu" ditaruh paling kiri, jadi kena fade duluan */
+body.rs-all.rs2-ratio .tails .rk-ratio,body.rs-all.rs2-pill .tails .rk-pill,body.rs-all.rs2-trap .tails .rk-trap,body.rs-all.rs2-cnt .tails .rk-cnt{order:-1}
 
 .lv5{flex:none;display:inline-flex;align-items:center;gap:3px;height:20px;box-sizing:border-box;padding:1px 7px 0;border-radius:10px;font-style:normal;font-size:11px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 60%,transparent);background:color-mix(in srgb,var(--gc) 16%,transparent);white-space:nowrap}
 .lv5 svg{display:block;flex:none;margin:0}
@@ -316,12 +316,12 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </header>
 <div id="setModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeSettings()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:480px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px">
-    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya<button class="sm sq" id="guideHelp" style="margin-left:2px;border:none;background:transparent;color:var(--mute);display:none" onclick="RETSET=true;closeSettings();openGuide()" data-tip="Panduan"><span class="ms">help</span></button></div>
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya<button class="sm sq" id="guideHelp" style="display:none;order:1" onclick="RETSET=true;closeSettings();openGuide()" data-tip="Panduan"><span class="ms">help</span></button></div>
     <div class="mg"><div class="mgh">Akun &amp; Alat</div><div class="menu">
       <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
       <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
       <button class="mrow" id="guideRow" onclick="RETSET=true;closeSettings();openGuide()"><span class="mi"><span class="ms">menu_book</span></span>Panduan</button>
-      <button class="mrow" id="bridgeRow" style="display:none" onclick="closeSettings();bridgeDl()"><span class="mi"><span class="ms">download</span></span>Unduh Bridge</button>
+      <button class="mrow" id="bridgeRow" style="display:none" onclick="RETSET=true;closeSettings();openDl()"><span class="mi"><span class="ms">download</span></span>Bridge</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openShortcuts()"><span class="mi"><span class="ms">keyboard</span></span>Shortcuts</button>
     </div></div>
     <div class="mg"><div class="mgh">Strategi</div><div class="menu">
@@ -621,6 +621,14 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <input type="file" id="bkFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none" onchange="bkImport(this.files[0])">
   </div>
 </div>
+<div id="dlModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeDl()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">download</span> Bridge</b><button class="sm sq" onclick="closeDl()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="seg" id="dlTabs" style="display:flex"></div>
+    <div id="dlBody" style="overflow-y:auto;min-height:180px;max-height:52vh;display:flex;flex-direction:column;gap:10px"></div>
+    <button id="dlBtn" onclick="bridgeDl()" style="width:100%;padding:13px;font-size:14px;font-weight:700;border-color:var(--ok);color:var(--ok);display:flex;align-items:center;justify-content:center;gap:8px"><span class="ms">download</span> Unduh Bridge</button>
+  </div>
+</div>
 <div id="brModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeBr()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">sensors_off</span> Bridge belum terhubung</b><button class="sm sq" onclick="closeBr()" title="Tutup"><span class="ms">close</span></button></div>
@@ -747,7 +755,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="viewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeView()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:360px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:500px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Strategi</b><button class="sm sq" onclick="closeView()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="seg" id="stratTabs"></div>
     <div class="stt" style="margin-top:8px">Info Di Samping Kata</div>
@@ -1305,6 +1313,11 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #banPred .pp{font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
 #banPred .pp small{color:var(--mute);font-weight:600;margin-left:3px;text-transform:none}
 .irow .rsic{margin-left:auto;align-self:center;display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}
+#setModal > div > div:first-child > button.sq:last-child{order:2}
+.dlg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.dlh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
+.dlh span{color:var(--mute);font-size:11px}
+.dlg ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6}
 .irow.stk{flex-wrap:wrap}
 .irow.stk .rsic{flex:0 0 100%;margin:6px 0 0 26px;align-self:flex-start;justify-content:flex-start}
 .irow .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
@@ -2426,10 +2439,10 @@ function npills(ts) {
 }
 // pilihan info di samping kata = sekaligus strategi (tombol di header)
 const INFO_OPTS = [
-  ['def', 'Trap Untukku', 'Tiga trap yang bisa lawan kirim balik ke aku lewat jawabannya kalau aku jawab kata ini.', 'def'],
-  ['sum', 'Ringkasan', 'Kena (hijau ke kuning) = peluang lawan kena trapmu, Dibalas (hijau ke merah) = peluang lawan menjebak balik kamu; makin merah makin bahaya. Huruf akhir yang jadi awalan trap ikut diwarnai sama dengan pil Kena.', 'def'],
-  ['spawn', 'Peluang Spawn', 'Awalan yang bisa muncul untuk lawan, peluangnya (sinyal 1-4 batang, makin penuh makin mungkin), dan apakah trap atau aman.', 'off'],
-  ['new', 'Trap Baru', 'Tiga trap yang bisa muncul tapi belum ada di grupku. Batang sinyal = kekuatan: 1 merah (lemah), 2 kuning (sedang), 3 hijau muda (kuat), 4 hijau (ganas).', 'off'],
+  ['def', 'Trap Untukku', 'Trap yang bisa lawan balikkan ke aku.', 'def'],
+  ['sum', 'Ringkasan', 'Kena = peluang lawan kena trapmu. Dibalas = peluang lawan menjebak balik. Huruf akhir trap ikut diwarnai.', 'def'],
+  ['spawn', 'Peluang Spawn', 'Awalan yang mungkin muncul untuk lawan, trap atau aman.', 'off'],
+  ['new', 'Trap Baru', 'Tiga trap baru yang bisa muncul. Sinyal = kekuatan, merah lemah, hijau kuat.', 'off'],
   ['none', 'Bersih', 'Kata saja, tanpa info tambahan.', 'both'],
 ];
 // strategi dipilih lewat tab (defensif / ofensif); tiap strategi mengingat pilihan info-nya sendiri
@@ -2976,11 +2989,11 @@ const opacOf = k => Math.max(20, Math.min(100, +OPAC[CFG.strategy === 'off' ? 'o
 function renderView() {
   const off = CFG.strategy === 'off';
   $('opacTitle').textContent = 'Opacity Kategori · ' + (off ? 'Ofensif' : 'Defensif');
-  $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Risiko</b><small>Berapa kata balasan lawan yang dianggap pasti menjebakmu balik.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div>`;
-  const RSH = [['pill', 'Solve', 'Pil sisa dari total solve: transparan saat masih banyak, mulai menyala di sisa 4 (kuning), makin sedikit makin merah', C_SOLVE, `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
-    ['ratio', 'Rasio', 'Stok katamu banyak, jawaban lawan tinggal sedikit. Makin kuat (Lemah, Sedang, Kuat, Ganas), makin enak dipakai.', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">${sigSvg(3, 1)}Kuat</span>`],
-    ['trap', 'Trap', 'Sinyal peluang lawan kena trapmu. Hijau = tinggi, kuning = sedang, amber = rendah, redup = tidak ada.', '#a3e635', dot5('target', DOT_TRAP, 'Peluang Trap', false, 3, 0.7)],
-    ['cnt', 'Risiko', 'Sinyal peluang lawan menjebak balik kamu (Dibalas). Hijau = kecil, merah = besar.', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3, 0.6)]];
+  $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Risiko</b><small>Jumlah balasan lawan yang dianggap pasti membalas.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div>`;
+  const RSH = [['pill', 'Solve', 'Sisa solve. Menyala mulai sisa 4, makin sedikit makin merah.', C_SOLVE, `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
+    ['ratio', 'Rasio', 'Katamu banyak, jawaban lawan sedikit. Makin kuat, makin enak dipakai.', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">Kuat${sigSvg(3)}</span>`],
+    ['trap', 'Trap', 'Peluang lawan kena trapmu. Hijau tinggi, kuning sedang, redup tidak ada.', '#a3e635', dot5('target', DOT_TRAP, 'Peluang Trap', false, 3, 0.7)],
+    ['cnt', 'Risiko', 'Peluang lawan menjebak balik. Hijau kecil, merah besar.', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3, 0.6)]];
   $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
     `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
   if (['pill', 'ratio', 'trap', 'cnt'].filter(k => RSHOW[k]).length === 3) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:4px;margin-bottom:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Risiko']].filter(([k]) => RSHOW[k]).map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
@@ -2993,6 +3006,23 @@ function renderView() {
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
+const BR_LOG = [
+  { v: '16', d: '8 Nov 2026', t: ['Awalan berhuruf depan J (“jo”, “ja”) terbaca utuh', 'Hasil OCR yang ragu dibaca ulang dengan ukuran lain'] },
+  { v: '15', d: '8 Nov 2026', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar sendiri kalau huruf di tepi terpotong'] },
+  { v: '7–14', d: 'Okt–Nov 2026', t: ['Scan ban jauh lebih cepat dan akurat', 'Scan awalan lebih cepat', 'Konsol tidak membeku saat diklik', 'Update otomatis bertanda tangan'] },
+];
+const WEB_LOG = [
+  { d: '8 Nov 2026', t: ['Info kolom trap: Solve, Rasio, Kena, Dibalas, maksimal 3 pilihan', 'Pil bergaya sinyal dan warna bertingkat', 'Adaptif selalu di paling atas', 'Cari trap di grup', 'Impor dan ekspor format Samkat, 426800, CSV, teks'] },
+  { d: 'Sebelumnya', t: ['Popup Strategi, Blacklist, Backup, dan Menu Lainnya dirapikan', 'Akun, perangkat, dan update Bridge otomatis'] },
+];
+let DLT = 'br';
+function openDl() { DLT = 'br'; renderDl(); $('dlModal').style.display = 'flex'; }
+function closeDl() { $('dlModal').style.display = 'none'; }
+function dlTab(k) { DLT = k; renderDl(); }
+function renderDl() {
+  $('dlTabs').innerHTML = [['br', 'Changelog Bridge'], ['web', 'Changelog Web']].map(([k, n]) => `<button class="dbt${DLT === k ? ' active' : ''}" style="flex:1" onclick="dlTab('${k}')">${n}</button>`).join('');
+  $('dlBody').innerHTML = (DLT === 'br' ? BR_LOG : WEB_LOG).map(e => `<div class="dlg"><div class="dlh"><b>${DLT === 'br' ? 'v' + esc(e.v) : esc(e.d)}</b>${DLT === 'br' ? `<span>${esc(e.d)}</span>` : ''}</div><ul>${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+}
 function irowFit() {      // contoh pil ditaruh di bawah teks (stack) kalau ruang di kanan tidak cukup untuk teks penjelasan
   document.querySelectorAll('#viewModal .irow').forEach(r => {
     const sm = r.querySelector('.rsic'); if (!sm) return;
@@ -4733,7 +4763,7 @@ function fitTails() {
   ts.forEach(t => t.classList.remove('wr'));
   const wr = ts.map(t => { const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
-  const ins = ts.map(t => { const n = t.firstElementChild, f = n.firstElementChild; return !!f && f.getBoundingClientRect().left < n.getBoundingClientRect().left - 1; });   // rata kanan: yang meluber terpotong di kiri
+  const ins = ts.map(t => { const n = t.firstElementChild, kids = [...n.children]; return !!kids.length && Math.min(...kids.map(c => c.getBoundingClientRect().left)) < n.getBoundingClientRect().left - 1; });   // rata kanan: yang meluber terpotong di kiri
   ts.forEach((t, i) => t.firstElementChild.classList.toggle('ov', ins[i] && wr[i]));   // fade kiri hanya untuk baris yang turun ke bawah (turunan), bukan yang sejajar di samping kata
 }
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
@@ -4807,7 +4837,7 @@ function render(res, a, b) {
   if (live.length) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
     live.slice(0, 120).forEach(({ w, t, ec, p }) => {
-      right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')"><span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio Tak Terhingga · Solve Habis">${sigSvg(4, 1)}Buntu</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p), p)])}</div>`;
+      right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')"><span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio Tak Terhingga · Solve Habis">Buntu${sigSvg(4)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p), p)])}</div>`;
     });
   }
   const per = {}; trap.forEach(t => per[t.p.gi] = (per[t.p.gi] || 0) + 1);
@@ -4827,7 +4857,7 @@ function render(res, a, b) {
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
     const sfxHtml = nest ? `<span class="sfx" style="color:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span class="ul" style="--uc:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
     const tk = tier(endCount(p.suf), rem), totS = startCount(p.suf);
-    right += `<div class="w g${rem <= 0 ? ' live' : ''}" style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')"><span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} Dari ${totS} Solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} Kata Berakhiran Ini ÷ ${Math.max(rem, 0)} Solve">${sigSvg(cls4(tk) + 1, 1)}${TIER_NAME[tk]}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
+    right += `<div class="w g${rem <= 0 ? ' live' : ''}" style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')"><span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} Dari ${totS} Solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} Kata Berakhiran Ini ÷ ${Math.max(rem, 0)} Solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
   });
   if (trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} lagi · tampilkan</div>`;
   const nTrap = trap.length + live.length;
