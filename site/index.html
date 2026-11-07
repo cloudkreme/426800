@@ -103,8 +103,6 @@
 .atb .me{margin-left:6px}
 .stt.sep{border-top:1px solid var(--line);margin:6px -16px 0;padding:16px 16px 0}
 .w.g{container-type:inline-size;container-name:wg}
-body.rs-all.rs1-ratio .tails .rk-ratio,body.rs-all.rs1-pill .tails .rk-pill,body.rs-all.rs1-trap .tails .rk-trap,body.rs-all.rs1-cnt .tails .rk-cnt{order:-2}   /* yang dipilih "sembunyikan dulu" ditaruh paling kiri, jadi kena fade duluan */
-body.rs-all.rs2-ratio .tails .rk-ratio,body.rs-all.rs2-pill .tails .rk-pill,body.rs-all.rs2-trap .tails .rk-trap,body.rs-all.rs2-cnt .tails .rk-cnt{order:-1}
 
 .lv5{flex:none;display:inline-flex;align-items:center;gap:3px;height:20px;box-sizing:border-box;padding:1px 7px 0;border-radius:10px;font-style:normal;font-size:11px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 60%,transparent);background:color-mix(in srgb,var(--gc) 16%,transparent);white-space:nowrap}
 .lv5 svg{display:block;flex:none;margin:0}
@@ -1318,6 +1316,12 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .dlh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
 .dlh span{color:var(--mute);font-size:11px}
 .dlg ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6}
+.ordrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ordit{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:2px}
+.ordit b{font-size:12px;padding:0 6px}
+.ordit button{width:24px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:none;background:none;color:var(--text);border-radius:6px;cursor:pointer}
+.ordit button:disabled{opacity:.25;cursor:default}
+.ordit .ms{font-size:18px;margin:0;width:auto}
 .irow.stk{flex-wrap:wrap}
 .irow.stk .rsic{flex:0 0 100%;margin:6px 0 0 26px;align-self:flex-start;justify-content:flex-start}
 .irow .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
@@ -2470,6 +2474,18 @@ rsecApply();
 const RSHOW = Object.assign({ pill: true, ratio: false, trap: true, cnt: true }, lsGet('wh_rshow_v1', {}));
 { const on = ['pill', 'ratio', 'trap', 'cnt'].filter(k => RSHOW[k]); on.slice(3).forEach(k => { RSHOW[k] = false; }); }   // maksimal 3 info
 rsecApply();
+let RORD = lsGet('wh_rord_v1', ['pill', 'ratio', 'trap', 'cnt']);
+if (!Array.isArray(RORD) || RORD.length !== 4 || ['pill', 'ratio', 'trap', 'cnt'].some(k => !RORD.includes(k))) RORD = ['pill', 'ratio', 'trap', 'cnt'];
+function rordApply() {
+  let st = document.getElementById('ordCss'); if (!st) { st = document.createElement('style'); st.id = 'ordCss'; document.head.appendChild(st); }
+  st.textContent = RORD.map((k, i) => `.tails .rk-${k}{order:${i}}`).join('');
+}
+function rordMove(k, d) {
+  const sel = RORD.filter(x => RSHOW[x]), i = sel.indexOf(k), j = i + d; if (i < 0 || j < 0 || j >= sel.length) return;
+  const a = RORD.indexOf(k), b = RORD.indexOf(sel[j]); [RORD[a], RORD[b]] = [RORD[b], RORD[a]];
+  lsSet('wh_rord_v1', RORD); rordApply(); renderView(); search();
+}
+rordApply();
 const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails"><div class="tin">${h}</div></div>` : ''; };
 function rshToggle(k) { if (!RSHOW[k] && ['pill', 'ratio', 'trap', 'cnt'].filter(x => RSHOW[x]).length >= 3) { toast('Maksimal 3 info di kolom trap, matikan salah satu dulu'); return; } RSHOW[k] = !RSHOW[k]; lsSet('wh_rshow_v1', RSHOW); rsecApply(); renderView(); search(); }
 const SOLVE_PAL = ['#ef2b2b', '#f04a3a', '#f97316', '#fb9a24', '#fbbf24', '#8f8a76'];   // sisa solve 0..5: kuning (4) -> amber -> oranye -> merah (1, 0) = makin berbahaya; 5 = baru mulai menyala   // sisa solve 0..5: makin sedikit makin mencolok (5 hampir menyatu dengan latar)
@@ -2996,7 +3012,8 @@ function renderView() {
     ['cnt', 'Risiko', 'Peluang lawan menjebak balik. Hijau kecil, merah besar.', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3, 0.6)]];
   $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
     `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
-  if (['pill', 'ratio', 'trap', 'cnt'].filter(k => RSHOW[k]).length === 3) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:4px;margin-bottom:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Risiko']].filter(([k]) => RSHOW[k]).map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
+  { const sel = RORD.filter(x => RSHOW[x]), NM = { pill: 'Solve', ratio: 'Rasio', trap: 'Trap', cnt: 'Risiko' };
+    if (sel.length > 1) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px">Urutan di kartu (kiri ke kanan):</div><div class="ordrow">' + sel.map((k, i) => `<span class="ordit"><button ${i ? '' : 'disabled'} onclick="rordMove('${k}',-1)" title="Geser ke kiri"><span class="ms">chevron_left</span></button><b>${NM[k]}</b><button ${i < sel.length - 1 ? '' : 'disabled'} onclick="rordMove('${k}',1)" title="Geser ke kanan"><span class="ms">chevron_right</span></button></span>`).join('') + '</div><div class="status" style="margin-top:6px;line-height:1.5">Yang paling kiri kemungkinan disembunyikan (memudar) kalau ruang kurang.</div>'); }
   $('stratTabs').innerHTML = [['def', 'Defensif'], ['off', 'Ofensif']].map(([k, n]) => `<button class="dbt${(k === 'off') === off ? ' active' : ''}" onclick="setStrat('${k}')">${n}</button>`).join('');
   const cur = infoOf();
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span>${infoSample(k) ? `<span class="rsic" style="gap:4px;flex:none">${infoSample(k)}</span>` : ''}</button>`).join('');
