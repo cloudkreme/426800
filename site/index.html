@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>426800</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0,0&display=block" rel="stylesheet">
@@ -92,12 +93,23 @@
 .atw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 .atb{width:100%;min-width:540px;border-collapse:collapse;font-size:13px}
 .atb th{text-align:left;font-weight:600;color:var(--mute);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-.atb td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.atb td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+#acctBody,#adminBody{display:flex;flex-direction:column;gap:26px}
+.pwr{display:flex;gap:8px;align-items:stretch;flex-wrap:nowrap}
+.pwr input{flex:1;min-width:0;height:38px;box-sizing:border-box}
+.pwr .gbtn{height:38px;padding:0 16px;box-sizing:border-box}
 .atb tr:last-child td{border-bottom:none}
 .atb .ate{color:var(--mute);text-align:center;padding:14px}
 .atb .me{margin-left:6px}
 .fpk{flex:1;min-width:200px;border:2px dashed var(--line);border-radius:12px;padding:14px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fpk:hover{border-color:var(--mute)}
+#btnReset.off{opacity:.4}
+#btnReset.on{border-color:color-mix(in srgb,var(--warn) 70%,var(--line));color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card));animation:rstp 2.4s ease-in-out infinite}
+@keyframes rstp{0%,100%{box-shadow:0 0 0 0 rgba(255,204,68,0)}50%{box-shadow:0 0 0 3px rgba(255,204,68,.2)}}
+@media (prefers-reduced-motion:reduce){#btnReset.on{animation:none}}
+.arow:has(.fpk){align-items:stretch;flex-wrap:nowrap}
+.arow:has(.fpk) .gbtn{display:inline-flex;align-items:center;justify-content:center;padding:0 16px}
+.asec .at + .asub{margin-top:-3px}
 .atab{display:flex;gap:6px}.atab button{flex:1;padding:9px;font-weight:600}.atab button.on{border-color:var(--ok);color:var(--ok)}
 /* panduan */
 #guideBody{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0}
@@ -260,7 +272,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <input type="text" id="b" placeholder="Akhiran..." autocomplete="off" spellcheck="false" oninput="search()" style="display:none">
     <input type="text" id="usedIn" placeholder="Terpakai ↵" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')addUsed(this)">
     <button onclick="undoUsed()" title="Urungkan (Ctrl+Z)"><span class="ms">undo</span></button>
-    <button onclick="resetUsed()" title="Reset kata terpakai"><span class="ms">restart_alt</span> <span id="usedN">0</span></button>
+    <button id="btnReset" class="off" onclick="resetUsed()" title="Reset kata terpakai"><span class="ms">restart_alt</span> <span id="usedN">0</span></button>
     <span id="count" style="display:none"></span>
   </div>
 </header>
@@ -568,7 +580,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div id="brMsg" class="status" style="min-height:18px"></div>
     <div class="row">
       <button id="brDl" onclick="bridgeDl()" style="display:none"><span class="ms">download</span> Unduh Bridge</button>
-      <button id="brChk" onclick="brRefresh()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">refresh</span> Periksa lagi</button>
+      <button id="brChk" onclick="brRefresh()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">refresh</span> Periksa</button>
     </div>
   </div>
 </div>
@@ -1408,7 +1420,7 @@ details.nr .w{margin-top:6px}
       '<div class="gmsg ' + (msg && msg.ok ? 'gok' : 'gerr') + '" id="gMsg" style="display:' + (msg ? 'block' : 'none') + '">' + esc(msg ? msg.t : '') + '</div>' +
       '<button class="gbtn pri" id="gGo" type="submit">' + (su ? 'Kirim pendaftaran' : 'Masuk') + '</button></form>' +
       (su ? '<div class="gnote">Pendaftaran harus disetujui admin. Admin akan melihat emailmu, jenis perangkat, dan perkiraan provinsi. Setelah disetujui, kamu hanya bisa masuk dari perangkat ini.</div>'
-          : '<div class="gnote">Belum punya akun? Pilih <b>Daftar</b>. Masuk hanya bisa dari perangkat yang sudah disetujui admin.</div>'));
+          : ''));
     const e = g(su ? 'gUser' : 'gEmail'); if (e) e.focus();
   }
   const val = id => (g(id) ? g(id).value : '');
@@ -1686,7 +1698,7 @@ details.nr .w{margin-top:6px}
   const where = d => esc(d.label || 'Perangkat') + ' · ' + (d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : 'provinsi tidak diketahui');
   window.openAcct = function () { g('acctModal').style.display = 'flex'; acctRender(); };
   window.closeAcct = function () { g('acctModal').style.display = 'none'; };
-  const dtf = x => x ? new Date(x).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  const dtf = x => { if (!x) return '—'; const d = new Date(x), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + '.' + p(d.getMinutes()); };
   const locf = d => d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : '—';
   window.fpName = inp => { const t = inp.parentNode.querySelector('span'); t.textContent = inp.files[0] ? inp.files[0].name : 'Pilih file'; };
   const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
@@ -1703,7 +1715,7 @@ details.nr .w{margin-top:6px}
       '<div class="akv"><span>Data tersimpan</span><b>' + (state.sync === 'err' ? '<span style="color:#ff5f7e">gagal, akan dicoba lagi</span>' : state.syncAt ? 'tersinkron ' + ago(state.syncAt) : 'tersinkron') + '</b></div></div>';
     h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir aktif', 'Status'], mine.map(d =>
       '<tr><td>' + esc(d.label || 'Perangkat') + (d.device_id === myDev ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
-    h += '<div class="asec"><div class="at">Ganti password</div><div class="arow"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
+    h += '<div class="asec"><div class="at">Ganti password</div><div class="arow pwr"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
     h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Log out</button></div>';
     body.innerHTML = h;
   }
@@ -1713,6 +1725,7 @@ details.nr .w{margin-top:6px}
   window.admTab = function (t) { ADM.tab = t; adminRender(); };
   async function adminRender() {
     const body = g('adminBody'); if (!body || !SESSION || !PROFILE.is_admin) return;
+    const tab0 = ADM.tab;
     g('adminTabs').innerHTML = [['user', 'Pengguna'], ['bridge', 'Bridge'], ['dict', 'Kamus']].map(([k, l]) => '<button class="' + (ADM.tab === k ? 'on' : '') + '" onclick="admTab(\'' + k + '\')">' + l + (k === 'user' && lastPend > 0 ? ' <span class="gchip w">' + lastPend + '</span>' : '') + '</button>').join('');
     let h = '';
     if (ADM.tab === 'user') {
@@ -1749,7 +1762,7 @@ details.nr .w{margin-top:6px}
     } else {
       h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan untuk semua akun. Impor Kamus di Database Kata hanya mengubah kamus pribadi, bukan ini.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
     }
-    body.innerHTML = h;
+    if (tab0 === ADM.tab) body.innerHTML = h;      // abaikan hasil yang terlambat bila tab sudah berpindah
   }
   const rpcDo = async (name, args, ok) => {
     const r = await sb.rpc(name, args);
@@ -4367,7 +4380,14 @@ function render(res, a, b) {
 
 // ---------- kata terpakai + undo/redo (Ctrl+Z / Ctrl+Y) ----------
 const USED_UNDO = [], USED_REDO = [];
-function usedChanged() { rebuildUsed(); $('usedN').textContent = used.size; renderGroups(); search(); refreshDisc(); }
+function resetBtnState() {       // redup bila belum ada yang bisa direset; beraksen bila sudah ada (pengingat untuk reset)
+  try {
+    const can = !!(used.size || Object.keys(AD.seen).length || ADS.size || RND.n || BAN.opp.some(Boolean));
+    const b = $('btnReset'); if (b) { b.classList.toggle('on', can); b.classList.toggle('off', !can); }
+  } catch (e) {}
+}
+setInterval(resetBtnState, 500);
+function usedChanged() { resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size; renderGroups(); search(); refreshDisc(); }
 function addUsed(el) {      // tandai kata terpakai secara manual (mis. jawaban lawan): ketik, Enter
   const ws_ = el.value.toLowerCase().split(/[\s,;]+/).map(clean).filter(w => w.length > 1 && !used.has(w));
   el.value = ''; if (!ws_.length) return;
@@ -4419,9 +4439,9 @@ function brClick() {
   if (ws && ws.readyState === 1) { toast('Bridge terhubung'); return; }
   const cloud = !!CLOUD, ok = cloud && window.WH_CLOUD && WH_CLOUD.bridgeOk;
   $('brSteps').innerHTML = cloud
-    ? (ok ? '<li>Klik <b>Unduh Bridge</b> di bawah, lalu ekstrak zip-nya.</li>' : '<li>Minta file <b>426800-Bridge.zip</b> ke admin, lalu ekstrak.</li>') +
-      '<li>Jalankan <b>install.bat</b> sekali saja (butuh Python 3.10–3.14).</li><li>Jalankan <b>start.bat</b> dan biarkan jendelanya tetap terbuka saat bermain.</li><li>Kalau browser menanyakan izin akses jaringan lokal, pilih <b>Izinkan</b>.</li><li>Klik <b>Periksa lagi</b>.</li>'
-    : '<li>Jalankan <b>start.bat</b> (atau <b>python bridge.py</b>) di folder program ini dan biarkan jendelanya terbuka.</li><li>Klik <b>Periksa lagi</b>.</li>';
+    ? (ok ? '<li>Klik <b>Unduh Bridge</b> di bawah, lalu ekstrak zip-nya.</li>' : (CLOUD.isAdmin ? '<li>File Bridge belum diunggah. Unggah <b>426800-Bridge.zip</b> di <b>Lainnya → Admin → Bridge</b>, lalu tombol Unduh muncul di sini.</li>' : '<li>File Bridge belum tersedia. Hubungi admin.</li>')) +
+      '<li>Jalankan <b>install.bat</b> sekali saja (butuh Python 3.10–3.14).</li><li>Jalankan <b>start.bat</b> dan biarkan jendelanya tetap terbuka saat bermain.</li><li>Kalau browser menanyakan izin akses jaringan lokal, pilih <b>Izinkan</b>.</li><li>Klik <b>Periksa</b>.</li>'
+    : '<li>Jalankan <b>start.bat</b> (atau <b>python bridge.py</b>) di folder program ini dan biarkan jendelanya terbuka.</li><li>Klik <b>Periksa</b>.</li>';
   $('brDl').style.display = ok ? '' : 'none'; $('brMsg').textContent = '';
   $('brModal').style.display = 'flex';
 }
