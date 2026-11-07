@@ -1403,7 +1403,7 @@ details.nr .w{margin-top:6px}
   function authScreen(tab, msg) {
     const su = tab === 'signup';
     show(
-      '<div class="glogo"><span class="ms">spellcheck</span></div><div class="gh">426800</div>' +
+      '<div class="gh">426800</div>' +
       '<div class="gtabs"><button class="' + (su ? '' : 'on') + '" onclick="WHG.tab(\'login\')">Masuk</button><button class="' + (su ? 'on' : '') + '" onclick="WHG.tab(\'signup\')">Daftar</button></div>' +
       '<form class="gform" onsubmit="event.preventDefault();WHG.' + (su ? 'signup' : 'login') + '()">' +
       '<input id="gEmail" type="email" placeholder="Email" autocomplete="email" required>' +
