@@ -288,7 +288,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <body>
 <header>
   <div class="row top">
-    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="ocrMenu(event)" title="Scan OCR" style="padding:0 7px 0 10px;gap:1px"><span class="ms">document_scanner</span><span class="ms" style="font-size:16px;width:16px;margin:0">expand_more</span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
+    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="ocrMenu(event)" title="Scan OCR" style="padding:0 0 0 10px;gap:0"><span class="ms">document_scanner</span><span style="align-self:stretch;display:inline-flex;align-items:center;margin-left:9px;padding:0 6px 0 5px;border-left:1px solid var(--line)"><span class="ms" style="font-size:16px;width:16px;margin:0">expand_more</span></span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
     <button class="gmt" id="viewBtn" onclick="openView()" title="Strategi & Tampilan"><span class="ms" id="viewIco">shield</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
@@ -618,7 +618,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="dlModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeDl()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:18px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">download</span> Bridge</b><button class="sm sq" onclick="closeDl()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="seg" id="dlTabs" style="display:flex"></div>
     <div id="dlBody" style="overflow-y:auto;min-height:180px;max-height:52vh;display:flex;flex-direction:column;gap:10px"></div>
@@ -5119,8 +5119,10 @@ function infRun(prev, v) {
 function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAd(); }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
+const ocrSure = (m, v) => (m.conf || 0) >= 0.95 && !!v && v === clean(m.prefix || '') && !(m.alts || []).length;   // semua bacaan Bridge sepakat dan yakin: jangan "dikoreksi" ke kata kamus lain (mis. rusan jadi nusan)
 function pickOcr(m) {
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
+  if (ocrSure(m, first) && first.length >= ocrMin() && first.length <= 6 && !BL.has(first)) return first;
   const ok = w => w.length >= ocrMin() && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
   if (ok(first)) {                              // Bridge juga membaca varian yang mirip (mis. G/S) dan varian itu lebih umum di kamus: pakai varian itu
     const vs = new Set(ocrCands(first)), alt = cands.slice(1).filter(w => vs.has(w) && ok(w)).sort((x, y) => startCount(y) - startCount(x))[0];
@@ -5157,7 +5159,7 @@ function onBridgeMsg(m) {
     }
     if (m.type === 'ocr_result') {
       const v = pickOcr(m), BR = window.BRV || 0;
-      if (!m.deep && BR >= 6 && !ocrOk(v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
+      if (!m.deep && BR >= 6 && !ocrOk(v) && !ocrSure(m, v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
       if (!v) return;
       if (m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000) {                                                             // koreksi diam-diam bacaan yang tadi kurang yakin
         const old = OCR_FIX.v; OCR_FIX = null;
