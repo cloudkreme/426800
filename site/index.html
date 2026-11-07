@@ -1786,7 +1786,7 @@ details.nr .w{margin-top:6px}
   (async function init() {
     try {
       if (MOCK) { await loadScript('mock_sb.js'); sb = window.__WH_SB_FACTORY(CFG.supabaseUrl, SB_KEY); }
-      else { await loadScript(SB_SRC); sb = window.supabase.createClient(CFG.supabaseUrl, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'wh-auth' } }); }
+      else { await loadScript(SB_SRC); sb = window.supabase.createClient((() => { try { return new URL(String(CFG.supabaseUrl).trim()).origin; } catch (e) { return CFG.supabaseUrl; } })(), SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'wh-auth' } }); }
     } catch (e) { return errorScr(e.message); }
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && started) location.reload(); });
     let s = null;

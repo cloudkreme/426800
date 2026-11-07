@@ -3,6 +3,6 @@
 // supabasePublishableKey : "Publishable key"  (berawalan sb_publishable_; aman ditaruh di sini)
 // JANGAN pernah memakai Secret key (sb_secret_...) atau service_role di file ini.
 window.WH_CONFIG = {
-  supabaseUrl: 'https://ecakcbhjznzpabsdikph.supabase.co/rest/v1/',
+  supabaseUrl: 'https://ecakcbhjznzpabsdikph.supabase.co',
   supabasePublishableKey: 'sb_publishable_IuhF60QLdYdpyb1Ke6onsw_u6QrUnW5'
 };
