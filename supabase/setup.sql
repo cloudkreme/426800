@@ -48,7 +48,7 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 
 -- tiap orang hanya bisa membaca profilnya sendiri. Admin melihat daftar anggota lewat
--- admin_list_members() di bawah (hanya email, status, tanggal: tanpa username Roblox).
+-- admin_list_members() di bawah (email, status, tanggal, dan username Roblox untuk pendaftaran).
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles
   for select to authenticated
@@ -197,13 +197,14 @@ end $$;
 -- 3. Fungsi admin
 -- ---------------------------------------------------------------------
 -- daftar anggota: HANYA email, status, tanggal (tanpa username Roblox)
+drop function if exists public.admin_list_members();
 create or replace function public.admin_list_members()
-returns table (m_id uuid, m_email text, m_status text, m_admin boolean, m_created timestamptz)
+returns table (m_id uuid, m_email text, m_status text, m_admin boolean, m_created timestamptz, m_roblox text)
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'forbidden'; end if;
   return query
-    select p.id, p.email, p.status, p.is_admin, p.created_at
+    select p.id, p.email, p.status, p.is_admin, p.created_at, p.roblox_username
       from public.profiles p
      order by p.created_at desc;
 end $$;

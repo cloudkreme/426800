@@ -71,7 +71,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 10
+BRIDGE_VERSION = 12
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -410,8 +410,8 @@ def _ban_fast_run(shot, vthr, sthr):
     hs2 = sorted(int(st[i, 3]) for i in range(1, n) if st[i, 4] > 30 and st[i, 3] < H * 0.5)
     if not hs2:
         return None
-    mh = hs2[len(hs2) // 2]
-    merged = cv2.morphologyEx(white, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (max(5, int(mh * 0.9)), 3)))
+    mh = hs2[min(len(hs2) - 1, int(len(hs2) * 0.75))]          # tinggi huruf khas (persentil 75, tidak terseret serpihan kecil)
+    merged = cv2.morphologyEx(white, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (max(5, int(mh * 1.1)), 3)))
     n, _, st, _ = cv2.connectedComponentsWithStats(merged, connectivity=8)
     you, opp = [], []
     for i in range(1, n):
@@ -436,7 +436,7 @@ def _ban_fast_run(shot, vthr, sthr):
 def ocr_ban_fast(shot):
     """Coba dua ambang terang (teks putih tebal, lalu teks abu-abu di pill). Ambil yang bacaannya paling meyakinkan; bila keduanya buruk -> None (pakai detektor)."""
     best = None
-    for vthr, sthr in ((185, 90), (150, 70)):
+    for vthr, sthr in ((150, 70), (185, 90)):
         r = _ban_fast_run(shot, vthr, sthr)
         if r is None:
             continue
@@ -530,12 +530,22 @@ def _prep(gray, height):
 _last_gray = None
 
 
+def _vote(reads):
+    """Pilih teks dengan jumlah keyakinan terbesar di antara semua variasi (suara terbanyak), sisanya jadi alternatif."""
+    score = {}
+    for txt, c in reads:
+        if txt:
+            score[txt] = score.get(txt, 0.0) + c
+    order = sorted(score, key=lambda k: -score[k])
+    return (order[0] if order else ""), order[1:6]
+
+
 def _rank(reads):
     seen = []
     for txt, _c in sorted((r for r in reads if r[0]), key=lambda r: -r[1]):
         if txt not in seen:
             seen.append(txt)
-    return (seen[0] if seen else ""), seen[1:6]
+    return (seen[0] if seen else ""), seen[1:6], max((r[1] for r in reads if r[0]), default=0.0)
 
 
 def grab_and_ocr():
@@ -553,25 +563,27 @@ def grab_and_ocr():
 def deep_ocr():
     """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi (lebih lambat; hanya bila hasil cepat tidak masuk akal)."""
     if _last_gray is None:
-        return "", []
+        return "", [], 0.0
     reads = []
     g48 = _prep(_last_gray, 48)
     g80 = _prep(_last_gray, 80)
     for im in (g48, g80, cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1], _prep(_last_gray, 120)):
         reads.append(_read(im))
         reads.append(_read(255 - im))
-    return _rank(reads)
+    text, alts = _vote(reads)
+    return text, alts, max((r[1] for r in reads if r[0] == text), default=0.0)
 
 
-def do_deep():
-    broadcast({"type": "scanning", "what": "ocr"})
+def do_deep(silent=False):
+    if not silent:
+        broadcast({"type": "scanning", "what": "ocr"})
     try:
-        text, alts = deep_ocr()
+        text, alts, conf = deep_ocr()
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
     log("ok", f"OCR (teliti): {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
-    broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "deep": True})
+    broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "deep": True})
 
 
 _ocr_n = 0
@@ -597,14 +609,14 @@ def _save_log(text):
 def do_scan():
     broadcast({"type": "scanning", "what": "ocr"})
     try:
-        text, alts = grab_and_ocr()
+        text, alts, conf = grab_and_ocr()
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
     _save_log(text)
     log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
     if text:
-        broadcast({"type": "ocr_result", "prefix": text, "alts": alts})
+        broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2)})
     else:
         broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
 
@@ -738,7 +750,7 @@ async def ws_handler(ws):
             elif msg.get("type") == "pause_hotkeys":
                 hk_paused = bool(msg.get("on"))
             elif msg.get("type") == "ocr_deep":
-                threading.Thread(target=do_deep, daemon=True).start()
+                threading.Thread(target=do_deep, args=(bool(msg.get("silent")),), daemon=True).start()
             elif msg.get("type") == "scan_ban":
                 threading.Thread(target=do_scan_ban, daemon=True).start()
             elif msg.get("type") == "reselect_ban_region":

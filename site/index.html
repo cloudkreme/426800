@@ -1786,12 +1786,14 @@ details.nr .w{margin-top:6px}
       const pendDev = devs.filter(d => d.status === 'pending' && d.user_id !== uid && (members.find(m => m.m_id === d.user_id) || {}).m_status === 'approved');
       const others = members.filter(m => m.m_id !== uid && m.m_status !== 'pending');
       const btn = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '">' + t + '</button>';
-      h += '<div class="asec"><div class="at">Pendaftaran baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Mendaftar', ''], newReg.map(m => {
+      const ibtn = (cls, fn, icon, tip) => '<button class="gbtn ' + cls + '" onclick="' + fn + '" data-tip="' + tip + '" style="padding:4px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
+      const acts = (a, b) => '<td><div class="arow" style="flex-wrap:nowrap;gap:6px">' + a + b + '</div></td>';
+      h += '<div class="asec"><div class="at">Pendaftaran baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Mendaftar', ''], newReg.map(m => {
         const d = (byUser[m.m_id] || [])[0];
-        return '<tr><td>' + esc(m.m_email) + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td><td><div class="arow">' + btn('ok', "WHA.approve('" + m.m_id + "')", 'Setujui') + btn('bad', "WHA.reject('" + m.m_id + "')", 'Tolak') + '</div></td></tr>';
+        return '<tr><td>' + esc(m.m_email) + '</td><td>' + esc(m.m_roblox || '—') + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td>' + acts(ibtn('ok', "WHA.approve('" + m.m_id + "')", 'check', 'Setujui'), ibtn('bad', "WHA.reject('" + m.m_id + "')", 'close', 'Tolak')) + '</tr>';
       }), 'Tidak ada.') + '</div>';
       h += '<div class="asec"><div class="at">Menunggu izin <span class="gchip w">' + pendDev.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Diminta', 'Catatan', ''], pendDev.map(d =>
-        '<tr><td>' + esc(emailOf(d.user_id)) + '</td><td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + (d.note ? esc(d.note) : '—') + '</td><td><div class="arow">' + btn('ok', "WHA.dev('" + d.id + "','approved')", 'Izinkan') + btn('bad', "WHA.dev('" + d.id + "','denied')", 'Tolak') + '</div></td></tr>'), 'Tidak ada.') + '</div>';
+        '<tr><td>' + esc(emailOf(d.user_id)) + '</td><td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + (d.note ? esc(d.note) : '—') + '</td>' + acts(ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan'), ibtn('bad', "WHA.dev('" + d.id + "','denied')", 'close', 'Tolak')) + '</tr>'), 'Tidak ada.') + '</div>';
       const rows = [];
       others.forEach(m => {
         const ds = byUser[m.m_id] || [], del = btn('bad', "WHA.delUser('" + m.m_id + "')", 'Hapus akun');
@@ -4735,6 +4737,15 @@ function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yan
   }
   return [...out];
 }
+let OCR_FIX = null;
+function ocrCorrect(v, v2) {      // ganti bacaan cepat dengan hasil baca ulang (log Adaptif, kepastian awalan, kolom awalan)
+  const e = AD.log[AD.log.length - 1];
+  if (e && e.t === v) { adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); }
+  if (CONF[v] > 0) { CONF[v]--; if (CONF[v] <= 0) delete CONF[v]; }
+  CONF_LAST = { v: '', t: 0 }; confSeen(v2);
+  if ($('a').value === v) $('a').value = v2;
+  renderGroups(); search();
+}
 const ocrOk = w => !!w && w.length >= 2 && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
 function pickOcr(m) {
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
@@ -4746,6 +4757,7 @@ function pickOcr(m) {
   if (BL.has(first)) { toast(`Hasil scan “${first}” ada di blacklist trap, diabaikan. Coba scan lagi.`); return ''; }
   return first;
 }
+const BRIDGE_LATEST = 12;
 let SCANP_T = 0;
 function scanPill(what) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang
   let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; document.body.appendChild(el); }
@@ -4760,18 +4772,26 @@ function onBridgeMsg(m) {
     if (m.type === 'ocr_result' || m.type === 'ban_result' || m.type === 'toast') scanPill(null);
     if (m.type === 'version') {
       window.BRV = +m.version || 0;
+      { const bx = $('bridgeBox'); if (bx) { bx.setAttribute('data-tip', 'Status Bridge OCR · v' + BRV); bx.removeAttribute('title'); } }
+      if (BRV < BRIDGE_LATEST && !window.__brOld) { window.__brOld = 1; toast(`Bridge v${BRV} belum yang terbaru (v${BRIDGE_LATEST}). Tutup lalu jalankan start.bat lagi bila scan masih salah baca.`); }
       if (m.updatable && window.WH_CLOUD && WH_CLOUD.fetchBridgeUpdate) WH_CLOUD.fetchBridgeUpdate().then(u => {
         if (u && +u.version > +m.version && ws && ws.readyState === 1) { toast('Memperbarui Bridge ke versi ' + u.version + '…'); ws.send(JSON.stringify({ type: 'update', version: +u.version, code: u.code, sig: u.sig })); }
       }).catch(() => {});
       return;
     }
     if (m.type === 'ocr_result') {
-      const v = pickOcr(m);
-      if (!m.deep && (window.BRV || 0) >= 6 && !ocrOk(v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }   // hasil cepat tidak masuk akal: minta Bridge baca ulang dengan variasi
+      const v = pickOcr(m), BR = window.BRV || 0;
+      if (!m.deep && BR >= 6 && !ocrOk(v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
       if (!v) return;
+      if (m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000) {                                                             // koreksi diam-diam bacaan yang tadi kurang yakin
+        const old = OCR_FIX.v; OCR_FIX = null;
+        if (v !== old && ocrOk(v)) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); }
+        return;
+      }
       if (mode === 'end') $('b').value = v; else { $('a').value = v; adSeen(v); rndTick(v); confSeen(v); renderGroups(); }
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();
+      if (!m.deep && BR >= 12 && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now() }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);
       OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}); lsSet('wh_ocrkeys_v1', OCR);
