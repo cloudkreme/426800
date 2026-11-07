@@ -90,12 +90,14 @@
 #moreBtn.has-badge::after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#ff5f7e}
 #acctBadge{margin-left:auto;background:#ff5f7e;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px}
 .atw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
-.atb{width:100%;border-collapse:collapse;font-size:13px}
+.atb{width:100%;min-width:540px;border-collapse:collapse;font-size:13px}
 .atb th{text-align:left;font-weight:600;color:var(--mute);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .atb td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 .atb tr:last-child td{border-bottom:none}
 .atb .ate{color:var(--mute);text-align:center;padding:14px}
 .atb .me{margin-left:6px}
+.fpk{flex:1;min-width:200px;border:2px dashed var(--line);border-radius:12px;padding:14px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fpk:hover{border-color:var(--mute)}
 .atab{display:flex;gap:6px}.atab button{flex:1;padding:9px;font-weight:600}.atab button.on{border-color:var(--ok);color:var(--ok)}
 /* panduan */
 #guideBody{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0}
@@ -520,7 +522,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <li>Jika akun yang sama dipakai dari dua tempat bersamaan, izin perangkat bisa diminta ulang. Jangan membagikan akunmu.</li>
 <li>Menu <b>Lainnya → Akun &amp; Perangkat</b>: lihat perangkatmu (tabel), ganti password, keluar. Jika kamu admin, ada menu <b>Lainnya → Admin</b> dengan tab <b>Pengguna</b> (pendaftaran baru, menunggu izin, anggota), <b>Bridge</b>, dan <b>Kamus</b>. Titik merah di ⋯ menandakan ada yang menunggu persetujuan.</li>
 </ul>
-<div class="warn">Selalu pakai tombol <b>Keluar</b> bila memakai komputer bersama. Datamu akan dihapus dari browser itu saat keluar (tetap aman di akunmu).</div>
+<div class="warn">Selalu pakai tombol <b>Log out</b> bila memakai komputer bersama. Datamu akan dihapus dari browser itu saat keluar (tetap aman di akunmu).</div>
 </div></details>
 
 <details class="gd"><summary><span class="ms">build</span> Masalah umum</summary><div class="gb">
@@ -553,7 +555,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="acctModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeAcct()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">account_circle</span> Akun &amp; Perangkat</b><button class="sm sq" onclick="closeAcct();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div id="acctBody"></div>
   </div>
@@ -571,7 +573,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="adminModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeAdmin()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:960px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">admin_panel_settings</span> Admin</b><button class="sm sq" onclick="closeAdmin();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="atab" id="adminTabs"></div>
     <div id="adminBody" style="display:flex;flex-direction:column;gap:14px"></div>
@@ -1614,7 +1616,7 @@ details.nr .w{margin-top:6px}
     window.WH_CLOUD = {
       on: true, isAdmin: !!PROFILE.is_admin, email: PROFILE.email, username: PROFILE.roblox_username, bridgeOk: false,
       loadDict, publishDict, restoreDict, state,
-      emptyDictMsg: () => PROFILE.is_admin ? 'Kamus default belum diunggah. Buka Lainnya → Akun & Perangkat → Kamus default.' : 'Kamus default belum disiapkan. Kamu bisa memakai kamus sendiri lewat Database Kata → Impor Kamus.'
+      emptyDictMsg: () => PROFILE.is_admin ? 'Kamus default belum diunggah. Buka Lainnya → Admin → Kamus.' : 'Kamus default belum disiapkan. Kamu bisa memakai kamus sendiri lewat Database Kata → Impor Kamus.'
     };
     try { await loadSettings(); } catch (e) {}
     installSyncHook();
@@ -1686,6 +1688,7 @@ details.nr .w{margin-top:6px}
   window.closeAcct = function () { g('acctModal').style.display = 'none'; };
   const dtf = x => x ? new Date(x).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
   const locf = d => d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : '—';
+  window.fpName = inp => { const t = inp.parentNode.querySelector('span'); t.textContent = inp.files[0] ? inp.files[0].name : 'Pilih file'; };
   const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
   async function acctRender() {
     const body = g('acctBody'); if (!body || !SESSION) return;
@@ -1701,7 +1704,7 @@ details.nr .w{margin-top:6px}
     h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir aktif', 'Status'], mine.map(d =>
       '<tr><td>' + esc(d.label || 'Perangkat') + (d.device_id === myDev ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
     h += '<div class="asec"><div class="at">Ganti password</div><div class="arow"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
-    h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn" onclick="WHG.logout()">Keluar dari akun</button></div>';
+    h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Log out</button></div>';
     body.innerHTML = h;
   }
   const ADM = { tab: 'user' };
@@ -1741,10 +1744,10 @@ details.nr .w{margin-top:6px}
       });
       h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Terakhir aktif', 'Status', ''], rows, 'Belum ada.') + '</div>';
     } else if (ADM.tab === 'bridge') {
-      h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><input id="acctBridgeFile" type="file" accept=".zip"><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
-        '<div class="asec"><div class="at">Update otomatis</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna yang tersambung memperbarui dirinya sendiri.</div><div class="arow"><input id="acctUpdFile" type="file" accept=".json"><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
+      h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
+        '<div class="asec"><div class="at">Update otomatis</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna yang tersambung memperbarui dirinya sendiri.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
     } else {
-      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan untuk semua akun. Impor Kamus di Database Kata hanya mengubah kamus pribadi, bukan ini.</div><div class="arow"><input id="acctDefFile" type="file" accept=".txt,.json"><button class="gbtn" onclick="WHA.defDict()">Ganti</button><button class="gbtn" onclick="WHA.defDictRestore()">Kembalikan sebelumnya</button></div></div>';
+      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan untuk semua akun. Impor Kamus di Database Kata hanya mengubah kamus pribadi, bukan ini.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
     }
     body.innerHTML = h;
   }
@@ -3940,7 +3943,7 @@ function doExport() {
 let dictPending = null;
 function openDict() {
   $('dictCurrent').innerHTML = 'Kamus aktif: ' + BASE.length.toLocaleString('id-ID') + ' kata' + (CLOUD ? (PDICT ? ' (milikmu: ' + PDICT.name.replace(/</g, '&lt;') + ')' : ' (default)') + '<br><small style="color:var(--mute)">Kamus yang kamu unggah hanya untuk akunmu di perangkat ini. Kamus default tidak berubah.</small>' : '');
-  if (CLOUD) { const b = $('dictRestoreBtn'); b.innerHTML = '<span class="ms">history</span> Pakai kamus default'; b.style.display = PDICT ? '' : 'none'; }
+  if (CLOUD) { const b = $('dictRestoreBtn'); b.innerHTML = '<span class="ms">history</span> Kembali ke Default'; b.style.display = ''; b.disabled = !PDICT; b.style.opacity = PDICT ? '' : '.5'; }
   $('dictPreview').style.display = $('dictActions').style.display = 'none';
   dictPending = null; $('dictFile').value = '';
   $('dictModal').style.display = 'flex';
