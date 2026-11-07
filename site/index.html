@@ -749,7 +749,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div id="infoBody" class="infol" style="margin-top:-10px"></div>
     <div id="stratBody"></div>
     <div class="stt sep">Info Di Kolom Trap</div>
-    <div id="rshBody" class="infol" style="margin-top:-10px"></div>
+    <div id="rshBody" class="infol" style="margin-top:-4px"></div>
     <div class="stt sep" id="opacTitle">Opacity Kategori</div>
     <div id="viewBody" style="display:flex;flex-direction:column;gap:12px"></div>
   </div>
@@ -1238,7 +1238,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w .tails{flex:0 1 auto;min-width:0;max-width:100%;box-sizing:border-box;margin:0 0 0 auto;padding:0;border:0}
 .w.g .tails.wr{border-top-color:color-mix(in srgb,var(--gc) 50%,var(--line))}   /* garis pemisah sewarna border kotak */
 .w .tails .tin{display:flex;flex-wrap:nowrap;overflow:hidden;gap:4px;justify-content:flex-end}
-.w .tails .tin.ov{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.w .tails .tin.ov{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent)}
 /* tidak muat sejajar dengan kata -> turun ke bawah, dipisah garis penuh selebar kotak */
 .w{--cp:9px}.w.lw.dl{--cp:8px}
 .w .tails.wr{flex:0 0 auto;width:calc(100% + 24px);max-width:none;margin:4px -12px calc(var(--cp) * -1);padding:6px 12px 7px;border-top:1px solid var(--line)}   /* ruang di atas dan di bawah ikon sama besar */
@@ -2936,7 +2936,7 @@ function renderView() {
     ['cnt', 'Counter', 'Ikon petir, warna dan angka 0-4 sesuai peluang (hijau = bagus)', DOT_CNT, dot5('bolt', DOT_CNT, 'Peluang Counter', false, 2)]];
   $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
     `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
-  if (['pill', 'ratio', 'trap', 'cnt'].every(k => RSHOW[k])) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:-4px;margin-bottom:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Counter']].map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
+  if (['pill', 'ratio', 'trap', 'cnt'].every(k => RSHOW[k])) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:4px;margin-bottom:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Counter']].map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
   $('stratTabs').innerHTML = [['def', 'Defensif'], ['off', 'Ofensif']].map(([k, n]) => `<button class="dbt${(k === 'off') === off ? ' active' : ''}" onclick="setStrat('${k}')">${n}</button>`).join('');
   const cur = infoOf();
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('');
@@ -4549,7 +4549,7 @@ function fitTails() {
   ts.forEach(t => t.classList.remove('wr'));
   const wr = ts.map(t => { const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
-  const ins = ts.map(t => { const n = t.firstElementChild; return n.scrollWidth > n.clientWidth + 1; });
+  const ins = ts.map(t => { const n = t.firstElementChild, f = n.firstElementChild; return !!f && f.getBoundingClientRect().left < n.getBoundingClientRect().left - 1; });   // rata kanan: yang meluber terpotong di kiri
   ts.forEach((t, i) => t.firstElementChild.classList.toggle('ov', ins[i]));
 }
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
