@@ -89,6 +89,14 @@
 #moreBtn.has-badge{position:relative}
 #moreBtn.has-badge::after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#ff5f7e}
 #acctBadge{margin-left:auto;background:#ff5f7e;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px}
+.atw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.atb{width:100%;border-collapse:collapse;font-size:13px}
+.atb th{text-align:left;font-weight:600;color:var(--mute);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.atb td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.atb tr:last-child td{border-bottom:none}
+.atb .ate{color:var(--mute);text-align:center;padding:14px}
+.atb .me{margin-left:6px}
+.atab{display:flex;gap:6px}.atab button{flex:1;padding:9px;font-weight:600}.atab button.on{border-color:var(--ok);color:var(--ok)}
 /* panduan */
 #guideBody{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0}
 details.gd{border:1px solid var(--line);border-radius:10px;background:var(--bg)}
@@ -230,7 +238,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <body>
 <header>
   <div class="row top">
-    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="scan()" title="Scan"><span class="ms">document_scanner</span></button><button id="btnArea" onclick="reselect()" title="Pilih Area OCR"><span class="ms">crop_free</span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
+    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="scan()" title="Scan"><span class="ms">document_scanner</span></button><button id="btnArea" onclick="reselect()" title="Pilih Area OCR"><span class="ms">crop_free</span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
     <button class="gmt" id="viewBtn" onclick="openView()" title="Strategi & Tampilan"><span class="ms" id="viewIco">shield</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
@@ -259,7 +267,8 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya</div>
     <div class="menu">
       <button class="mrow" onclick="RETSET=true;closeSettings();openGuide()"><span class="mi"><span class="ms">menu_book</span></span>Panduan</button>
-      <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat<span id="acctBadge" style="display:none">0</span></button>
+      <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
+      <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
       <button class="mrow" id="bridgeRow" style="display:none" onclick="closeSettings();bridgeDl()"><span class="mi"><span class="ms">download</span></span>Unduh Bridge</button>
     </div>
     <div class="menu">
@@ -290,8 +299,8 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <button onclick="collapseAll()" title="Lipat/buka semua grup"><span class="ms">unfold_less</span><span class="lb">Lipat</span></button>
     <button id="btnResetPins" onclick="restorePins(-1)" title="Kembalikan posisi semula" disabled><span class="ms">restart_alt</span><span class="lb">Reset</span></button>
     <button id="btnAd" onclick="openAd()" title="Mode Adaptif"><span class="ms">auto_mode</span><span class="lb">Adaptif</span></button>
-    <button onclick="sideMenu(event)" title="Lainnya" style="margin-left:auto"><span class="ms">more_horiz</span><span class="lb">Lainnya</span></button>
-    <button id="btnNewGrp" onclick="addGroup()" title="Grup baru"><span class="ms">add</span><span class="lb">Grup baru</span></button>
+    <button id="btnNewGrp" onclick="addGroup()" title="Grup baru" style="margin-left:auto"><span class="ms">add</span><span class="lb">Grup baru</span></button>
+    <button onclick="sideMenu(event)" title="Lainnya"><span class="ms">more_horiz</span><span class="lb">Lainnya</span></button>
   </div>
   </div>
   <div id="grpNote" style="display:none;background:color-mix(in srgb,var(--ok) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5;color:var(--text)"></div>
@@ -369,7 +378,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <div id="guideModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeGuide()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:640px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">menu_book</span> Panduan</b><button class="sm sq" onclick="closeGuide();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
-    <input type="text" id="guideQ" placeholder="Cari di panduan… (mis. adaptif, ban, shortcut)" autocomplete="off" spellcheck="false" style="font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;padding:9px 12px" oninput="guideFilter(this.value)">
+    <input type="text" id="guideQ" placeholder="Cari di panduan… (mis. adaptif, ban, bridge)" autocomplete="off" spellcheck="false" style="font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;padding:9px 12px" oninput="guideFilter(this.value)">
     <div id="guideBody">
 
 <details class="gd" data-open open><summary><span class="ms">rocket_launch</span> Mulai cepat</summary><div class="gb">
@@ -393,19 +402,6 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </ol>
 <div class="warn">Pakai <b>Chrome atau Edge</b> di Windows. Jika browser menanyakan izin <b>"akses ke perangkat di jaringan lokal"</b>, pilih <b>Izinkan</b> supaya halaman bisa bicara dengan Bridge. Safari tidak didukung.</div>
 <p><b>Pertama kali:</b> mulai game sampai kotak awalan terlihat. Tekan <kbd>'</kbd> (apostrof), layar meredup, lalu <b>seret kotak</b> di sekitar kotak awalan (cukup kotaknya saja). Tekan <kbd>\</kbd> untuk scan; awalan terisi sendiri dan hasil muncul. Tombol yang sama dipakai untuk scan di setiap giliran.</p>
-</div></details>
-
-<details class="gd"><summary><span class="ms">dashboard</span> Layar utama (bagian atas)</summary><div class="gb">
-<table>
-<tr><th>Tombol</th><th>Fungsi</th></tr>
-<tr><td>Titik + 2 ikon scan</td><td>Status Bridge, <b>Scan</b> sekarang, <b>Pilih area OCR</b></td></tr>
-<tr><td>Perisai / pedang</td><td>Popup <b>Strategi &amp; Tampilan</b></td></tr>
-<tr><td>Normal / Brutal</td><td>Mode game. Normal: awalan maks 3 huruf. Brutal: maks 5 huruf</td></tr>
-<tr><td>+ Kata</td><td>Tambah kata yang belum ada di kamus (bisa banyak sekaligus, pisahkan spasi atau koma)</td></tr>
-<tr><td>+ Trap</td><td>Tambah akhiran trap ke salah satu grupmu (mis. <code>yl yn ii</code>)</td></tr>
-<tr><td>Ikon sidebar</td><td>Buka/tutup sidebar trap (di layar kecil ada di menu ⋯)</td></tr>
-<tr><td>⋯ Lainnya</td><td>Panduan, Peluang Awalan, Shortcuts, Aturan Trap, Blacklist Trap, Database Kata, Eksplor Trap, Eksplor Kata Baru, Akun</td></tr>
-</table>
 </div></details>
 
 <details class="gd"><summary><span class="ms">search</span> Pencarian</summary><div class="gb">
@@ -522,31 +518,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <li><b>Pendaftaran</b> perlu disetujui admin. Admin melihat emailmu, jenis perangkat, dan perkiraan provinsi; password tidak pernah terlihat oleh siapa pun.</li>
 <li><b>Satu perangkat = satu browser.</b> Setelah disetujui kamu bisa masuk seperti biasa, tetapi hanya dari perangkat tempat kamu mendaftar. Browser lain, PC lain, atau browser yang datanya dihapus dianggap <b>perangkat baru</b> dan harus minta izin admin lagi (halaman menunggu otomatis terbuka setelah disetujui).</li>
 <li>Jika akun yang sama dipakai dari dua tempat bersamaan, izin perangkat bisa diminta ulang. Jangan membagikan akunmu.</li>
-<li>Menu <b>Lainnya → Akun &amp; Perangkat</b>: lihat perangkatmu, ganti password, keluar. Jika kamu admin, di sana juga ada antrean pendaftaran dan permintaan perangkat (titik merah di ⋯ menandakan ada yang menunggu), daftar anggota, serta tombol Cabut/Hapus.</li>
+<li>Menu <b>Lainnya → Akun &amp; Perangkat</b>: lihat perangkatmu (tabel), ganti password, keluar. Jika kamu admin, ada menu <b>Lainnya → Admin</b> dengan tab <b>Pengguna</b> (pendaftaran baru, menunggu izin, anggota), <b>Bridge</b>, dan <b>Kamus</b>. Titik merah di ⋯ menandakan ada yang menunggu persetujuan.</li>
 </ul>
 <div class="warn">Selalu pakai tombol <b>Keluar</b> bila memakai komputer bersama. Datamu akan dihapus dari browser itu saat keluar (tetap aman di akunmu).</div>
-</div></details>
-
-<details class="gd"><summary><span class="ms">keyboard</span> Shortcut</summary><div class="gb">
-<p>Buka <b>⋯ → Shortcuts</b> untuk melihat dan mengubahnya.</p>
-<table>
-<tr><th>Di halaman</th><th>Fungsi</th></tr>
-<tr><td><kbd>Alt</kbd>+<kbd>W</kbd></td><td>Tambah kata</td></tr>
-<tr><td><kbd>Alt</kbd>+<kbd>T</kbd></td><td>Tambah trap</td></tr>
-<tr><td><kbd>Alt</kbd>+<kbd>G</kbd></td><td>Buka/tutup sidebar</td></tr>
-<tr><td><kbd>Alt</kbd>+<kbd>M</kbd></td><td>Ganti Normal/Brutal</td></tr>
-<tr><td><kbd>Alt</kbd>+<kbd>R</kbd></td><td>Reset kata terpakai</td></tr>
-<tr><td><kbd>Alt</kbd>+<kbd>S</kbd></td><td>Fokus ke pencarian</td></tr>
-<tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Urungkan / ulangi</td></tr>
-</table>
-<table>
-<tr><th>Global (jalan di dalam game, lewat Bridge)</th><th>Fungsi</th></tr>
-<tr><td><kbd>\</kbd></td><td>Scan awalan</td></tr>
-<tr><td><kbd>'</kbd></td><td>Pilih area scan</td></tr>
-<tr><td><kbd>]</kbd></td><td>Scan ban</td></tr>
-<tr><td><kbd>[</kbd></td><td>Pilih area ban</td></tr>
-</table>
-<p>Shortcut global bisa diganti di menu Shortcuts (satu tombol saja boleh, termasuk Ctrl kanan). Hindari tombol yang sering kamu ketik di game.</p>
 </div></details>
 
 <details class="gd"><summary><span class="ms">build</span> Masalah umum</summary><div class="gb">
@@ -579,9 +553,28 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="acctModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeAcct()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">account_circle</span> Akun &amp; Perangkat</b><button class="sm sq" onclick="closeAcct();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div id="acctBody"></div>
+  </div>
+</div>
+<div id="brModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeBr()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">sensors_off</span> Bridge belum terhubung</b><button class="sm sq" onclick="closeBr()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="status" style="line-height:1.6;font-size:13px">Bridge adalah program kecil di komputermu yang membaca layar (OCR) dan menangkap shortcut. Tanpa Bridge, pencarian kata tetap bisa dipakai, hanya Scan dan shortcut yang tidak jalan.</div>
+    <ol id="brSteps" style="margin:0;padding-left:20px;font-size:13px;line-height:1.8"></ol>
+    <div id="brMsg" class="status" style="min-height:18px"></div>
+    <div class="row">
+      <button id="brDl" onclick="bridgeDl()" style="display:none"><span class="ms">download</span> Unduh Bridge</button>
+      <button id="brChk" onclick="brRefresh()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">refresh</span> Periksa lagi</button>
+    </div>
+  </div>
+</div>
+<div id="adminModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeAdmin()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:960px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">admin_panel_settings</span> Admin</b><button class="sm sq" onclick="closeAdmin();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="atab" id="adminTabs"></div>
+    <div id="adminBody" style="display:flex;flex-direction:column;gap:14px"></div>
   </div>
 </div>
 <div id="kbUpModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)kbUpClose()">
@@ -617,7 +610,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">folder_open</span> Kamus</div>
     <div class="status" id="dictCurrent"></div>
     <label style="border:2px dashed var(--line);border-radius:12px;padding:22px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)" id="dictDrop">
-      Pilih/drag file kamus di sini<br><small>.json (array kata, {"words":[...]}, atau backup WordHunt) atau .txt satu kata per baris</small>
+      Pilih/drag file kamus di sini<br><small>.json atau .txt</small>
       <input type="file" id="dictFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="dictPick(this.files[0])">
     </label>
     <div id="dictPreview" style="display:none;font-size:13px"></div>
@@ -626,7 +619,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
       <button onclick="dictApply('merge')">Gabung ke kamus</button>
     </div>
     <div class="row">
-      <button onclick="dictRestore()"><span class="ms">history</span> Kembalikan kamus sebelumnya</button>
+      <button id="dictRestoreBtn" onclick="dictRestore()"><span class="ms">history</span> Kembalikan kamus sebelumnya</button>
       <button onclick="closeDict()" style="margin-left:auto">Tutup</button>
     </div>
   </div>
@@ -1505,6 +1498,7 @@ details.nr .w{margin-top:6px}
     try { SYNC_KEYS.concat([META_KEY, 'wh_uid', 'wh_dev_reg']).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     idbDel('dict');
     try { indexedDB.deleteDatabase('wh_kb'); } catch (e) {}
+    try { indexedDB.deleteDatabase('wh_pd'); } catch (e) {}
   }
   async function pullData() {
     const { data, error } = await sb.from('user_data').select('k,v,updated_at');
@@ -1620,7 +1614,7 @@ details.nr .w{margin-top:6px}
     window.WH_CLOUD = {
       on: true, isAdmin: !!PROFILE.is_admin, email: PROFILE.email, username: PROFILE.roblox_username, bridgeOk: false,
       loadDict, publishDict, restoreDict, state,
-      emptyDictMsg: () => PROFILE.is_admin ? 'Kamus belum diunggah. Buka Lainnya → Database Kata → Impor Kamus lalu pilih words.txt.' : 'Kamus belum disiapkan oleh admin.'
+      emptyDictMsg: () => PROFILE.is_admin ? 'Kamus default belum diunggah. Buka Lainnya → Akun & Perangkat → Kamus default.' : 'Kamus default belum disiapkan. Kamu bisa memakai kamus sendiri lewat Database Kata → Impor Kamus.'
     };
     try { await loadSettings(); } catch (e) {}
     installSyncHook();
@@ -1659,7 +1653,7 @@ details.nr .w{margin-top:6px}
   function postStart() {
     bridgeUi();
     const row = g('acctRow'); if (row) row.style.display = '';
-    if (!PROFILE.is_admin) { document.querySelectorAll('[onclick="openDict()"]').forEach(b => { b.style.display = 'none'; }); }
+    if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; }
     if (PROFILE.is_admin) { adminPoll(); adT = setInterval(adminPoll, 12000); }
   }
   let lastPend = -1;
@@ -1671,7 +1665,7 @@ details.nr .w{margin-top:6px}
     if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; }
     if (mb) mb.classList.toggle('has-badge', n > 0);
     if (lastPend >= 0 && n > lastPend) toast('Ada permintaan baru yang menunggu persetujuan');
-    if (n !== lastPend && g('acctModal') && g('acctModal').style.display === 'flex') acctRender();
+    if (n !== lastPend && g('adminModal') && g('adminModal').style.display === 'flex') adminRender();
     lastPend = n;
   }
   async function logout() {
@@ -1690,59 +1684,75 @@ details.nr .w{margin-top:6px}
   const where = d => esc(d.label || 'Perangkat') + ' · ' + (d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : 'provinsi tidak diketahui');
   window.openAcct = function () { g('acctModal').style.display = 'flex'; acctRender(); };
   window.closeAcct = function () { g('acctModal').style.display = 'none'; };
+  const dtf = x => x ? new Date(x).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  const locf = d => d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : '—';
+  const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
   async function acctRender() {
     const body = g('acctBody'); if (!body || !SESSION) return;
     const uid = SESSION.user.id, myDev = deviceId();
-    let devs = [], members = [];
-    try {
-      const [dv, mem] = await Promise.all([
-        sb.from('devices').select('*').order('requested_at', { ascending: false }),
-        PROFILE.is_admin ? sb.rpc('admin_list_members') : Promise.resolve({ data: [] })]);
-      devs = dv.data || []; members = mem.data || [];
-    } catch (e) {}
+    let devs = [];
+    try { const dv = await sb.from('devices').select('*').order('requested_at', { ascending: false }); devs = dv.data || []; } catch (e) {}
     const mine = devs.filter(x => x.user_id === uid);
     let h = '<div class="asec"><div class="at">Akun</div>' +
       '<div class="akv"><span>Email</span><b>' + esc(PROFILE.email) + '</b></div>' +
       '<div class="akv"><span>Username Roblox</span><b>' + esc(PROFILE.roblox_username || '—') + '</b></div>' +
       '<div class="akv"><span>Peran</span><b>' + (PROFILE.is_admin ? 'Admin' : 'Anggota') + '</b></div>' +
       '<div class="akv"><span>Data tersimpan</span><b>' + (state.sync === 'err' ? '<span style="color:#ff5f7e">gagal, akan dicoba lagi</span>' : state.syncAt ? 'tersinkron ' + ago(state.syncAt) : 'tersinkron') + '</b></div></div>';
-    h += '<div class="asec"><div class="at">Perangkatku</div>' + (mine.length ? mine.map(d =>
-      '<div class="adev"><div><b>' + esc(d.label || 'Perangkat') + '</b>' + (d.device_id === myDev ? ' <span class="gchip">ini</span>' : '') +
-      '<div class="asub">' + (d.kind === 'registration' ? 'tempat mendaftar' : 'perangkat tambahan') + ' · aktif ' + ago(d.last_seen) + '</div></div>' + chip(d.status) + '</div>').join('') : '<div class="asub">Belum ada.</div>') + '</div>';
-
-    if (PROFILE.is_admin) {
-      const byUser = {}; devs.forEach(d => { (byUser[d.user_id] = byUser[d.user_id] || []).push(d); });
-      const newReg = members.filter(m => m.m_status === 'pending' && m.m_id !== uid);
-      const pendDev = devs.filter(d => d.status === 'pending' && d.user_id !== uid && (members.find(m => m.m_id === d.user_id) || {}).m_status === 'approved');
-      const emailOf = id => ((members.find(m => m.m_id === id) || {}).m_email) || '—';
-      h += '<div class="asec"><div class="at">Pendaftaran baru <span class="gchip w">' + newReg.length + '</span></div>' + (newReg.length ? newReg.map(m => {
-        const d = (byUser[m.m_id] || [])[0];
-        return '<div class="acard"><b>' + esc(m.m_email) + '</b>' +
-          '<div class="asub">Perangkat: ' + (d ? where(d) : 'belum terdeteksi') + ' · daftar ' + ago(m.m_created) + '</div>' +
-          '<div class="arow"><button class="gbtn ok" onclick="WHA.approve(\'' + m.m_id + '\')">Setujui</button><button class="gbtn bad" onclick="WHA.reject(\'' + m.m_id + '\')">Tolak</button></div></div>';
-      }).join('') : '<div class="asub">Tidak ada.</div>') + '</div>';
-      h += '<div class="asec"><div class="at">Perangkat menunggu izin <span class="gchip w">' + pendDev.length + '</span></div>' + (pendDev.length ? pendDev.map(d =>
-        '<div class="acard"><b>' + esc(emailOf(d.user_id)) + '</b>' +
-        '<div class="asub">' + where(d) + ' · ' + ago(d.requested_at) + (d.note ? ' · ' + esc(d.note) : '') + '</div>' +
-        '<div class="arow"><button class="gbtn ok" onclick="WHA.dev(\'' + d.id + '\',\'approved\')">Izinkan</button><button class="gbtn bad" onclick="WHA.dev(\'' + d.id + '\',\'denied\')">Tolak</button></div></div>').join('') : '<div class="asub">Tidak ada.</div>') + '</div>';
-      const others = members.filter(m => m.m_id !== uid && m.m_status !== 'pending');
-      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + (others.length ? others.map(m =>
-        '<div class="acard"><div class="adev"><b>' + esc(m.m_email) + '</b>' + chip(m.m_status) + '</div>' +
-        (byUser[m.m_id] || []).map(d => '<div class="adev sm"><div>' + where(d) + '<div class="asub">aktif ' + ago(d.last_seen) + '</div></div><div class="arow">' + chip(d.status) +
-          (d.status === 'approved' ? '<button class="gbtn" onclick="WHA.dev(\'' + d.id + '\',\'revoked\')">Cabut</button>' : '<button class="gbtn" onclick="WHA.dev(\'' + d.id + '\',\'approved\')">Izinkan</button>') +
-          '<button class="gbtn" onclick="WHA.delDev(\'' + d.id + '\')">Hapus</button></div></div>').join('') +
-        '<div class="arow"><button class="gbtn bad" onclick="WHA.delUser(\'' + m.m_id + '\')">Hapus akun</button></div></div>').join('') : '<div class="asub">Belum ada.</div>') + '</div>';
-    }
-    if (PROFILE.is_admin) h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub" style="margin:0 0 6px">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><input id="acctBridgeFile" type="file" accept=".zip"><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div><div class="at" style="margin-top:12px">Update otomatis Bridge</div><div class="asub" style="margin:0 0 6px">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge teman yang tersambung akan memperbarui dirinya sendiri.</div><div class="arow"><input id="acctUpdFile" type="file" accept=".json"><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
+    h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir aktif', 'Status'], mine.map(d =>
+      '<tr><td>' + esc(d.label || 'Perangkat') + (d.device_id === myDev ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
     h += '<div class="asec"><div class="at">Ganti password</div><div class="arow"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
     h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn" onclick="WHG.logout()">Keluar dari akun</button></div>';
+    body.innerHTML = h;
+  }
+  const ADM = { tab: 'user' };
+  window.openAdmin = function () { g('adminModal').style.display = 'flex'; adminRender(); };
+  window.closeAdmin = function () { g('adminModal').style.display = 'none'; };
+  window.admTab = function (t) { ADM.tab = t; adminRender(); };
+  async function adminRender() {
+    const body = g('adminBody'); if (!body || !SESSION || !PROFILE.is_admin) return;
+    g('adminTabs').innerHTML = [['user', 'Pengguna'], ['bridge', 'Bridge'], ['dict', 'Kamus']].map(([k, l]) => '<button class="' + (ADM.tab === k ? 'on' : '') + '" onclick="admTab(\'' + k + '\')">' + l + (k === 'user' && lastPend > 0 ? ' <span class="gchip w">' + lastPend + '</span>' : '') + '</button>').join('');
+    let h = '';
+    if (ADM.tab === 'user') {
+      const uid = SESSION.user.id;
+      let devs = [], members = [];
+      try {
+        const [dv, mem] = await Promise.all([sb.from('devices').select('*').order('requested_at', { ascending: false }), sb.rpc('admin_list_members')]);
+        devs = dv.data || []; members = mem.data || [];
+      } catch (e) {}
+      const byUser = {}; devs.forEach(d => { (byUser[d.user_id] = byUser[d.user_id] || []).push(d); });
+      const emailOf = id => ((members.find(m => m.m_id === id) || {}).m_email) || '—';
+      const newReg = members.filter(m => m.m_status === 'pending' && m.m_id !== uid);
+      const pendDev = devs.filter(d => d.status === 'pending' && d.user_id !== uid && (members.find(m => m.m_id === d.user_id) || {}).m_status === 'approved');
+      const others = members.filter(m => m.m_id !== uid && m.m_status !== 'pending');
+      const btn = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '">' + t + '</button>';
+      h += '<div class="asec"><div class="at">Pendaftaran baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Mendaftar', ''], newReg.map(m => {
+        const d = (byUser[m.m_id] || [])[0];
+        return '<tr><td>' + esc(m.m_email) + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td><td><div class="arow">' + btn('ok', "WHA.approve('" + m.m_id + "')", 'Setujui') + btn('bad', "WHA.reject('" + m.m_id + "')", 'Tolak') + '</div></td></tr>';
+      }), 'Tidak ada.') + '</div>';
+      h += '<div class="asec"><div class="at">Menunggu izin <span class="gchip w">' + pendDev.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Diminta', 'Catatan', ''], pendDev.map(d =>
+        '<tr><td>' + esc(emailOf(d.user_id)) + '</td><td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + (d.note ? esc(d.note) : '—') + '</td><td><div class="arow">' + btn('ok', "WHA.dev('" + d.id + "','approved')", 'Izinkan') + btn('bad', "WHA.dev('" + d.id + "','denied')", 'Tolak') + '</div></td></tr>'), 'Tidak ada.') + '</div>';
+      const rows = [];
+      others.forEach(m => {
+        const ds = byUser[m.m_id] || [], del = btn('bad', "WHA.delUser('" + m.m_id + "')", 'Hapus akun');
+        if (!ds.length) { rows.push('<tr><td>' + esc(m.m_email) + '<div style="margin-top:4px">' + chip(m.m_status) + '</div></td><td colspan="4" class="ate">Belum ada perangkat</td><td>' + del + '</td></tr>'); return; }
+        ds.forEach((d, i) => rows.push('<tr>' + (i === 0 ? '<td rowspan="' + ds.length + '">' + esc(m.m_email) + '<div style="margin-top:4px">' + chip(m.m_status) + '</div><div style="margin-top:8px">' + del + '</div></td>' : '') +
+          '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td><td><div class="arow">' +
+          (d.status === 'approved' ? btn('', "WHA.dev('" + d.id + "','revoked')", 'Cabut') : btn('', "WHA.dev('" + d.id + "','approved')", 'Izinkan')) + btn('', "WHA.delDev('" + d.id + "')", 'Hapus') + '</div></td></tr>'));
+      });
+      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Terakhir aktif', 'Status', ''], rows, 'Belum ada.') + '</div>';
+    } else if (ADM.tab === 'bridge') {
+      h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><input id="acctBridgeFile" type="file" accept=".zip"><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
+        '<div class="asec"><div class="at">Update otomatis</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna yang tersambung memperbarui dirinya sendiri.</div><div class="arow"><input id="acctUpdFile" type="file" accept=".json"><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
+    } else {
+      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan untuk semua akun. Impor Kamus di Database Kata hanya mengubah kamus pribadi, bukan ini.</div><div class="arow"><input id="acctDefFile" type="file" accept=".txt,.json"><button class="gbtn" onclick="WHA.defDict()">Ganti</button><button class="gbtn" onclick="WHA.defDictRestore()">Kembalikan sebelumnya</button></div></div>';
+    }
     body.innerHTML = h;
   }
   const rpcDo = async (name, args, ok) => {
     const r = await sb.rpc(name, args);
     if (r.error) { toast('Gagal: ' + r.error.message); return; }
     if (ok) toast(ok);
-    await acctRender(); adminPoll();
+    await Promise.all([acctRender(), adminRender()]); adminPoll();
   };
   window.WHA = {
     approve: id => rpcDo('admin_approve_user', { p_uid: id }, 'Pendaftaran disetujui'),
@@ -1763,7 +1773,19 @@ details.nr .w{margin-top:6px}
       toast('Mengunggah…');
       const r = await sb.storage.from('bridge').upload(BRIDGE_FILE, f, { upsert: true, contentType: 'application/zip' });
       if (r.error) return toast('Gagal: ' + r.error.message);
-      await loadSettings(); bridgeUi(); toast('Bridge diunggah'); acctRender && acctRender();
+      await loadSettings(); bridgeUi(); toast('Bridge diunggah'); adminRender();
+    },
+    defDict: async () => {
+      const f = g('acctDefFile') && g('acctDefFile').files[0];
+      if (!f) return toast('Pilih file kamus dulu');
+      let words; try { words = extractWords(await f.text(), f.name); } catch (e) { return toast('File tidak valid: ' + e.message); }
+      if (!words.length) return toast('Tidak ada kata valid');
+      if (!confirm('Ganti KAMUS DEFAULT untuk SEMUA anggota dengan ' + words.length.toLocaleString('id-ID') + ' kata? Kamus lama dicadangkan.')) return;
+      try { const n = await publishDict(words, 'replace', [], (i, t) => toast('Mengunggah ' + i + '/' + t + '…')); toast(n.toLocaleString('id-ID') + ' kata tersimpan sebagai default'); loadBase(); } catch (e) { toast('Gagal: ' + ((e && e.message) || e)); }
+    },
+    defDictRestore: async () => {
+      if (!confirm('Kembalikan kamus default ke versi sebelumnya?')) return;
+      try { await restoreDict(); toast('Kamus default dipulihkan'); loadBase(); } catch (e) { toast('Gagal: ' + ((e && e.message) || e)); }
     },
     bridgeUpd: async () => {
       const f = g('acctUpdFile') && g('acctUpdFile').files[0];
@@ -1777,7 +1799,7 @@ details.nr .w{margin-top:6px}
       if (!confirm('Hapus file Bridge dari penyimpanan?')) return;
       const r = await sb.storage.from('bridge').remove([BRIDGE_FILE]);
       if (r.error) return toast('Gagal: ' + r.error.message);
-      await loadSettings(); bridgeUi(); toast('File Bridge dihapus'); acctRender && acctRender();
+      await loadSettings(); bridgeUi(); toast('File Bridge dihapus'); adminRender();
     }
   };
   window.WHG = { tab: authScreen, login, signup, logout };
@@ -1799,7 +1821,12 @@ details.nr .w{margin-top:6px}
 </script>
 <script type="text/plain" id="appSrc">
 let BASE = [], CUSTOM = [], WORDS = [], mode = 'start', used = new Set();
-let BASE_RAW = [], BASEOV = { rm: [], add: [] };            // mode web: kamus bersama + perubahan pribadi (hapus/tambah) milik akun
+let BASE_RAW = [], BASEOV = { rm: [], add: [] };
+let PDICT = null;   // kamus pribadi (tersimpan di perangkat ini); null = pakai kamus default bersama
+const pdOpen = () => new Promise((res, rej) => { const q = indexedDB.open('wh_pd', 1); q.onupgradeneeded = () => q.result.createObjectStore('d'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+async function pdGet() { try { const db = await pdOpen(); return await new Promise(res => { const r = db.transaction('d').objectStore('d').get('p'); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch (e) { return null; } }
+async function pdSet(v) { const db = await pdOpen(); await new Promise((res, rej) => { const t = db.transaction('d', 'readwrite'); t.objectStore('d').put(v, 'p'); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function pdDel() { try { const db = await pdOpen(); await new Promise(res => { const t = db.transaction('d', 'readwrite'); t.objectStore('d').delete('p'); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }            // mode web: kamus bersama + perubahan pribadi (hapus/tambah) milik akun
 const CLOUD = window.WH_CLOUD || null;
 const $ = id => document.getElementById(id);
 const clean = s => s.toLowerCase().replace(/[^a-z]/g, '');
@@ -1824,7 +1851,7 @@ if (CLOUD) {                                                  // mode web: kata 
 }
 // Mode game: Normal = kata berikutnya diawali maks 3 huruf terakhir (mis. "nya", "ya", "a"); Brutal = maks 5 huruf ("annya").
 const MAXLEN = { normal: 3, brutal: 5 };
-let GM = lsGet('wh_gm', 'normal'); if (!MAXLEN[GM]) GM = 'normal';
+let GM = lsGet('wh_gm', 'brutal'); if (!MAXLEN[GM]) GM = 'brutal';
 // Tiap mode punya beberapa PRESET; tiap preset berisi daftar grup: [{name, color, suffixes:[...], off?}] (urutan = prioritas)
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const PRE = (() => {
@@ -2967,7 +2994,7 @@ function setBase(arr) {
   if (!$('a').value && !$('b').value) $('out').textContent = BASE.length ? 'Ketik atau scan untuk mencari.' : (CLOUD ? CLOUD.emptyDictMsg() : 'Kamus kosong.');
 }
 function loadBase() {
-  if (CLOUD) return CLOUD.loadDict().then(setBase).catch(e => { toast('Gagal memuat kamus: ' + ((e && e.message) || e)); $('out').textContent = 'Kamus gagal dimuat. Muat ulang halaman.'; });
+  if (CLOUD) return pdGet().then(p => (p && p.words && p.words.length) ? (PDICT = p, p.words) : (PDICT = null, CLOUD.loadDict())).then(setBase).catch(e => { toast('Gagal memuat kamus: ' + ((e && e.message) || e)); $('out').textContent = 'Kamus gagal dimuat. Muat ulang halaman.'; });
   return fetch('words.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
     setBase(t.split('\n').map(w => w.trim().toLowerCase()).filter(w => /^[a-z]{2,}$/.test(w)));
   });
@@ -3912,7 +3939,8 @@ function doExport() {
 // ---------- upload kamus ----------
 let dictPending = null;
 function openDict() {
-  $('dictCurrent').textContent = 'Kamus aktif: ' + BASE.length.toLocaleString('id-ID') + ' kata';
+  $('dictCurrent').innerHTML = 'Kamus aktif: ' + BASE.length.toLocaleString('id-ID') + ' kata' + (CLOUD ? (PDICT ? ' (milikmu: ' + PDICT.name.replace(/</g, '&lt;') + ')' : ' (default)') + '<br><small style="color:var(--mute)">Kamus yang kamu unggah hanya untuk akunmu di perangkat ini. Kamus default tidak berubah.</small>' : '');
+  if (CLOUD) { const b = $('dictRestoreBtn'); b.innerHTML = '<span class="ms">history</span> Pakai kamus default'; b.style.display = PDICT ? '' : 'none'; }
   $('dictPreview').style.display = $('dictActions').style.display = 'none';
   dictPending = null; $('dictFile').value = '';
   $('dictModal').style.display = 'flex';
@@ -3944,7 +3972,7 @@ function dictPick(file) {
       const words = extractWords(r.result, file.name);
       if (!words.length) throw new Error('tidak ada kata valid (a–z, min 2 huruf)');
       dictPending = { name: file.name, words };
-      $('dictPreview').innerHTML = `<span class="ms">description</span> <b>${file.name}</b><br>${words.length.toLocaleString('id-ID')} kata valid. Contoh: ${words.slice(0, 5).join(', ')}`;
+      $('dictPreview').innerHTML = `<span class="ms">description</span> <b>${file.name}</b><div style="margin-top:10px">${words.length.toLocaleString('id-ID')} kata valid. Contoh: ${words.slice(0, 5).join(', ')}</div>`;
       $('dictPreview').style.display = $('dictActions').style.display = '';
     } catch (e) { toast('File tidak valid: ' + e.message); }
   };
@@ -3953,18 +3981,17 @@ function dictPick(file) {
 
 function dictRestore() {
   if (!CLOUD) { send({ type: 'restore_dictionary' }); return; }
-  if (!CLOUD.isAdmin) { toast('Hanya admin yang bisa memulihkan kamus'); return; }
-  CLOUD.restoreDict().then(() => { toast('Kamus sebelumnya dipulihkan'); return loadBase(); }).catch(e => toast('Gagal: ' + ((e && e.message) || e)));
+  pdDel().then(() => { closeDict(); toast('Kembali ke kamus default'); return loadBase(); });
 }
 function dictApply(m) {
   if (!dictPending) return;
   if (CLOUD) {
-    if (!CLOUD.isAdmin) { toast('Hanya admin yang bisa mengganti kamus bersama'); return; }
-    if (m === 'replace' && !confirm(`Ganti kamus bersama (untuk SEMUA anggota) dengan ${dictPending.words.length.toLocaleString('id-ID')} kata dari ${dictPending.name}? Kamus lama dicadangkan.`)) return;
-    const p = dictPending; dictPending = null; closeDict(); toast('Mengunggah kamus…');
-    CLOUD.publishDict(p.words, m, BASE_RAW, (i, n) => toast(`Mengunggah ${i}/${n}…`))
-      .then(n => { toast(n.toLocaleString('id-ID') + ' kata tersimpan'); return loadBase(); })
-      .catch(e => toast('Gagal: ' + ((e && e.message) || e)));
+    const p = dictPending, words = m === 'merge' ? [...new Set([...BASE_RAW, ...p.words])].sort() : p.words;
+    if (m === 'replace' && !confirm(`Pakai ${p.words.length.toLocaleString('id-ID')} kata dari ${p.name} sebagai kamusmu? Kamus default tidak berubah dan kamu bisa kembali kapan saja.`)) return;
+    dictPending = null; closeDict();
+    pdSet({ name: m === 'merge' ? (PDICT ? PDICT.name : 'default + ' + p.name) : p.name, words })
+      .then(() => { toast(words.length.toLocaleString('id-ID') + ' kata dipakai'); return loadBase(); })
+      .catch(e => toast('Gagal menyimpan: ' + ((e && e.message) || e)));
     return;
   }
   if (!ws || ws.readyState !== 1) { toast('Bridge belum jalan'); return; }
@@ -4385,9 +4412,33 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1
 
 // ---------- bridge ----------
 let ws;
+function brClick() {
+  if (ws && ws.readyState === 1) { toast('Bridge terhubung'); return; }
+  const cloud = !!CLOUD, ok = cloud && window.WH_CLOUD && WH_CLOUD.bridgeOk;
+  $('brSteps').innerHTML = cloud
+    ? (ok ? '<li>Klik <b>Unduh Bridge</b> di bawah, lalu ekstrak zip-nya.</li>' : '<li>Minta file <b>426800-Bridge.zip</b> ke admin, lalu ekstrak.</li>') +
+      '<li>Jalankan <b>install.bat</b> sekali saja (butuh Python 3.10–3.14).</li><li>Jalankan <b>start.bat</b> dan biarkan jendelanya tetap terbuka saat bermain.</li><li>Kalau browser menanyakan izin akses jaringan lokal, pilih <b>Izinkan</b>.</li><li>Klik <b>Periksa lagi</b>.</li>'
+    : '<li>Jalankan <b>start.bat</b> (atau <b>python bridge.py</b>) di folder program ini dan biarkan jendelanya terbuka.</li><li>Klik <b>Periksa lagi</b>.</li>';
+  $('brDl').style.display = ok ? '' : 'none'; $('brMsg').textContent = '';
+  $('brModal').style.display = 'flex';
+}
+function closeBr() { $('brModal').style.display = 'none'; }
+function brRefresh() {
+  const m = $('brMsg'), btn = $('brChk');
+  if (ws && ws.readyState === 1) { closeBr(); toast('Bridge terhubung'); return; }
+  m.textContent = 'Memeriksa…'; btn.disabled = true;
+  let done = false, t;
+  const end = ok => { if (done) return; done = true; clearTimeout(t); btn.disabled = false; if (ok) { m.textContent = 'Terhubung.'; setTimeout(closeBr, 700); } else m.textContent = 'Belum terhubung. Pastikan jendela start.bat terbuka, lalu coba lagi.'; };
+  try {
+    const s = new WebSocket('ws://127.0.0.1:6789');
+    t = setTimeout(() => { try { s.close(); } catch (e) {} end(false); }, 2500);
+    s.onopen = () => { try { s.close(); } catch (e) {} end(true); };
+    s.onerror = () => end(false);
+  } catch (e) { end(false); }
+}
 function connect() {
   ws = new WebSocket('ws://127.0.0.1:6789');
-  ws.onopen = () => { $('dot').className = 'dot on'; $('status').textContent = 'Bridge terhubung'; };
+  ws.onopen = () => { $('dot').className = 'dot on'; $('status').textContent = 'Bridge terhubung'; if ($('brModal').style.display === 'flex') { $('brMsg').textContent = 'Terhubung.'; setTimeout(closeBr, 700); } };
   ws.onclose = () => { $('dot').className = 'dot'; $('status').textContent = 'Bridge offline'; setTimeout(connect, 2000); };
   ws.onmessage = e => onBridgeMsg(JSON.parse(e.data));
 }
