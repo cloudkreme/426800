@@ -17,3 +17,4 @@ config.json
 last_ocr.png
 .venv/
 *.log
+ocr_log/

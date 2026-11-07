@@ -1974,13 +1974,15 @@ const ignoredPrefix = t => startCount(t) === 1;
 // Awalan yang solve-nya sisa <= 1 masuk grup "Adaptif" (paling atas, warna khusus). Kalau awalan muncul lagi padahal solve sudah 0,
 // berarti ada yang mati karena trap itu: trap itu tidak akan muncul lagi, jadi dikeluarkan (ADS = trap yang sudah terpakai).
 const ADC = '#e879f9';
-const AD = Object.assign({ on: true, seen: {}, spent: [] }, lsGet('wh_adapt_v1', {}) || {});
+const AD = Object.assign({ on: true, seen: {}, spent: [], log: [], off: 0 }, lsGet('wh_adapt_v1', {}) || {});
+if (!Array.isArray(AD.log)) AD.log = [];
 const ADS = new Set(AD.spent || []);
 // awalan yang pernah muncul di game (dicatat tiap scan OCR). Tidak dihapus oleh reset: ini pengetahuan permanen tentang game.
 // ---- BAN: awalan yang diban (oleh kamu atau lawan) tidak akan muncul di match, jadi dikeluarkan dari kemungkinan awalan.
 // Ban kamu bertahan antar game (preset ban di game); ban lawan dikosongkan saat reset.
 const BAN_RANKS = [['bronze', 'Bronze', 1], ['silver', 'Silver', 2], ['gold', 'Gold', 3], ['platinum', 'Platinum', 4], ['diamond', 'Diamond', 5], ['legend', 'Legend', 6], ['mythic', 'Mythic', 8]];
-const BAN = Object.assign({ meRank: 'legend', oppRank: 'legend', me: [], opp: [] }, lsGet('wh_bans_v1', {}) || {});
+const BAN = Object.assign({ meRank: 'legend', oppRank: 'legend', me: [], opp: [], def: [] }, lsGet('wh_bans_v1', {}) || {});
+if (!Array.isArray(BAN.def)) BAN.def = [];
 let BANSET = null;
 const banSet = () => BANSET || (BANSET = new Set([...BAN.me, ...BAN.opp].filter(Boolean)));
 const BAN_SLOTS = 8;                       // jatah maksimal (Mythic); tidak semua kotak harus diisi
@@ -1997,7 +1999,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS] });
+const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0 });
 const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: habis -1 dan sisa 1 -0.5 (di atas grup #1; sudah pernah dipakai), sisa 2 = 0.5 (di bawah #1), sisa 3 = 1.5 (di bawah #2)
 function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
@@ -2013,17 +2015,48 @@ function adList() {                                  // daftar awalan adaptif, u
   return out.map(x => x.t);
 }
 let AD_LAST = { v: '', t: 0 };
-function adSeen(v) {
-  if (!AD.on || !v) return;
-  const now = Date.now(); if (AD_LAST.v === v && now - AD_LAST.t < 1500) return; AD_LAST = { v, t: now };   // scan ganda di giliran yang sama
-  if (startCount(v) < 2) return;                      // 0/1 solve tidak muncul di game: kemungkinan salah baca OCR
-  if (solvesLeft(v) <= 0) ADS.add(v);                 // muncul padahal solve habis -> ada yang mati, trap ini tidak muncul lagi
-  else AD.seen[v] = (AD.seen[v] || 0) + 1;
-  adSave();
+function adApply(v) {
+  if (startCount(v) < 2) return 'skip';               // 0/1 solve tidak muncul di game: kemungkinan salah baca OCR
+  if (solvesLeft(v) <= 0) { ADS.add(v); return 'spent'; }   // muncul padahal solve habis -> ada yang mati, trap ini tidak muncul lagi
+  AD.seen[v] = (AD.seen[v] || 0) + 1; return 'seen';
 }
-function adReset() { AD.seen = {}; ADS.clear(); adSave(); }
+function adUndoEffect(e) {
+  if (e.c === 'seen') { AD.seen[e.t] = (AD.seen[e.t] || 1) - 1; if (AD.seen[e.t] <= 0) delete AD.seen[e.t]; }
+  else if (e.c === 'spent' && !AD.log.some(x => x !== e && x.t === e.t && x.c === 'spent')) ADS.delete(e.t);
+}
+function adSeen(v) {
+  if (!v) return;
+  const now = Date.now(); if (AD_LAST.v === v && now - AD_LAST.t < 1500) return; AD_LAST = { v, t: now };   // scan ganda di giliran yang sama
+  const c = AD.on ? adApply(v) : 'off';
+  AD.log.push({ t: v, c }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
+  adSave(); if ($('adModal').style.display === 'flex') renderAd();
+}
+function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.off = 0; adSave(); }
+let ADTAB = 'log';
+function adTab(t) { ADTAB = t; renderAd(); }
+function adLogDel(i) { const e = AD.log[i]; if (!e) return; adUndoEffect(e); AD.log.splice(i, 1); adSave(); renderAd(); renderGroups(); search(); }
+function adLogEdit(i) {
+  const e = AD.log[i]; if (!e) return;
+  const v = clean(prompt('Koreksi awalan ronde ' + ((AD.off || 0) + i + 1) + ':', e.t) || '');
+  if (!v || v === e.t) return;
+  adUndoEffect(e); e.t = v; e.c = AD.on ? adApply(v) : 'off'; adSave(); renderAd(); renderGroups(); search();
+}
 function adDismiss(t) { ADS.add(t); adSave(); renderGroups(); search(); }
 function renderAd() {
+  renderAd0();
+  const body = $('adBody'), html = body.innerHTML, k = html.indexOf('</button>') + 9;
+  const head = html.slice(0, k), rest = html.slice(k);
+  const tabs = '<div class="atab"><button class="' + (ADTAB === 'log' ? 'on' : '') + '" onclick="adTab(\'log\')">Urutan scan</button><button class="' + (ADTAB === 'sum' ? 'on' : '') + '" onclick="adTab(\'sum\')">Ringkasan</button></div>';
+  if (ADTAB === 'sum') { body.innerHTML = head + tabs + rest; return; }
+  const L = AD.log || [], off = AD.off || 0;
+  const rows = L.map((e, i) => {
+    const bad = e.c === 'skip', tot = startCount(e.t), rem = Math.max(solvesLeft(e.t), 0);
+    return `<tr><td class="n">${off + i + 1}</td><td class="tn">${e.t}${bad ? ' <small style="color:#ff5f7e">tidak valid</small>' : ''}</td><td class="n" style="color:var(--mute)">${bad ? '—' : rem + '/' + tot}</td><td><button class="sm sq" onclick="adLogEdit(${i})" title="Koreksi awalan"><span class="ms">edit</span></button><button class="sm sq" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>`;
+  }).join('');
+  body.innerHTML = head + tabs + (L.length ? '<div class="status" style="line-height:1.5">Urutan hasil scan OCR tiap ronde sejak reset, untuk dicocokkan dengan riwayat di game. Klik ikon pensil untuk mengoreksi bacaan yang salah.</div><table class="bltab"><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="status">Belum ada scan. Setiap scan OCR tercatat di sini per ronde.</div>');
+  const box = $('adModal').firstElementChild; if (box) box.scrollTop = box.scrollHeight;
+}
+function renderAd0() {
   const rows = Object.keys(AD.seen).map(t => ({ t, n: AD.seen[t], tot: startCount(t), rem: Math.max(solvesLeft(t), 0), sp: false }))
     .concat([...ADS].map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: 0, sp: true })))
     .sort((a, b) => a.sp - b.sp || a.rem - b.rem || b.n - a.n || (a.t < b.t ? -1 : 1));
@@ -2896,12 +2929,18 @@ function banBar() {
   }
 }
 function banRender() {
-  const side = (k, title) => `<div class="bansec"><div class="banh"><b>${title}</b></div>` +
+  const side = (k, title, extra = '') => `<div class="bansec"><div class="banh"><b>${title}</b>${extra}</div>` +
     Array.from({ length: BAN_SLOTS }, (_, i) => `<label class="banrow"><span>${i + 1}</span><input type="text" maxlength="8" value="${BAN[k][i] || ''}" placeholder="awalan" autocomplete="off" spellcheck="false" onchange="banEdit('${k}',${i},this.value)"></label>`).join('') + `</div>`;
-  $('banBody').innerHTML = side('me', 'Kamu') + side('opp', 'Lawan');
-  $('banHint').textContent = BAN_AREA ? 'Area ban sudah dipilih. Pilih area daftar ban saja, tanpa judul. Tiap scan menimpa ban kamu dan lawan.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan.';
+  $('banBody').innerHTML = side('me', 'Kamu') + side('opp', 'Lawan') + side('def', 'Default kamu', '<button class="sm" onclick="banSetDef()" title="Salin ban kamu sekarang ke default" style="margin-left:auto;font-size:12px;padding:4px 8px">Salin dari ban kamu</button>');
+  $('banHint').textContent = BAN_AREA ? 'Area ban sudah dipilih. Pilih area daftar ban saja, tanpa judul. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.';
 }
+function banSetDef() { BAN.def = BAN.me.filter(Boolean).slice(0, BAN_SLOTS); banRender(); banChanged(); toast(BAN.def.length ? 'Default ban diperbarui' : 'Default ban dikosongkan'); }
 function banChanged() { banSave(); banBar(); search(); refreshDisc(); renderGroups(); }
+function banFixList(raw) {       // buang bacaan terlalu pendek (1 huruf) dan duplikat; awalan ban boleh tidak ada di kamus, jadi tidak dicocokkan ke kamus
+  const list = [], dropped = [];
+  raw.map(banClean).filter(Boolean).forEach(w => { if (w.length < 2) dropped.push(w); else if (!list.includes(w)) list.push(w); });
+  return { list, dropped };
+}
 function banEdit(k, i, v) { BAN[k][i] = banClean(v); banRender(); banChanged(); }
 function banScan() { send({ type: 'scan_ban' }); }
 function banArea() { send({ type: 'reselect_ban_region' }); }
@@ -4510,13 +4549,14 @@ function pick(w) {
 function resetUsed() {
   const hadAd = Object.keys(AD.seen).length || ADS.size;
   if (!used.size && !hadAd && !RND.n && !BAN.opp.some(Boolean)) return;
-  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS] }, rnd: RND.n, opp: [...BAN.opp] }); USED_REDO.length = 0;
-  used.clear(); adReset(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; banSave(); banBar(); toast('Terpakai direset'); usedChanged();
+  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
+  const hasDef = BAN.def.some(Boolean);
+  used.clear(); adReset(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
 }
 function undoUsed() {
   const a = USED_UNDO.pop(); if (!a) { toast('Tidak ada yang dibatalkan'); return; }
   if (a.cleanup) { if (restoreGroups(a.cleanup, 'before')) toast('Dibatalkan'); USED_REDO.push(a); return; }
-  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; banSave(); banBar(); } }
+  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.log = a.ad.log || []; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
   USED_REDO.push(a);
   toast(a.add ? 'Dibatalkan' : `${a.clear.length} kata dipulihkan`); usedChanged();
 }
@@ -4614,9 +4654,12 @@ function onBridgeMsg(m) {
     } else if (m.type === 'ban_area') {
       BAN_AREA = !!m.set; if ($('banModal').style.display === 'flex') banRender();
     } else if (m.type === 'ban_result') {
-      BAN.me = (m.you || []).map(banClean).filter(Boolean).slice(0, BAN_SLOTS); BAN.opp = (m.opp || []).map(banClean).filter(Boolean).slice(0, BAN_SLOTS);
+      const fx = banFixList([...(m.you || []), ...(m.opp || [])]), nYou = (m.you || []).length;
+      const fixed = { me: banFixList(m.you || []), opp: banFixList(m.opp || []) };
+      BAN.me = fixed.me.list.slice(0, BAN_SLOTS); BAN.opp = fixed.opp.list.slice(0, BAN_SLOTS);
       banChanged(); if ($('banModal').style.display === 'flex') banRender();
-      toast(`Ban terbaca: kamu ${BAN.me.length}, lawan ${BAN.opp.length}`);
+      const dropped = fixed.me.dropped.concat(fixed.opp.dropped);
+      toast(`Ban terbaca: kamu ${BAN.me.length}, lawan ${BAN.opp.length}` + (dropped.length ? ` (dibuang: ${dropped.join(', ')})` : ''));
     } else if (m.type === 'dict_reload') {
       if (CLOUD) return;
       loadBase().then(() => { if (!m.silent) toast((m.count || BASE.length).toLocaleString('id-ID') + ' kata'); });

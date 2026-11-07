@@ -62,7 +62,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 4
+BRIDGE_VERSION = 5
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -282,37 +282,52 @@ def do_reselect():
 BAN_SKIP = {"banned", "prefixes", "bannedprefixes", "you", "opponent", "yourtier", "bans"}
 
 
-def ocr_ban(shot):
-    """shot: BGR area daftar ban. Kolom kiri = YOU, kanan = OPPONENT. Judul berwarna (oranye/merah) disaring."""
-    h, w = shot.shape[:2]
-    gray = cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY)
-    sc = 2.0 if max(h, w) < 900 else 1.0
-    if sc != 1.0:
-        gray = cv2.resize(gray, None, fx=sc, fy=sc, interpolation=cv2.INTER_CUBIC)
-    _, bw = cv2.threshold(gray, 205, 255, cv2.THRESH_BINARY)   # teks putih tebal di latar gelap
-    bw = cv2.copyMakeBorder(255 - bw, 12, 12, 12, 12, cv2.BORDER_CONSTANT, value=255)
-    res = reader.readtext(bw, detail=1, paragraph=False, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ", width_ths=0.3, add_margin=0.05)
-    color = cv2.resize(shot, None, fx=sc, fy=sc, interpolation=cv2.INTER_CUBIC) if sc != 1.0 else shot
-    color = cv2.copyMakeBorder(color, 12, 12, 12, 12, cv2.BORDER_REPLICATE)
-    sat = cv2.cvtColor(color, cv2.COLOR_BGR2HSV)[:, :, 1]
-    width = bw.shape[1]
-    you, opp = [], []
+def _ban_tokens(img_bw, sat, shot_bw_for_ink, width):
+    res = reader.readtext(img_bw, detail=1, paragraph=False, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ", width_ths=0.3, add_margin=0.05)
+    out = []
     for box, txt, conf in res:
-        t = re.sub(r"[^a-z]", "", txt.lower())
-        if not t or t in BAN_SKIP or conf < 0.25:
+        s = re.sub(r"[^a-z]", "", txt.lower())
+        if not s or s in BAN_SKIP or conf < 0.25:
             continue
         xs = [int(p[0]) for p in box]
         ys = [int(p[1]) for p in box]
         x0, x1, y0, y1 = max(min(xs), 0), max(xs), max(min(ys), 0), max(ys)
-        ink = bw[y0:y1, x0:x1] < 128
+        ink = shot_bw_for_ink[y0:y1, x0:x1] < 128
         if ink.sum() > 20 and float(sat[y0:y1, x0:x1][ink].mean()) > 70:
-            continue
-        cx = sum(p[0] for p in box) / 4
-        cy = sum(p[1] for p in box) / 4
-        (you if cx < width / 2 else opp).append((cy, t))
-    you.sort()
-    opp.sort()
-    return [t for _, t in you], [t for _, t in opp]
+            continue                                   # judul berwarna (oranye/merah), bukan awalan
+        out.append(((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, s, conf))
+    return out
+
+
+def ocr_ban(shot):
+    """shot: BGR area daftar ban. Kolom kiri = YOU, kanan = OPPONENT. Judul berwarna (oranye/merah) disaring.
+    Dua lintasan: (1) teks sangat putih, (2) piksel terang & netral (teks abu-abu di pill). Hasil digabung."""
+    h, w = shot.shape[:2]
+    sc = 2.0 if max(h, w) < 900 else 1.0
+    big = cv2.resize(shot, None, fx=sc, fy=sc, interpolation=cv2.INTER_CUBIC) if sc != 1.0 else shot
+    gray = cv2.cvtColor(big, cv2.COLOR_BGR2GRAY)
+    color = cv2.copyMakeBorder(big, 12, 12, 12, 12, cv2.BORDER_REPLICATE)
+    hsv = cv2.cvtColor(color, cv2.COLOR_BGR2HSV)
+    sat = hsv[:, :, 1]
+    _, bw1 = cv2.threshold(gray, 205, 255, cv2.THRESH_BINARY)                    # teks putih tebal di latar gelap
+    bw1 = cv2.copyMakeBorder(255 - bw1, 12, 12, 12, 12, cv2.BORDER_CONSTANT, value=255)
+    m2 = ((hsv[:, :, 2] > 150) & (sat < 70)).astype(np.uint8) * 255               # terang & netral
+    bw2 = 255 - m2
+    width = bw1.shape[1]
+    toks = _ban_tokens(bw1, sat, bw1, width)
+    try:
+        for tk in _ban_tokens(bw2, sat, bw2, width):
+            if not any(abs(tk[0] - a[0]) < max(tk[2], a[2]) * 0.6 and abs(tk[1] - a[1]) < max(tk[3], a[3]) * 0.6 for a in toks):
+                toks.append(tk)                        # token yang terlewat di lintasan pertama
+            else:                                      # posisi sama: ambil yang keyakinannya lebih tinggi
+                for i, a in enumerate(toks):
+                    if abs(tk[0] - a[0]) < max(tk[2], a[2]) * 0.6 and abs(tk[1] - a[1]) < max(tk[3], a[3]) * 0.6 and tk[5] > a[5] + 0.15:
+                        toks[i] = tk
+    except Exception:
+        pass
+    you = sorted((cy, s) for cx, cy, _w, _h, s, _c in toks if cx < width / 2)
+    opp = sorted((cy, s) for cx, cy, _w, _h, s, _c in toks if cx >= width / 2)
+    return [s for _, s in you], [s for _, s in opp]
 
 
 def do_scan_ban():
@@ -365,7 +380,7 @@ def crop_box(gray):
     x, y, w, h = st[i, :4]
     if w < 12 or h < 12 or w * h < 0.15 * gray.shape[0] * gray.shape[1]:
         return gray
-    pad = max(2, h // 12)
+    pad = max(1, h // 40)
     return gray[y + pad:y + h - pad, x + pad:x + w - pad]
 
 
@@ -401,12 +416,33 @@ def grab_and_ocr():
     return (seen[0] if seen else ""), seen[1:6]
 
 
+_ocr_n = 0
+
+
+def _save_log(text):
+    """Simpan potongan yang dibaca OCR + hasilnya ke folder ocr_log (40 terakhir) supaya kesalahan baca bisa dianalisis."""
+    global _ocr_n
+    try:
+        d = HERE / "ocr_log"
+        d.mkdir(exist_ok=True)
+        _ocr_n += 1
+        src = HERE / "last_ocr.png"
+        if src.exists():
+            (d / f"{_ocr_n % 40:02d}_{text or 'kosong'}.png").write_bytes(src.read_bytes())
+            for old in d.glob(f"{_ocr_n % 40:02d}_*.png"):
+                if old.name != f"{_ocr_n % 40:02d}_{text or 'kosong'}.png":
+                    old.unlink()
+    except Exception:
+        pass
+
+
 def do_scan():
     try:
         text, alts = grab_and_ocr()
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
+    _save_log(text)
     log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
     if text:
         broadcast({"type": "ocr_result", "prefix": text, "alts": alts})
