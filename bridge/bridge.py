@@ -62,7 +62,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 5
+BRIDGE_VERSION = 6
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -316,6 +316,8 @@ def ocr_ban(shot):
     width = bw1.shape[1]
     toks = _ban_tokens(bw1, sat, bw1, width)
     try:
+        if not any(tk[5] < 0.6 for tk in toks):
+            raise StopIteration                        # semua bacaan yakin: lintasan kedua (lambat) dilewati
         for tk in _ban_tokens(bw2, sat, bw2, width):
             if not any(abs(tk[0] - a[0]) < max(tk[2], a[2]) * 0.6 and abs(tk[1] - a[1]) < max(tk[3], a[3]) * 0.6 for a in toks):
                 toks.append(tk)                        # token yang terlewat di lintasan pertama
@@ -390,30 +392,50 @@ def _prep(gray, height):
     return cv2.copyMakeBorder(g, 8, 8, 8, 8, cv2.BORDER_REPLICATE)
 
 
-def grab_and_ocr():
-    """Kembalikan (teks terbaik, [alternatif]). Alternatif dari variasi ukuran/binarisasi dipakai web untuk memilih awalan yang valid."""
-    with mss.mss() as sct:
-        shot = np.array(sct.grab(region))[:, :, :3]  # BGR
-    gray = crop_box(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
-    cv2.imwrite(str(HERE / "last_ocr.png"), gray)  # persis apa yang dibaca OCR
-    reads = []
+_last_gray = None
 
-    def add(img):
-        reads.append(_read(img))
-        reads.append(_read(255 - img))
 
-    add(_prep(gray, 48))
-    best = max(reads, key=lambda r: (r[1] if r[0] else -1))
-    if best[1] < 0.85 or len(best[0]) <= 2:           # hasil ragu / pendek (mis. "II"): coba ukuran dan binarisasi lain
-        g80 = _prep(gray, 80)
-        add(g80)
-        add(cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1])
-        add(_prep(gray, 120))
+def _rank(reads):
     seen = []
     for txt, _c in sorted((r for r in reads if r[0]), key=lambda r: -r[1]):
         if txt not in seen:
             seen.append(txt)
     return (seen[0] if seen else ""), seen[1:6]
+
+
+def grab_and_ocr():
+    """Jalur cepat: 2 pembacaan (normal + terbalik). Kembalikan (teks terbaik, [alternatif])."""
+    global _last_gray
+    with mss.mss() as sct:
+        shot = np.array(sct.grab(region))[:, :, :3]  # BGR
+    gray = crop_box(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
+    cv2.imwrite(str(HERE / "last_ocr.png"), gray)  # persis apa yang dibaca OCR
+    _last_gray = gray
+    g = _prep(gray, 48)
+    return _rank([_read(g), _read(255 - g)])
+
+
+def deep_ocr():
+    """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi (lebih lambat; hanya bila hasil cepat tidak masuk akal)."""
+    if _last_gray is None:
+        return "", []
+    reads = []
+    g48 = _prep(_last_gray, 48)
+    g80 = _prep(_last_gray, 80)
+    for im in (g48, g80, cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1], _prep(_last_gray, 120)):
+        reads.append(_read(im))
+        reads.append(_read(255 - im))
+    return _rank(reads)
+
+
+def do_deep():
+    try:
+        text, alts = deep_ocr()
+    except Exception as e:  # noqa: BLE001
+        broadcast({"type": "toast", "message": f"OCR error: {e}"})
+        return
+    log("ok", f"OCR (teliti): {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
+    broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "deep": True})
 
 
 _ocr_n = 0
@@ -578,6 +600,8 @@ async def ws_handler(ws):
                     threading.Timer(1.0, lambda: os._exit(75)).start()      # start.bat menjalankan ulang saat kode keluar 75
             elif msg.get("type") == "pause_hotkeys":
                 hk_paused = bool(msg.get("on"))
+            elif msg.get("type") == "ocr_deep":
+                threading.Thread(target=do_deep, daemon=True).start()
             elif msg.get("type") == "scan_ban":
                 threading.Thread(target=do_scan_ban, daemon=True).start()
             elif msg.get("type") == "reselect_ban_region":

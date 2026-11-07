@@ -726,9 +726,11 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Ban Awalan</b><button class="sm sq" onclick="closeBan();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="status" style="line-height:1.5">Awalan yang diban oleh kamu atau lawan tidak akan muncul, jadi sistem tidak merekomendasikan trap itu. Ban kamu juga mengarahkan peluang ke awalan yang tersisa.</div>
+    <div class="atab" id="banTabs"></div>
     <div id="banBody" class="bangrid"></div>
     <div class="status" id="banHint" style="line-height:1.5"></div>
-    <div class="row" style="gap:6px;flex-wrap:wrap"><button onclick="banScan()" id="banScanBtn"><span class="ms">document_scanner</span> Scan Ban</button><button onclick="banArea()" id="banAreaBtn"><span class="ms">crop_free</span> Pilih Area</button><button onclick="banClearOpp()" style="margin-left:auto"><span class="ms">delete</span> Kosongkan Lawan</button></div>
+    <div class="row" id="banActsBan" style="gap:6px;flex-wrap:wrap"><button onclick="banScan()" id="banScanBtn" style="padding:8px 12px"><span class="ms">document_scanner</span></button><button onclick="banArea()" id="banAreaBtn" style="padding:8px 12px"><span class="ms">crop_free</span></button><button onclick="banClearOpp()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e" data-tip="Kosongkan ban lawan">Kosongkan</button></div>
+    <div class="row" id="banActsDef" style="display:none;gap:6px;flex-wrap:wrap"><button onclick="banSetDef()" data-tip="Salin dari ban kamu sekarang">Salin</button><button onclick="banClearDef()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e">Kosongkan</button></div>
   </div>
 </div>
 <div id="blModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeBl()">
@@ -1232,7 +1234,14 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #banBar .bp{font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px solid color-mix(in srgb,var(--bc) 55%,transparent);color:var(--bc);background:color-mix(in srgb,var(--bc) 12%,transparent)}
 #banBar .bs{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
 #banBar .bp.both{border:1px solid transparent;color:#ffc9a0;background:linear-gradient(90deg,rgba(255,176,32,.18),rgba(255,95,126,.18)) padding-box,linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(90deg,#ffb020,#ff5f7e) border-box}
-#banPred{display:none;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px 0;font-size:11px;color:var(--mute)}
+#banPred{display:none!important}
+#banBar .bsep2{flex:0 0 calc(100% + 16px);height:1px;background:var(--line);margin:2px -8px 0}
+#banBar .bpred{flex:0 0 100%;display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:var(--mute)}
+#banBar .bpred .pl{font-weight:700;flex:none}
+#banBar .pchips{display:flex;gap:6px;overflow:hidden;white-space:nowrap;flex:1;min-width:0}
+#banBar .pchips.fade{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+#banBar .pp{flex:none;font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
+#banBar .pp small{color:var(--mute);font-weight:600;margin-left:3px;text-transform:none}
 #banPred.has{display:flex}
 #banPred .pl{font-weight:600}
 #banPred .pp{font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
@@ -2899,19 +2908,25 @@ function renderBl() {
 // ---- ban awalan ----
 const banClean = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
 let OPP_PRED = { sig: '', list: [] };
-function oppPredict() {      // perkiraan trap yang akan dipakai lawan: awalan (di luar yang diban/blacklist) dengan rasio akhiran : solve tertinggi; trap milikmu juga boleh dipakai lawan
-  const sig = [GM, [...banSet()].join(','), [...BL].join(','), WORDS.length, used.size, CFG.minEnd, CFG.maxSolve, CFG.trap, JSON.stringify(ODDS[GM])].join('|');
+function oppPredict() {      // ban lawan b = ia ingin awalan "x+b" (satu huruf tambahan di kiri) sampai ke kamu: ban b dan ekor pendeknya menutup awalan yang lebih pendek
+  const op = [...new Set(BAN.opp.filter(Boolean))]; if (!op.length) return [];
+  const ban = banSet(), M = MAXLEN[GM], O = ODDS[GM] || {};   // peluang dasar (bukan yang diredam ronde): lawan bebas memilih
+  const sig = [GM, op.join(','), [...ban].join(','), [...BL].join(','), WORDS.length, used.size, CFG.maxSolve, JSON.stringify(O)].join('|');
   if (OPP_PRED.sig === sig) return OPP_PRED.list;
-  const M = MAXLEN[GM], c = CFG[GM], O = effOdds(), ban = banSet(), out = [];
-  for (const [t, ec] of ENDC) {
-    const L = t.length; if (L < 2 || L > M || BL.has(t) || ban.has(t) || !((+O[L] || 0) > 0) || ec < CFG.minEnd) continue;
-    const tot = startCount(t); if (tot <= 1) continue;
-    const rem = solvesLeft(t), e = endCount(t);
-    if (e < CFG.minEnd || rem > CFG.maxSolve || L < c.minLen || L > c.maxLen) continue;
-    out.push({ t, rem: Math.max(rem, 0), e, r: rem <= 0 ? Infinity : e / rem });
+  const out = new Map();
+  for (const b of op) {
+    const cand = [];
+    for (const x of 'abcdefghijklmnopqrstuvwxyz') {
+      const T = x + b;
+      if (T.length > M || ban.has(T) || BL.has(T) || !((+O[T.length] || 0) > 0)) continue;
+      const tot = startCount(T), e = endCount(T); if (tot < 1 || e < 1) continue;
+      const rem = solvesLeft(T); if (rem > Math.max(CFG.maxSolve, 12)) continue;
+      let sup = 0; for (let i = 1; i < T.length; i++) if (ban.has(T.slice(i))) sup++;      // ekor lebih pendek yang diban (oleh siapa pun) menutup jalan
+      cand.push({ t: T, b, rem: Math.max(rem, 0), e, score: sup * 4 + (rem <= 0 ? 12 : 10 / Math.max(rem, 0.5)) + Math.log10(e + 1) * 4 });   // jebakan kuat + mudah dicapai (banyak kata berakhiran itu)
+    }
+    cand.sort((p, q) => q.score - p.score).slice(0, 3).forEach(c => { if (!out.has(c.t) || out.get(c.t).score < c.score) out.set(c.t, c); });
   }
-  out.sort((a, b) => (b.r === a.r ? b.e - a.e : b.r - a.r) || (a.t < b.t ? -1 : 1));
-  OPP_PRED = { sig, list: out.slice(0, 6) };
+  OPP_PRED = { sig, list: [...out.values()].sort((p, q) => q.score - p.score).slice(0, 8) };
   return OPP_PRED.list;
 }
 function banBar() {
@@ -2920,19 +2935,23 @@ function banBar() {
   el.classList.toggle('has', !!(me.length || op.length));
   const pills = (list, col, who) => list.map(t => `<span class="bp" style="--bc:${col}" title="Ban ${who}">${t}</span>`).join('');   // kamu = oranye, lawan = merah; tanpa tulisan
   const mid = both.map(t => `<span class="bp both" title="Ban kamu & lawan">${t}</span>`).join('');                                    // sama-sama diban: satu chip gradien kuning-merah di tengah
-  el.innerHTML = `<span class="bl"><span class="ms">gavel</span>Ban</span>` + ((me.length || op.length) ? pills(me.filter(t => !both.includes(t)), '#ffb020', 'Kamu') + mid + pills(op.filter(t => !both.includes(t)), '#ff5f7e', 'Lawan') : '<span class="em">Belum ada. Klik untuk mengatur.</span>');
-  const pe = $('banPred');
-  if (pe) {
-    let list = []; try { list = (me.length || op.length) ? oppPredict() : []; } catch (e) {}
-    pe.classList.toggle('has', list.length > 0);
-    pe.innerHTML = list.length ? '<span class="pl" title="Perkiraan awalan yang kemungkinan dipakai lawan untuk menjebakmu, dengan ban di atas. Hanya perkiraan.">Prediksi trap lawan</span>' + list.map(x => `<span class="pp" title="${x.rem} solve tersisa, ${x.e} kata berakhiran ini">${x.t}<small>${x.rem}</small></span>`).join('') : '';
-  }
+  let h = `<span class="bl"><span class="ms">gavel</span>Ban</span>` + ((me.length || op.length) ? pills(me.filter(t => !both.includes(t)), '#ffb020', 'Kamu') + mid + pills(op.filter(t => !both.includes(t)), '#ff5f7e', 'Lawan') : '<span class="em">Belum ada. Klik untuk mengatur.</span>');
+  let list = []; try { list = op.length ? oppPredict() : []; } catch (e) {}
+  if (list.length) h += '<span class="bsep2"></span><div class="bpred"><span class="pl" title="Perkiraan awalan yang akan dipakai lawan untuk menjebakmu, dari ban lawan. Hanya perkiraan.">Prediksi</span><div class="pchips">' + list.map(x => `<span class="pp" title="dari ban ${x.b}: ${x.rem} solve tersisa, ${x.e} kata berakhiran ini">${x.t}<small>${x.rem}</small></span>`).join('') + '</div></div>';
+  el.innerHTML = h;
+  const pc = el.querySelector('.pchips'); if (pc) requestAnimationFrame(() => pc.classList.toggle('fade', pc.scrollWidth > pc.clientWidth + 1));
 }
+let BANTAB = 'ban';
+function banTab(t) { BANTAB = t; banRender(); }
+function banClearDef() { BAN.def = []; banRender(); banChanged(); toast('Default ban dikosongkan'); }
 function banRender() {
-  const side = (k, title, extra = '') => `<div class="bansec"><div class="banh"><b>${title}</b>${extra}</div>` +
+  const side = (k, title) => `<div class="bansec"><div class="banh"><b>${title}</b></div>` +
     Array.from({ length: BAN_SLOTS }, (_, i) => `<label class="banrow"><span>${i + 1}</span><input type="text" maxlength="8" value="${BAN[k][i] || ''}" placeholder="awalan" autocomplete="off" spellcheck="false" onchange="banEdit('${k}',${i},this.value)"></label>`).join('') + `</div>`;
-  $('banBody').innerHTML = side('me', 'Kamu') + side('opp', 'Lawan') + side('def', 'Default kamu', '<button class="sm" onclick="banSetDef()" title="Salin ban kamu sekarang ke default" style="margin-left:auto;font-size:12px;padding:4px 8px">Salin dari ban kamu</button>');
-  $('banHint').textContent = BAN_AREA ? 'Area ban sudah dipilih. Pilih area daftar ban saja, tanpa judul. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.';
+  $('banTabs').innerHTML = [['ban', 'Ban'], ['def', 'Default']].map(([k, l]) => `<button class="${BANTAB === k ? 'on' : ''}" onclick="banTab('${k}')">${l}</button>`).join('');
+  $('banBody').innerHTML = BANTAB === 'ban' ? side('me', 'Kamu') + side('opp', 'Lawan') : side('def', 'Default kamu');
+  $('banActsBan').style.display = BANTAB === 'ban' ? '' : 'none'; $('banActsDef').style.display = BANTAB === 'def' ? '' : 'none';
+  $('banHint').textContent = BANTAB === 'def' ? 'Default dipakai kembali sebagai ban kamu setelah reset. Scan ban tidak mengubahnya. Klik Salin untuk mengambil dari ban kamu sekarang.'
+    : (BAN_AREA ? 'Area ban sudah dipilih. Pilih area daftar ban saja, tanpa judul. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.');
 }
 function banSetDef() { BAN.def = BAN.me.filter(Boolean).slice(0, BAN_SLOTS); banRender(); banChanged(); toast(BAN.def.length ? 'Default ban diperbarui' : 'Default ban dikosongkan'); }
 function banChanged() { banSave(); banBar(); search(); refreshDisc(); renderGroups(); }
@@ -4622,6 +4641,7 @@ function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yan
   }
   return [...out];
 }
+const ocrOk = w => !!w && w.length >= 2 && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
 function pickOcr(m) {
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
   const ok = w => w.length >= 2 && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
@@ -4635,6 +4655,7 @@ function pickOcr(m) {
 function onBridgeMsg(m) {
   {
     if (m.type === 'version') {
+      window.BRV = +m.version || 0;
       if (m.updatable && window.WH_CLOUD && WH_CLOUD.fetchBridgeUpdate) WH_CLOUD.fetchBridgeUpdate().then(u => {
         if (u && +u.version > +m.version && ws && ws.readyState === 1) { toast('Memperbarui Bridge ke versi ' + u.version + '…'); ws.send(JSON.stringify({ type: 'update', version: +u.version, code: u.code, sig: u.sig })); }
       }).catch(() => {});
@@ -4642,6 +4663,7 @@ function onBridgeMsg(m) {
     }
     if (m.type === 'ocr_result') {
       const v = pickOcr(m);
+      if (!m.deep && (window.BRV || 0) >= 6 && !ocrOk(v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }   // hasil cepat tidak masuk akal: minta Bridge baca ulang dengan variasi
       if (!v) return;
       if (mode === 'end') $('b').value = v; else { $('a').value = v; adSeen(v); rndTick(v); confSeen(v); renderGroups(); }
       if (document.body.classList.contains('v-db')) dbScan(v);
