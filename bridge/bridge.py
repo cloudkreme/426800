@@ -62,7 +62,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 3
+BRIDGE_VERSION = 4
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -369,27 +369,47 @@ def crop_box(gray):
     return gray[y + pad:y + h - pad, x + pad:x + w - pad]
 
 
-def grab_and_ocr() -> str:
+def _prep(gray, height):
+    s = max(1.0, height / gray.shape[0])
+    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)
+    return cv2.copyMakeBorder(g, 8, 8, 8, 8, cv2.BORDER_REPLICATE)
+
+
+def grab_and_ocr():
+    """Kembalikan (teks terbaik, [alternatif]). Alternatif dari variasi ukuran/binarisasi dipakai web untuk memilih awalan yang valid."""
     with mss.mss() as sct:
         shot = np.array(sct.grab(region))[:, :, :3]  # BGR
     gray = crop_box(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
     cv2.imwrite(str(HERE / "last_ocr.png"), gray)  # persis apa yang dibaca OCR
-    s = max(1.0, 48 / gray.shape[0])
-    gray = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)
-    gray = cv2.copyMakeBorder(gray, 8, 8, 8, 8, cv2.BORDER_REPLICATE)
-    best = max((_read(gray), _read(255 - gray)), key=lambda t: (t[1] if t[0] else -1))
-    return best[0]
+    reads = []
+
+    def add(img):
+        reads.append(_read(img))
+        reads.append(_read(255 - img))
+
+    add(_prep(gray, 48))
+    best = max(reads, key=lambda r: (r[1] if r[0] else -1))
+    if best[1] < 0.85 or len(best[0]) <= 2:           # hasil ragu / pendek (mis. "II"): coba ukuran dan binarisasi lain
+        g80 = _prep(gray, 80)
+        add(g80)
+        add(cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1])
+        add(_prep(gray, 120))
+    seen = []
+    for txt, _c in sorted((r for r in reads if r[0]), key=lambda r: -r[1]):
+        if txt not in seen:
+            seen.append(txt)
+    return (seen[0] if seen else ""), seen[1:6]
 
 
 def do_scan():
     try:
-        text = grab_and_ocr()
+        text, alts = grab_and_ocr()
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
-    log("ok", f"OCR: {text or '(kosong)'}")
+    log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
     if text:
-        broadcast({"type": "ocr_result", "prefix": text})
+        broadcast({"type": "ocr_result", "prefix": text, "alts": alts})
     else:
         broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
 

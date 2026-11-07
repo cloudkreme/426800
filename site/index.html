@@ -308,6 +308,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <aside id="side">
   <span id="sideMode" style="display:none">Normal</span>
   <div id="banBar" onclick="openBan()" title="Ban Awalan: klik untuk mengatur"></div>
+  <div id="banPred" onclick="openBan()"></div>
   <div class="row pbar" style="gap:6px;flex-wrap:nowrap">
     <select id="presetSel" class="num" style="flex:1;min-width:0;width:auto;font-size:13px;padding:6px 8px" onchange="setPreset(this.value)" title="Preset"></select>
     <button class="sm" onclick="presetMenu(event)" title="Kelola preset"><span class="ms">more_horiz</span></button>
@@ -1230,6 +1231,12 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #banBar .bl{font-weight:700;display:inline-flex;align-items:center;gap:4px;margin-right:2px}#banBar .bl .ms{font-size:15px}
 #banBar .bp{font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px solid color-mix(in srgb,var(--bc) 55%,transparent);color:var(--bc);background:color-mix(in srgb,var(--bc) 12%,transparent)}
 #banBar .bs{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+#banBar .bp.both{border:1px solid transparent;color:#ffc9a0;background:linear-gradient(90deg,rgba(255,176,32,.18),rgba(255,95,126,.18)) padding-box,linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(90deg,#ffb020,#ff5f7e) border-box}
+#banPred{display:none;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px 0;font-size:11px;color:var(--mute)}
+#banPred.has{display:flex}
+#banPred .pl{font-weight:600}
+#banPred .pp{font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
+#banPred .pp small{color:var(--mute);font-weight:600;margin-left:3px;text-transform:none}
 @media (min-width:821px){#banBar .bl{flex:0 0 100%;margin:0 0 2px}}   /* sidebar kiri yang sempit: tulisan Ban di atas, isinya di baris bawah */
 .irow .rsic{margin-left:auto;align-self:center;display:inline-flex}
 .irow .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
@@ -2027,7 +2034,10 @@ function renderAd() {
 }
 function adForget(t) { delete AD.seen[t]; ADS.delete(t); adSave(); renderAd(); renderGroups(); search(); }
 function adResetUi() { adReset(); renderAd(); renderGroups(); search(); }
-function openAd() { renderAd(); $('adModal').style.display = 'flex'; }
+function openAd() {
+  $('adModal').style.display = 'flex';
+  try { renderAd(); } catch (e) { $('adBody').innerHTML = '<div class="status">Gagal menampilkan Mode Adaptif: ' + String(e && e.message || e).replace(/</g, '&lt;') + '</div>'; }
+}
 function closeAd() { $('adModal').style.display = 'none'; }
 function adToggle() { AD.on = !AD.on; adSave(); renderAd(); renderGroups(); search(); }
 // PELUANG PANJANG AWALAN ronde ini (panel "Prefix Length Odds" di game; berubah tiap ronde, isi lewat kotak 🎲 di atas).
@@ -2855,12 +2865,35 @@ function renderBl() {
 }
 // ---- ban awalan ----
 const banClean = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
+let OPP_PRED = { sig: '', list: [] };
+function oppPredict() {      // perkiraan trap yang akan dipakai lawan: awalan (di luar yang diban/blacklist) dengan rasio akhiran : solve tertinggi; trap milikmu juga boleh dipakai lawan
+  const sig = [GM, [...banSet()].join(','), [...BL].join(','), WORDS.length, used.size, CFG.minEnd, CFG.maxSolve, CFG.trap, JSON.stringify(ODDS[GM])].join('|');
+  if (OPP_PRED.sig === sig) return OPP_PRED.list;
+  const M = MAXLEN[GM], c = CFG[GM], O = effOdds(), ban = banSet(), out = [];
+  for (const [t, ec] of ENDC) {
+    const L = t.length; if (L < 2 || L > M || BL.has(t) || ban.has(t) || !((+O[L] || 0) > 0) || ec < CFG.minEnd) continue;
+    const tot = startCount(t); if (tot <= 1) continue;
+    const rem = solvesLeft(t), e = endCount(t);
+    if (e < CFG.minEnd || rem > CFG.maxSolve || L < c.minLen || L > c.maxLen) continue;
+    out.push({ t, rem: Math.max(rem, 0), e, r: rem <= 0 ? Infinity : e / rem });
+  }
+  out.sort((a, b) => (b.r === a.r ? b.e - a.e : b.r - a.r) || (a.t < b.t ? -1 : 1));
+  OPP_PRED = { sig, list: out.slice(0, 6) };
+  return OPP_PRED.list;
+}
 function banBar() {
   const el = $('banBar'); if (!el) return;
-  const me = BAN.me.filter(Boolean), op = BAN.opp.filter(Boolean);
+  const me = BAN.me.filter(Boolean), op = BAN.opp.filter(Boolean), both = me.filter(t => op.includes(t));
   el.classList.toggle('has', !!(me.length || op.length));
   const pills = (list, col, who) => list.map(t => `<span class="bp" style="--bc:${col}" title="Ban ${who}">${t}</span>`).join('');   // kamu = oranye, lawan = merah; tanpa tulisan
-  el.innerHTML = `<span class="bl"><span class="ms">gavel</span>Ban</span>` + ((me.length || op.length) ? pills(me, '#ffb020', 'Kamu') + pills(op, '#ff5f7e', 'Lawan') : '<span class="em">Belum ada. Klik untuk mengatur.</span>');
+  const mid = both.map(t => `<span class="bp both" title="Ban kamu & lawan">${t}</span>`).join('');                                    // sama-sama diban: satu chip gradien kuning-merah di tengah
+  el.innerHTML = `<span class="bl"><span class="ms">gavel</span>Ban</span>` + ((me.length || op.length) ? pills(me.filter(t => !both.includes(t)), '#ffb020', 'Kamu') + mid + pills(op.filter(t => !both.includes(t)), '#ff5f7e', 'Lawan') : '<span class="em">Belum ada. Klik untuk mengatur.</span>');
+  const pe = $('banPred');
+  if (pe) {
+    let list = []; try { list = (me.length || op.length) ? oppPredict() : []; } catch (e) {}
+    pe.classList.toggle('has', list.length > 0);
+    pe.innerHTML = list.length ? '<span class="pl" title="Perkiraan awalan yang kemungkinan dipakai lawan untuk menjebakmu, dengan ban di atas. Hanya perkiraan.">Prediksi trap lawan</span>' + list.map(x => `<span class="pp" title="${x.rem} solve tersisa, ${x.e} kata berakhiran ini">${x.t}<small>${x.rem}</small></span>`).join('') : '';
+  }
 }
 function banRender() {
   const side = (k, title) => `<div class="bansec"><div class="banh"><b>${title}</b></div>` +
@@ -4539,6 +4572,26 @@ function connect() {
   ws.onclose = () => { $('dot').className = 'dot'; $('status').textContent = 'Bridge offline'; setTimeout(connect, 2000); };
   ws.onmessage = e => onBridgeMsg(JSON.parse(e.data));
 }
+const OCR_CONF = { i: 'lj', l: 'ij', u: 'nv', n: 'ur', c: 'eo', e: 'co', o: 'cae', a: 'oe', v: 'uy', y: 'v', s: 'e', g: 'qo', q: 'g', t: 'f', f: 't', h: 'bn', b: 'h', m: 'n', d: 'o', w: 'v', r: 'n', k: 'x', x: 'k', z: 's', p: 'q', j: 'i' };
+function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yang sebenarnya "ii"
+  const out = new Set();
+  for (let i = 0; i < w.length; i++) {
+    for (const r of (OCR_CONF[w[i]] || '')) out.add(w.slice(0, i) + r + w.slice(i + 1));
+    if ('numl'.includes(w[i])) out.add(w.slice(0, i) + 'ii' + w.slice(i + 1));
+    if (w[i] === 'i' || w[i] === 'l') out.add(w.slice(0, i) + w[i] + w[i] + w.slice(i + 1));
+  }
+  return [...out];
+}
+function pickOcr(m) {
+  const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
+  const ok = w => w.length >= 2 && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
+  for (const w of cands) if (ok(w)) return w;
+  let best = '', bn = 0;
+  for (const base of cands.slice(0, 3)) for (const v of ocrCands(base)) { const n = ok(v) ? startCount(v) : 0; if (n > bn) { bn = n; best = v; } }
+  if (best) { toast(`OCR membaca “${first}” → dikoreksi ke “${best}”`); return best; }
+  if (BL.has(first)) { toast(`Hasil scan “${first}” ada di blacklist trap, diabaikan. Coba scan lagi.`); return ''; }
+  return first;
+}
 function onBridgeMsg(m) {
   {
     if (m.type === 'version') {
@@ -4548,7 +4601,8 @@ function onBridgeMsg(m) {
       return;
     }
     if (m.type === 'ocr_result') {
-      const v = clean(m.prefix || '');
+      const v = pickOcr(m);
+      if (!v) return;
       if (mode === 'end') $('b').value = v; else { $('a').value = v; adSeen(v); rndTick(v); confSeen(v); renderGroups(); }
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();
