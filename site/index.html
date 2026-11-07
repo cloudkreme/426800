@@ -883,7 +883,7 @@ main{min-width:0}
 #grpList.dragging-g .grp{padding-top:6px;padding-bottom:0}
 #side #grpList.dragging-g .grp{padding-bottom:0}   /* saat reorder grup: kotak hanya setinggi judulnya, tanpa padding bawah */
 /* huruf tambahan pada akhiran bersarang (idae -> didae / lidae): ditonjolkan sebagai blok berwarna */
-.w .ext{font-weight:800;color:var(--ec);text-decoration:underline;text-decoration-color:var(--ec);text-decoration-thickness:2px;text-underline-offset:3px}
+.w .ext{font-weight:800;color:var(--ec);text-decoration:underline;text-decoration-color:var(--ec);text-decoration-thickness:3.5px;text-underline-offset:4px}
 /* sidebar ringkas: toolbar ikon, baris satu garis, menu ⋯ */
 #side .tb{gap:6px;flex-wrap:wrap}
 #sideHead{position:sticky;top:0;z-index:8;background:var(--bg);margin:0 -12px;padding:0 12px 8px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -12px 0 var(--bg)}
@@ -1259,7 +1259,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w.mixed{opacity:.85}
 .tp .ms{font-size:14px;margin-right:3px;vertical-align:-.2em}
 .w .bk .ms{font-size:15px;vertical-align:-.25em}
-.w .ul{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:2px;text-underline-offset:3px}
+.w .ul{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:3.5px;text-underline-offset:4px}
 #blQ{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;outline:none;font-family:inherit}
 #blQ:focus{border-color:var(--ok)}
 #blQ::placeholder{color:var(--mute)}
@@ -4672,7 +4672,7 @@ function fitTails() {
   const wr = ts.map(t => { const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
   const ins = ts.map(t => { const n = t.firstElementChild, f = n.firstElementChild; return !!f && f.getBoundingClientRect().left < n.getBoundingClientRect().left - 1; });   // rata kanan: yang meluber terpotong di kiri
-  ts.forEach((t, i) => t.firstElementChild.classList.toggle('ov', ins[i]));
+  ts.forEach((t, i) => t.firstElementChild.classList.toggle('ov', ins[i] && wr[i]));   // fade kiri hanya untuk baris yang turun ke bawah (turunan), bukan yang sejajar di samping kata
 }
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
 let CAP = 150, LASTQ = '';
