@@ -106,7 +106,7 @@
 @container wg (max-width:255px){body.rs-all.rs1-ratio .tails .rk-ratio,body.rs-all.rs1-pill .tails .rk-pill,body.rs-all.rs1-trap .tails .rk-trap,body.rs-all.rs1-cnt .tails .rk-cnt{display:none}}
 @container wg (max-width:175px){body.rs-all.rs2-ratio .tails .rk-ratio,body.rs-all.rs2-pill .tails .rk-pill,body.rs-all.rs2-trap .tails .rk-trap,body.rs-all.rs2-cnt .tails .rk-cnt{display:none}}
 
-.lv5{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;box-sizing:border-box;padding:1px 8px 0 6px;border-radius:12px;font-style:normal;font-size:12px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 60%,transparent);background:color-mix(in srgb,var(--gc) 16%,transparent);white-space:nowrap}
+.lv5{flex:none;display:inline-flex;align-items:center;gap:3px;height:20px;box-sizing:border-box;padding:1px 7px 0;border-radius:10px;font-style:normal;font-size:11px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 60%,transparent);background:color-mix(in srgb,var(--gc) 16%,transparent);white-space:nowrap}
 .lv5 svg{display:block;flex:none;margin:0}
 .lv5 b{font-weight:700}
 .rp .ms{font-size:14px;margin:0 4px 0 -2px;vertical-align:-.15em}
@@ -899,7 +899,7 @@ main{min-width:0}
 .w.g{flex-wrap:wrap;row-gap:4px}
 .w.g > span:first-child{flex:1 1 auto;min-width:0}
 .w.g > .bd{flex:0 1 auto;min-width:0;margin-left:auto;text-align:right;display:inline-flex;align-items:center;gap:5px;opacity:1}
-.w.g .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%));white-space:nowrap}
+.w.g .rp{font-style:normal;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;line-height:1;padding:1px 7px 0;border-radius:10px;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%));white-space:nowrap}
 #side #grpList .grp{padding:8px;gap:6px}
 #side #grpList .grp .sr{grid-template-columns:34px minmax(0,1fr) auto 26px;grid-template-rows:auto;column-gap:8px;row-gap:0;padding:4px 6px;align-items:center}
 #side #grpList .grp .sr>.rkb{grid-row:auto;align-self:center;padding:3px 0;min-width:32px;font-size:12px}
@@ -1305,6 +1305,8 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #banPred .pp{font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
 #banPred .pp small{color:var(--mute);font-weight:600;margin-left:3px;text-transform:none}
 .irow .rsic{margin-left:auto;align-self:center;display:inline-flex}
+.irow.stk{flex-wrap:wrap}
+.irow.stk .rsic{flex:0 0 100%;margin:6px 0 0 26px;align-self:flex-start;justify-content:flex-start}
 .irow .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
 #stratTabs{display:flex}#stratTabs .dbt{flex:1;justify-content:center}
 #side #grpList .grp.ad.empty{padding-bottom:0!important;overflow:hidden}   /* header persegi dipotong mengikuti lengkung kartu */
@@ -1326,7 +1328,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .dot5{flex:none;align-self:center;aspect-ratio:1/1;min-width:24px;min-height:24px;max-width:24px;max-height:24px;background-clip:padding-box;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--gc);background:linear-gradient(to top,color-mix(in srgb,var(--gc) 28%,transparent) var(--fl,0%),color-mix(in srgb,var(--gc) 5%,transparent) var(--fl,0%));color:var(--gc);box-sizing:border-box}   /* isi bulatan = seberapa besar peluangnya */
 .dot5 .ms{font-size:15px;margin:0;vertical-align:0}
 .dot5 svg{display:block;flex:none;margin:0}
-.tp{font-style:normal;font-size:12px;font-weight:700;padding:2px 9px;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:color-mix(in srgb,var(--gc) 13%,transparent)}
+.tp{font-style:normal;font-size:11px;font-weight:600;padding:1px 7px;border-radius:10px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:color-mix(in srgb,var(--gc) 13%,transparent)}
 .tp.more{color:var(--mute);border-color:var(--line);background:none;font-weight:600}
 .nrbox{margin-top:18px;opacity:.72;transition:opacity .15s}
 .nrbox:hover{opacity:.9}
@@ -2986,9 +2988,17 @@ function renderView() {
   const names = CFG.strategy === 'off' ? ['Menjebak Kuat', 'Menjebak Sedang', 'Lemah'] : ['Aman', 'Bisa Spawn Trap', 'Berisiko'];
   $('viewBody').innerHTML = [[0, names[0]], [1, names[1]], [2, names[2]], ['n', CFG.strategy === 'off' ? 'Percuma' : 'Dihindari']].map(([k, n]) =>
     `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${Math.round(opacOf(k) * 100)}" oninput="setOpac('${k}',this.value)"><em id="opv${k}">${Math.round(opacOf(k) * 100)}%</em></label>`).join('');
+  if ($('viewModal').style.display === 'flex') irowFit();
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
-function openView() { renderView(); $('viewModal').style.display = 'flex'; }
+function irowFit() {      // contoh pil ditaruh di bawah teks (stack) kalau ruang di kanan tidak cukup untuk teks penjelasan
+  document.querySelectorAll('#viewModal .irow').forEach(r => {
+    const sm = r.querySelector('.rsic'); if (!sm) return;
+    r.classList.remove('stk'); const room = r.clientWidth - 20 - 18 - 16 - sm.offsetWidth; r.classList.toggle('stk', room < 190);
+  });
+}
+addEventListener('resize', () => { if ($('viewModal').style.display === 'flex') irowFit(); });
+function openView() { renderView(); $('viewModal').style.display = 'flex'; irowFit(); }
 function closeView() { $('viewModal').style.display = 'none'; }
 const blSave = () => lsSet('wh_bl_v1', [...BL]);
 function blRefresh() { blSave(); renderBl(); search(); refreshDisc(); }
