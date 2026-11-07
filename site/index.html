@@ -2394,7 +2394,7 @@ function strength(e, rem, tot) {                    // satu batang tipis: isi 10
 // angka kecil di kotak = peluang awalan itu yang dipilih game untuk kata ini
 // merah = awalan trap (lawan sulit menjawab), ↩ = lawan punya banyak jawaban yang bisa menjebak balik kita
 const chips = ts => `<div class="tails"><div class="tin">${ts.tails.filter(x => x.ok).sort((a, b) => b.p - a.p).map(x => x.ok
-  ? `<i class="tc ${x.trap ? 'bad' : 'ok'}${x.back >= 0.5 ? ' cb' : ''}"${x.risky && !x.reg ? ` oncontextmenu="blMenu(event,'${x.t}');return false"` : ''} title="${x.trap ? 'Trap · ' : ''}Peluang ${pc(x.p)}${x.back >= 0.5 ? ' · Counter ' + Math.round(x.back * CFG.K) + (x.back >= 1 ? '+' : '') : ''}">${x.t}<small>${pc(x.p)}</small></i>`
+  ? `<i class="tc ${x.trap ? 'bad' : 'ok'}${x.back >= 0.5 ? ' cb' : ''}"${x.risky && !x.reg ? ` oncontextmenu="blMenu(event,'${x.t}');return false"` : ''} title="${x.trap ? 'Trap · ' : ''}Peluang ${pc(x.p)}${x.back >= 0.5 ? ' · Counter ' + Math.round(x.back * CFG.K) + (x.back >= 1 ? '+' : '') : ''}">${x.t}${sigSvg(x.p < 0.1 ? 1 : x.p < 0.25 ? 2 : x.p < 0.5 ? 3 : 4)}</i>`
   : `<i class="tc no" title="${x.why === 'solve' ? 'Tidak Muncul · Solve ≤ 1' : 'Peluang 0%'}">${x.t}</i>`).join('')}</div></div>`;
 // defensif: 3 trap paling mungkin yang bisa DIKIRIM LAWAN KE KITA kalau kita menjawab kata ini (lewat jawaban balasannya)
 let BXK = '', BX = [];
@@ -2426,7 +2426,7 @@ function npills(ts) {
 const INFO_OPTS = [
   ['def', 'Trap Untukku', 'Tiga trap yang bisa lawan kirim balik ke aku lewat jawabannya kalau aku jawab kata ini.', 'def'],
   ['sum', 'Ringkasan', 'Trap (merah) = peluang lawan kena trapmu, Counter (hijau) = peluang counter. Makin panjang isian warnanya, makin besar peluangnya.', 'def'],
-  ['spawn', 'Peluang Spawn', 'Awalan yang bisa muncul untuk lawan, peluangnya, dan apakah trap atau aman.', 'off'],
+  ['spawn', 'Peluang Spawn', 'Awalan yang bisa muncul untuk lawan, peluangnya (sinyal 1-4 batang, makin penuh makin mungkin), dan apakah trap atau aman.', 'off'],
   ['new', 'Trap Baru', 'Tiga trap yang bisa muncul tapi belum ada di grupku. Batang sinyal = kekuatan: 1 merah (lemah), 2 kuning (sedang), 3 hijau muda (kuat), 4 hijau (ganas).', 'off'],
   ['none', 'Bersih', 'Kata saja, tanpa info tambahan.', 'both'],
 ];
@@ -2472,7 +2472,7 @@ const RAT_CL = [0, 0, 1, 2, 3, 4];                                           // 
 const G3 = '#4ade80', Y3 = '#fbbf24', R3 = '#fb7185';       // tiga warna saja: hijau = menguntungkanmu, kuning = sedang, merah = merugikanmu
 // Jebak = peluang lawan kena trapmu (besar = hijau); Balas = peluang lawan membalas menjebakmu (besar = merah)
 const TRAP5 = ['#fb7185', '#fb7185', '#fb7185', '#fb7185', '#fb7185'], CNT5 = ['#4ade80', '#4ade80', '#4ade80', '#4ade80', '#4ade80'];     // satu warna per jenis (Trap merah, Counter hijau); tingkat dibaca dari panjang isiannya
-const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0, c = (isC ? CNT5 : TRAP5)[L], f = [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};background:linear-gradient(to right,color-mix(in srgb,var(--gc) 30%,transparent) ${f}%,color-mix(in srgb,var(--gc) 4%,transparent) ${f}%)${dim ? ';opacity:.55' : ''}" title="${tip}">${isC ? 'Counter' : 'Trap'}</i>`; };
+const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0, c = (isC ? CNT5 : TRAP5)[L], f = [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};background:linear-gradient(to right,color-mix(in srgb,var(--gc) 30%,transparent) ${f}%,color-mix(in srgb,var(--gc) 4%,transparent) ${f}%);opacity:${dim ? 0.55 : [0.38, 0.55, 0.72, 0.88, 1][L]}" title="${tip}">${isC ? 'Counter' : 'Trap'}</i>`; };   // peluang kecil: seluruh pil meredup
 const SIG4 = ['#fb7185', '#fbbf24', '#a3e635', '#22c55e'];      // empat tingkat sinyal: Lemah (merah), Sedang (kuning), Kuat (hijau muda), Ganas (hijau)
 const cls4 = t => t <= 1 ? 0 : t === 2 ? 1 : t === 3 ? 2 : 3;     // tier 0-5 -> 4 kelas
 const sigSvg = (n, pre) => `<svg viewBox="0 0 19 9" width="19" height="9" aria-hidden="true" style="margin:${pre ? '0 5px 0 -1px' : '0 0 0 5px'};vertical-align:-1px">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg>`;
