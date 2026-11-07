@@ -103,6 +103,9 @@
 .atb .me{margin-left:6px}
 .fpk{flex:1;min-width:200px;border:2px dashed var(--line);border-radius:12px;padding:14px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fpk:hover{border-color:var(--mute)}
+.kbchk{align-items:flex-start}
+.kbchk input[type=checkbox]{margin:2px 0 0;flex:none}
+#side .pbar button[title="Kelola preset"]{width:32px;padding:0;box-sizing:border-box}
 #btnReset.off{opacity:.4}
 #btnReset.on{border-color:color-mix(in srgb,var(--warn) 70%,var(--line));color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card));animation:rstp 2.4s ease-in-out infinite}
 @keyframes rstp{0%,100%{box-shadow:0 0 0 0 rgba(255,204,68,0)}50%{box-shadow:0 0 0 3px rgba(255,204,68,.2)}}
@@ -296,6 +299,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
       <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
       <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
       <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Backup</button>
     </div>
     <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
   </div>
@@ -313,8 +317,8 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <button onclick="collapseAll()" title="Lipat/buka semua grup"><span class="ms">unfold_less</span><span class="lb">Lipat</span></button>
     <button id="btnResetPins" onclick="restorePins(-1)" title="Kembalikan posisi semula" disabled><span class="ms">restart_alt</span><span class="lb">Reset</span></button>
     <button id="btnAd" onclick="openAd()" title="Mode Adaptif"><span class="ms">auto_mode</span><span class="lb">Adaptif</span></button>
-    <button id="btnNewGrp" onclick="addGroup()" title="Grup baru" style="margin-left:auto"><span class="ms">add</span><span class="lb">Grup baru</span></button>
-    <button onclick="sideMenu(event)" title="Lainnya"><span class="ms">more_horiz</span><span class="lb">Lainnya</span></button>
+    <button onclick="openClean()" title="Bersihkan trap" style="margin-left:auto"><span class="ms">cleaning_services</span><span class="lb">Bersihkan</span></button>
+    <button id="btnNewGrp" onclick="addGroup()" title="Grup baru"><span class="ms">add</span><span class="lb">Grup baru</span></button>
   </div>
   </div>
   <div id="grpNote" style="display:none;background:color-mix(in srgb,var(--ok) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5;color:var(--text)"></div>
@@ -349,7 +353,6 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div class="dhead"><h2 class="dtitle">Database Kata</h2><span class="sp"></span>
       <button onclick="undoDb()" title="Urungkan perubahan terakhir"><span class="ms">undo</span></button>
       <button id="dbDl" onclick="dbDlMenu(event)" title="Unduh tab ini"><span class="ms">download</span> Unduh <span class="ms">expand_more</span></button>
-      <button onclick="openDict()" title="Impor atau ganti kamus dasar"><span class="ms">folder_open</span> Impor Kamus</button>
     </div>
     <div class="dbgrid">
       <section class="panel dbmain">
@@ -455,9 +458,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <details class="gd"><summary><span class="ms">view_sidebar</span> Sidebar trap &amp; preset</summary><div class="gb">
 <ul>
 <li>Di atas sidebar ada bar <b>Ban</b> (lihat bagian Ban). Di bawahnya <b>dropdown preset</b> dan tombol ⋯: kamu bisa punya beberapa daftar trap (buat, duplikat, ganti nama, hapus, urutkan).</li>
-<li>Toolbar: <b>Lipat</b> (tutup semua grup), <b>Reset</b> (kembalikan urutan), <b>Adaptif</b>, <b>⋯</b> (impor/ekspor daftar trap, bersih-bersih), dan <b>+</b> <b>Grup baru</b> di paling kanan.</li>
+<li>Toolbar: <b>Lipat</b> (tutup semua grup), <b>Reset</b> (kembalikan urutan), <b>Adaptif</b>, <b>Sapu</b> (bersihkan trap) dan <b>+</b> (grup baru) di paling kanan.</li>
 <li>Tiap grup berupa kartu berwarna (#1, #2, …). Di dalamnya tiap trap menampilkan peringkat, bar kekuatan, dan sisa jawaban. <b>Seret</b> grup atau trap untuk mengubah urutan, lalu tekan <b>Simpan</b>. <b>Klik kanan</b> pil trap di hasil untuk memasukkannya ke blacklist.</li>
-<li><b>Impor/Ekspor trap</b> memudahkan berbagi daftar trap dengan teman (format Samkat).</li>
+<li><b>Impor/Ekspor trap</b> ada di <b>Lainnya → Backup</b>; memudahkan berbagi daftar trap dengan teman (format Samkat).</li>
 </ul>
 </div></details>
 
@@ -497,7 +500,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <li>Kamu bisa mencari (awalan/akhiran/keduanya), menyaring per huruf awal/akhir, mengurutkan, memilih banyak kata, menghapus, dan mengunduh TXT/JSON.</li>
 <li><b>Penting:</b> perubahan yang kamu buat di tab <i>Dasar</i> (menghapus atau mengganti kata) <b>hanya berlaku di akunmu</b>. Kamus bersama tetap sama untuk semua orang, dan hanya admin yang bisa menggantinya.</li>
 <li>Saat kamu scan dengan halaman ini terbuka, pencarian otomatis mengikuti awalan hasil scan.</li>
-<li><b>Tempel hasil bot:</b> salin balasan “CEK KATA” dari bot Discord lalu tempel (<kbd>Ctrl</kbd>+<kbd>V</kbd>) di halaman ini, di popup <b>+ Kata</b>, atau lewat tombol <b>Tempel hasil bot</b>. Sistem menyaring kata yang <b>Valid</b>, lalu kamu mencentang mana yang mau ditambahkan.</li>
+<li><b>Tempel hasil bot:</b> salin balasan “CEK KATA” atau “CARI SOLVE” dari bot Discord lalu tempel (<kbd>Ctrl</kbd>+<kbd>V</kbd>) di halaman ini, di popup <b>+ Kata</b>, atau lewat tombol <b>Tempel hasil bot</b>. Sistem menyaring kata yang <b>Valid</b>, lalu kamu mencentang mana yang mau ditambahkan.</li>
 </ul>
 </div></details>
 
@@ -533,6 +536,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <li><b>Satu perangkat = satu browser.</b> Setelah disetujui kamu bisa masuk seperti biasa, tetapi hanya dari perangkat tempat kamu mendaftar. Browser lain, PC lain, atau browser yang datanya dihapus dianggap <b>perangkat baru</b> dan harus minta izin admin lagi (halaman menunggu otomatis terbuka setelah disetujui).</li>
 <li>Jika akun yang sama dipakai dari dua tempat bersamaan, izin perangkat bisa diminta ulang. Jangan membagikan akunmu.</li>
 <li>Menu <b>Lainnya → Akun &amp; Perangkat</b>: lihat perangkatmu (tabel), ganti password, keluar. Jika kamu admin, ada menu <b>Lainnya → Admin</b> dengan tab <b>Pengguna</b> (pendaftaran baru, menunggu izin, anggota), <b>Bridge</b>, dan <b>Kamus</b>. Titik merah di ⋯ menandakan ada yang menunggu persetujuan.</li>
+<li>Menu <b>Lainnya → Backup</b>: ekspor dan impor terpisah untuk <b>Kata tambahan</b>, <b>Blacklist trap</b>, <b>Kata diabaikan</b> dan <b>Awalan sudah dicek</b> (Eksplor Kata Baru). Impor menggabungkan, tidak menghapus data yang ada.</li>
 </ul>
 <div class="warn">Selalu pakai tombol <b>Log out</b> bila memakai komputer bersama. Datamu akan dihapus dari browser itu saat keluar (tetap aman di akunmu).</div>
 </div></details>
@@ -570,6 +574,14 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">account_circle</span> Akun &amp; Perangkat</b><button class="sm sq" onclick="closeAcct();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div id="acctBody"></div>
+  </div>
+</div>
+<div id="bkModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)closeBackup()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">backup</span> Backup</b><button class="sm sq" onclick="closeBackup()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="status" style="line-height:1.6">Ekspor tiap data secara terpisah ke file, lalu impor lagi kapan saja. Impor kata tambahan, blacklist, dan data Eksplor menggabungkan dengan data yang ada, tidak menghapus apa pun.</div>
+    <div id="bkBody"></div>
+    <input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="bkImport(this.files[0])">
   </div>
 </div>
 <div id="brModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeBr()">
@@ -1628,7 +1640,7 @@ details.nr .w{margin-top:6px}
     window.WH_CLOUD = {
       on: true, isAdmin: !!PROFILE.is_admin, email: PROFILE.email, username: PROFILE.roblox_username, bridgeOk: false,
       loadDict, publishDict, restoreDict, state,
-      emptyDictMsg: () => PROFILE.is_admin ? 'Kamus default belum diunggah. Buka Lainnya → Admin → Kamus.' : 'Kamus default belum disiapkan. Kamu bisa memakai kamus sendiri lewat Database Kata → Impor Kamus.'
+      emptyDictMsg: () => PROFILE.is_admin ? 'Kamus default belum diunggah. Buka Lainnya → Admin → Kamus.' : 'Kamus default belum disiapkan. Kamu bisa memakai kamus sendiri lewat Lainnya → Backup → Kamus.'
     };
     try { await loadSettings(); } catch (e) {}
     installSyncHook();
@@ -1760,7 +1772,7 @@ details.nr .w{margin-top:6px}
       h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
         '<div class="asec"><div class="at">Update otomatis</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna yang tersambung memperbarui dirinya sendiri.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
     } else {
-      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan untuk semua akun. Impor Kamus di Database Kata hanya mengubah kamus pribadi, bukan ini.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
+      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan untuk semua akun. Impor Kamus di Backup hanya mengubah kamus pribadi, bukan ini.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
     }
     if (tab0 === ADM.tab) body.innerHTML = h;      // abaikan hasil yang terlambat bila tab sudah berpindah
   }
@@ -3743,6 +3755,8 @@ function cekParse(text) {
   String(text).split(/\r?\n/).forEach(line => {                      // "🔹1 | Amsyong | :checkmark: Valid"
     const m = line.match(/\|\s*([A-Za-z]{2,})\s*\|[^|]*?(tidak\s*valid|invalid|valid)/i);
     if (m) add(m[1], /tidak|invalid/i.test(m[2]));
+    const sv = line.match(/^\s*[`'"]?\d+[`'"]?\s*\|\s*([A-Za-z]{2,})\s*$/);     // "CARI SOLVE": "`1` | litasida" (hasil solve = kata valid)
+    if (sv) add(sv[1], false);
   });
   const re = /Kata\s*:\s*([A-Za-z]{2,})[\s\S]{0,80}?Status\s*:[^\n]*?(tidak\s*valid|valid)/gi; let m;   // balasan satu kata: "Kata: X" ... "Status: Valid"
   while ((m = re.exec(text))) add(m[1], /tidak/i.test(m[2]));
@@ -3780,7 +3794,8 @@ document.addEventListener('paste', e => {                           // tempel ba
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
   if (typing && !['qaIn', 'dbAddIn'].includes(t.id)) return;
   const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
-  if (!/valid/i.test(text) || !(/\|/.test(text) || /Status\s*:/i.test(text)) || !cekParse(text).length) return;
+  const solve = /CARI\s*SOLVE|Daftar\s*Solve/i.test(text) || /^\s*[`'"]?\d+[`'"]?\s*\|\s*[A-Za-z]{2,}\s*$/m.test(text);
+  if (!((/valid/i.test(text) && (/\|/.test(text) || /Status\s*:/i.test(text))) || solve) || !cekParse(text).length) return;
   e.preventDefault(); cekOpen(text);
 });
 
@@ -4380,6 +4395,65 @@ function render(res, a, b) {
 
 // ---------- kata terpakai + undo/redo (Ctrl+Z / Ctrl+Y) ----------
 const USED_UNDO = [], USED_REDO = [];
+const BK = { cur: '' };
+const BK_ITEMS = {
+  custom: { name: 'Kata tambahan', file: 'kata-tambahan', get: () => CUSTOM, re: /^[a-z]{2,}$/ },
+  bl: { name: 'Blacklist trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
+  kbign: { name: 'Kata diabaikan (Eksplor Kata Baru)', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
+  kbchk: { name: 'Awalan sudah dicek (Eksplor Kata Baru)', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
+};
+function renderBackup() {
+  $('bkBody').innerHTML = '<div class="atw"><table class="atb"><thead><tr><th>Data</th><th>Jumlah</th><th></th></tr></thead><tbody>' + bkExtraRows() + Object.keys(BK_ITEMS).map(k =>
+    '<tr><td>' + BK_ITEMS[k].name + '</td><td>' + BK_ITEMS[k].get().length.toLocaleString('id-ID') + '</td><td><div class="arow" style="flex-wrap:nowrap"><button class="gbtn" onclick="bkExport(\'' + k + '\')">Ekspor</button><button class="gbtn" onclick="bkPick(\'' + k + '\')">Impor</button></div></td></tr>').join('') + '</tbody></table></div>';
+}
+function bkExtraRows() {
+  const row = (n, c, e, i) => '<tr><td>' + n + '</td><td>' + c + '</td><td><div class="arow" style="flex-wrap:nowrap"><button class="gbtn" onclick="' + e + '">Ekspor</button><button class="gbtn" onclick="' + i + '">Impor</button></div></td></tr>';
+  return row('Trap (format Samkat)', '—', 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', BASE.length.toLocaleString('id-ID'), 'bkExportDict()', 'closeBackup();openDict()');
+}
+function bkExportDict() {
+  if (!BASE.length) { toast('Kamus kosong'); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([BASE.join('\n')], { type: 'text/plain' })); a.download = `426800-kamus-${new Date().toISOString().slice(0, 10)}.txt`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(`${BASE.length.toLocaleString('id-ID')} kata diekspor`);
+}
+function openBackup() { renderBackup(); $('bkModal').style.display = 'flex'; }
+function closeBackup() { $('bkModal').style.display = 'none'; }
+function bkExport(k) {
+  const it = BK_ITEMS[k], items = it.get();
+  if (!items.length) { toast('Belum ada data untuk diekspor'); return; }
+  const blob = new Blob([JSON.stringify({ app: '426800', type: it.file, version: 1, exported: new Date().toISOString(), items }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `426800-${it.file}-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(`${items.length.toLocaleString('id-ID')} item diekspor`);
+}
+function bkPick(k) { BK.cur = k; const f = $('bkFile'); f.value = ''; f.click(); }
+function bkImport(file) {
+  if (!file) return;
+  const k = BK.cur, it = BK_ITEMS[k]; if (!it) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let list;
+    try {
+      if (/\.json$/i.test(file.name)) { const j = JSON.parse(r.result); list = Array.isArray(j) ? j : (Array.isArray(j.items) ? j.items : Array.isArray(j.words) ? j.words : null); if (!list) throw new Error('format tidak dikenali'); }
+      else list = String(r.result).split(/[\s,;]+/);
+    } catch (e) { toast('File tidak valid: ' + e.message); return; }
+    const items = [...new Set(list.filter(x => typeof x === 'string').map(x => x.trim().toLowerCase()).filter(x => it.re.test(x)))];
+    if (!items.length) { toast('Tidak ada data valid di file'); return; }
+    const have = new Set(it.get()), fresh = items.filter(x => !have.has(x));
+    if (!fresh.length) { toast('Semua sudah ada, tidak ada yang baru'); return; }
+    if (!confirm(`Gabungkan ${fresh.length.toLocaleString('id-ID')} item baru ke ${it.name}?`)) return;
+    if (k === 'custom') {
+      if (CLOUD) cloudEditCustom([], fresh);
+      else if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'edit_custom', remove: [], add: fresh }));
+      else { toast('Bridge belum jalan'); return; }
+    } else if (k === 'bl') { fresh.forEach(x => BL.add(x)); blRefresh(); }
+    else {
+      if (k === 'kbign') { fresh.forEach(x => KBIGN.add(x)); kbSaveIgn(); } else { fresh.forEach(x => KBCHK.add(x)); lsSet('wh_kbchk_v1', [...KBCHK]); }
+      KB.cc = new Map(); if (document.body.classList.contains('v-kb')) kbRender(true);
+    }
+    toast(`${fresh.length.toLocaleString('id-ID')} item digabung ke ${it.name}`);
+    setTimeout(renderBackup, 300);
+  };
+  r.readAsText(file);
+}
 function resetBtnState() {       // redup bila belum ada yang bisa direset; beraksen bila sudah ada (pengingat untuk reset)
   try {
     const can = !!(used.size || Object.keys(AD.seen).length || ADS.size || RND.n || BAN.opp.some(Boolean));
