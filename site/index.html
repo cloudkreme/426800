@@ -357,7 +357,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <button onclick="openClean()" title="Bersihkan trap" style="margin-left:auto"><span class="ms">cleaning_services</span><span class="lb">Bersihkan</span></button>
     <button id="btnNewGrp" onclick="addGroup()" title="Grup baru"><span class="ms">add</span><span class="lb">Grup</span></button>
   </div>
-  <div id="findRow"><input id="findIn" class="num" placeholder="Cari akhiran di grup…" autocomplete="off" spellcheck="false" oninput="findGo(0)" onkeydown="if(event.key==='Enter'){event.preventDefault();findGo(1)}else if(event.key==='Escape')findClose()"><span id="findCnt" class="status"></span><button class="sm sq" onclick="findClose()" title="Tutup"><span class="ms">close</span></button></div>
+  <div id="findRow"><span class="fwrap"><input id="findIn" class="num" placeholder="Cari akhiran di grup…" autocomplete="off" spellcheck="false" oninput="findGo(0)" onkeydown="if(event.key==='Enter'){event.preventDefault();findGo(1)}else if(event.key==='Escape')findClose()"><span id="findCnt"></span></span><button class="sm sq" onclick="findClose()" title="Tutup"><span class="ms">close</span></button></div>
   </div>
   <div id="grpNote" style="display:none;background:color-mix(in srgb,var(--ok) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5;color:var(--text)"></div>
   <div id="grpList" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -921,9 +921,10 @@ main{min-width:0}
 }
 #side .tb #btnResetPins:disabled{display:none}
 #findRow{display:none;align-items:center;gap:6px}
-#findRow input{flex:1;min-width:0;width:auto;font-size:13px;padding:6px 8px}
-#findRow #findCnt{white-space:nowrap;margin:0}
-.sr.found{outline:2px solid var(--gc);outline-offset:-1px;box-shadow:0 0 0 4px color-mix(in srgb,var(--gc) 22%,transparent)}
+#findRow .fwrap{position:relative;flex:1;min-width:0;display:flex}
+#findRow input{flex:1;min-width:0;width:100%;font-size:13px;padding:6px 110px 6px 8px;box-sizing:border-box}
+#findRow #findCnt{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--mute);white-space:nowrap;pointer-events:none}
+.sr.found{position:relative;z-index:3;outline:2px solid var(--gc);outline-offset:-1px;box-shadow:0 10px 22px rgba(0,0,0,.9),0 3px 6px rgba(0,0,0,.8),0 0 0 3px color-mix(in srgb,var(--gc) 35%,transparent)}
 #btnResetPins.on{border-color:var(--ok);color:var(--ok)}
 #side .tb .lb{display:none;margin:0}
 #side .tb button{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:32px;height:32px;padding:0;box-sizing:border-box}   /* sidebar kiri: kotak persegi, hanya ikon */
@@ -2424,7 +2425,7 @@ function npills(ts) {
 // pilihan info di samping kata = sekaligus strategi (tombol di header)
 const INFO_OPTS = [
   ['def', 'Trap Untukku', 'Tiga trap yang bisa lawan kirim balik ke aku lewat jawabannya kalau aku jawab kata ini.', 'def'],
-  ['sum', 'Ringkasan', 'Trap (merah) = peluang lawan kena trapmu, Counter (hijau) = peluang counter. Makin pekat warnanya, makin besar peluangnya.', 'def'],
+  ['sum', 'Ringkasan', 'Trap (merah) = peluang lawan kena trapmu, Counter (hijau) = peluang counter. Makin panjang isian warnanya, makin besar peluangnya.', 'def'],
   ['spawn', 'Peluang Spawn', 'Awalan yang bisa muncul untuk lawan, peluangnya, dan apakah trap atau aman.', 'off'],
   ['new', 'Trap Baru', 'Tiga trap yang bisa muncul tapi belum ada di grupku. Batang sinyal = kekuatan: 1 merah (lemah), 2 kuning (sedang), 3 hijau muda (kuat), 4 hijau (ganas).', 'off'],
   ['none', 'Bersih', 'Kata saja, tanpa info tambahan.', 'both'],
@@ -2470,9 +2471,8 @@ const RAT_PAL = ['#b91c1c', '#c2410c', '#ca8a04', '#65a30d', '#16a34a'];      //
 const RAT_CL = [0, 0, 1, 2, 3, 4];                                           // indeks TIER_NAME -> kelas warna rasio
 const G3 = '#4ade80', Y3 = '#fbbf24', R3 = '#fb7185';       // tiga warna saja: hijau = menguntungkanmu, kuning = sedang, merah = merugikanmu
 // Jebak = peluang lawan kena trapmu (besar = hijau); Balas = peluang lawan membalas menjebakmu (besar = merah)
-const TRAP5 = ['#fecaca', '#fca5a5', '#f87171', '#ef4444', '#dc2626'];     // Trap: merah, makin pekat = peluang makin besar
-const CNT5 = ['#bbf7d0', '#86efac', '#4ade80', '#22c55e', '#16a34a'];      // Counter: hijau, makin pekat = peluang makin besar
-const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${(isC ? CNT5 : TRAP5)[L]}${dim ? ';opacity:.55' : ''}" title="${tip}">${isC ? 'Counter' : 'Trap'}</i>`; };
+const TRAP5 = ['#fb7185', '#fb7185', '#fb7185', '#fb7185', '#fb7185'], CNT5 = ['#4ade80', '#4ade80', '#4ade80', '#4ade80', '#4ade80'];     // satu warna per jenis (Trap merah, Counter hijau); tingkat dibaca dari panjang isiannya
+const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0, c = (isC ? CNT5 : TRAP5)[L], f = [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};--fl:${f}%;background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 46%,transparent) 0,color-mix(in srgb,var(--gc) 46%,transparent) var(--fl),color-mix(in srgb,var(--gc) 6%,transparent) calc(var(--fl) + 28%),color-mix(in srgb,var(--gc) 6%,transparent) 100%)${dim ? ';opacity:.55' : ''}" title="${tip}">${isC ? 'Counter' : 'Trap'}</i>`; };
 const SIG4 = ['#fb7185', '#fbbf24', '#a3e635', '#22c55e'];      // empat tingkat sinyal: Lemah (merah), Sedang (kuning), Kuat (hijau muda), Ganas (hijau)
 const cls4 = t => t <= 1 ? 0 : t === 2 ? 1 : t === 3 ? 2 : 3;     // tier 0-5 -> 4 kelas
 const sigSvg = (n, pre) => `<svg viewBox="0 0 19 9" width="19" height="9" aria-hidden="true" style="margin:${pre ? '0 5px 0 -1px' : '0 0 0 5px'};vertical-align:-1px">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg>`;
@@ -2960,8 +2960,8 @@ function renderView() {
   $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Counter</b><small>Berapa kata balasan lawan yang dianggap pasti menjebakmu balik.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div>`;
   const RSH = [['pill', 'Solve', 'Pil sisa dari total solve: transparan saat masih banyak, mulai menyala di sisa 5, makin sedikit makin mencolok', C_SOLVE, `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
     ['ratio', 'Rasio', 'Sinyal 4 batang dan tingkat kekuatan: Lemah, Sedang, Kuat, Ganas (hijau = kuat)', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">${sigSvg(3, 1)}Kuat</span>`],
-    ['trap', 'Trap', 'Tulisan Trap berwarna merah: makin pekat, peluang lawan kena trapmu makin besar (ada 5 tingkat).', TRAP5[3], dot5('target', DOT_TRAP, 'Peluang Trap', false, 3)],
-    ['cnt', 'Counter', 'Tulisan Counter berwarna hijau: makin pekat, peluang counter makin besar (ada 5 tingkat).', CNT5[3], dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3)]];
+    ['trap', 'Trap', 'Tulisan Trap berwarna merah: makin panjang isian warnanya, peluang lawan kena trapmu makin besar.', TRAP5[3], dot5('target', DOT_TRAP, 'Peluang Trap', false, 3)],
+    ['cnt', 'Counter', 'Tulisan Counter berwarna hijau: makin panjang isian warnanya, peluang counter makin besar.', CNT5[3], dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3)]];
   $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
     `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
   if (['pill', 'ratio', 'trap', 'cnt'].every(k => RSHOW[k])) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:4px;margin-bottom:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Counter']].map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
