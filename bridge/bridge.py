@@ -33,6 +33,15 @@ HERE = Path(__file__).parent
 # ---- tampilan konsol: banner dan log berwarna
 if os.name == "nt":
     os.system("")                                   # aktifkan warna ANSI di konsol Windows
+    try:                                            # matikan QuickEdit: mengeklik/menyorot teks di konsol tidak lagi membekukan Bridge
+        import ctypes
+        _k32 = ctypes.windll.kernel32
+        _h = _k32.GetStdHandle(-10)
+        _m = ctypes.c_uint32()
+        if _k32.GetConsoleMode(_h, ctypes.byref(_m)):
+            _k32.SetConsoleMode(_h, (_m.value | 0x80) & ~0x40)
+    except Exception:
+        pass
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
@@ -62,7 +71,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 6
+BRIDGE_VERSION = 7
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
