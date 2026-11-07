@@ -101,6 +101,13 @@
 .atb tr:last-child td{border-bottom:none}
 .atb .ate{color:var(--mute);text-align:center;padding:14px}
 .atb .me{margin-left:6px}
+.usw{position:relative;display:inline-flex;flex:none;align-items:center}
+.usw .uenter{position:absolute;right:8px;font-size:16px;color:var(--mute);pointer-events:none;margin:0}
+header .usw #usedIn{width:116px;padding-right:28px}
+@media (max-width:560px){header .usw #usedIn{width:104px}}
+#adBody .atab{position:sticky;top:0;z-index:3;background:var(--card);padding:4px 0 8px}
+.adt{table-layout:fixed;width:100%}
+.adt td.tn,.adt td.tn>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #setModal .mg+.mg{border-top:1px solid var(--line);margin:0 -16px;padding:14px 16px 0}
 #setModal .mg:not(:has(.mrow:not([style*="none"]))){display:none}
 #setModal .menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -292,7 +299,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <button id="modeSel" class="mt active" onclick="modeMenu(event)" title="Mode pencarian"><b id="modeGlyph">A···</b><span class="ms">expand_more</span></button>
     <input type="text" id="a" placeholder="Awalan..." autocomplete="off" spellcheck="false" oninput="search()">
     <input type="text" id="b" placeholder="Akhiran..." autocomplete="off" spellcheck="false" oninput="search()" style="display:none">
-    <input type="text" id="usedIn" placeholder="Terpakai ↵" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')addUsed(this)">
+    <span class="usw"><input type="text" id="usedIn" placeholder="Terpakai" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')addUsed(this)"><span class="ms uenter">keyboard_return</span></span>
     <button onclick="undoUsed()" title="Urungkan (Ctrl+Z)"><span class="ms">undo</span></button>
     <button id="btnReset" class="off" onclick="resetUsed()" title="Reset kata terpakai"><span class="ms">restart_alt</span> <span id="usedN">0</span></button>
     <span id="count" style="display:none"></span>
@@ -338,7 +345,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <button id="btnResetPins" onclick="restorePins(-1)" title="Kembalikan posisi semula" disabled><span class="ms">restart_alt</span><span class="lb">Reset</span></button>
     <button id="btnAd" onclick="openAd()" title="Mode Adaptif"><span class="ms">auto_mode</span><span class="lb">Adaptif</span></button>
     <button onclick="openClean()" title="Bersihkan trap" style="margin-left:auto"><span class="ms">cleaning_services</span><span class="lb">Bersihkan</span></button>
-    <button id="btnNewGrp" onclick="addGroup()" title="Grup baru"><span class="ms">add</span><span class="lb">Grup baru</span></button>
+    <button id="btnNewGrp" onclick="addGroup()" title="Grup baru"><span class="ms">add</span><span class="lb">Grup</span></button>
   </div>
   </div>
   <div id="grpNote" style="display:none;background:color-mix(in srgb,var(--ok) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5;color:var(--text)"></div>
@@ -402,8 +409,8 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
         <button onclick="dbAdd()" class="dbadd"><span class="ms">add</span> Tambah</button>
         <button onclick="cekOpen('')" class="dbadd" style="border-color:var(--line);color:var(--text)"><span class="ms">fact_check</span> Tempel hasil bot</button>
         <small>Boleh banyak sekaligus: pisahkan dengan spasi, koma, atau baris baru. Tekan Enter untuk menambah, Shift+Enter untuk baris baru. Tempel balasan bot cek kata (Ctrl+V) untuk menyaring yang valid.</small>
-        <h3>Tips Cari</h3>
-        <small><b>ab*</b> awalan · <b>*an</b> akhiran · <b>a*z</b> awalan dan akhiran · selain itu mencari bagian kata.</small>
+        <h3 id="dbTipH" style="display:none">Tips Cari</h3>
+        <small id="dbTip" style="display:none"><b>ab*</b> awalan · <b>*an</b> akhiran · <b>a*z</b> awalan dan akhiran · selain itu mencari bagian kata.</small>
       </aside>
     </div>
   </div></div>
@@ -598,7 +605,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <div id="bkModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)closeBackup()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">backup</span> Backup</b><button class="sm sq" onclick="closeBackup()" title="Tutup"><span class="ms">close</span></button></div>
-    <div class="status" style="line-height:1.6">Ekspor tiap data secara terpisah ke file, lalu impor lagi kapan saja. Impor kata tambahan, blacklist, dan data Eksplor menggabungkan dengan data yang ada, tidak menghapus apa pun.</div>
+    <div class="status" style="line-height:1.6">Ekspor data ke file dan impor lagi kapan saja. Impor menggabungkan dengan data yang ada.</div>
     <div id="bkBody"></div>
     <input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="bkImport(this.files[0])">
   </div>
@@ -746,9 +753,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="adModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:22" onclick="if(event.target===this)closeAd()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:360px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;height:92vh;max-height:760px;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Mode Adaptif</b><button class="sm sq" onclick="closeAd()" title="Tutup"><span class="ms">close</span></button></div>
-    <div id="adBody" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div id="adBody" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0;flex:1"></div>
   </div>
 </div>
 <div id="banModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeBan()">
@@ -1057,7 +1064,6 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 @media (max-width:1180px){.dgrid{grid-template-columns:minmax(0,1fr)}.dside{display:none}}
 body.v-disc main{display:block;overflow-y:auto}
 #dbpage{height:100%}.dbbox{height:100%;display:flex;flex-direction:column;gap:12px}
-@media (max-width:1280px){body.v-disc #side,body.v-disc #sideGrip{display:none!important}body.v-disc #sideBtn{opacity:.45}}
 .dgrid>.panel{overflow:visible}
 .dside{align-content:start;position:sticky;top:0}
 .dsticky{position:sticky;top:0;z-index:5;background:var(--card);border-radius:12px 12px 0 0}
@@ -1085,7 +1091,7 @@ select option{background:#1a1c28;color:#e6e8f0}
 @media (max-width:620px){.dtable select.gsel{max-width:56px}}
 .dtable tr.drt{cursor:pointer}.dtable tr.drt:hover td{background:rgba(255,255,255,.03)}.dtable tr.open td{background:rgba(255,255,255,.04)}
 .dtable .vfy{font-size:14px;margin-left:6px;color:#3dffb0;vertical-align:-.15em}
-.dtable .from{margin-left:8px;color:var(--mute);font-weight:500;font-size:11px}
+.dtable .from{display:block;margin:2px 0 0;color:var(--mute);font-weight:500;font-size:11px}
 .dtable td.act button.acc{border-color:var(--ok);background:var(--ok);color:#06110c}
 .dtable tr.drow>td{padding:0;white-space:normal;background:#13151f}
 .dbox{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
@@ -2098,8 +2104,8 @@ function renderAd() {
     const bad = e.c === 'skip', tot = startCount(e.t), rem = Math.max(solvesLeft(e.t), 0);
     return `<tr><td class="n">${off + i + 1}</td><td class="tn">${e.t}${bad ? ' <small style="color:#ff5f7e">tidak valid</small>' : ''}${e.w ? '<div style="color:var(--mute);text-transform:none;font-weight:500;font-size:11px;margin-top:2px">↑ ' + e.w + '</div>' : ''}</td><td class="n" style="color:var(--mute)">${bad ? '—' : rem + '/' + tot}</td><td><div style="display:flex;gap:6px;justify-content:flex-end"><button class="sm sq" onclick="adLogEdit(${i})" title="Koreksi awalan"><span class="ms">edit</span></button><button class="sm sq" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></div></td></tr>`;
   }).join('');
-  body.innerHTML = head + tabs + (L.length ? '<div class="status" style="line-height:1.5">Urutan hasil scan OCR tiap ronde sejak reset, untuk dicocokkan dengan riwayat di game. Klik ikon pensil untuk mengoreksi bacaan yang salah.</div><table class="bltab"><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="status">Belum ada scan. Setiap scan OCR tercatat di sini per ronde.</div>');
-  const box = $('adModal').firstElementChild; if (box) box.scrollTop = box.scrollHeight;
+  body.innerHTML = head + tabs + (L.length ? '<div class="status" style="line-height:1.5">Urutan hasil scan OCR tiap ronde sejak reset, untuk dicocokkan dengan riwayat di game. Klik ikon pensil untuk mengoreksi bacaan yang salah.</div><table class="bltab adt"><colgroup><col style="width:52px"><col><col style="width:84px"><col style="width:86px"></colgroup><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="status">Belum ada scan. Setiap scan OCR tercatat di sini per ronde.</div>');
+  body.scrollTop = body.scrollHeight;
 }
 function renderAd0() {
   const rows = Object.keys(AD.seen).map(t => ({ t, n: AD.seen[t], tot: startCount(t), rem: Math.max(solvesLeft(t), 0), sp: false }))
@@ -2460,9 +2466,10 @@ function setSide(show, store = true) {
   $('side').classList.toggle('hide', !show);
   if (store) lsSet('wh_side', show);
 }
-const sideBlocked = () => document.body.classList.contains('v-disc') && innerWidth <= 1280;
-function updSideBtn() { const b = $('sideBtn'); if (b) b.setAttribute('data-tip', sideBlocked() ? 'Sidebar tampil di layar lebar' : 'Customize Trap'), b.removeAttribute('title'); }
-function toggleSide() { if (sideBlocked()) { toast('Perlebar jendela untuk membuka sidebar'); return; } setSide($('side').classList.contains('hide')); }
+const inPage = () => document.body.classList.contains('v-disc');
+function updSideBtn() { const b = $('sideBtn'); if (b) b.setAttribute('data-tip', 'Customize Trap'), b.removeAttribute('title'); }
+function toggleSide() { setSide($('side').classList.contains('hide'), !inPage()); }      // di halaman selain pencarian, pilihan buka/tutup tidak mengubah preferensi halaman pencarian
+let LASTVIEW = 'search';
 addEventListener('resize', () => updSideBtn());
 function openGroups() { setSide(true); renderGroups(); }
 // ---- preset ----
@@ -3024,8 +3031,8 @@ function sideMenu(ev) {
     { t: '<span class="ms">cleaning_services</span> Bersihkan trap', fn: 'openClean()' }]);
 }
 function presetMenu(ev) {
-  showMenu(ev, [{ t: '<span class="ms">sort</span> Urutkan Semua', fn: 'sortByRatio(-1)' },
-    ...(hasPins(-1) ? [{ t: '<span class="ms">history</span> Kembalikan Posisi', fn: 'restorePins(-1)' }] : []), '-', { t: '<span class="ms">add</span> Preset baru', fn: 'newPreset()' }, { t: '<span class="ms">content_copy</span> Duplikat preset ini', fn: 'dupPreset()' }, { t: '<span class="ms">edit</span> Ganti nama', fn: 'renamePreset()' }, '-', { t: '<span class="ms">delete</span> Hapus preset ini', fn: 'delPreset()' }]);
+  showMenu(ev, [{ t: '<span class="ms">sort</span> Urutkan semua', fn: 'sortByRatio(-1)' },
+    ...(hasPins(-1) ? [{ t: '<span class="ms">history</span> Kembalikan posisi', fn: 'restorePins(-1)' }] : []), '-', { t: '<span class="ms">add</span> Preset baru', fn: 'newPreset()' }, { t: '<span class="ms">content_copy</span> Duplikat preset ini', fn: 'dupPreset()' }, { t: '<span class="ms">edit</span> Ganti nama', fn: 'renamePreset()' }, '-', { t: '<span class="ms">delete</span> Hapus preset ini', fn: 'delPreset()' }]);
 }
 function adCard() {
   if (!AD.on) return '';
@@ -3268,6 +3275,8 @@ function setView(v) {
   if (b) dbRender();
   if (k) kbOpen();
   updSideBtn();
+  const vname = d ? 'disc' : b ? 'db' : k ? 'kb' : 'search';
+  if (vname !== LASTVIEW) { LASTVIEW = vname; if (page) setSide(false, false); else { const sv = lsGet('wh_side', null); setSide(sv === null ? true : sv, false); } }   // halaman selain pencarian: sidebar tertutup dulu, tetap bisa dibuka
 }
 function discGrp(s, v) {
   if (v === '') { GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => x !== s)); changed(); toast(`“${s}” dilepas dari grup`); }
@@ -3405,7 +3414,7 @@ function renderDisc(focusId) {
           <thead><tr>${th('w', 'Potongan')}${th('g', 'Grup')}${th('e', 'Akhir', 'rn')}${th('s', 'Awal', 'rn')}${th('r', 'Rasio', 'rn')}<th></th></tr></thead>
           <tbody>${shown.map(d => {
             const t = dTier(d.r), w = d.r === Infinity ? 100 : Math.max(2, Math.log(1 + d.r) / maxLog * 100), g = d.gi >= 0 ? GROUPS[d.gi] : null;
-            return `<tr data-s="${d.s}" class="${g && g.off ? 'dim ' : ''}drt${DISC.open === d.s ? ' open' : ''}" onclick="discToggle('${d.s}')"><td class="pw"><i>…</i>${d.s}${CONF[d.s] > 0 ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[d.s]}×)">check_circle</span>` : ''}${discFrom(d) ? `<small class="from">← ${discFrom(d)}</small>` : ''}</td>
+            return `<tr data-s="${d.s}" class="${g && g.off ? 'dim ' : ''}drt${DISC.open === d.s ? ' open' : ''}" onclick="discToggle('${d.s}')"><td class="pw"><i>…</i>${d.s}${CONF[d.s] > 0 ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[d.s]}×)">check_circle</span>` : ''}${discFrom(d) ? `<small class="from">↑ ${discFrom(d)}</small>` : ''}</td>
               <td onclick="event.stopPropagation()"><select class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)}"` : ''} onchange="discGrp('${d.s}',this.value)"><option value="">Tanpa grup</option>${GROUPS.map((x, k) => `<option value="${k}"${k === d.gi ? ' selected' : ''}>#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new">＋ Grup baru</option></select></td>
               <td class="rn">${d.e.toLocaleString('id-ID')}</td><td class="rn${d.tot <= 1 ? ' bad' : ''}">${d.rem === d.tot ? d.tot : d.rem + '/' + d.tot}</td>
               <td class="rn"><div class="rcell"><div class="bar"><b style="width:${w}%;background:${t.c}"></b></div><span class="rv">${fmtR(d.r)}</span></div></td>
@@ -4348,6 +4357,7 @@ function dbModeMenu(ev) {
 }
 function dbSetMode(m) {
   DB.qm = m; DB.sel = new Set();
+  { const tp = m === 'any' ? '' : 'none'; const th = $('dbTipH'), ts = $('dbTip'); if (th) th.style.display = tp; if (ts) ts.style.display = tp; }
   $('dbSearch2').style.display = m === 'both' ? '' : 'none'; $('dbSearch2').parentElement.classList.toggle('two', m === 'both');
   $('dbModeGlyph').textContent = { any: '·A·', start: 'A···', end: '···Z', both: 'A···Z' }[m];
   $('dbSearch').placeholder = { any: 'Cari kata…', start: 'Awalan…', end: 'Akhiran…', both: 'Awalan…' }[m];
@@ -4605,18 +4615,18 @@ function render(res, a, b) {
 const USED_UNDO = [], USED_REDO = [];
 const BK = { cur: '' };
 const BK_ITEMS = {
-  custom: { name: 'Kata tambahan', file: 'kata-tambahan', get: () => CUSTOM, re: /^[a-z]{2,}$/ },
-  bl: { name: 'Blacklist trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
-  kbign: { name: 'Kata diabaikan (Eksplor Kata Baru)', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
-  kbchk: { name: 'Awalan sudah dicek (Eksplor Kata Baru)', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
+  custom: { name: 'Kata tambahan', sub: 'Database Kata', file: 'kata-tambahan', get: () => CUSTOM, re: /^[a-z]{2,}$/ },
+  bl: { name: 'Blacklist trap', sub: 'Blacklist Trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
+  kbign: { name: 'Kata diabaikan', sub: 'Eksplor Kata Baru', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
+  kbchk: { name: 'Awalan sudah dicek', sub: 'Eksplor Kata Baru', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
 };
 function renderBackup() {
-  $('bkBody').innerHTML = '<div class="atw"><table class="atb"><thead><tr><th>Data</th><th>Jumlah</th><th></th></tr></thead><tbody>' + bkExtraRows() + Object.keys(BK_ITEMS).map(k =>
-    '<tr><td>' + BK_ITEMS[k].name + '</td><td>' + BK_ITEMS[k].get().length.toLocaleString('id-ID') + '</td><td><div class="arow" style="flex-wrap:nowrap"><button class="gbtn" onclick="bkExport(\'' + k + '\')">Ekspor</button><button class="gbtn" onclick="bkPick(\'' + k + '\')">Impor</button></div></td></tr>').join('') + '</tbody></table></div>';
-}
-function bkExtraRows() {
-  const row = (n, c, e, i) => '<tr><td>' + n + '</td><td>' + c + '</td><td><div class="arow" style="flex-wrap:nowrap"><button class="gbtn" onclick="' + e + '">Ekspor</button><button class="gbtn" onclick="' + i + '">Impor</button></div></td></tr>';
-  return row('Trap (format Samkat)', GROUPS.reduce((n, g) => n + g.suffixes.length, 0).toLocaleString('id-ID'), 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', BASE.length.toLocaleString('id-ID'), 'bkExportDict()', 'closeBackup();openDict()');
+  const ib = (fn, icon, tip) => '<button class="gbtn" onclick="' + fn + '" data-tip="' + tip + '" style="padding:5px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
+  const row = (name, sub, cnt, ex, im) => '<tr><td><div style="font-weight:600">' + name + '</div><div style="font-size:11px;color:var(--mute);margin-top:2px">' + sub + '</div></td><td style="text-align:right;color:var(--mute)">' + cnt + '</td><td><div class="arow" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">' + ib(ex, 'upload', 'Ekspor') + ib(im, 'download', 'Impor') + '</div></td></tr>';
+  const nTrap = GROUPS.reduce((n, g) => n + g.suffixes.length, 0).toLocaleString('id-ID');
+  let h = row('Trap', 'Sidebar trap, format Samkat', nTrap, 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', 'Database Kata', BASE.length.toLocaleString('id-ID'), 'bkExportDict()', 'closeBackup();openDict()');
+  h += Object.keys(BK_ITEMS).map(k => row(BK_ITEMS[k].name, BK_ITEMS[k].sub, BK_ITEMS[k].get().length.toLocaleString('id-ID'), "bkExport('" + k + "')", "bkPick('" + k + "')")).join('');
+  $('bkBody').innerHTML = '<div class="atw"><table class="atb" style="min-width:0"><thead><tr><th>Data</th><th style="text-align:right">Jumlah</th><th></th></tr></thead><tbody>' + h + '</tbody></table></div>';
 }
 function bkExportDict() {
   if (!BASE.length) { toast('Kamus kosong'); return; }
