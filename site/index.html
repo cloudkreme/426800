@@ -2455,7 +2455,7 @@ const RSHOW = Object.assign({ pill: true, ratio: false, trap: true, cnt: true },
 rsecApply();
 const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails"><div class="tin">${h}</div></div>` : ''; };
 function rshToggle(k) { RSHOW[k] = !RSHOW[k]; lsSet('wh_rshow_v1', RSHOW); rsecApply(); renderView(); search(); }
-const SOLVE_PAL = ['#d85dff', '#c471ff', '#b07cff', '#9a84ee', '#8d86d6', '#827ec0'];   // sisa solve 0..5: makin sedikit makin mencolok (5 hampir menyatu dengan latar)
+const SOLVE_PAL = ['#ff2d95', '#ff4fc3', '#e879f9', '#a78bfa', '#38bdf8', '#7c859e'];   // sisa solve 0..5: abu kebiruan (5) -> biru -> ungu -> magenta -> pink panas (1), beda jelas tiap tingkat   // sisa solve 0..5: makin sedikit makin mencolok (5 hampir menyatu dengan latar)
 const DOT_TRAP = '#ff5f7e', DOT_CNT = '#3dffb0', C_SOLVE = '#a78bfa', C_RATIO = '#fb923c';   // tiap info punya warna sendiri yang tidak berubah   // warna tetap: trap merah, counter hijau; yang berubah hanya isi bulatannya
 const TRAPC = ['#7b8094', '#c98aa0', '#ec7595', '#fb6483', '#ff3b5f'];
 const CNTC = ['#3dffb0', '#a3e635', '#ffcc44', '#fb923c', '#ff5f7e'];
