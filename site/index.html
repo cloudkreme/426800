@@ -729,7 +729,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div class="atab" id="banTabs"></div>
     <div id="banBody" class="bangrid"></div>
     <div class="status" id="banHint" style="line-height:1.5"></div>
-    <div class="row" id="banActsBan" style="gap:6px;flex-wrap:wrap"><button onclick="banScan()" id="banScanBtn" style="padding:8px 12px"><span class="ms">document_scanner</span></button><button onclick="banArea()" id="banAreaBtn" style="padding:8px 12px"><span class="ms">crop_free</span></button><button onclick="banClearOpp()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e" data-tip="Kosongkan ban lawan">Kosongkan</button></div>
+    <div class="row" id="banActsBan" style="gap:6px;flex-wrap:wrap"><button onclick="banScan()" id="banScanBtn" style="padding:8px 12px"><span class="ms">document_scanner</span></button><button onclick="banArea()" id="banAreaBtn" style="padding:8px 12px"><span class="ms">crop_free</span></button><button onclick="banClearOpp()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e" data-tip="Kosongkan ban lawan; ban kamu kembali ke Default">Kosongkan</button></div>
     <div class="row" id="banActsDef" style="display:none;gap:6px;flex-wrap:wrap"><button onclick="banSetDef()" data-tip="Salin dari ban kamu sekarang">Salin</button><button onclick="banClearDef()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e">Kosongkan</button></div>
   </div>
 </div>
@@ -2951,7 +2951,7 @@ function banRender() {
   $('banBody').innerHTML = BANTAB === 'ban' ? side('me', 'Kamu') + side('opp', 'Lawan') : side('def', 'Default kamu');
   $('banActsBan').style.display = BANTAB === 'ban' ? '' : 'none'; $('banActsDef').style.display = BANTAB === 'def' ? '' : 'none';
   $('banHint').textContent = BANTAB === 'def' ? 'Default dipakai kembali sebagai ban kamu setelah reset. Scan ban tidak mengubahnya. Klik Salin untuk mengambil dari ban kamu sekarang.'
-    : (BAN_AREA ? 'Area ban sudah dipilih. Pilih area daftar ban saja, tanpa judul. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.');
+    : (BAN_AREA ? 'Area ban sudah dipilih. Pilih area daftar ban saja, tanpa judul. Tiap scan menimpa ban kamu dan lawan. Setelah reset atau Kosongkan, ban kamu kembali ke Default.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan. Setelah reset atau Kosongkan, ban kamu kembali ke Default.');
 }
 function banSetDef() { BAN.def = BAN.me.filter(Boolean).slice(0, BAN_SLOTS); banRender(); banChanged(); toast(BAN.def.length ? 'Default ban diperbarui' : 'Default ban dikosongkan'); }
 function banChanged() { banSave(); banBar(); search(); refreshDisc(); renderGroups(); }
@@ -2963,7 +2963,7 @@ function banFixList(raw) {       // buang bacaan terlalu pendek (1 huruf) dan du
 function banEdit(k, i, v) { BAN[k][i] = banClean(v); banRender(); banChanged(); }
 function banScan() { send({ type: 'scan_ban' }); }
 function banArea() { send({ type: 'reselect_ban_region' }); }
-function banClearOpp() { BAN.opp = []; banRender(); banChanged(); }
+function banClearOpp() { BAN.opp = []; BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banRender(); banChanged(); toast(BAN.def.some(Boolean) ? 'Ban dikosongkan, ban kamu kembali ke default' : 'Ban dikosongkan'); }
 function openBan() { banRender(); $('banModal').style.display = 'flex'; }
 function closeBan() { $('banModal').style.display = 'none'; }
 function openBl() { renderBl(); $('blModal').style.display = 'flex'; setTimeout(() => $('blIn').focus(), 30); }
