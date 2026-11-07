@@ -288,7 +288,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <body>
 <header>
   <div class="row top">
-    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="scan()" title="Scan"><span class="ms">document_scanner</span></button><button id="btnArea" onclick="reselect()" title="Pilih Area OCR"><span class="ms">crop_free</span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
+    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="ocrMenu(event)" title="Scan OCR"><span class="ms">document_scanner</span><span class="ms" style="font-size:16px;margin-left:-4px">arrow_drop_down</span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
     <button class="gmt" id="viewBtn" onclick="openView()" title="Strategi & Tampilan"><span class="ms" id="viewIco">shield</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
@@ -314,24 +314,22 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </header>
 <div id="setModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeSettings()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:480px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px">
-    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya<button class="sm sq" id="guideHelp" style="display:none;order:1" onclick="RETSET=true;closeSettings();openGuide()" data-tip="Panduan"><span class="ms">help</span></button></div>
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="bridgeRow" style="display:none;order:1" onclick="RETSET=true;closeSettings();openDl()"><span class="ms">download</span>Bridge</button><button class="sm hb" id="guideHelp" style="display:none;order:1" onclick="RETSET=true;closeSettings();openGuide()"><span class="ms">help</span>Panduan</button></div>
     <div class="mg"><div class="mgh">Akun &amp; Alat</div><div class="menu">
       <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
-      <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
       <button class="mrow" id="guideRow" onclick="RETSET=true;closeSettings();openGuide()"><span class="mi"><span class="ms">menu_book</span></span>Panduan</button>
-      <button class="mrow" id="bridgeRow" style="display:none" onclick="RETSET=true;closeSettings();openDl()"><span class="mi"><span class="ms">download</span></span>Bridge</button>
+      <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openShortcuts()"><span class="mi"><span class="ms">keyboard</span></span>Shortcuts</button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Backup</button>
     </div></div>
     <div class="mg"><div class="mgh">Strategi</div><div class="menu">
       <button class="mrow" onclick="RETSET=true;closeSettings();openOdds()"><span class="mi"><span class="ms">percent</span></span>Peluang Awalan</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openRules()"><span class="mi"><span class="ms">tune</span></span>Aturan Trap</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Blacklist Trap</button>
-      <button class="mrow sidemenu" onclick="closeSettings();toggleSide()"><span class="mi"><span class="ms">view_sidebar</span></span>Customize Trap</button>
+      <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
     </div></div>
     <div class="mg"><div class="mgh">Kata</div><div class="menu">
       <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
-      <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Backup</button>
-      <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
       <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
     </div></div>
     <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
@@ -760,6 +758,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div id="infoBody" class="infol" style="margin-top:-10px"></div>
     <div id="stratBody"></div>
     <div class="stt sep">Info Di Kolom Trap · Pilih Maksimal 3</div>
+    <div class="status" style="line-height:1.5;margin:-4px 0 2px">Seret kotak untuk mengatur urutan (atas = kiri di kartu). Yang paling kiri kemungkinan disembunyikan (memudar) kalau ruang kurang.</div>
     <div id="rshBody" class="infol" style="margin-top:-4px"></div>
     <div class="stt sep" id="opacTitle">Opacity Kategori</div>
     <div id="viewBody" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -1009,7 +1008,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .mrow:hover{border-color:var(--mute)}
 /* header penuh di layar kecil: tombol sidebar pindah ke menu Lainnya */
 .mrow.sidemenu{display:none}
-@media (max-width:900px){#sideBtn{display:none}.mrow.sidemenu{display:flex}}
+
 .mrow .mi{width:22px;text-align:center}
 /* menu Database */
 .dbtabs{display:flex}
@@ -1322,6 +1321,12 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .ordit button{width:24px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:none;background:none;color:var(--text);border-radius:6px;cursor:pointer}
 .ordit button:disabled{opacity:.25;cursor:default}
 .ordit .ms{font-size:18px;margin:0;width:auto}
+.irow.rdrag{cursor:grab}
+.irow.rdrag.dragging{opacity:.4}
+.irow.rdrag.dropb{box-shadow:0 -3px 0 var(--ok)}
+.irow.rdrag.dropa{box-shadow:0 3px 0 var(--ok)}
+.hb{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;font-size:12px;font-weight:600}
+.hb .ms{font-size:17px;margin:0}
 .irow.stk{flex-wrap:wrap}
 .irow.stk .rsic{flex:0 0 100%;margin:6px 0 0 26px;align-self:flex-start;justify-content:flex-start}
 .irow .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
@@ -2368,6 +2373,9 @@ function tailScan(w) {
 }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
 const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : -ts.pBack;
+function ocrMenu(ev) {      // satu tombol: pilih scan atau ganti area
+  showMenu(ev, [{ t: `<span class="ms">document_scanner</span> Scan awalan<small style="margin-left:auto;padding-left:14px;color:var(--mute)">${ocrFmt(OCR.scan)}</small>`, fn: 'scan()' }, { t: `<span class="ms">crop_free</span> Ganti area<small style="margin-left:auto;padding-left:14px;color:var(--mute)">${ocrFmt(OCR.region)}</small>`, fn: 'reselect()' }], { left: true, gap: 6 });
+}
 function gmMenu(ev) {
   const it = (m, t) => ({ t: `<span class="ms">${GM === m ? 'check' : ''}</span> ${t}`, fn: `setGM('${m}')` });
   showMenu(ev, [it('normal', 'Normal'), it('brutal', 'Brutal')], { left: true, gap: 8, compact: true });
@@ -2486,6 +2494,24 @@ function rordMove(k, d) {
   lsSet('wh_rord_v1', RORD); rordApply(); renderView(); search();
 }
 rordApply();
+let RDRAG = '';
+(function () {         // seret kotak info kolom trap untuk mengubah urutan
+  const row = e => e.target.closest && e.target.closest('#rshBody .irow[data-k]');
+  const clr = () => document.querySelectorAll('#rshBody .irow').forEach(r => r.classList.remove('dragging', 'dropb', 'dropa'));
+  document.addEventListener('dragstart', e => { const r = row(e); if (!r) return; RDRAG = r.dataset.k; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', RDRAG); } catch (x) {} });
+  document.addEventListener('dragover', e => {
+    if (!RDRAG) return; const r = row(e); if (!r || r.dataset.k === RDRAG) return; e.preventDefault();
+    const b = r.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2;
+    document.querySelectorAll('#rshBody .irow').forEach(x => x.classList.remove('dropb', 'dropa')); r.classList.add(after ? 'dropa' : 'dropb');
+  });
+  document.addEventListener('drop', e => {
+    if (!RDRAG) return; const r = row(e); if (!r || r.dataset.k === RDRAG) { clr(); RDRAG = ''; return; } e.preventDefault();
+    const b = r.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2;
+    RORD = RORD.filter(x => x !== RDRAG); RORD.splice(RORD.indexOf(r.dataset.k) + (after ? 1 : 0), 0, RDRAG);
+    RDRAG = ''; lsSet('wh_rord_v1', RORD); rordApply(); renderView(); search();
+  });
+  document.addEventListener('dragend', () => { RDRAG = ''; clr(); });
+})();
 const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails"><div class="tin">${h}</div></div>` : ''; };
 function rshToggle(k) { if (!RSHOW[k] && ['pill', 'ratio', 'trap', 'cnt'].filter(x => RSHOW[x]).length >= 3) { toast('Maksimal 3 info di kolom trap, matikan salah satu dulu'); return; } RSHOW[k] = !RSHOW[k]; lsSet('wh_rshow_v1', RSHOW); rsecApply(); renderView(); search(); }
 const SOLVE_PAL = ['#ef2b2b', '#f04a3a', '#f97316', '#fb9a24', '#fbbf24', '#8f8a76'];   // sisa solve 0..5: kuning (4) -> amber -> oranye -> merah (1, 0) = makin berbahaya; 5 = baru mulai menyala   // sisa solve 0..5: makin sedikit makin mencolok (5 hampir menyatu dengan latar)
@@ -2789,7 +2815,7 @@ function applyShortcutTitles() {
   const set = (id, base, sid) => { const el = $(id); if (!el) return; el.setAttribute('data-tip', base + (SC[sid] ? ` (${SC[sid]})` : '')); el.removeAttribute('title'); };
   set('btnAddWord', 'Tambah kata', 'addWord'); set('btnAddTrap', 'Tambah trap', 'addTrap'); set('btnReset', 'Reset kata terpakai', 'reset');
   const o = (id, base, k) => { const el = $(id); if (!el) return; el.setAttribute('data-tip', base + (OCR[k] ? ` (${ocrFmt(OCR[k])})` : '')); el.removeAttribute('title'); };
-  o('btnScan', 'Scan', 'scan'); o('btnArea', 'Pilih Area OCR', 'region'); o('banScanBtn', 'Scan Ban', 'scan_ban'); o('banAreaBtn', 'Pilih Area Ban', 'region_ban');
+  o('btnScan', 'Scan OCR', 'scan'); o('banScanBtn', 'Scan Ban', 'scan_ban'); o('banAreaBtn', 'Pilih Area Ban', 'region_ban');
 }
 function renderShortcuts() {
   $('scList').innerHTML = SC_DEFS.map(d => `<div class="srow"><span>${d.label}</span><button class="kbd${SC_REC === d.id ? ' rec' : ''}" onclick="scRecord('${d.id}')">${SC_REC === d.id ? 'Tekan tombol…' : (SC[d.id] || '— kosong —')}</button></div>`).join('') +
@@ -3010,10 +3036,8 @@ function renderView() {
     ['ratio', 'Rasio', 'Katamu banyak, jawaban lawan sedikit. Makin kuat, makin enak dipakai.', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">Kuat${sigSvg(3)}</span>`],
     ['trap', 'Trap', 'Peluang lawan kena trapmu. Hijau tinggi, kuning sedang, redup tidak ada.', '#a3e635', dot5('target', DOT_TRAP, 'Peluang Trap', false, 3, 0.7)],
     ['cnt', 'Risiko', 'Peluang lawan menjebak balik. Hijau kecil, merah besar.', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3, 0.6)]];
-  $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
-    `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
-  { const sel = RORD.filter(x => RSHOW[x]), NM = { pill: 'Solve', ratio: 'Rasio', trap: 'Trap', cnt: 'Risiko' };
-    if (sel.length > 1) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px">Urutan di kartu (kiri ke kanan):</div><div class="ordrow">' + sel.map((k, i) => `<span class="ordit"><button ${i ? '' : 'disabled'} onclick="rordMove('${k}',-1)" title="Geser ke kiri"><span class="ms">chevron_left</span></button><b>${NM[k]}</b><button ${i < sel.length - 1 ? '' : 'disabled'} onclick="rordMove('${k}',1)" title="Geser ke kanan"><span class="ms">chevron_right</span></button></span>`).join('') + '</div><div class="status" style="margin-top:6px;line-height:1.5">Yang paling kiri kemungkinan disembunyikan (memudar) kalau ruang kurang.</div>'); }
+  $('rshBody').innerHTML = [...RSH].sort((a, b) => RORD.indexOf(a[0]) - RORD.indexOf(b[0])).map(([k, n, d, col, ic]) =>
+    `<div class="irow rdrag${RSHOW[k] ? ' on' : ''}" role="button" tabindex="0" draggable="true" data-k="${k}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></div>`).join('');
   $('stratTabs').innerHTML = [['def', 'Defensif'], ['off', 'Ofensif']].map(([k, n]) => `<button class="dbt${(k === 'off') === off ? ' active' : ''}" onclick="setStrat('${k}')">${n}</button>`).join('');
   const cur = infoOf();
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span>${infoSample(k) ? `<span class="rsic" style="gap:4px;flex:none">${infoSample(k)}</span>` : ''}</button>`).join('');
@@ -3023,14 +3047,30 @@ function renderView() {
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
-const BR_LOG = [
-  { v: '16', d: '8 Nov 2026', t: ['Awalan berhuruf depan J (“jo”, “ja”) terbaca utuh', 'Hasil OCR yang ragu dibaca ulang dengan ukuran lain'] },
-  { v: '15', d: '8 Nov 2026', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar sendiri kalau huruf di tepi terpotong'] },
-  { v: '7–14', d: 'Okt–Nov 2026', t: ['Scan ban jauh lebih cepat dan akurat', 'Scan awalan lebih cepat', 'Konsol tidak membeku saat diklik', 'Update otomatis bertanda tangan'] },
+const BR_LOG = [      // b = nomor build internal Bridge (angka yang dipakai pembaruan otomatis)
+  { v: '1.7', b: 'build 15–16', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar sendiri kalau huruf di tepi terpotong', 'Awalan berhuruf depan J (“jo”, “ja”) terbaca utuh; hasil ragu dibaca ulang'] },
+  { v: '1.6', b: 'build 14', t: ['Tulisan “NO BANS” di panel ban tidak lagi terbaca sebagai awalan'] },
+  { v: '1.5', b: 'build 13', t: ['Area scan dan shortcut tersimpan di folder pengguna, tidak hilang saat Bridge diperbarui', 'Penyimpanan pengaturan lebih aman'] },
+  { v: '1.4', b: 'build 8–12', t: ['Scan ban jauh lebih cepat dan akurat (potong per kata, baca ulang tiap kata)', 'Judul panel ban disaring lebih rapi', 'Bacaan ragu dibaca ulang diam-diam di latar belakang'] },
+  { v: '1.3', b: 'build 7', t: ['Mengeklik jendela konsol tidak lagi membekukan Bridge'] },
+  { v: '1.2', b: 'build 4–6', t: ['Scan awalan memberi beberapa kemungkinan bacaan', 'Jalur cepat (2 bacaan), baca ulang teliti hanya saat ragu', 'Ban dibaca per sisi (kamu dan lawan)'] },
+  { v: '1.1', b: 'build 2–3', t: ['Konsol berwarna dengan banner 426800', 'Peringatan teknis disembunyikan'] },
+  { v: '1.0', b: 'build 1', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
-  { d: '8 Nov 2026', t: ['Info kolom trap: Solve, Rasio, Kena, Dibalas, maksimal 3 pilihan', 'Pil bergaya sinyal dan warna bertingkat', 'Adaptif selalu di paling atas', 'Cari trap di grup', 'Impor dan ekspor format Samkat, 426800, CSV, teks'] },
-  { d: 'Sebelumnya', t: ['Popup Strategi, Blacklist, Backup, dan Menu Lainnya dirapikan', 'Akun, perangkat, dan update Bridge otomatis'] },
+  { v: '1.12', t: ['Kotak info kolom trap bisa diseret untuk mengatur urutan pil', 'Muncul catatan: yang paling kiri memudar dulu kalau ruang kurang'] },
+  { v: '1.11', t: ['Info kolom trap maksimal 3: Solve, Rasio, Kena, Dibalas', 'Popup Strategi lebih lebar dan teks diringkas', 'Menu Bridge dengan changelog dan unduhan'] },
+  { v: '1.10', t: ['Pil bergaya sinyal dan warna bertingkat', 'Solve makin sedikit makin merah', 'Adaptif selalu di paling atas', 'Cari trap di grup, tombol Reset muncul saat ada perubahan'] },
+  { v: '1.9', t: ['Impor dan ekspor trap, kamus, dan Backup dalam format Samkat, 426800, CSV, atau teks', 'Impor 426800 memulihkan grup persis'] },
+  { v: '1.8', t: ['Shortcut OCR bisa memakai Alt kiri atau kanan', 'Shortcut halaman ber-Alt nonaktif saat Alt dipakai OCR'] },
+  { v: '1.7', t: ['Pil info kolom trap: Solve, Rasio, Trap, Counter dengan warna bertingkat', 'Tab Valid di Blacklist Trap bisa ditambah manual', 'Kosongkan ban: semua atau lawan saja'] },
+  { v: '1.6', t: ['Mode Adaptif lebih lengkap: log ronde dan koreksi awalan', 'Menu Lainnya dua kolom', 'Sidebar bisa dibuka di semua tampilan'] },
+  { v: '1.5', t: ['Baca ulang teliti otomatis dan peringatan kalau Bridge belum terbaru', 'Kata terpakai terisi otomatis dari scan', 'Tabel Anggota di panel Admin'] },
+  { v: '1.4', t: ['Tempel hasil bot CEK TRAP untuk menandai trap valid', 'Blacklist Trap', 'Eksplor Kata Baru dengan filter solve'] },
+  { v: '1.3', t: ['Scan ban dengan ban default dan tombol Kosongkan', 'Koreksi awalan per ronde'] },
+  { v: '1.2', t: ['Bar Ban dan prediksi awalan yang dipakai lawan', 'OCR memilih awalan valid dari beberapa bacaan'] },
+  { v: '1.1', t: ['Akun dan Perangkat, ganti password, unggah Bridge', 'Pencarian di Panduan', 'Reset kata terpakai'] },
+  { v: '1.0', t: ['Rilis awal: kamus bersama, akun dan perangkat dengan persetujuan admin, grup trap, panduan'] },
 ];
 let DLT = 'br';
 function openDl() { DLT = 'br'; renderDl(); $('dlModal').style.display = 'flex'; }
@@ -3038,7 +3078,7 @@ function closeDl() { $('dlModal').style.display = 'none'; }
 function dlTab(k) { DLT = k; renderDl(); }
 function renderDl() {
   $('dlTabs').innerHTML = [['br', 'Changelog Bridge'], ['web', 'Changelog Web']].map(([k, n]) => `<button class="dbt${DLT === k ? ' active' : ''}" style="flex:1" onclick="dlTab('${k}')">${n}</button>`).join('');
-  $('dlBody').innerHTML = (DLT === 'br' ? BR_LOG : WEB_LOG).map(e => `<div class="dlg"><div class="dlh"><b>${DLT === 'br' ? 'v' + esc(e.v) : esc(e.d)}</b>${DLT === 'br' ? `<span>${esc(e.d)}</span>` : ''}</div><ul>${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  $('dlBody').innerHTML = (DLT === 'br' ? BR_LOG : WEB_LOG).map(e => `<div class="dlg"><div class="dlh"><b>v${esc(e.v)}</b>${e.b ? `<span>${esc(e.b)}</span>` : ''}</div><ul>${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 }
 function irowFit() {      // contoh pil ditaruh di bawah teks (stack) kalau ruang di kanan tidak cukup untuk teks penjelasan
   document.querySelectorAll('#viewModal .irow').forEach(r => {
@@ -3103,10 +3143,10 @@ function oppPredict() {      // ban lawan b = ia ingin awalan "x+b" (satu huruf 
     for (const x of 'abcdefghijklmnopqrstuvwxyz') {
       const T = x + b;
       if (T.length > M || ban.has(T) || BL.has(T) || !((+O[T.length] || 0) > 0)) continue;
-      const tot = startCount(T), e = endCount(T); if (tot < 1 || e < 1) continue;
+      const tot = startCount(T), e = endCount(T); if (tot < 2 || e < 1) continue;     // awalan dengan solve cuma 1 tidak akan muncul di game
       const rem = solvesLeft(T); if (rem > Math.max(CFG.maxSolve, 12)) continue;
       let sup = 0; for (let i = 1; i < T.length; i++) if (ban.has(T.slice(i))) sup++;      // ekor lebih pendek yang diban (oleh siapa pun) menutup jalan
-      cand.push({ t: T, b, rem: Math.max(rem, 0), e, score: Math.log10((rem <= 0 ? e * 2 : e / rem) + 1) * 6 + Math.log10(e + 1) * 3 + sup * 3 });   // utama: rasio mematikan (akhiran : solve), lalu banyaknya kata berakhiran itu, lalu ekor pendek yang ikut diban
+      cand.push({ t: T, b, rem: Math.max(rem, 0), e, score: Math.log10((rem <= 0 ? e * 2 : e / rem) + 1) * 3 + Math.log10(e + 1) * 8 + sup * 3 });   // utama: banyaknya kata berakhiran itu (lawan ingin trap yang gampang dipicu), lalu rasio mematikan (akhiran : solve), lalu ekor pendek yang ikut diban
     }
     cand.sort((p, q) => q.score - p.score).slice(0, 3).forEach(c => { if (!out.has(c.t) || out.get(c.t).score < c.score) out.set(c.t, c); });
   }
@@ -3169,9 +3209,6 @@ function openBl() { renderBl(); $('blModal').style.display = 'flex'; setTimeout(
 function closeBl() { $('blModal').style.display = 'none'; }
 function openRules() { RM = GM; fillCfg(); $('ruleModal').style.display = 'flex'; }
 function closeRules() { $('ruleModal').style.display = 'none'; }
-function ocrMenu(ev) {
-  showMenu(ev, [{ t: '<span class="ms">document_scanner</span> Scan', fn: 'scan()' }, { t: '<span class="ms">crop_free</span> Area OCR', fn: 'reselect()' }], { left: true, gap: 8 });
-}
 function openSettings() { $('setModal').style.display = 'flex'; }
 function closeSettings() { $('setModal').style.display = 'none'; }
 function sideMenu(ev) {
