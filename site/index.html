@@ -4122,10 +4122,16 @@ function impParse(text, fname) {
   let j = null; if (/\.json$/i.test(fname) || /^\s*[\[{]/.test(text)) { try { j = JSON.parse(text); } catch (e) { j = null; } }
   const presets = [];
   if (j && !Array.isArray(j) && typeof j === 'object' && (Array.isArray(j.normal) || Array.isArray(j.brutal))) {          // Samkat
-    ['normal', 'brutal'].forEach(mode => (Array.isArray(j[mode]) ? j[mode] : []).forEach(p => presets.push({ mode, name: p.name || 'Preset', segs: (p.groups || []).map(g => seg(g.segment, g.weight)).filter(x => x.s) })));
+    ['normal', 'brutal'].forEach(mode => (Array.isArray(j[mode]) ? j[mode] : []).forEach(p => {
+      const gl = p.groups || [];
+      if (gl.some(g => g && g.groupNo !== undefined)) {          // ekspor dari 426800: grup, nama, warna, dan grup tersembunyi dipulihkan persis
+        const gm = new Map(); gl.forEach(g => { const k = g.groupNo; if (!gm.has(k)) gm.set(k, { name: g.group, color: g.color, off: !!g.hidden, suffixes: [] }); gm.get(k).suffixes.push(g.segment); });
+        presets.push(mkNative(mode, p.name || 'Preset', [...gm.values()]));
+      } else presets.push({ mode, name: p.name || 'Preset', segs: gl.map(g => seg(g.segment, g.weight)).filter(x => x.s) });
+    }));
     return { raw: j, presets };
   }
-  const mkNative = (mode, name, groups) => { const gs = groups.map(g => ({ name: String(g.name || ''), color: g.color || '', off: !!g.off, suffixes: [...new Set((g.suffixes || []).map(x => clean(String(x))).filter(Boolean))] })).filter(g => g.suffixes.length); return { mode, name: name || 'Preset', native: true, groups: gs, segs: gs.flatMap(g => g.suffixes.map(s => ({ s, w: 0 }))) }; };
+  function mkNative(mode, name, groups) { const gs = groups.map(g => ({ name: String(g.name || ''), color: g.color || '', off: !!g.off, suffixes: [...new Set((g.suffixes || []).map(x => clean(String(x))).filter(Boolean))] })).filter(g => g.suffixes.length); return { mode, name: name || 'Preset', native: true, groups: gs, segs: gs.flatMap(g => g.suffixes.map(s => ({ s, w: 0 }))) }; }
   if (j && j.presets && typeof j.presets === 'object' && !Array.isArray(j.presets)) {                                      // 426800 persis
     ['normal', 'brutal'].forEach(mode => (Array.isArray(j.presets[mode]) ? j.presets[mode] : []).forEach(p => presets.push(mkNative(mode, p.name, p.groups || []))));
     return { raw: { normal: [], brutal: [] }, presets };
@@ -4277,9 +4283,9 @@ function impApply() {
 // bobot dibuat otomatis dari urutan: grup #1 nomor #1 = bobot terbesar (N), turun satu-satu sampai 1
 function exportSegments(groups, mode, incOff) {
   const flat = [];
-  groups.forEach(g => { if (g.off && !incOff) return; g.suffixes.forEach(s => flat.push(s)); });   // grup yang disembunyikan dilewati
-  const t = Date.now();
-  return flat.map((s, i) => ({ id: 'g' + (t + i), segment: s, weight: flat.length - i, mode }));
+  groups.forEach((g, gi) => { if (g.off && !incOff) return; g.suffixes.forEach(s => flat.push({ s, g, gi })); });   // grup yang disembunyikan dilewati
+  const t = Date.now();   // group/groupNo/color/hidden = info tambahan supaya impor ke 426800 bisa memulihkan grup persis; situs lain mengabaikannya
+  return flat.map((x, i) => Object.assign({ id: 'g' + (t + i), segment: x.s, weight: flat.length - i, mode, group: x.g.name || '', groupNo: x.gi + 1, color: x.g.color || '' }, x.g.off ? { hidden: true } : {}));
 }
 // semua preset di kedua mode diekspor sekaligus; preset bernama sama di file impor diganti, preset lain tetap utuh
 function buildExport() {
@@ -4297,7 +4303,7 @@ function buildExport() {
   }));
   return { out, info, total: info.reduce((n, i) => n + i.count, 0) };
 }
-const EXPF = [['samkat', 'Samkat (.json)', 'Bobot dibuat dari urutan. Cocok untuk situs kamus lain yang memakai format Samkat.'],
+const EXPF = [['samkat', 'Samkat (.json)', 'Bobot dibuat dari urutan. Cocok untuk situs kamus lain yang memakai format Samkat; info grup ikut disimpan supaya impor ke 426800 tetap persis.'],
   ['native', '426800 (.json) · persis', 'Grup, nama, warna, urutan, dan grup tersembunyi tetap utuh. Paling pas untuk pindah perangkat atau berbagi dengan pengguna 426800.'],
   ['csv', 'CSV (.csv)', 'Kolom mode, preset, grup, akhiran, bobot untuk semua preset. Bisa dibuka di spreadsheet atau dibaca situs lain.'],
   ['txt', 'Teks (.txt)', 'Satu akhiran per baris, urut dari atas, hanya preset aktif di mode yang sedang dipakai.']];
