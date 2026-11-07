@@ -52,7 +52,7 @@
   .gh span { color:var(--mute); font-weight:600; margin-left:auto; font-size:10px; letter-spacing:.6px; text-transform:uppercase; white-space:nowrap; }
   .more { text-align:center; color:var(--mute); font-size:12px; padding:8px 0; }
   .empty { text-align:center; color:var(--mute); padding:40px 0; }
-  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--card); border:1px solid var(--ok); padding:8px 16px; border-radius:20px; font-size:12px; opacity:0; transition:opacity .25s; pointer-events:none; }
+  #toast { z-index:999; position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--card); border:1px solid var(--ok); padding:8px 16px; border-radius:20px; font-size:12px; opacity:0; transition:opacity .25s; pointer-events:none; }
 </style>
 <script src="config.js"></script>
 <style>
@@ -1827,7 +1827,7 @@ details.nr .w{margin-top:6px}
         const sico = m.m_status === 'approved' ? '<span class="ms" data-tip="Diizinkan" style="color:var(--ok);font-size:17px;margin:0">check_circle</span>' : m.m_status === 'rejected' ? '<span class="ms" data-tip="Ditolak" style="color:#ff5f7e;font-size:17px;margin:0">cancel</span>' : chip(m.m_status);
         const who = '<span style="display:inline-flex;align-items:center;gap:6px">' + esc(m.m_email) + sico + '</span>';
         if (!ds.length) { rows.push('<tr><td>' + who + '</td><td>' + esc(m.m_roblox || '—') + '</td><td colspan="4" class="ate">Belum ada perangkat</td>' + acts('', del) + '</tr>'); return; }
-        ds.forEach((d, i) => rows.push('<tr>' + (i === 0 ? '<td rowspan="' + ds.length + '">' + who + '</td><td rowspan="' + ds.length + '">' + esc(m.m_roblox || '—') + '</td>' : '') +
+        ds.forEach((d, i) => rows.push('<tr>' + (i === 0 ? '<td>' + who + '</td><td>' + esc(m.m_roblox || '—') + '</td>' : '<td style="opacity:.5">' + who + '</td><td style="opacity:.5">' + esc(m.m_roblox || '—') + '</td>') +
           '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td>' +
           acts(d.status === 'approved' ? ibtn('warn', "WHA.dev('" + d.id + "','revoked')", 'block', 'Cabut izin: perangkat ini tidak bisa masuk sampai diizinkan lagi') : ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan perangkat ini'), del) + '</tr>'));
       });
