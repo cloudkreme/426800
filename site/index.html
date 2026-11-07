@@ -495,7 +495,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <li>Di atas sidebar ada bar <b>Ban</b> (lihat bagian Ban). Di bawahnya <b>dropdown preset</b> dan tombol ⋯: kamu bisa punya beberapa daftar trap (buat, duplikat, ganti nama, hapus, urutkan).</li>
 <li>Toolbar: <b>Lipat</b> (tutup semua grup), <b>Reset</b> (kembalikan urutan), <b>Adaptif</b>, <b>Sapu</b> (bersihkan trap) dan <b>+</b> (grup baru) di paling kanan.</li>
 <li>Tiap grup berupa kartu berwarna (#1, #2, …). Di dalamnya tiap trap menampilkan peringkat, bar kekuatan, dan sisa jawaban. <b>Seret</b> grup atau trap untuk mengubah urutan, lalu tekan <b>Simpan</b>. <b>Klik kanan</b> pil trap di hasil untuk memasukkannya ke blacklist.</li>
-<li><b>Impor/Ekspor trap</b> ada di <b>Lainnya → Backup</b>; memudahkan berbagi daftar trap dengan teman (format Samkat).</li>
+<li><b>Impor/Ekspor trap</b> ada di <b>Lainnya → Backup</b>; memudahkan berbagi daftar trap dengan teman (format Samkat, 426800 persis, CSV, atau teks).</li>
 </ul>
 </div></details>
 
@@ -504,9 +504,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <table>
 <tr><th>Sisa jawaban</th><th>Posisi</th></tr>
 <tr><td>0 (<b>Trap Habis</b>)</td><td>Paling atas, di atas grup #1</td></tr>
-<tr><td>1</td><td>Di atas grup #1</td></tr>
-<tr><td>2</td><td>Tepat di bawah grup #1</td></tr>
-<tr><td>3</td><td>Tepat di bawah grup #2</td></tr>
+<tr><td>1</td><td>Di bawah Trap Habis, tetap di atas grup #1</td></tr>
+<tr><td>2</td><td>Di bawah sisa 1, tetap di atas grup #1</td></tr>
+<tr><td>3</td><td>Di bawah sisa 2, tetap di atas grup #1</td></tr>
 </table>
 <p>Jika awalan muncul lagi setelah mencapai 0, berarti ada yang kalah di situ dan tidak akan kembali, jadi ia dihapus. <b>Reset</b> mengosongkan memori Adaptif. Popup tombol Adaptif menampilkan semua awalan yang dilacak.</p>
 <div class="tip">Scan <b>setiap giliran</b> (milikmu dan lawan) supaya Adaptif dan hitungan ronde akurat.</div>
@@ -616,7 +616,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">backup</span> Backup</b><button class="sm sq" onclick="closeBackup()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="status" style="line-height:1.6">Ekspor data ke file dan impor lagi kapan saja. Impor menggabungkan dengan data yang ada.</div>
     <div id="bkBody"></div>
-    <input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="bkImport(this.files[0])">
+    <input type="file" id="bkFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none" onchange="bkImport(this.files[0])">
   </div>
 </div>
 <div id="brModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeBr()">
@@ -682,8 +682,8 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">folder_open</span> Kamus</div>
     <div class="status" id="dictCurrent"></div>
     <label style="border:2px dashed var(--line);border-radius:12px;padding:22px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)" id="dictDrop">
-      Pilih/drag file kamus di sini<br><small>.json atau .txt</small>
-      <input type="file" id="dictFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="dictPick(this.files[0])">
+      Pilih/drag file kamus di sini<br><small>.txt, .csv, atau .json</small>
+      <input type="file" id="dictFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none" onchange="dictPick(this.files[0])">
     </label>
     <div id="dictPreview" style="display:none;font-size:13px"></div>
     <div class="row" id="dictActions" style="display:none">
@@ -708,11 +708,14 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </div>
 <div id="expModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeExport()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
-    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">upload</span> Ekspor trap (format Samkat)</div>
-    <div class="status" style="line-height:1.5">Semua preset di mode Normal dan Brutal diekspor sekaligus. Preset yang kosong dilewati.</div>
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">upload</span> Ekspor trap</div>
+    <div class="stt sep">Format file</div>
+    <div id="expFmt" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="stt sep">Isi</div>
+    <div class="status" style="line-height:1.5">Semua preset di mode Normal dan Brutal diekspor sekaligus (Teks: hanya preset aktif). Preset yang kosong dilewati.</div>
     <label class="status" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="expOff" onchange="expInfo()"> Sertakan juga grup yang disembunyikan</label>
     <div class="status" id="expSummary" style="line-height:1.5"></div>
-    <div class="row"><button onclick="closeExport()">Batal</button><button onclick="doExport()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)">Unduh .json</button></div>
+    <div class="row"><button onclick="closeExport()">Batal</button><button onclick="doExport()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)">Unduh</button></div>
   </div>
 </div>
 <div id="oddsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeOdds()">
@@ -2064,7 +2067,7 @@ function confSeen(v) {
 }
 const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false });
 const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3
-const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: habis -1 dan sisa 1 -0.5 (di atas grup #1; sudah pernah dipakai), sisa 2 = 0.5 (di bawah #1), sisa 3 = 1.5 (di bawah #2)
+const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: semua tingkat Adaptif (habis, sisa 1, 2, 3) selalu di atas grup #1, berurutan -4 sampai -1
 // kandidat Adaptif: hanya awalan yang benar-benar pernah muncul (terlihat di scan); trap yang belum pernah spawn tidak ikut
 function adKeys(near) {
   const k = new Set(Object.keys(AD.seen));
@@ -2468,7 +2471,7 @@ function setStrat(v) {
 }
 // semua akhiran milik grupmu yang cocok dengan kata (peta akhiran -> {gi, si}), pakai peta supaya cepat
 // semua akhiran di grupmu ikut (termasuk yang 1 solve: kamus bisa belum lengkap); grup yang disembunyikan (g.off) tidak dihitung
-const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s); m.set(s, { gi: g, rk: { '-1': -1, '-2': -0.5, '-3': 0.5, '-4': 1.5 }[g], si, suf: s }); }); return m; };
+const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s); m.set(s, { gi: g, rk: { '-1': -4, '-2': -3, '-3': -2, '-4': -1 }[g], si, suf: s }); }); return m; };
 function allMatches(w, SM) {
   const n = w.length, out = [];
   for (let L = 1; L <= STATL && L < n; L++) { const x = SM.get(w.slice(n - L)); if (x) out.push(x); }
@@ -4066,6 +4069,43 @@ document.addEventListener('paste', e => {                           // tempel ba
 const RAW_KEY = 'wh_import_raw', META_KEY = 'wh_import_meta';
 let IMP = null;
 
+const dlFile = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+const todayS = () => new Date().toISOString().slice(0, 10);
+const csvQ = v => /[",;\n\r]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+function csvRows(text) {           // pembaca CSV/TSV sederhana (pemisah koma, titik koma, atau tab; tanda kutip didukung)
+  const first = text.split(/\r?\n/, 1)[0] || '', cnt = c => first.split(c).length - 1;
+  const d = cnt('\t') ? '\t' : cnt(';') > cnt(',') ? ';' : ',', rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+const WKEYS = ['word', 'kata', 'segment', 'akhiran', 'awalan', 'suffix', 'prefix', 'text', 'name', 'value', 'item'];
+function listFrom(text, name) {    // daftar kata dari bentuk apa pun: JSON (array, {items}, {words}, array objek), CSV/TSV (kolom berjudul), atau teks polos
+  if (/\.json$/i.test(name) || /^\s*[\[{]/.test(text)) {
+    let j = null; try { j = JSON.parse(text); } catch (e) { j = null; }
+    if (j !== null) {
+      let arr = Array.isArray(j) ? j : ['items', 'words', 'list', 'data', 'segments', 'kata'].map(k => j && j[k]).find(Array.isArray);
+      if (!arr && j && j.indexedDB && Array.isArray(j.indexedDB.words)) arr = j.indexedDB.words;
+      if (!arr && j && typeof j === 'object') arr = Object.keys(j);
+      if (arr) return arr.map(x => typeof x === 'string' ? x : x && typeof x === 'object' ? (WKEYS.map(k => x[k]).find(v => typeof v === 'string') || '') : '');
+    }
+  }
+  if (/\.(csv|tsv)$/i.test(name) || /[,;\t]/.test(text.split(/\r?\n/, 1)[0] || '')) {
+    const rows = csvRows(text);
+    if (rows.length) {
+      const ci = rows[0].map(x => x.trim().toLowerCase()).findIndex(h => WKEYS.includes(h));
+      if (ci >= 0 || /\.(csv|tsv)$/i.test(name)) return (ci >= 0 ? rows.slice(1) : rows).map(r => r[ci >= 0 ? ci : 0] || '');
+    }
+  }
+  return text.split(/[\s,;]+/);
+}
 function openImport() {
   IMP = { raw: null, presets: [], sel: -1, strategy: 'tier', tiers: '1000, 100, 10', zero: true, target: 'new', fname: '' };
   impRender(); $('impModal').style.display = 'flex';
@@ -4074,24 +4114,71 @@ function closeImport() { $('impModal').style.display = 'none'; }
 function impPick(file) {
   if (!file) return;
   const r = new FileReader();
-  r.onload = () => { try { impLoad(JSON.parse(r.result), file.name); } catch (e) { toast('File tidak valid: ' + e.message); } };
+  r.onload = () => { try { impLoad(impParse(String(r.result), file.name), file.name); } catch (e) { toast('File tidak valid: ' + e.message); } };
   r.readAsText(file);
 }
-function impLoad(raw, fname) {
+function impParse(text, fname) {
+  const base = String(fname || 'File').replace(/\.[^.]+$/, '') || 'File', seg = (s, w) => ({ s: clean(String(s || '')), w: Number(w) || 0 });
+  let j = null; if (/\.json$/i.test(fname) || /^\s*[\[{]/.test(text)) { try { j = JSON.parse(text); } catch (e) { j = null; } }
   const presets = [];
-  ['normal', 'brutal'].forEach(mode => (Array.isArray(raw[mode]) ? raw[mode] : []).forEach(p => {
-    const segs = (p.groups || []).map(g => ({ s: clean(String(g.segment || '')), w: Number(g.weight) || 0 })).filter(x => x.s);
-    presets.push({ mode, name: p.name || 'Preset', segs });
-  }));
-  if (!presets.length) throw new Error('tidak ada preset (butuh format Samkat: normal / brutal)');
-  IMP.raw = raw; IMP.presets = presets; IMP.fname = fname || '';
-  IMP.sel = Math.max(0, presets.findIndex(p => p.segs.length));
+  if (j && !Array.isArray(j) && typeof j === 'object' && (Array.isArray(j.normal) || Array.isArray(j.brutal))) {          // Samkat
+    ['normal', 'brutal'].forEach(mode => (Array.isArray(j[mode]) ? j[mode] : []).forEach(p => presets.push({ mode, name: p.name || 'Preset', segs: (p.groups || []).map(g => seg(g.segment, g.weight)).filter(x => x.s) })));
+    return { raw: j, presets };
+  }
+  const mkNative = (mode, name, groups) => { const gs = groups.map(g => ({ name: String(g.name || ''), color: g.color || '', off: !!g.off, suffixes: [...new Set((g.suffixes || []).map(x => clean(String(x))).filter(Boolean))] })).filter(g => g.suffixes.length); return { mode, name: name || 'Preset', native: true, groups: gs, segs: gs.flatMap(g => g.suffixes.map(s => ({ s, w: 0 }))) }; };
+  if (j && j.presets && typeof j.presets === 'object' && !Array.isArray(j.presets)) {                                      // 426800 persis
+    ['normal', 'brutal'].forEach(mode => (Array.isArray(j.presets[mode]) ? j.presets[mode] : []).forEach(p => presets.push(mkNative(mode, p.name, p.groups || []))));
+    return { raw: { normal: [], brutal: [] }, presets };
+  }
+  let rows = [];                                                                                                          // daftar polos: {s, w, mode, preset, group}
+  const sw = v => (typeof v === 'string' ? v.split(/\s+/) : [v]);
+  if (Array.isArray(j) || (j && typeof j === 'object' && Array.isArray(j.items))) {
+    (Array.isArray(j) ? j : j.items).forEach(x => {
+      if (typeof x === 'string') { const [a, b] = sw(x); rows.push({ s: a, w: b }); }
+      else if (x && typeof x === 'object') rows.push({ s: WKEYS.map(k => x[k]).find(v => typeof v === 'string'), w: x.weight ?? x.bobot, mode: x.mode, preset: x.preset, group: x.group ?? x.grup });
+    });
+  } else {
+    const tab = csvRows(text); if (!tab.length) throw new Error('file kosong');
+    const head = tab[0].map(x => x.trim().toLowerCase()), at = (...ns) => head.findIndex(h => ns.includes(h));
+    const cs = at(...WKEYS), hasHead = cs >= 0;
+    const cw = at('bobot', 'weight'), cm = at('mode'), cp = at('preset'), cg = at('grup', 'group');
+    (hasHead ? tab.slice(1) : tab).forEach(r => {
+      const c = hasHead ? cs : 0, first = (r[c] || '').trim(), parts = sw(first);
+      rows.push({ s: parts[0], w: hasHead ? (cw >= 0 ? r[cw] : undefined) : (r.length > 1 && r[1] !== '' ? r[1] : parts[1]), mode: cm >= 0 ? r[cm] : undefined, preset: cp >= 0 ? r[cp] : undefined, group: cg >= 0 ? r[cg] : undefined });
+    });
+  }
+  const map = new Map();
+  rows.forEach(r => {
+    const s = clean(String(r.s || '')); if (!s) return;
+    const mode = String(r.mode || '').toLowerCase() === 'normal' ? 'normal' : String(r.mode || '').toLowerCase() === 'brutal' ? 'brutal' : GM, name = String(r.preset || '').trim() || base, key = mode + '|' + name;
+    if (!map.has(key)) map.set(key, { mode, name, rows: [] });
+    map.get(key).rows.push({ s, w: Number(r.w) || 0, g: String(r.group || '').trim() });
+  });
+  map.forEach(P => {
+    if (P.rows.some(r => r.g)) {
+      const gm = new Map(); P.rows.forEach(r => { const k = r.g || 'Tanpa grup'; if (!gm.has(k)) gm.set(k, []); gm.get(k).push(r.s); });
+      presets.push(mkNative(P.mode, P.name, [...gm].map(([name, suffixes]) => ({ name, suffixes }))));
+    } else presets.push({ mode: P.mode, name: P.name, segs: P.rows.map(r => ({ s: r.s, w: r.w })) });
+  });
+  return { raw: { normal: [], brutal: [] }, presets };
+}
+function impLoad(P, fname) {
+  if (!P.presets.length) throw new Error('tidak ada data yang bisa dibaca (format Samkat, 426800, CSV, atau teks satu akhiran per baris)');
+  IMP.raw = P.raw; IMP.presets = P.presets; IMP.fname = fname || '';
+  IMP.sel = Math.max(0, P.presets.findIndex(p => p.segs.length));
+  const cp = P.presets[IMP.sel];
+  IMP.strategy = cp.native || !cp.segs.some(x => x.w > 0) ? 'raw' : 'tier';
   impRender();
 }
 function impSet(k, v) { IMP[k] = v; impRender(); }
 
 function impBuild() {
   const p = IMP.presets[IMP.sel]; if (!p) return [];
+  if (p.native && IMP.strategy === 'raw') {        // file 426800 / CSV ber-grup: grup, nama, warna, urutan tetap persis
+    const max = MAXLEN[p.mode], seen = new Set(); let drop = 0;
+    const gs = p.groups.map(g => { const arr = g.suffixes.filter(x => { if (seen.has(x)) return false; if (x.length > max) { drop++; return false; } seen.add(x); return true; }); return { name: g.name, color: g.color, off: g.off, suffixes: arr, w: Object.fromEntries(arr.map(x => [x, 0])) }; }).filter(g => g.suffixes.length);
+    IMP.dropped = drop; return gs;
+  }
   const best = new Map();
   p.segs.forEach(x => { if (!best.has(x.s) || best.get(x.s) < x.w) best.set(x.s, x.w); });   // duplikat: ambil bobot tertinggi
   const max = MAXLEN[p.mode];                                         // Normal maks 3 huruf, Brutal maks 5
@@ -4128,26 +4215,26 @@ function impPreview() {
   const pm = IMP.presets[IMP.sel], mn = pm.mode === 'brutal' ? 'Brutal' : 'Normal';
   const warn = IMP.dropped ? `<div class="status" style="margin-bottom:6px;color:var(--warn)"><span class="ms">warning</span> ${IMP.dropped} akhiran dilewati karena lebih dari ${MAXLEN[pm.mode]} huruf (batas mode ${mn}).</div>` : '';
   el.innerHTML = gs.length ? `<div class="stt sep">Hasilnya nanti di mode ${mn} — ${total} akhiran dalam ${gs.length} grup</div>${warn}` + gs.map((g, i) =>
-    `<div class="pv" style="--gc:${PALETTE[i % PALETTE.length]};margin-bottom:6px"><b>#${i + 1} ${esc(g.name)}</b> <span>(${g.suffixes.length})</span><br>${g.suffixes.slice(0, 10).map(s => `${esc(s)} <span>${g.w[s]}</span>`).join(' · ')}${g.suffixes.length > 10 ? ` <span>… +${g.suffixes.length - 10}</span>` : ''}</div>`).join('')
+    `<div class="pv" style="--gc:${PALETTE[i % PALETTE.length]};margin-bottom:6px"><b>#${i + 1} ${esc(g.name)}</b> <span>(${g.suffixes.length})</span><br>${g.suffixes.slice(0, 10).map(s => `${esc(s)}${pm.native ? '' : ` <span>${g.w[s]}</span>`}`).join(' · ')}${g.suffixes.length > 10 ? ` <span>… +${g.suffixes.length - 10}</span>` : ''}</div>`).join('')
     : '<div class="status">Tidak ada akhiran dengan pilihan ini.</div>';
 }
 
 function impRender() {
   const body = $('impBody');
   const tm = IMP.presets[IMP.sel] ? IMP.presets[IMP.sel].mode : GM, tmn = tm === 'brutal' ? 'Brutal' : 'Normal';
-  const hasExisting = GSTORE[tm].some(g => g.suffixes.length);
-  let h =`<label style="border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)">${IMP.fname ? '<span class="ms">description</span> <b style="color:var(--text)">' + esc(IMP.fname) + '</b> — klik untuk ganti file' : 'Pilih file .json trap (format Samkat)'}<input type="file" accept=".json,application/json" style="display:none" onchange="impPick(this.files[0])"></label>`;
+  const hasExisting = GSTORE[tm].some(g => g.suffixes.length), nat = !!(IMP.presets[IMP.sel] && IMP.presets[IMP.sel].native);
+  let h =`<label style="border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)">${IMP.fname ? '<span class="ms">description</span> <b style="color:var(--text)">' + esc(IMP.fname) + '</b> — klik untuk ganti file' : 'Pilih file trap (.json Samkat atau 426800, .csv, .txt)'}<input type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" style="display:none" onchange="impPick(this.files[0])"></label>`;
   if (IMP.raw) {
     h += `<div><div class="stt sep">1 · Pilih preset yang mau diimpor <span style="text-transform:none;letter-spacing:0">(masuk ke mode sesuai presetnya)</span></div>` + IMP.presets.map((p, i) =>
       `<label class="opt${IMP.sel === i ? ' on' : ''}" style="margin-bottom:6px${p.segs.length ? '' : ';opacity:.4'}"><input type="radio" name="impP" ${IMP.sel === i ? 'checked' : ''} ${p.segs.length ? '' : 'disabled'} onchange="impSet('sel',${i})"><span><b>${p.mode === 'brutal' ? 'Brutal' : 'Normal'} · ${esc(p.name)}</b><small>${p.segs.length} akhiran</small></span></label>`).join('') + '</div>';
     const S = [['tier', 'Kelompokkan per tingkat bobot (disarankan)', 'Bobot besar jadi grup #1, lalu turun. Di dalam grup diurutkan dari bobot terbesar.'],
       ['exact', 'Satu grup untuk tiap bobot yang sama', 'Bisa jadi banyak grup kalau bobotmu bervariasi.'],
       ['single', 'Satu grup saja, diurutkan berdasarkan bobot', 'Hanya mengurutkan, tanpa memecah grup.'],
-      ['raw', 'Impor apa adanya, aku atur sendiri nanti', 'Satu grup, urutan sama dengan di file.']];
-    h += `<div><div class="stt sep">2 · Mau diatur bagaimana?</div>` + S.map(([k, t, d]) =>
+      ['raw', 'Persis seperti di file', nat ? 'Grup, nama, warna, urutan, dan grup tersembunyi sama dengan di file.' : 'Satu grup, urutan sama dengan di file; bobot tidak dipakai untuk mengurutkan.']];
+    h += `<div><div class="stt sep">2 · Mau diatur bagaimana?</div>` + S.filter(x => !nat || x[0] === 'raw').map(([k, t, d]) =>
       `<label class="opt${IMP.strategy === k ? ' on' : ''}" style="margin-bottom:6px"><input type="radio" name="impS" ${IMP.strategy === k ? 'checked' : ''} onchange="impSet('strategy','${k}')"><span><b>${t}</b><small>${d}</small>${k === 'tier' && IMP.strategy === 'tier' ? `<span style="display:block;margin-top:6px" class="status">Batas bobot (pisah koma): <input class="num" style="width:150px" value="${esc(IMP.tiers)}" oninput="IMP.tiers=this.value;impPreview()"></span>` : ''}</span></label>`).join('') +
-      `<label class="status" style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" ${IMP.zero ? 'checked' : ''} onchange="impSet('zero',this.checked)"> Sertakan akhiran berbobot 0 di file (masuk grup “Tanpa bobot” paling bawah)</label>
-      <div class="status" style="margin-top:6px;line-height:1.5">Bobot dari file hanya dipakai sekali untuk menentukan urutan awal. Setelah masuk, semuanya diatur lewat nomor <b>#</b>, tanpa bobot.</div></div>`;
+      `<label class="status" style="display:${nat ? 'none' : 'flex'};gap:6px;align-items:center;margin-top:4px"><input type="checkbox" ${IMP.zero ? 'checked' : ''} onchange="impSet('zero',this.checked)"> Sertakan akhiran berbobot 0 di file (masuk grup “Tanpa bobot” paling bawah)</label>
+      <div class="status" style="${nat ? 'display:none;' : ''}margin-top:6px;line-height:1.5">Bobot dari file hanya dipakai sekali untuk menentukan urutan awal. Setelah masuk, semuanya diatur lewat nomor <b>#</b>, tanpa bobot.</div></div>`;
     const curName = esc(activePreset(tm).name);
     const T = [['new', 'Buat preset baru dari file ini (disarankan)', `Namanya mengikuti file, preset yang sudah ada di mode ${tmn} tidak disentuh.`],
       ['replace', `Ganti isi preset aktif “${curName}”`, hasExisting ? 'Grup yang ada di preset itu akan hilang.' : 'Preset itu masih kosong.'],
@@ -4177,8 +4264,8 @@ function impApply() {
     GROUPS.forEach(g => g.suffixes = g.suffixes.filter(s => !taken.has(s)));
     setGroups(GROUPS.filter(g => g.suffixes.length));
   }
-  built.forEach(g => { g.color = PALETTE[GROUPS.length % PALETTE.length]; delete g.w; GROUPS.push(g); });
-  lsSet(RAW_KEY, IMP.raw);
+  built.forEach(g => { g.color = g.color || PALETTE[GROUPS.length % PALETTE.length]; delete g.w; if (!g.off) delete g.off; GROUPS.push(g); });
+  if (IMP.raw.normal.length || IMP.raw.brutal.length) lsSet(RAW_KEY, IMP.raw);
   saveGroups(); closeImport(); renderPresetBar(); renderGroups(); search(); openGroups();
   const n = built.reduce((a, g) => a + g.suffixes.length, 0), mn = p.mode === 'brutal' ? 'Brutal' : 'Normal';
   const note = $('grpNote');
@@ -4210,7 +4297,16 @@ function buildExport() {
   }));
   return { out, info, total: info.reduce((n, i) => n + i.count, 0) };
 }
-function openExport() { $('expOff').checked = false; expInfo(); $('expModal').style.display = 'flex'; }
+const EXPF = [['samkat', 'Samkat (.json)', 'Bobot dibuat dari urutan. Cocok untuk situs kamus lain yang memakai format Samkat.'],
+  ['native', '426800 (.json) · persis', 'Grup, nama, warna, urutan, dan grup tersembunyi tetap utuh. Paling pas untuk pindah perangkat atau berbagi dengan pengguna 426800.'],
+  ['csv', 'CSV (.csv)', 'Kolom mode, preset, grup, akhiran, bobot untuk semua preset. Bisa dibuka di spreadsheet atau dibaca situs lain.'],
+  ['txt', 'Teks (.txt)', 'Satu akhiran per baris, urut dari atas, hanya preset aktif di mode yang sedang dipakai.']];
+let EXP = { fmt: lsGet('wh_expfmt_v1', 'samkat') }; if (!EXPF.some(f => f[0] === EXP.fmt)) EXP.fmt = 'samkat';
+function expFmtSet(k) { EXP.fmt = k; lsSet('wh_expfmt_v1', k); expFmtRender(); expInfo(); }
+function expFmtRender() {
+  $('expFmt').innerHTML = EXPF.map(([k, t, d]) => `<label class="opt${EXP.fmt === k ? ' on' : ''}"><input type="radio" name="expF" ${EXP.fmt === k ? 'checked' : ''} onchange="expFmtSet('${k}')"><span><b>${t}</b><small>${d}</small></span></label>`).join('');
+}
+function openExport() { $('expOff').checked = false; expFmtRender(); expInfo(); $('expModal').style.display = 'flex'; }
 function closeExport() { $('expModal').style.display = 'none'; }
 function expInfo() {
   const r = buildExport(), hasRaw = !!lsGet(RAW_KEY, null);
@@ -4218,9 +4314,32 @@ function expInfo() {
     const t = i.mode === 'brutal' ? 'Brutal' : 'Normal';
     if (!i.count) return `<b>${t} · ${esc(i.name)}</b>: kosong, dilewati.`;
     return `<b>${t} · ${esc(i.name)}</b>: ${i.count} akhiran` + (i.skippedOff ? ` (${i.skippedOff} dilewati: grup disembunyikan)` : '') + ' · ' + (i.replaced ? 'menggantikan preset bernama sama di file' : 'preset baru');
-  }).join('<br>') + `<br><span style="color:var(--mute)">Bobot dibuat otomatis dari nomor urut (paling atas = terbesar).${hasRaw ? ' Preset lain dari file impor tetap utuh.' : ''}</span>`;
+  }).join('<br>') + (EXP.fmt === 'samkat' || EXP.fmt === 'csv' ? `<br><span style="color:var(--mute)">Bobot dibuat otomatis dari nomor urut (paling atas = terbesar).${hasRaw && EXP.fmt === 'samkat' ? ' Preset lain dari file impor tetap utuh.' : ''}</span>` : '');
 }
 function doExport() {
+  const f = EXP.fmt, incOff = $('expOff').checked, day = todayS();
+  if (f !== 'samkat') {
+    const flat = pr => pr.groups.filter(g => incOff || !g.off).flatMap(g => g.suffixes.map(s => [g, s]));
+    if (f === 'native') {
+      const out = { app: '426800', type: 'trap', version: 2, exported: new Date().toISOString(), presets: { normal: [], brutal: [] } }; let n = 0;
+      ['normal', 'brutal'].forEach(m => PRE[m].list.forEach(pr => {
+        const gs = pr.groups.filter(g => g.suffixes.length && (incOff || !g.off)); if (!gs.length) return;
+        out.presets[m].push({ id: pr.id, name: pr.name, active: PRE[m].active === pr.id, groups: gs.map(g => ({ name: g.name || '', color: g.color || '', off: !!g.off, suffixes: g.suffixes.slice() })) });
+        n += gs.reduce((a, g) => a + g.suffixes.length, 0);
+      }));
+      if (!n) { toast('Tidak ada yang diekspor'); return; }
+      dlFile(`426800-trap-${day}.json`, JSON.stringify(out, null, 2), 'application/json'); closeExport(); toast(n + ' akhiran diekspor'); return;
+    }
+    if (f === 'csv') {
+      const lines = ['mode,preset,grup,akhiran,bobot']; let n = 0;
+      ['normal', 'brutal'].forEach(m => PRE[m].list.forEach(pr => { const fl = flat(pr); fl.forEach(([g, s], i) => { lines.push([m, pr.name, g.name || '', s, fl.length - i].map(csvQ).join(',')); n++; }); }));
+      if (!n) { toast('Tidak ada yang diekspor'); return; }
+      dlFile(`426800-trap-${day}.csv`, lines.join('\n') + '\n', 'text/csv'); closeExport(); toast(n + ' akhiran diekspor'); return;
+    }
+    const pr = activePreset(GM), fl = flat(pr);
+    if (!fl.length) { toast('Preset aktif kosong'); return; }
+    dlFile(`426800-trap-${GM}-${day}.txt`, fl.map(x => x[1]).join('\n') + '\n', 'text/plain'); closeExport(); toast(fl.length + ' akhiran diekspor'); return;
+  }
   const r = buildExport();
   if (!r.total) { toast('Tidak ada yang diekspor'); return; }
   const blob = new Blob([JSON.stringify(r.out, null, 2)], { type: 'application/json' });
@@ -4246,16 +4365,7 @@ function closeDict() { $('dictModal').style.display = 'none'; }
 }));
 
 function extractWords(text, name) {
-  let list;
-  if (name.toLowerCase().endsWith('.json')) {
-    const j = JSON.parse(text);
-    if (Array.isArray(j)) list = j;
-    else if (Array.isArray(j.words)) list = j.words;
-    else if (j.indexedDB && Array.isArray(j.indexedDB.words)) list = j.indexedDB.words;
-    else if (j && typeof j === 'object') list = Object.keys(j);   // {"kata":...}
-    else throw new Error('format JSON tidak dikenali');
-  } else list = text.split(/\r?\n/);
-  return [...new Set(list.filter(x => typeof x === 'string').map(w => w.trim().toLowerCase()).filter(w => /^[a-z]{2,}$/.test(w)))];
+  return [...new Set(listFrom(text, name).filter(x => typeof x === 'string').map(w => w.trim().toLowerCase()).filter(w => /^[a-z]{2,}$/.test(w)))];
 }
 
 function dictPick(file) {
@@ -4518,10 +4628,10 @@ function dbEditCommit(old, val) {
   if (DB.tab === 'custom') DB.recent.add(nw);
   dbRun([{ tab: DB.tab, remove: [old], add: [nw] }], `“${old}” → “${nw}”`);
 }
-function dbDlMenu(ev) { showMenu(ev, [{ t: '<span class="ms">description</span> Teks (.txt)', fn: "dbDownload('txt')" }, { t: '<span class="ms">data_object</span> JSON (.json)', fn: "dbDownload('json')" }], { left: true, gap: 6 }); }
+function dbDlMenu(ev) { showMenu(ev, [{ t: '<span class="ms">description</span> Teks (.txt)', fn: "dbDownload('txt')" }, { t: '<span class="ms">table_chart</span> CSV (.csv)', fn: "dbDownload('csv')" }, { t: '<span class="ms">data_object</span> JSON (.json)', fn: "dbDownload('json')" }], { left: true, gap: 6 }); }
 function dbDownload(fmt = 'txt') {
-  const list = dbWords(DB.tab), json = fmt === 'json', blob = new Blob([json ? JSON.stringify(list) : list.join('\n') + '\n'], { type: json ? 'application/json' : 'text/plain' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = (DB.tab === 'custom' ? 'kata-tambahan' : 'kamus-dasar') + (json ? '.json' : '.txt'); a.click();
+  const list = dbWords(DB.tab), json = fmt === 'json', csv = fmt === 'csv', blob = new Blob([json ? JSON.stringify(list) : csv ? 'kata\n' + list.join('\n') + '\n' : list.join('\n') + '\n'], { type: json ? 'application/json' : csv ? 'text/csv' : 'text/plain' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = (DB.tab === 'custom' ? 'kata-tambahan' : 'kamus-dasar') + (json ? '.json' : csv ? '.csv' : '.txt'); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(`${list.length.toLocaleString('id-ID')} kata diunduh`);
 }
 
@@ -4674,23 +4784,29 @@ function renderBackup() {
   const ib = (fn, icon, tip) => '<button class="gbtn" onclick="' + fn + '" data-tip="' + tip + '" style="padding:5px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
   const row = (name, sub, cnt, ex, im) => '<tr><td><div style="font-weight:600">' + name + '</div><div style="font-size:11px;color:var(--mute);margin-top:2px">' + sub + '</div></td><td style="text-align:right;color:var(--mute)">' + cnt + '</td><td><div class="arow" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">' + ib(ex, 'upload', 'Ekspor') + ib(im, 'download', 'Impor') + '</div></td></tr>';
   const nTrap = GROUPS.reduce((n, g) => n + g.suffixes.length, 0).toLocaleString('id-ID');
-  let h = row('Trap', 'Sidebar trap, format Samkat', nTrap, 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', 'Database Kata', BASE.length.toLocaleString('id-ID'), 'bkExportDict()', 'closeBackup();openDict()');
-  h += Object.keys(BK_ITEMS).map(k => row(BK_ITEMS[k].name, BK_ITEMS[k].sub, BK_ITEMS[k].get().length.toLocaleString('id-ID'), "bkExport('" + k + "')", "bkPick('" + k + "')")).join('');
+  let h = row('Trap', 'Sidebar trap, beberapa format', nTrap, 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', 'Database Kata', BASE.length.toLocaleString('id-ID'), "bkExportMenu(event,'dict')", 'closeBackup();openDict()');
+  h += Object.keys(BK_ITEMS).map(k => row(BK_ITEMS[k].name, BK_ITEMS[k].sub, BK_ITEMS[k].get().length.toLocaleString('id-ID'), "bkExportMenu(event,'" + k + "')", "bkPick('" + k + "')")).join('');
   $('bkBody').innerHTML = '<div class="atw"><table class="atb" style="min-width:0"><thead><tr><th>Data</th><th style="text-align:right">Jumlah</th><th></th></tr></thead><tbody>' + h + '</tbody></table></div>';
 }
-function bkExportDict() {
+function bkExportMenu(ev, k) { showMenu(ev, [{ t: '<span class="ms">description</span> Teks (.txt)', fn: `bkExport('${k}','txt')` }, { t: '<span class="ms">table_chart</span> CSV (.csv)', fn: `bkExport('${k}','csv')` }, { t: '<span class="ms">data_object</span> JSON (.json)', fn: `bkExport('${k}','json')` }], { left: true, gap: 6 }); }
+function bkExportDict(fmt) {
   if (!BASE.length) { toast('Kamus kosong'); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([BASE.join('\n')], { type: 'text/plain' })); a.download = `426800-kamus-${new Date().toISOString().slice(0, 10)}.txt`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(`${BASE.length.toLocaleString('id-ID')} kata diekspor`);
+  const day = todayS();
+  if (fmt === 'json') dlFile(`426800-kamus-${day}.json`, JSON.stringify(BASE), 'application/json');
+  else if (fmt === 'csv') dlFile(`426800-kamus-${day}.csv`, 'kata\n' + BASE.join('\n') + '\n', 'text/csv');
+  else dlFile(`426800-kamus-${day}.txt`, BASE.join('\n'), 'text/plain');
+  toast(`${BASE.length.toLocaleString('id-ID')} kata diekspor`);
 }
 function openBackup() { renderBackup(); $('bkModal').style.display = 'flex'; }
 function closeBackup() { $('bkModal').style.display = 'none'; }
-function bkExport(k) {
-  const it = BK_ITEMS[k], items = it.get();
+function bkExport(k, fmt = 'json') {
+  if (k === 'dict') { bkExportDict(fmt); return; }
+  const it = BK_ITEMS[k], items = it.get(), day = todayS();
   if (!items.length) { toast('Belum ada data untuk diekspor'); return; }
-  const blob = new Blob([JSON.stringify({ app: '426800', type: it.file, version: 1, exported: new Date().toISOString(), items }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `426800-${it.file}-${new Date().toISOString().slice(0, 10)}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(`${items.length.toLocaleString('id-ID')} item diekspor`);
+  if (fmt === 'txt') dlFile(`426800-${it.file}-${day}.txt`, items.join('\n') + '\n', 'text/plain');
+  else if (fmt === 'csv') dlFile(`426800-${it.file}-${day}.csv`, 'item\n' + items.map(csvQ).join('\n') + '\n', 'text/csv');
+  else dlFile(`426800-${it.file}-${day}.json`, JSON.stringify({ app: '426800', type: it.file, version: 1, exported: new Date().toISOString(), items }, null, 2), 'application/json');
+  toast(`${items.length.toLocaleString('id-ID')} item diekspor`);
 }
 function bkPick(k) { BK.cur = k; const f = $('bkFile'); f.value = ''; f.click(); }
 function bkImport(file) {
@@ -4700,8 +4816,7 @@ function bkImport(file) {
   r.onload = () => {
     let list;
     try {
-      if (/\.json$/i.test(file.name)) { const j = JSON.parse(r.result); list = Array.isArray(j) ? j : (Array.isArray(j.items) ? j.items : Array.isArray(j.words) ? j.words : null); if (!list) throw new Error('format tidak dikenali'); }
-      else list = String(r.result).split(/[\s,;]+/);
+      list = listFrom(String(r.result), file.name);
     } catch (e) { toast('File tidak valid: ' + e.message); return; }
     const items = [...new Set(list.filter(x => typeof x === 'string').map(x => x.trim().toLowerCase()).filter(x => it.re.test(x)))];
     if (!items.length) { toast('Tidak ada data valid di file'); return; }
