@@ -101,6 +101,11 @@
 .atb tr:last-child td{border-bottom:none}
 .atb .ate{color:var(--mute);text-align:center;padding:14px}
 .atb .me{margin-left:6px}
+.w.g{container-type:inline-size;container-name:wg}
+@container wg (max-width:300px){body.rs1-ratio .tails .rk-ratio,body.rs1-pill .tails .rk-pill,body.rs1-trap .tails .rk-trap,body.rs1-cnt .tails .rk-cnt{display:none}}
+@container wg (max-width:230px){body.rs2-ratio .tails .rk-ratio,body.rs2-pill .tails .rk-pill,body.rs2-trap .tails .rk-trap,body.rs2-cnt .tails .rk-cnt{display:none}}
+.w .tails .lv5,.w.g .rp.rk-ratio{background:var(--bg)}
+#viewModal .irow.on{background:var(--bg)}
 .lv5{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;box-sizing:border-box;padding:1px 8px 0 6px;border-radius:12px;font-style:normal;font-size:12px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 60%,transparent);background:color-mix(in srgb,var(--gc) 16%,transparent);white-space:nowrap}
 .lv5 svg{display:block;flex:none;margin:0}
 .lv5 b{font-weight:700}
@@ -1372,7 +1377,7 @@ details.nr .w{margin-top:6px}
 
   // kunci localStorage yang ikut tersimpan di akun (pengaturan per-perangkat seperti ukuran sidebar & shortcut TIDAK ikut)
   const SYNC_KEYS = ['wh_gm', 'wh_presets_v3', 'wh_cfg_v2', 'wh_adapt_v1', 'wh_bans_v1', 'wh_conf_v1', 'wh_odds_v1',
-    'wh_round_v1', 'wh_bl_v1', 'wh_info_v2', 'wh_rshow_v1', 'wh_opac_v2', 'wh_hideunv', 'wh_custom_v1', 'wh_baseov_v1', 'wh_kbcfg_v1', 'wh_kbign_v1', 'wh_kbchk_v1', 'wh_valid_v1'];
+    'wh_round_v1', 'wh_bl_v1', 'wh_info_v2', 'wh_rshow_v1', 'wh_opac_v2', 'wh_hideunv', 'wh_custom_v1', 'wh_baseov_v1', 'wh_kbcfg_v1', 'wh_kbign_v1', 'wh_kbchk_v1', 'wh_valid_v1', 'wh_rsec_v1'];
   const SYNC_SET = new Set(SYNC_KEYS);
   const META_KEY = 'wh_sync_meta';
   const rawSet = Storage.prototype.setItem;
@@ -2056,10 +2061,9 @@ function confSeen(v) {
 const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false });
 const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: habis -1 dan sisa 1 -0.5 (di atas grup #1; sudah pernah dipakai), sisa 2 = 0.5 (di bawah #1), sisa 3 = 1.5 (di bawah #2)
-// kandidat Adaptif: awalan yang pernah terlihat di scan + trap di grupmu yang solve-nya sudah tinggal sedikit (walau belum pernah discan)
+// kandidat Adaptif: hanya awalan yang benar-benar pernah muncul (terlihat di scan); trap yang belum pernah spawn tidak ikut
 function adKeys(near) {
   const k = new Set(Object.keys(AD.seen));
-  if (near) GROUPS.forEach(g => { if (!g.off) g.suffixes.forEach(s => { if (!k.has(s) && startCount(s) >= 2 && solvesLeft(s) <= 3) k.add(s); }); });
   return [...k];
 }
 function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
@@ -2419,6 +2423,14 @@ viewIco();
 // ringkasan: bulatan berwarna, nilai dibagi 5 tingkat (0 / 1-25 / 26-50 / 51-75 / 76-100%); angka persen ada di tooltip
 const lvl5 = p => !(p > 0) ? 0 : p <= 0.25 ? 1 : p <= 0.5 ? 2 : p <= 0.75 ? 3 : 4;
 // info di kolom kanan (trap): pilih apa saja yang tampil, bebas dicampur
+let RSEC = lsGet('wh_rsec_v1', 'ratio');              // info yang disembunyikan lebih dulu bila ruang sempit
+function rsecApply() {
+  const order = ['ratio', 'cnt', 'pill', 'trap'], k = order.includes(RSEC) ? RSEC : 'ratio', k2 = order.find(x => x !== k);
+  [...document.body.classList].filter(c => /^rs[12]-/.test(c)).forEach(c => document.body.classList.remove(c));
+  document.body.classList.add('rs1-' + k, 'rs2-' + k2);
+}
+function rsecSet(k) { RSEC = k; lsSet('wh_rsec_v1', k); rsecApply(); renderView(); }
+rsecApply();
 const RSHOW = Object.assign({ pill: true, ratio: false, trap: true, cnt: true }, lsGet('wh_rshow_v1', {}));
 const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails"><div class="tin">${h}</div></div>` : ''; };
 function rshToggle(k) { RSHOW[k] = !RSHOW[k]; lsSet('wh_rshow_v1', RSHOW); renderView(); search(); }
@@ -2435,7 +2447,7 @@ const TRAP_PAL = ['#fb7185', '#fb923c', '#fbbf24', '#a3e635', '#4ade80'];     //
 const CNT_PAL = ['#10b981', '#84cc16', '#eab308', '#f97316', '#ef4444'];      // peluang counter: 0 (bagus) -> 4 (jelek)
 const RAT_PAL = ['#b91c1c', '#c2410c', '#ca8a04', '#65a30d', '#16a34a'];      // rasio: Lemah -> Buntu
 const RAT_CL = [0, 0, 1, 2, 3, 4];                                           // indeks TIER_NAME -> kelas warna rasio
-const dot5 = (icon, col, tip, dim, lv) => { const L = lv || 0, c = (icon === 'bolt' ? CNT_PAL : TRAP_PAL)[L]; return `<i class="lv5" style="--gc:${c}${dim ? ';opacity:.55' : ''}" title="${tip}">${DOT_SVG[icon] || `<span class="ms">${icon}</span>`}<b>${L}/4</b></i>`; };
+const dot5 = (icon, col, tip, dim, lv) => { const L = lv || 0, c = (icon === 'bolt' ? CNT_PAL : TRAP_PAL)[L]; return `<i class="lv5 ${icon === 'bolt' ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c}${dim ? ';opacity:.55' : ''}" title="${tip}">${DOT_SVG[icon] || `<span class="ms">${icon}</span>`}<b>${L}/4</b></i>`; };
 function sideInfo(ts) {
   const m = infoOf();
   if (m === 'spawn') return chips(ts);
@@ -2916,12 +2928,13 @@ function renderView() {
   const off = CFG.strategy === 'off';
   $('opacTitle').textContent = 'Opacity Kategori · ' + (off ? 'Ofensif' : 'Defensif');
   $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Counter</b><small>Berapa kata balasan lawan yang dianggap pasti menjebakmu balik.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div>`;
-  const RSH = [['pill', 'Solve', 'Pil sisa dari total solve, misalnya 5/5', C_SOLVE, `<span class="rp" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
-    ['ratio', 'Rasio', 'Ikon dan tingkat kekuatan: Lemah, Sedang, Kuat, Ganas, Buntu (warna hijau = kuat)', C_RATIO, `<span class="rp" style="--gc:${RAT_PAL[2]};--fl:100%"><span class="ms">signal_cellular_alt</span>Kuat</span>`],
+  const RSH = [['pill', 'Solve', 'Pil sisa dari total solve, misalnya 5/5', C_SOLVE, `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
+    ['ratio', 'Rasio', 'Ikon dan tingkat kekuatan: Lemah, Sedang, Kuat, Ganas, Buntu (warna hijau = kuat)', C_RATIO, `<span class="rp rk-ratio" style="--gc:${RAT_PAL[2]};--fl:100%"><span class="ms">signal_cellular_alt</span>Kuat</span>`],
     ['trap', 'Trap', 'Ikon target, warna dan angka 0-4 sesuai peluang (hijau = bagus)', DOT_TRAP, dot5('target', DOT_TRAP, 'Peluang Trap', false, 2)],
     ['cnt', 'Counter', 'Ikon petir, warna dan angka 0-4 sesuai peluang (hijau = bagus)', DOT_CNT, dot5('bolt', DOT_CNT, 'Peluang Counter', false, 2)]];
   $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
     `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
+  $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:8px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Counter']].map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
   $('stratTabs').innerHTML = [['def', 'Defensif'], ['off', 'Ofensif']].map(([k, n]) => `<button class="dbt${(k === 'off') === off ? ' active' : ''}" onclick="setStrat('${k}')">${n}</button>`).join('');
   const cur = infoOf();
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('');
@@ -4603,7 +4616,7 @@ function render(res, a, b) {
   if (live.length) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
     live.slice(0, 120).forEach(({ w, t, ec, p }) => {
-      right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')"><span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rstats([RSHOW.pill && `<span class="rp" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp" style="--gc:${RAT_PAL[4]};--fl:100%" title="Rasio Tak Terhingga · Solve Habis"><span class="ms">signal_cellular_alt</span>Buntu</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p))])}</div>`;
+      right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')"><span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${RAT_PAL[4]};--fl:100%" title="Rasio Tak Terhingga · Solve Habis"><span class="ms">signal_cellular_alt</span>Buntu</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p))])}</div>`;
     });
   }
   const per = {}; trap.forEach(t => per[t.p.gi] = (per[t.p.gi] || 0) + 1);
@@ -4623,7 +4636,7 @@ function render(res, a, b) {
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
     const sfxHtml = nest ? `<span class="sfx" style="color:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span class="ul" style="--uc:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
     const tk = tier(endCount(p.suf), rem), totS = startCount(p.suf);
-    right += `<div class="w g${rem <= 0 ? ' live' : ''}" style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')"><span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp" style="--gc:${C_SOLVE};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} Dari ${totS} Solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp" style="--gc:${RAT_PAL[RAT_CL[tk]]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} Kata Berakhiran Ini ÷ ${Math.max(rem, 0)} Solve"><span class="ms">signal_cellular_alt</span>${TIER_NAME[tk]}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg)), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack))])}</div>`;
+    right += `<div class="w g${rem <= 0 ? ' live' : ''}" style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')"><span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} Dari ${totS} Solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${RAT_PAL[RAT_CL[tk]]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} Kata Berakhiran Ini ÷ ${Math.max(rem, 0)} Solve"><span class="ms">signal_cellular_alt</span>${TIER_NAME[tk]}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg)), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack))])}</div>`;
   });
   if (trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} lagi · tampilkan</div>`;
   const nTrap = trap.length + live.length;
@@ -4940,3 +4953,4 @@ if (location.hash === '#eksplor' || location.hash === '#database' || location.ha
 </script>
 </body>
 </html>
+
