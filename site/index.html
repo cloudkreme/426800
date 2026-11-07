@@ -416,7 +416,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </div></details>
 
 <details class="gd" data-open><summary><span class="ms">download</span> Pasang Bridge (scan layar)</summary><div class="gb">
-<p>Bridge adalah program kecil di PC-mu yang menangkap layar, membaca teksnya, dan mengirimnya ke halaman ini. Unduh lewat tombol di bawah, atau minta file <b>426800-Bridge.zip</b> ke admin.</p>
+<p>Bridge adalah program kecil di PC-mu yang menangkap layar, membaca teksnya, dan mengirimnya ke halaman ini. Unduh lewat tautan di bawah, atau minta file <b>426800-Bridge.zip</b> ke admin.</p>
 <div id="guideBridge" style="margin:8px 0"></div>
 <ol>
 <li>Pasang <b>Python 3.12</b> dari python.org. Centang <b>"Add python.exe to PATH"</b> dan biarkan <b>"tcl/tk and IDLE"</b> tercentang.</li>
@@ -1707,7 +1707,7 @@ details.nr .w{margin-top:6px}
   function bridgeUi() {                           // tombol di menu Lainnya + di Panduan; hanya ada bila file sudah diunggah admin
     const ok = !!(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
     const row = g('bridgeRow'); if (row) row.style.display = ok ? '' : 'none';
-    const slot = g('guideBridge'); if (slot) slot.innerHTML = ok ? '<button class="gbtn pri" onclick="bridgeDl()" style="display:inline-block">Unduh Bridge (' + BRIDGE_FILE + ')</button>' : '';
+    const slot = g('guideBridge'); if (slot) slot.innerHTML = ok ? '<a href="#" onclick="bridgeDl();return false" style="color:var(--ok);text-decoration:underline;font-weight:600;cursor:pointer">Unduh Bridge</a>' : '';
   }
   function postStart() {
     bridgeUi();
@@ -2002,7 +2002,8 @@ const ignoredPrefix = t => startCount(t) === 1;
 // Awalan yang solve-nya sisa <= 1 masuk grup "Adaptif" (paling atas, warna khusus). Kalau awalan muncul lagi padahal solve sudah 0,
 // berarti ada yang mati karena trap itu: trap itu tidak akan muncul lagi, jadi dikeluarkan (ADS = trap yang sudah terpakai).
 const ADC = '#e879f9';
-const AD = Object.assign({ on: true, seen: {}, spent: [], log: [], off: 0 }, lsGet('wh_adapt_v1', {}) || {});
+const AD = Object.assign({ on: true, seen: {}, spent: [], log: [], off: 0, inf: true }, lsGet('wh_adapt_v1', {}) || {});
+const INF = { prev: '' };
 if (!Array.isArray(AD.log)) AD.log = [];
 const ADS = new Set(AD.spent || []);
 // awalan yang pernah muncul di game (dicatat tiap scan OCR). Tidak dihapus oleh reset: ini pengetahuan permanen tentang game.
@@ -2028,7 +2029,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0 });
+const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false });
 const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: habis -1 dan sisa 1 -0.5 (di atas grup #1; sudah pernah dipakai), sisa 2 = 0.5 (di bawah #1), sisa 3 = 1.5 (di bawah #2)
 function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
@@ -2060,7 +2061,7 @@ function adSeen(v) {
   AD.log.push({ t: v, c }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
 }
-function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.off = 0; adSave(); }
+function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.off = 0; INF.prev = ''; adSave(); }
 let ADTAB = 'log';
 function adTab(t) { ADTAB = t; renderAd(); }
 function adLogDel(i) { const e = AD.log[i]; if (!e) return; adUndoEffect(e); AD.log.splice(i, 1); adSave(); renderAd(); renderGroups(); search(); }
@@ -2074,13 +2075,14 @@ function adDismiss(t) { ADS.add(t); adSave(); renderGroups(); search(); }
 function renderAd() {
   renderAd0();
   const body = $('adBody'), html = body.innerHTML, k = html.indexOf('</button>') + 9;
-  const head = html.slice(0, k), rest = html.slice(k);
+  const inf = AD.inf !== false;
+  const head = html.slice(0, k) + `<button class="irow${inf ? ' on' : ''}" onclick="adInfToggle()"><span class="ms">${inf ? 'check' : ''}</span><span><b>Kata terpakai otomatis</b><small>Dari dua scan berurutan: bila hanya satu kata yang berawalan scan sebelumnya dan berakhiran scan sekarang, kata itu dianggap terpakai dan dihapus dari saran. Berjalan di latar belakang, terpisah dari OCR.</small></span></button>`, rest = html.slice(k);
   const tabs = '<div class="atab"><button class="' + (ADTAB === 'log' ? 'on' : '') + '" onclick="adTab(\'log\')">Urutan scan</button><button class="' + (ADTAB === 'sum' ? 'on' : '') + '" onclick="adTab(\'sum\')">Ringkasan</button></div>';
   if (ADTAB === 'sum') { body.innerHTML = head + tabs + rest; return; }
   const L = AD.log || [], off = AD.off || 0;
   const rows = L.map((e, i) => {
     const bad = e.c === 'skip', tot = startCount(e.t), rem = Math.max(solvesLeft(e.t), 0);
-    return `<tr><td class="n">${off + i + 1}</td><td class="tn">${e.t}${bad ? ' <small style="color:#ff5f7e">tidak valid</small>' : ''}</td><td class="n" style="color:var(--mute)">${bad ? '—' : rem + '/' + tot}</td><td><button class="sm sq" onclick="adLogEdit(${i})" title="Koreksi awalan"><span class="ms">edit</span></button><button class="sm sq" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>`;
+    return `<tr><td class="n">${off + i + 1}</td><td class="tn">${e.t}${bad ? ' <small style="color:#ff5f7e">tidak valid</small>' : ''}${e.w ? ' <small style="color:var(--mute);text-transform:none;font-weight:500">← ' + e.w + '</small>' : ''}</td><td class="n" style="color:var(--mute)">${bad ? '—' : rem + '/' + tot}</td><td><button class="sm sq" onclick="adLogEdit(${i})" title="Koreksi awalan"><span class="ms">edit</span></button><button class="sm sq" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>`;
   }).join('');
   body.innerHTML = head + tabs + (L.length ? '<div class="status" style="line-height:1.5">Urutan hasil scan OCR tiap ronde sejak reset, untuk dicocokkan dengan riwayat di game. Klik ikon pensil untuk mengoreksi bacaan yang salah.</div><table class="bltab"><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="status">Belum ada scan. Setiap scan OCR tercatat di sini per ronde.</div>');
   const box = $('adModal').firstElementChild; if (box) box.scrollTop = box.scrollHeight;
@@ -2966,7 +2968,7 @@ function banBar() {
     el.querySelectorAll('.bsep2,.bpred').forEach(x => x.remove());
     el.insertAdjacentHTML('beforeend', '<span class="bsep2"></span><div class="bpred"><span class="pl" title="Perkiraan awalan yang akan dipakai lawan untuk menjebakmu, dari ban lawan. Hanya perkiraan.">Prediksi</span><div class="pchips">' + list.map(x => `<span class="pp" title="dari ban ${x.b}: ${x.rem} solve tersisa, ${x.e} kata berakhiran ini">${x.t}<small>${x.rem}</small></span>`).join('') + '</div></div>');
     const pc = el.querySelector('.pchips'); if (pc) pc.classList.toggle('fade', pc.scrollWidth > pc.clientWidth + 1);
-  }, 60);
+  }, 200);
 }
 let BANTAB = 'ban';
 function banTab(t) { BANTAB = t; banRender(); }
@@ -2981,7 +2983,8 @@ function banRender() {
     : (BAN_AREA ? 'Area ban sudah dipilih. Pilih area daftar ban saja, tanpa judul. Tiap scan menimpa ban kamu dan lawan. Setelah reset atau Kosongkan, ban kamu kembali ke Default.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan. Setelah reset atau Kosongkan, ban kamu kembali ke Default.');
 }
 function banSetDef() { BAN.def = BAN.me.filter(Boolean).slice(0, BAN_SLOTS); banRender(); banChanged(); toast(BAN.def.length ? 'Default ban diperbarui' : 'Default ban dikosongkan'); }
-function banChanged() { banSave(); banBar(); search(); refreshDisc(); renderGroups(); }
+let BC_T = 0;
+function banChanged() { banSave(); banBar(); clearTimeout(BC_T); BC_T = setTimeout(() => { search(); refreshDisc(); renderGroups(); }, 40); }   // ban tampil dulu; pekerjaan berat menyusul
 function banFixList(raw) {       // buang bacaan terlalu pendek (1 huruf) dan duplikat; awalan ban boleh tidak ada di kamus, jadi tidak dicocokkan ke kamus
   const list = [], dropped = [];
   raw.map(banClean).filter(Boolean).forEach(w => { if (w.length < 2) dropped.push(w); else if (!list.includes(w)) list.push(w); });
@@ -4744,12 +4747,31 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat dengan hasil baca ulang 
   if (CONF[v] > 0) { CONF[v]--; if (CONF[v] <= 0) delete CONF[v]; }
   CONF_LAST = { v: '', t: 0 }; confSeen(v2);
   if ($('a').value === v) $('a').value = v2;
+  if (INF.prev === v) INF.prev = v2;
   renderGroups(); search();
 }
-const ocrOk = w => !!w && w.length >= 2 && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
+// Kata terpakai otomatis: scan berurutan A lalu B. Bila hanya SATU kata (yang belum terpakai) berawalan A dan berakhiran B, itu kata yang dimainkan.
+// Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
+function infScan(v) {
+  const prev = INF.prev; INF.prev = v;
+  if (AD.inf === false || !prev || !v || prev === v) return;
+  setTimeout(() => infRun(prev, v), 300);                 // setelah halaman selesai digambar; ringan (satu lintasan daftar kata)
+}
+function infRun(prev, v) {
+  if (AD.inf === false || INF.prev !== v) return;                     // sudah ada scan berikutnya: abaikan
+  let hit = '', n = 0;
+  for (const w of WORDS) { if (w !== prev && w.length > prev.length - 1 && w.startsWith(prev) && w.endsWith(v) && !used.has(w)) { if (++n > 1) return; hit = w; } }
+  if (n !== 1) return;
+  used.add(hit); USED_UNDO.push({ add: [hit] }); USED_REDO.length = 0;
+  const e = AD.log[AD.log.length - 1]; if (e && e.t === v) { e.w = hit; adSave(); }
+  usedChanged(); toast(`Terpakai otomatis: ${hit}`);
+}
+function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAd(); }
+const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
+const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
 function pickOcr(m) {
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
-  const ok = w => w.length >= 2 && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
+  const ok = w => w.length >= ocrMin() && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
   for (const w of cands) if (ok(w)) return w;
   let best = '', bn = 0;
   for (const base of cands.slice(0, 3)) for (const v of ocrCands(base)) { const n = ok(v) ? startCount(v) : 0; if (n > bn) { bn = n; best = v; } }
@@ -4757,7 +4779,7 @@ function pickOcr(m) {
   if (BL.has(first)) { toast(`Hasil scan “${first}” ada di blacklist trap, diabaikan. Coba scan lagi.`); return ''; }
   return first;
 }
-const BRIDGE_LATEST = 12;
+const BRIDGE_LATEST = 13;
 let SCANP_T = 0;
 function scanPill(what) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang
   let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; document.body.appendChild(el); }
@@ -4788,7 +4810,7 @@ function onBridgeMsg(m) {
         if (v !== old && ocrOk(v)) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); }
         return;
       }
-      if (mode === 'end') $('b').value = v; else { $('a').value = v; adSeen(v); rndTick(v); confSeen(v); renderGroups(); }
+      if (mode === 'end') $('b').value = v; else { $('a').value = v; adSeen(v); rndTick(v); confSeen(v); renderGroups(); infScan(v); }
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();
       if (!m.deep && BR >= 12 && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now() }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil

@@ -71,7 +71,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 12
+BRIDGE_VERSION = 13
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -106,7 +106,21 @@ def apply_update(msg) -> str:
         return "Gagal memasang pembaruan: %s" % e
     _updated = True
     return ""
-CONFIG = HERE / "config.json"
+LEGACY_CONFIG = HERE / "config.json"
+
+
+def _config_path() -> Path:
+    base = os.environ.get("APPDATA") or str(Path.home())
+    d = Path(base) / "426800"
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        return d / "config.json"
+    except Exception:
+        return LEGACY_CONFIG
+
+
+CONFIG = _config_path()
+_loaded = {"region": False, "ban": False}
 HTTP_PORT = 8000
 WS_PORT = 6789
 
@@ -151,14 +165,17 @@ ban_region = None   # area panel "Banned Prefixes" (kolom YOU / OPPONENT)
 # ---------- config ----------
 def load_config():
     global region, ban_region
-    if CONFIG.exists():
+    src = CONFIG if CONFIG.exists() else (LEGACY_CONFIG if LEGACY_CONFIG.exists() else None)    # pindahkan config lama (di folder Bridge) ke folder pengguna
+    if src is not None:
         try:
-            data = json.loads(CONFIG.read_text())
+            data = json.loads(src.read_text(encoding="utf-8"))
             region = data["region"]
+            _loaded["region"] = True
         except Exception:
             data = {}
         if isinstance(data, dict) and isinstance(data.get("ban_region"), dict):
             ban_region = data["ban_region"]
+            _loaded["ban"] = True
         hk = data.get("hotkeys") if isinstance(data, dict) else None
         if isinstance(hk, dict):
             for k in HOTKEYS:
@@ -167,7 +184,9 @@ def load_config():
 
 
 def save_config():
-    CONFIG.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS}, indent=2))
+    tmp = CONFIG.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS}, indent=2), encoding="utf-8")
+    os.replace(tmp, CONFIG)                         # tulis atomik: config tidak rusak bila Bridge ditutup saat menyimpan
 
 
 def _fire(fn):
@@ -813,6 +832,9 @@ if __name__ == "__main__":
     if not ok:
         log("w", f"Shortcut dari config tidak valid, pakai bawaan: {err}")
         ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "["})
-    if not CONFIG.exists():
+    if _loaded["region"]:
+        log("ok", f"Area scan tersimpan dimuat ({region['width']}x{region['height']})" + (f", area ban ({ban_region['width']}x{ban_region['height']})" if _loaded["ban"] and ban_region else ""))
+        save_config()                               # salin ke folder pengguna bila sebelumnya masih di folder Bridge
+    else:
         log("q", f"Belum ada area scan. Tekan [{HOTKEYS['region']}] untuk memilih.")
     asyncio.run(main())
