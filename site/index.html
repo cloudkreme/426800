@@ -2455,7 +2455,7 @@ const RSHOW = Object.assign({ pill: true, ratio: false, trap: true, cnt: true },
 rsecApply();
 const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails"><div class="tin">${h}</div></div>` : ''; };
 function rshToggle(k) { RSHOW[k] = !RSHOW[k]; lsSet('wh_rshow_v1', RSHOW); rsecApply(); renderView(); search(); }
-const SOLVE_PAL = ['#ff2d95', '#ff4fc3', '#e879f9', '#a78bfa', '#38bdf8', '#7c859e'];   // sisa solve 0..5: abu kebiruan (5) -> biru -> ungu -> magenta -> pink panas (1), beda jelas tiap tingkat   // sisa solve 0..5: makin sedikit makin mencolok (5 hampir menyatu dengan latar)
+const SOLVE_PAL = ['#ef2b2b', '#f04a3a', '#f97316', '#fb9a24', '#fbbf24', '#8f8a76'];   // sisa solve 0..5: kuning (4) -> amber -> oranye -> merah (1, 0) = makin berbahaya; 5 = baru mulai menyala   // sisa solve 0..5: makin sedikit makin mencolok (5 hampir menyatu dengan latar)
 const DOT_TRAP = '#ff5f7e', DOT_CNT = '#3dffb0', C_SOLVE = '#a78bfa', C_RATIO = '#fb923c';   // tiap info punya warna sendiri yang tidak berubah   // warna tetap: trap merah, counter hijau; yang berubah hanya isi bulatannya
 const TRAPC = ['#7b8094', '#c98aa0', '#ec7595', '#fb6483', '#ff3b5f'];
 const CNTC = ['#3dffb0', '#a3e635', '#ffcc44', '#fb923c', '#ff5f7e'];
@@ -2472,7 +2472,7 @@ const RAT_CL = [0, 0, 1, 2, 3, 4];                                           // 
 const G3 = '#4ade80', Y3 = '#fbbf24', R3 = '#fb7185';       // tiga warna saja: hijau = menguntungkanmu, kuning = sedang, merah = merugikanmu
 // Jebak = peluang lawan kena trapmu (besar = hijau); Balas = peluang lawan membalas menjebakmu (besar = merah)
 const TRAP5 = ['#fb7185', '#fb7185', '#fb7185', '#fb7185', '#fb7185'], CNT5 = ['#4ade80', '#4ade80', '#4ade80', '#4ade80', '#4ade80'];     // satu warna per jenis (Trap merah, Counter hijau); tingkat dibaca dari panjang isiannya
-const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0, c = (isC ? CNT5 : TRAP5)[L], f = [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};--fl:${f}%;background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 46%,transparent) 0,color-mix(in srgb,var(--gc) 46%,transparent) var(--fl),color-mix(in srgb,var(--gc) 6%,transparent) calc(var(--fl) + 28%),color-mix(in srgb,var(--gc) 6%,transparent) 100%)${dim ? ';opacity:.55' : ''}" title="${tip}">${isC ? 'Counter' : 'Trap'}</i>`; };
+const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0, c = (isC ? CNT5 : TRAP5)[L], f = [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};background:linear-gradient(to right,color-mix(in srgb,var(--gc) 30%,transparent) ${f}%,color-mix(in srgb,var(--gc) 4%,transparent) ${f}%)${dim ? ';opacity:.55' : ''}" title="${tip}">${isC ? 'Counter' : 'Trap'}</i>`; };
 const SIG4 = ['#fb7185', '#fbbf24', '#a3e635', '#22c55e'];      // empat tingkat sinyal: Lemah (merah), Sedang (kuning), Kuat (hijau muda), Ganas (hijau)
 const cls4 = t => t <= 1 ? 0 : t === 2 ? 1 : t === 3 ? 2 : 3;     // tier 0-5 -> 4 kelas
 const sigSvg = (n, pre) => `<svg viewBox="0 0 19 9" width="19" height="9" aria-hidden="true" style="margin:${pre ? '0 5px 0 -1px' : '0 0 0 5px'};vertical-align:-1px">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg>`;
