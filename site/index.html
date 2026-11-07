@@ -101,6 +101,8 @@
 .atb tr:last-child td{border-bottom:none}
 .atb .ate{color:var(--mute);text-align:center;padding:14px}
 .atb .me{margin-left:6px}
+.gbtn.warn{border-color:var(--warn);color:var(--warn)}
+.atb th.stk,.atb td.stk{position:sticky;right:0;background:var(--card);box-shadow:-10px 0 10px -10px rgba(0,0,0,.75)}
 .fpk{flex:1;min-width:200px;border:2px dashed var(--line);border-radius:12px;padding:14px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fpk:hover{border-color:var(--mute)}
 #cekList .kpill,#cekSum .kpill,#ctList .kpill,#ctSum .kpill{text-transform:uppercase;letter-spacing:.3px}
@@ -1746,7 +1748,7 @@ details.nr .w{margin-top:6px}
   const dtf = x => { if (!x) return '—'; const d = new Date(x), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + '.' + p(d.getMinutes()); };
   const locf = d => d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : '—';
   window.fpName = inp => { const t = inp.parentNode.querySelector('span'); t.textContent = inp.files[0] ? inp.files[0].name : 'Pilih file'; };
-  const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
+  const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th' + (x === '' ? ' class="stk"' : '') + '>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
   async function acctRender() {
     const body = g('acctBody'); if (!body || !SESSION) return;
     const uid = SESSION.user.id, myDev = deviceId();
@@ -1787,7 +1789,7 @@ details.nr .w{margin-top:6px}
       const others = members.filter(m => m.m_id !== uid && m.m_status !== 'pending');
       const btn = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '">' + t + '</button>';
       const ibtn = (cls, fn, icon, tip) => '<button class="gbtn ' + cls + '" onclick="' + fn + '" data-tip="' + tip + '" style="padding:4px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
-      const acts = (a, b) => '<td><div class="arow" style="flex-wrap:nowrap;gap:6px">' + a + b + '</div></td>';
+      const acts = (a, b) => '<td class="stk"><div class="arow" style="flex-wrap:nowrap;gap:6px">' + a + b + '</div></td>';
       h += '<div class="asec"><div class="at">Pendaftaran baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Mendaftar', ''], newReg.map(m => {
         const d = (byUser[m.m_id] || [])[0];
         return '<tr><td>' + esc(m.m_email) + '</td><td>' + esc(m.m_roblox || '—') + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td>' + acts(ibtn('ok', "WHA.approve('" + m.m_id + "')", 'check', 'Setujui'), ibtn('bad', "WHA.reject('" + m.m_id + "')", 'close', 'Tolak')) + '</tr>';
@@ -1795,14 +1797,16 @@ details.nr .w{margin-top:6px}
       h += '<div class="asec"><div class="at">Menunggu izin <span class="gchip w">' + pendDev.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Diminta', 'Catatan', ''], pendDev.map(d =>
         '<tr><td>' + esc(emailOf(d.user_id)) + '</td><td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + (d.note ? esc(d.note) : '—') + '</td>' + acts(ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan'), ibtn('bad', "WHA.dev('" + d.id + "','denied')", 'close', 'Tolak')) + '</tr>'), 'Tidak ada.') + '</div>';
       const rows = [];
+      const small = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '" style="padding:3px 9px;font-size:11px">' + t + '</button>';
       others.forEach(m => {
-        const ds = byUser[m.m_id] || [], del = btn('bad', "WHA.delUser('" + m.m_id + "')", 'Hapus akun');
-        if (!ds.length) { rows.push('<tr><td>' + esc(m.m_email) + '<div style="margin-top:4px">' + chip(m.m_status) + '</div></td><td colspan="4" class="ate">Belum ada perangkat</td><td>' + del + '</td></tr>'); return; }
-        ds.forEach((d, i) => rows.push('<tr>' + (i === 0 ? '<td rowspan="' + ds.length + '">' + esc(m.m_email) + '<div style="margin-top:4px">' + chip(m.m_status) + '</div><div style="margin-top:8px">' + del + '</div></td>' : '') +
-          '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td><td><div class="arow">' +
-          (d.status === 'approved' ? btn('', "WHA.dev('" + d.id + "','revoked')", 'Cabut') : btn('', "WHA.dev('" + d.id + "','approved')", 'Izinkan')) + btn('', "WHA.delDev('" + d.id + "')", 'Hapus') + '</div></td></tr>'));
+        const ds = byUser[m.m_id] || [], del = ibtn('bad', "WHA.delUser('" + m.m_id + "')", 'delete', 'Hapus akun beserta semua datanya (permanen)');
+        const who = esc(m.m_email) + '<div style="margin-top:5px;display:flex;gap:6px;align-items:center">' + chip(m.m_status) + '</div>';
+        if (!ds.length) { rows.push('<tr><td>' + who + '</td><td>' + esc(m.m_roblox || '—') + '</td><td colspan="4" class="ate">Belum ada perangkat</td>' + acts('', del) + '</tr>'); return; }
+        ds.forEach((d, i) => rows.push('<tr>' + (i === 0 ? '<td rowspan="' + ds.length + '">' + who + '</td><td rowspan="' + ds.length + '">' + esc(m.m_roblox || '—') + '</td>' : '') +
+          '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td>' +
+          acts(d.status === 'approved' ? ibtn('warn', "WHA.dev('" + d.id + "','revoked')", 'block', 'Cabut izin: perangkat ini tidak bisa masuk sampai diizinkan lagi') : ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan perangkat ini'), del) + '</tr>'));
       });
-      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Terakhir aktif', 'Status', ''], rows, 'Belum ada.') + '</div>';
+      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir aktif', 'Status', ''], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Cabut izin</b> (ikon blokir kuning): perangkat tidak bisa masuk sampai diizinkan lagi (ikon centang). <b>Hapus akun</b> (ikon sampah merah): akun dan semua datanya dihapus permanen, termasuk semua perangkatnya.</div></div>';
     } else if (ADM.tab === 'bridge') {
       h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
         '<div class="asec"><div class="at">Update otomatis</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna yang tersambung memperbarui dirinya sendiri.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
@@ -3880,7 +3884,7 @@ function kbRender(keep, focusId) {
         </div></div>
         <div class="kbl">${shown.map(r => `<div class="kbr${KB.open === r.s ? ' open' : ''}${KBCHK.has(r.s) ? ' chk' : ''}"><div class="kbh" onclick="kbToggle('${r.s}')">
             <span class="kbp">${r.s}${r.seen ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[r.s]}×)">check_circle</span>` : ''}${KBCHK.has(r.s) ? '<span class="ms kbchkic" title="Sudah dicek">done_all</span>' : ''}</span>
-            <span class="kbpills"><span class="kpill b" title="Jumlah kata berawalan ini di kamus">${r.tot.toLocaleString('id-ID')} solve</span><span class="kpill" title="Kata di kamus yang berakhiran ini (seberapa sering awalan ini muncul)">${r.e.toLocaleString('id-ID')} akhir</span>${r.c > 0 ? `<span class="kpill g" title="Kandidat yang lolos penyaring dari sumbermu">${r.c.toLocaleString('id-ID')} kandidat</span>` : ''}${r.tot < 1 ? (r.seen ? '<span class="kpill o" title="Pernah muncul di game tapi belum ada solve di kamus">terlihat di game</span>' : '<span class="kpill" title="Belum pernah terlihat di scan">belum pernah terlihat</span>') : ''}</span>
+            <span class="kbpills"><span class="kpill b" title="Jumlah kata berawalan ini di kamus">${r.tot.toLocaleString('id-ID')} solve</span><span class="kpill" title="Kata di kamus yang berakhiran ini (seberapa sering awalan ini muncul)">${r.e.toLocaleString('id-ID')} akhir</span>${r.c > 0 ? `<span class="kpill g" title="Kandidat yang lolos penyaring dari sumbermu">${r.c.toLocaleString('id-ID')} kandidat</span>` : ''}${r.tot < 1 ? (r.seen ? '<span class="kpill o" title="Pernah muncul di game tapi belum ada solve di kamus">pernah muncul</span>' : '<span class="kpill" title="Belum pernah terlihat di scan">belum muncul</span>') : ''}</span>
             <span class="kbsol">${kbSolveChips(r)}</span><span class="ms ch">expand_more</span></div>${KB.open === r.s ? kbDetail(r) : ''}</div>`).join('') || kbEmptyWhy()}</div>
         ${rows.length > KB.show ? `<div class="more" style="cursor:pointer" onclick="KB.show+=120;kbRender(true)">+${(rows.length - KB.show).toLocaleString('id-ID')} lagi · tampilkan</div>` : ''}
       </div>
