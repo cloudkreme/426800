@@ -71,7 +71,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 7
+BRIDGE_VERSION = 10
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -302,13 +302,27 @@ def _ban_tokens(img_bw, sat, shot_bw_for_ink, width):
         ys = [int(p[1]) for p in box]
         x0, x1, y0, y1 = max(min(xs), 0), max(xs), max(min(ys), 0), max(ys)
         ink = shot_bw_for_ink[y0:y1, x0:x1] < 128
+        area = max(1, (x1 - x0) * (y1 - y0))
+        if ink.sum() < 0.04 * area:
+            continue                                   # hampir tanpa tinta terang: judul merah/ikon, bukan teks pill
         if ink.sum() > 20 and float(sat[y0:y1, x0:x1][ink].mean()) > 70:
             continue                                   # judul berwarna (oranye/merah), bukan awalan
         out.append(((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, s, conf))
     return out
 
 
-def ocr_ban(shot):
+def _refine(tk, bw):
+    cx, cy, w, h, s, c = tk
+    x0, x1 = int(max(cx - w / 2 - 6, 0)), int(min(cx + w / 2 + 6, bw.shape[1]))
+    y0, y1 = int(max(cy - h / 2 - 6, 0)), int(min(cy + h / 2 + 6, bw.shape[0]))
+    crop = bw[y0:y1, x0:x1]
+    if crop.size == 0 or min(crop.shape) < 4:
+        return tk
+    t2, c2 = _read(_prep(crop, 64))
+    return (cx, cy, w, h, t2, c2) if t2 and c2 > c else tk
+
+
+def _ocr_ban_detector(shot):
     """shot: BGR area daftar ban. Kolom kiri = YOU, kanan = OPPONENT. Judul berwarna (oranye/merah) disaring.
     Dua lintasan: (1) teks sangat putih, (2) piksel terang & netral (teks abu-abu di pill). Hasil digabung."""
     h, w = shot.shape[:2]
@@ -324,6 +338,10 @@ def ocr_ban(shot):
     bw2 = 255 - m2
     width = bw1.shape[1]
     toks = _ban_tokens(bw1, sat, bw1, width)
+    try:
+        toks = [_refine(tk, bw1) if tk[5] < 0.9 else tk for tk in toks]
+    except Exception:
+        pass
     try:
         if not any(tk[5] < 0.6 for tk in toks):
             raise StopIteration                        # semua bacaan yakin: lintasan kedua (lambat) dilewati
@@ -341,7 +359,115 @@ def ocr_ban(shot):
     return [s for _, s in you], [s for _, s in opp]
 
 
+_HDR_FUZZY = ("banned", "prefixes", "bannedprefixes", "opponent", "yourtier")
+
+
+def _is_header(s):
+    import difflib
+    return s in BAN_SKIP or any(difflib.SequenceMatcher(None, s, h).ratio() >= 0.75 for h in _HDR_FUZZY)
+
+
+def _read_crop(g):
+    """Baca satu kata dari potongan abu-abu (teks putih di latar gelap): huruf gelap di latar terang dulu, polaritas lain bila ragu."""
+    t1, c1 = _read(_prep(255 - g, 64))
+    if c1 < 0.6:
+        t2, c2 = _read(_prep(g, 64))
+        if t2 and c2 > c1:
+            return t2, c2
+    return t1, c1
+
+
+def _ban_fast_run(shot, vthr, sthr):
+    """Panel ban: judul YOU/OPPONENT (jingga/merah) dipakai sebagai patokan: semua yang di atasnya (BANNED PREFIXES) dan judulnya dibuang,
+    kolom ditentukan dari posisi judul. Kata dipisah lewat segmentasi, lalu tiap kata dibaca saja (tanpa detektor CRAFT)."""
+    h, w = shot.shape[:2]
+    sc = 3.0 if max(h, w) < 500 else (2.0 if max(h, w) < 1000 else 1.0)
+    big = cv2.resize(shot, None, fx=sc, fy=sc, interpolation=cv2.INTER_CUBIC) if sc != 1.0 else shot.copy()
+    H, W = big.shape[:2]
+    hsv = cv2.cvtColor(big, cv2.COLOR_BGR2HSV)
+    gray = cv2.cvtColor(big, cv2.COLOR_BGR2GRAY)
+    hh, ss, vv = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+    head = (((hh <= 22) | (hh >= 170)) & (ss > 140) & (vv > 110)).astype(np.uint8) * 255
+    head = cv2.morphologyEx(head, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (max(3, W // 40), 3)))
+    n, _, st, _ = cv2.connectedComponentsWithStats(head, connectivity=8)
+    hs = [(int(st[i, 1]), int(st[i, 1] + st[i, 3]), int(st[i, 0] + st[i, 2] / 2), int(st[i, 3])) for i in range(1, n)
+          if H * 0.02 <= st[i, 3] <= H * 0.14 and st[i, 2] >= 1.5 * st[i, 3] and st[i, 1] < H * 0.6]
+    y_cut, xs = 0, []
+    if hs:
+        top = min(a[0] for a in hs)
+        row = [a for a in hs if a[0] < top + 0.8 * max(b[3] for b in hs)]
+        y_cut = max(a[1] for a in row) + 3
+        xs = sorted(a[2] for a in row)
+    white = ((vv > vthr) & (ss < sthr)).astype(np.uint8) * 255
+    white[:y_cut, :] = 0
+    m = max(2, int(0.01 * min(H, W)))
+    white[:m, :] = 0
+    white[-m:, :] = 0
+    white[:, :m] = 0
+    white[:, -m:] = 0
+    white = cv2.morphologyEx(white, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    n, _, st, _ = cv2.connectedComponentsWithStats(white, connectivity=8)
+    hs2 = sorted(int(st[i, 3]) for i in range(1, n) if st[i, 4] > 30 and st[i, 3] < H * 0.5)
+    if not hs2:
+        return None
+    mh = hs2[len(hs2) // 2]
+    merged = cv2.morphologyEx(white, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (max(5, int(mh * 0.9)), 3)))
+    n, _, st, _ = cv2.connectedComponentsWithStats(merged, connectivity=8)
+    you, opp = [], []
+    for i in range(1, n):
+        x, y, bw, bh, a = (int(v) for v in st[i])
+        if bh < mh * 0.55 or bh > mh * 1.9 or bw < mh * 0.4 or bw / max(bh, 1) > 14 or a < mh * mh * 0.3:
+            continue
+        pad = max(4, int(bh * 0.3))
+        crop = gray[max(y - pad, 0):y + bh + pad, max(x - pad, 0):x + bw + pad]
+        if crop.size == 0:
+            continue
+        txt, conf = _read_crop(crop)
+        if not txt or conf < 0.2 or _is_header(txt):
+            continue
+        cx, cy = x + bw / 2, y + bh / 2
+        left = (abs(cx - xs[0]) <= abs(cx - xs[-1])) if len(xs) >= 2 else (cx < W / 2)
+        (you if left else opp).append((cy, txt, conf))
+    if not you and not opp:
+        return None
+    return you, opp
+
+
+def ocr_ban_fast(shot):
+    """Coba dua ambang terang (teks putih tebal, lalu teks abu-abu di pill). Ambil yang bacaannya paling meyakinkan; bila keduanya buruk -> None (pakai detektor)."""
+    best = None
+    for vthr, sthr in ((185, 90), (150, 70)):
+        r = _ban_fast_run(shot, vthr, sthr)
+        if r is None:
+            continue
+        toks = r[0] + r[1]
+        short = sum(1 for _, s, _c in toks if len(s) < 2) / len(toks)
+        avg = sum(c for _, _s, c in toks) / len(toks)
+        score = avg - short
+        if short <= 0.25 and avg >= 0.55:
+            best = r
+            break
+        if best is None or score > best[2]:
+            best = (r[0], r[1], score)
+    if best is None or len(best) == 3:
+        return None
+    you = sorted(best[0])
+    opp = sorted(best[1])
+    return [s for _, s, _c in you], [s for _, s, _c in opp]
+
+
+def ocr_ban(shot):
+    try:
+        r = ocr_ban_fast(shot)
+        if r is not None:
+            return r
+    except Exception:
+        pass
+    return _ocr_ban_detector(shot)
+
+
 def do_scan_ban():
+    broadcast({"type": "scanning", "what": "ban"})
     if not ban_region:
         broadcast({"type": "toast", "message": "Pilih area ban dulu"})
         return
@@ -420,7 +546,7 @@ def grab_and_ocr():
     gray = crop_box(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
     cv2.imwrite(str(HERE / "last_ocr.png"), gray)  # persis apa yang dibaca OCR
     _last_gray = gray
-    g = _prep(gray, 48)
+    g = _prep(gray, 64)
     return _rank([_read(g), _read(255 - g)])
 
 
@@ -438,6 +564,7 @@ def deep_ocr():
 
 
 def do_deep():
+    broadcast({"type": "scanning", "what": "ocr"})
     try:
         text, alts = deep_ocr()
     except Exception as e:  # noqa: BLE001
@@ -468,6 +595,7 @@ def _save_log(text):
 
 
 def do_scan():
+    broadcast({"type": "scanning", "what": "ocr"})
     try:
         text, alts = grab_and_ocr()
     except Exception as e:  # noqa: BLE001

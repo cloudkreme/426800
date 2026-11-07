@@ -103,6 +103,12 @@
 .atb .me{margin-left:6px}
 .fpk{flex:1;min-width:200px;border:2px dashed var(--line);border-radius:12px;padding:14px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fpk:hover{border-color:var(--mute)}
+#cekList .kpill,#cekSum .kpill,#ctList .kpill,#ctSum .kpill{text-transform:uppercase;letter-spacing:.3px}
+#scanPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--card);border:1px solid color-mix(in srgb,var(--ok) 50%,var(--line));color:var(--ok);font-size:12px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#scanPill.on{display:flex}
+#scanPill .spin{width:12px;height:12px;border:2px solid color-mix(in srgb,var(--ok) 30%,transparent);border-top-color:var(--ok);border-radius:50%;animation:gspin .8s linear infinite}
+.kbwhy{margin:8px 0 0;padding-left:18px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.5}
+.kbwhy b{color:var(--text)}
 .kbchk{align-items:flex-start}
 .kbchk input[type=checkbox]{margin:2px 0 0;flex:none}
 #side .pbar button[title="Kelola preset"]{width:32px;padding:0;box-sizing:border-box}
@@ -2919,7 +2925,7 @@ function renderBl() {
 }
 // ---- ban awalan ----
 const banClean = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
-let OPP_PRED = { sig: '', list: [] };
+let OPP_PRED = { sig: '', list: [] }, BP_T = 0;
 function oppPredict() {      // ban lawan b = ia ingin awalan "x+b" (satu huruf tambahan di kiri) sampai ke kamu: ban b dan ekor pendeknya menutup awalan yang lebih pendek
   const op = [...new Set(BAN.opp.filter(Boolean))]; if (!op.length) return [];
   const ban = banSet(), M = MAXLEN[GM], O = ODDS[GM] || {};   // peluang dasar (bukan yang diredam ronde): lawan bebas memilih
@@ -2949,10 +2955,16 @@ function banBar() {
   const pills = (list, col, who) => list.map(t => `<span class="bp" style="--bc:${col}" title="Ban ${who}">${t}</span>`).join('');   // kamu = oranye, lawan = merah; tanpa tulisan
   const mid = both.map(t => `<span class="bp both" title="Ban kamu & lawan">${t}</span>`).join('');                                    // sama-sama diban: satu chip gradien kuning-merah di tengah
   let h = `<span class="bl"><span class="ms">gavel</span>Ban</span>` + ((me.length || op.length) ? pills(me.filter(t => !both.includes(t)), '#ffb020', 'Kamu') + mid + pills(op.filter(t => !both.includes(t)), '#ff5f7e', 'Lawan') : '<span class="em">Belum ada. Klik untuk mengatur.</span>');
-  let list = []; try { list = op.length ? oppPredict() : []; } catch (e) {}
-  if (list.length) h += '<span class="bsep2"></span><div class="bpred"><span class="pl" title="Perkiraan awalan yang akan dipakai lawan untuk menjebakmu, dari ban lawan. Hanya perkiraan.">Prediksi</span><div class="pchips">' + list.map(x => `<span class="pp" title="dari ban ${x.b}: ${x.rem} solve tersisa, ${x.e} kata berakhiran ini">${x.t}<small>${x.rem}</small></span>`).join('') + '</div></div>';
   el.innerHTML = h;
-  const pc = el.querySelector('.pchips'); if (pc) requestAnimationFrame(() => pc.classList.toggle('fade', pc.scrollWidth > pc.clientWidth + 1));
+  clearTimeout(BP_T);
+  if (!op.length) return;
+  BP_T = setTimeout(() => {          // analisis lawan menyusul setelah ban tampil
+    let list = []; try { list = oppPredict(); } catch (e) {}
+    if (!list.length || !el.isConnected) return;
+    el.querySelectorAll('.bsep2,.bpred').forEach(x => x.remove());
+    el.insertAdjacentHTML('beforeend', '<span class="bsep2"></span><div class="bpred"><span class="pl" title="Perkiraan awalan yang akan dipakai lawan untuk menjebakmu, dari ban lawan. Hanya perkiraan.">Prediksi</span><div class="pchips">' + list.map(x => `<span class="pp" title="dari ban ${x.b}: ${x.rem} solve tersisa, ${x.e} kata berakhiran ini">${x.t}<small>${x.rem}</small></span>`).join('') + '</div></div>');
+    const pc = el.querySelector('.pchips'); if (pc) pc.classList.toggle('fade', pc.scrollWidth > pc.clientWidth + 1);
+  }, 60);
 }
 let BANTAB = 'ban';
 function banTab(t) { BANTAB = t; banRender(); }
@@ -3715,7 +3727,9 @@ function kbSolveChips(r) {
 function kbStat(s) { if (!ENDC.has(s)) return null; return { s, e: endCount(s), tot: startCount(s), seen: CONF[s] > 0, c: -1 }; }
 function kbRows() {
   const M = MAXLEN[GM], ban = banSet(), q = KB.q.trim().toLowerCase(), rows = [];
+  let hasQ = false;
   for (const [s] of ENDC) {
+    if (q && s === q) { rows.push({ s, e: endCount(s), tot: startCount(s), seen: CONF[s] > 0, c: -1 }); hasQ = true; continue; }   // awalan yang diketik persis selalu tampil, apa pun filternya
     const L = s.length; if (L < 2 || L > M || (KBCFG.len && L !== KBCFG.len) || ban.has(s)) continue;
     if (q && !s.includes(q)) continue;
     const e = endCount(s); if (e < KBCFG.minE) continue;
@@ -3726,7 +3740,39 @@ function kbRows() {
     if (tot < 1 && (KBCFG.zero === 'none' || (KBCFG.zero === 'seen' && !seen))) continue;   // 0 solve: tampilkan semua / hanya yang pernah terlihat di game / sembunyikan
     rows.push({ s, e, tot, seen, c: -1 });
   }
+  if (q && !hasQ && /^[a-z]{2,8}$/.test(q) && !ban.has(q)) rows.push({ s: q, e: 0, tot: startCount(q), seen: CONF[q] > 0, c: -1 });   // awalan yang belum punya kata berakhiran itu pun tetap bisa dieksplor
   return rows;
+}
+function kbEmptyWhy() {          // daftar kosong: tunjukkan filter mana yang kemungkinan penyebabnya
+  const M = MAXLEN[GM], ban = banSet(), q = KB.q.trim().toLowerCase(), single = {}, any = {}; let cand = 0, outLen = 0;
+  const hit = (k, only) => { any[k] = (any[k] || 0) + 1; if (only) single[k] = (single[k] || 0) + 1; };
+  for (const [s] of ENDC) {
+    if (q && !s.includes(q)) continue;
+    const L = s.length;
+    if (L < 2 || L > M) { outLen++; continue; }
+    cand++;
+    const f = [], e = endCount(s), tot = startCount(s), seen = CONF[s] > 0;
+    if (KBCFG.len && L !== KBCFG.len) f.push('len');
+    if (ban.has(s)) f.push('ban');
+    if (e < KBCFG.minE) f.push('minE');
+    if ((KBCFG.chk === 'hide' && KBCHK.has(s)) || (KBCFG.chk === 'only' && !KBCHK.has(s))) f.push('chk');
+    if (tot > KBCFG.maxS) f.push('maxS');
+    if (tot < KBCFG.minS) f.push('minS');
+    if (tot < 1 && (KBCFG.zero === 'none' || (KBCFG.zero === 'seen' && !seen))) f.push('zero');
+    f.forEach(k => hit(k, f.length === 1));
+  }
+  const li = [], say = (k, txt) => { if (any[k]) li.push([single[k] || 0, any[k], `<li>${txt}</li>`]); };
+  if (q && !cand) li.push([1e9, 0, `<li>Pencarian <b>“${esc(q)}”</b>: tidak ada awalan ${outLen ? `berpanjang 2–${M} huruf (mode ${GM === 'brutal' ? 'Brutal' : 'Normal'})` : ''} yang mengandung itu${outLen && q.length > M ? `. Awalan itu lebih panjang dari batas mode ini, coba pindah ke Brutal` : ''}.</li>`]);
+  say('zero', `<b>0 solve</b> (${KBCFG.zero === 'seen' ? 'Terlihat di game' : 'Sembunyikan'}): ${any.zero} awalan 0 solve disembunyikan${single.zero ? `, ${single.zero} di antaranya muncul kalau filter ini diubah` : ''}. Ubah ke <b>Semua</b>.`);
+  say('maxS', `<b>Solve maksimal</b> (${KBCFG.maxS}): ${any.maxS} awalan punya solve lebih banyak${single.maxS ? `, ${single.maxS} muncul bila dinaikkan` : ''}.`);
+  say('minS', `<b>Solve minimal</b> (${KBCFG.minS}): ${any.minS} awalan punya solve lebih sedikit. Turunkan.`);
+  say('minE', `<b>Akhir minimal</b> (${KBCFG.minE}): ${any.minE} awalan berakhiran lebih sedikit${single.minE ? `, ${single.minE} muncul bila diturunkan` : ''}.`);
+  say('chk', `<b>Sudah dicek</b>: ${any.chk} awalan ${KBCFG.chk === 'hide' ? 'sudah dicek dan disembunyikan' : 'belum dicek dan disembunyikan'}. Ubah filter dicek.`);
+  say('len', `<b>Panjang awalan</b> (${KBCFG.len}): ${any.len} awalan berpanjang lain. Ubah ke <b>Semua</b>.`);
+  say('ban', `<b>Ban</b>: ${any.ban} awalan diban.`);
+  li.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  const note = !li.length ? '<li>Belum ada kata di kamus atau data awalan belum siap. Muat ulang halaman.</li>' : (li[0][0] === 0 && li.length > 1 ? '<li style="color:var(--mute)">Tidak ada satu filter pun yang sendirian menyembunyikannya: beberapa filter bekerja bersamaan. Longgarkan beberapa sekaligus.</li>' : '');
+  return `<div class="kbempty"><b>Tidak ada awalan yang cocok.</b><ul class="kbwhy">${li.map(x => x[2]).join('')}${note}</ul></div>`;
 }
 function kbDetail(r) {
   const n = x => x.toLocaleString('id-ID');
@@ -3830,7 +3876,7 @@ function kbRender(keep, focusId) {
         <div class="kbl">${shown.map(r => `<div class="kbr${KB.open === r.s ? ' open' : ''}${KBCHK.has(r.s) ? ' chk' : ''}"><div class="kbh" onclick="kbToggle('${r.s}')">
             <span class="kbp">${r.s}${r.seen ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[r.s]}×)">check_circle</span>` : ''}${KBCHK.has(r.s) ? '<span class="ms kbchkic" title="Sudah dicek">done_all</span>' : ''}</span>
             <span class="kbpills"><span class="kpill b" title="Jumlah kata berawalan ini di kamus">${r.tot.toLocaleString('id-ID')} solve</span><span class="kpill" title="Kata di kamus yang berakhiran ini (seberapa sering awalan ini muncul)">${r.e.toLocaleString('id-ID')} akhir</span>${r.c > 0 ? `<span class="kpill g" title="Kandidat yang lolos penyaring dari sumbermu">${r.c.toLocaleString('id-ID')} kandidat</span>` : ''}${r.tot < 1 ? (r.seen ? '<span class="kpill o" title="Pernah muncul di game tapi belum ada solve di kamus">terlihat di game</span>' : '<span class="kpill" title="Belum pernah terlihat di scan">belum pernah terlihat</span>') : ''}</span>
-            <span class="kbsol">${kbSolveChips(r)}</span><span class="ms ch">expand_more</span></div>${KB.open === r.s ? kbDetail(r) : ''}</div>`).join('') || `<div class="kbempty">Tidak ada awalan yang cocok dengan filter ini.<br>Naikkan <b>Solve maksimal</b> atau turunkan <b>Akhir minimal</b>.</div>`}</div>
+            <span class="kbsol">${kbSolveChips(r)}</span><span class="ms ch">expand_more</span></div>${KB.open === r.s ? kbDetail(r) : ''}</div>`).join('') || kbEmptyWhy()}</div>
         ${rows.length > KB.show ? `<div class="more" style="cursor:pointer" onclick="KB.show+=120;kbRender(true)">+${(rows.length - KB.show).toLocaleString('id-ID')} lagi · tampilkan</div>` : ''}
       </div>
       <aside class="kbside">
@@ -4700,8 +4746,18 @@ function pickOcr(m) {
   if (BL.has(first)) { toast(`Hasil scan “${first}” ada di blacklist trap, diabaikan. Coba scan lagi.`); return ''; }
   return first;
 }
+let SCANP_T = 0;
+function scanPill(what) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang
+  let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; document.body.appendChild(el); }
+  clearTimeout(SCANP_T);
+  if (!what) { el.classList.remove('on'); return; }
+  el.innerHTML = '<span class="spin"></span>' + (what === 'ban' ? 'Memindai ban…' : 'Memindai awalan…');
+  el.classList.add('on'); SCANP_T = setTimeout(() => el.classList.remove('on'), 30000);
+}
 function onBridgeMsg(m) {
   {
+    if (m.type === 'scanning') { scanPill(m.what); return; }
+    if (m.type === 'ocr_result' || m.type === 'ban_result' || m.type === 'toast') scanPill(null);
     if (m.type === 'version') {
       window.BRV = +m.version || 0;
       if (m.updatable && window.WH_CLOUD && WH_CLOUD.fetchBridgeUpdate) WH_CLOUD.fetchBridgeUpdate().then(u => {
