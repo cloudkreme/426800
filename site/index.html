@@ -2425,7 +2425,7 @@ function npills(ts) {
 // pilihan info di samping kata = sekaligus strategi (tombol di header)
 const INFO_OPTS = [
   ['def', 'Trap Untukku', 'Tiga trap yang bisa lawan kirim balik ke aku lewat jawabannya kalau aku jawab kata ini.', 'def'],
-  ['sum', 'Ringkasan', 'Kena (hijau ke kuning) = peluang lawan kena trapmu, Risiko (hijau ke merah) = peluang lawan menjebak balik kamu; makin merah makin bahaya.', 'def'],
+  ['sum', 'Ringkasan', 'Kena (hijau ke kuning) = peluang lawan kena trapmu, Risiko (hijau ke merah) = peluang lawan menjebak balik kamu; makin merah makin bahaya. Huruf akhir yang jadi awalan trap ikut diwarnai sama dengan pil Kena.', 'def'],
   ['spawn', 'Peluang Spawn', 'Awalan yang bisa muncul untuk lawan, peluangnya (sinyal 1-4 batang, makin penuh makin mungkin), dan apakah trap atau aman.', 'off'],
   ['new', 'Trap Baru', 'Tiga trap yang bisa muncul tapi belum ada di grupku. Batang sinyal = kekuatan: 1 merah (lemah), 2 kuning (sedang), 3 hijau muda (kuat), 4 hijau (ganas).', 'off'],
   ['none', 'Bersih', 'Kata saja, tanpa info tambahan.', 'both'],
@@ -2472,23 +2472,29 @@ const RAT_CL = [0, 0, 1, 2, 3, 4];                                           // 
 const G3 = '#4ade80', Y3 = '#fbbf24', R3 = '#fb7185';       // tiga warna saja: hijau = menguntungkanmu, kuning = sedang, merah = merugikanmu
 // Jebak = peluang lawan kena trapmu (besar = hijau); Balas = peluang lawan membalas menjebakmu (besar = merah)
 const TRAP4 = ['#8b92a5', '#f59e0b', '#fbbf24', '#a3e635', '#4ade80'];     // Trap ("Kena"): 0% redup abu, 25% amber, 50% kuning, 75% hijau muda, 100% hijau
-const CNT4 = ['#4ade80', '#fbbf24', '#f97316', '#ef4444'];     // Dibalikin (counter): 4 tingkat, hijau (kecil, aman) -> merah (besar, bahaya)
+const CNT4 = ['#4ade80', '#fbbf24', '#f97316', '#ef4444'];     // Bahaya (counter): 4 tingkat, hijau (kecil, aman) -> merah (besar, bahaya)
 const TRAP5 = ['#fb7185', '#fb7185', '#fb7185', '#fb7185', '#fb7185'], CNT5 = ['#4ade80', '#4ade80', '#4ade80', '#4ade80', '#4ade80'];     // satu warna per jenis (Trap merah, Counter hijau); tingkat dibaca dari panjang isiannya
-const dot5 = (icon, col, tip, dim, lv) => { const isC = icon === 'bolt', L = lv || 0, T = isC ? Math.max(L - 1, 0) : L, c = isC ? CNT4[T] : TRAP4[L], f = isC ? [25, 50, 75, 100][T] : [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};background:color-mix(in srgb,var(--gc) 16%,transparent);opacity:${dim ? 0.55 : isC ? [0.6, 0.78, 0.9, 1][T] : L === 0 ? 0.45 : 1}" title="${tip}">${isC ? ['Aman', 'Waspada', 'Rawan', 'Dibalikin'][T] : [0, 25, 50, 75, 100][L] + '% Kena'}</i>`; };   // peluang kecil: seluruh pil meredup
+const dot5 = (icon, col, tip, dim, lv, pv) => { const isC = icon === 'bolt', L = lv || 0, T = isC ? Math.max(L - 1, 0) : L, c = isC ? CNT4[T] : TRAP4[L], f = isC ? [25, 50, 75, 100][T] : [0, 25, 50, 75, 100][L]; return `<i class="lv5 ${isC ? 'rk-cnt' : 'rk-trap'}" style="--gc:${c};background:color-mix(in srgb,var(--gc) 16%,transparent);opacity:${dim ? 0.55 : isC ? [0.6, 0.78, 0.9, 1][T] : L === 0 ? 0.45 : 1}" title="${tip}">${isC ? ['Aman', 'Waspada', 'Rawan', 'Bahaya'][T] : (pv === undefined ? [0, 25, 50, 75, 100][L] + '%' : pv > 0 && Math.round(pv * 100) === 0 ? '<1%' : pc(pv || 0)) + ' Kena'}</i>`; };   // peluang kecil: seluruh pil meredup
 const SIG4 = ['#fb7185', '#fbbf24', '#a3e635', '#22c55e'];      // empat tingkat sinyal: Lemah (merah), Sedang (kuning), Kuat (hijau muda), Ganas (hijau)
 const cls4 = t => t <= 1 ? 0 : t === 2 ? 1 : t === 3 ? 2 : 3;     // tier 0-5 -> 4 kelas
 const sigSvg = (n, pre) => `<svg viewBox="0 0 19 9" width="19" height="9" aria-hidden="true" style="margin:${pre ? '0 5px 0 -1px' : '0 0 0 5px'};vertical-align:-1px">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg>`;
+function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awalan trap untuk lawan diberi warna yang sama dengan pil "Kena"
+  const tr = ts.tails.filter(x => x.ok && x.trap); if (!tr.length || !(ts.pAny > 0)) return null;
+  const L = Math.min(w.length, Math.max(...tr.map(x => x.t.length))), c = TRAP4[lvl5(ts.pAny)];
+  let h = ''; for (let i = 0; i < w.length; i++) h += i < na ? `<b>${w[i]}</b>` : i >= w.length - L ? `<span style="color:${c};font-weight:700">${w[i]}</span>` : w[i];
+  return h;
+}
 function sideInfo(ts) {
   const m = infoOf();
   if (m === 'spawn') return chips(ts);
   if (m === 'def') return dpills(ts);
   if (m === 'new') return npills(ts);
-  if (m === 'sum') { const lt = lvl5(ts.pAny), lc = lvl5(ts.pBack); return `<div class="tails"><div class="tin">${dot5('target', DOT_TRAP, 'Peluang Lawan Kena Trap ' + pc(ts.pAny), false, lt)}${dot5('bolt', DOT_CNT, 'Peluang Lawan Bisa Counter ' + pc(ts.pBack), false, lc)}</div></div>`; }
+  if (m === 'sum') { const lt = lvl5(ts.pAny), lc = lvl5(ts.pBack); return `<div class="tails"><div class="tin">${dot5('target', DOT_TRAP, 'Peluang Lawan Kena Trap ' + pc(ts.pAny), false, lt, ts.pAny)}${dot5('bolt', DOT_CNT, 'Peluang Lawan Bisa Counter ' + pc(ts.pBack), false, lc)}</div></div>`; }
   return '';
 }
 function infoSample(k) {      // contoh pil di sisi kanan tiap pilihan "Info di samping kata"
   if (k === 'def') return `<i class="tp" style="--gc:#22c55e">urus</i><i class="tp" style="--gc:#ff5f7e">ndik</i>`;
-  if (k === 'sum') return dot5('target', DOT_TRAP, '', false, 3) + dot5('bolt', DOT_CNT, '', false, 1);
+  if (k === 'sum') return dot5('target', DOT_TRAP, '', false, 3, 0.7) + dot5('bolt', DOT_CNT, '', false, 1);
   if (k === 'spawn') return `<i class="tc bad">ns${sigSvg(3)}</i><i class="tc ok">ree${sigSvg(1)}</i>`;
   if (k === 'new') return `<i class="tp" style="--gc:${SIG4[2]}">ee${sigSvg(3)}</i><i class="tp" style="--gc:${SIG4[0]}">ree${sigSvg(1)}</i>`;
   return '';
@@ -2969,8 +2975,8 @@ function renderView() {
   $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Risiko</b><small>Berapa kata balasan lawan yang dianggap pasti menjebakmu balik.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div>`;
   const RSH = [['pill', 'Solve', 'Pil sisa dari total solve: transparan saat masih banyak, mulai menyala di sisa 4 (kuning), makin sedikit makin merah', C_SOLVE, `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
     ['ratio', 'Rasio', 'Stok katamu banyak, jawaban lawan tinggal sedikit. Makin kuat (Lemah, Sedang, Kuat, Ganas), makin enak dipakai.', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">${sigSvg(3, 1)}Kuat</span>`],
-    ['trap', 'Trap', 'Peluang lawan kena trapmu: 100% Kena (hijau), 75%, 50%, 25% (kuning), redup kalau 0%.', '#a3e635', dot5('target', DOT_TRAP, 'Peluang Trap', false, 3)],
-    ['cnt', 'Risiko', 'Peluang lawan menjebak balik kamu: Aman (hijau), Waspada, Rawan, Dibalikin (merah).', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3)]];
+    ['trap', 'Trap', 'Persen peluang lawan kena trapmu. Hijau = tinggi, kuning = sedang, amber = rendah, redup = 0%.', '#a3e635', dot5('target', DOT_TRAP, 'Peluang Trap', false, 3, 0.7)],
+    ['cnt', 'Risiko', 'Peluang lawan menjebak balik kamu: Aman (hijau), Waspada, Rawan, Bahaya (merah).', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3)]];
   $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
     `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
   if (['pill', 'ratio', 'trap', 'cnt'].every(k => RSHOW[k])) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:4px;margin-bottom:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Risiko']].map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
@@ -4773,7 +4779,7 @@ function render(res, a, b) {
     const c = catOf(ts), cls = CATS[c][2];
     if (c !== lastC) { lastC = c; left += `<div class="gh" style="--gc:${CATS[c][1]}">${CATS[c][0]} <span>(${catN[c].toLocaleString('id-ID')})</span></div>`; }
     const mid = w.slice(a.length, w.length - b.length);
-    left += `<div class="w lw dl${c === 2 ? ' mixed' : ''}" style="opacity:${opacOf(c)}" onclick="pick('${w}')"><span><b>${w.slice(0, a.length)}</b>${mid}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span></span>${sideInfo(ts)}</div>`;
+    left += `<div class="w lw dl${c === 2 ? ' mixed' : ''}" style="opacity:${opacOf(c)}" onclick="pick('${w}')"><span>${(infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${mid}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`}</span>${sideInfo(ts)}</div>`;
   });
   if (safe.length > CAP) left += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(safe.length - CAP).toLocaleString('id-ID')} lagi · tampilkan</div>`;
   // tidak direkomendasikan: bagian terakhir di kolom kiri, gayanya sama dengan kategori lain
@@ -4789,7 +4795,7 @@ function render(res, a, b) {
   if (live.length) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
     live.slice(0, 120).forEach(({ w, t, ec, p }) => {
-      right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')"><span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio Tak Terhingga · Solve Habis">${sigSvg(4, 1)}Buntu</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p))])}</div>`;
+      right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')"><span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio Tak Terhingga · Solve Habis">${sigSvg(4, 1)}Buntu</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p), p)])}</div>`;
     });
   }
   const per = {}; trap.forEach(t => per[t.p.gi] = (per[t.p.gi] || 0) + 1);
@@ -4809,7 +4815,7 @@ function render(res, a, b) {
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
     const sfxHtml = nest ? `<span class="sfx" style="color:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span class="ul" style="--uc:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
     const tk = tier(endCount(p.suf), rem), totS = startCount(p.suf);
-    right += `<div class="w g${rem <= 0 ? ' live' : ''}" style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')"><span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} Dari ${totS} Solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} Kata Berakhiran Ini ÷ ${Math.max(rem, 0)} Solve">${sigSvg(cls4(tk) + 1, 1)}${TIER_NAME[tk]}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg)), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack))])}</div>`;
+    right += `<div class="w g${rem <= 0 ? ' live' : ''}" style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')"><span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} Dari ${totS} Solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} Kata Berakhiran Ini ÷ ${Math.max(rem, 0)} Solve">${sigSvg(cls4(tk) + 1, 1)}${TIER_NAME[tk]}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack))])}</div>`;
   });
   if (trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} lagi · tampilkan</div>`;
   const nTrap = trap.length + live.length;
