@@ -288,7 +288,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <body>
 <header>
   <div class="row top">
-    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="ocrMenu(event)" title="Scan OCR"><span class="ms">document_scanner</span><span class="ms" style="font-size:16px;margin-left:-4px">arrow_drop_down</span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
+    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="ocrMenu(event)" title="Scan OCR" style="padding:0 7px 0 10px;gap:1px"><span class="ms">document_scanner</span><span class="ms" style="font-size:16px;width:16px;margin:0">expand_more</span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
     <button class="gmt" id="viewBtn" onclick="openView()" title="Strategi & Tampilan"><span class="ms" id="viewIco">shield</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
@@ -1312,9 +1312,12 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .irow .rsic{margin-left:auto;align-self:center;display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}
 #setModal > div > div:first-child > button.sq:last-child{order:2}
 .dlg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
-.dlh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
+.dlh{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:13px}
+.dlh b{font-size:16px;font-weight:700}
 .dlh span{color:var(--mute);font-size:11px}
-.dlg ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6}
+.dlg ul{margin:10px 0 0;padding-left:18px;font-size:12.5px;line-height:1.7}
+.dlg li::marker{color:var(--ok)}
+#dlBody{padding-right:8px;margin-right:-4px;scrollbar-gutter:stable;scrollbar-width:thin}
 .ordrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ordit{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:2px}
 .ordit b{font-size:12px;padding:0 6px}
