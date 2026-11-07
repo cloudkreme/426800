@@ -27,8 +27,39 @@ import websockets
 
 HERE = Path(__file__).parent
 
+# ---- tampilan konsol: banner dan log berwarna
+if os.name == "nt":
+    os.system("")                                   # aktifkan warna ANSI di konsol Windows
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+_C = lambda code: f"\033[{code}m"
+_TAGS = {"i": ("*", "36"), "ok": ("+", "32"), "w": ("!", "33"), "e": ("-", "31"), "q": ("?", "35")}
+
+
+def log(kind: str, msg: str = ""):
+    tag, col = _TAGS[kind]
+    print(f"{_C(col)}[{tag}]{_C(0)} {msg}", flush=True)
+
+
+_FONT = {
+    "4": ["X...X", "X...X", "XXXXX", "....X", "....X"],
+    "2": ["XXXXX", "....X", "XXXXX", "X....", "XXXXX"],
+    "6": ["XXXXX", "X....", "XXXXX", "X...X", "XXXXX"],
+    "8": ["XXXXX", "X...X", "XXXXX", "X...X", "XXXXX"],
+    "0": ["XXXXX", "X...X", "X...X", "X...X", "XXXXX"],
+}
+
+
+def banner(version):
+    rows = ["  ".join("".join("\u2588\u2588" if c == "X" else "  " for c in _FONT[d][r]) for d in "426800") for r in range(5)]
+    for color, row in zip((51, 45, 39, 33, 27), rows):
+        print(f"\033[38;5;{color}m{row}{_C(0)}")
+    print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
+
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 1
+BRIDGE_VERSION = 2
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -292,7 +323,7 @@ def do_scan_ban():
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR ban error: {e}"})
         return
-    print("BAN you:", you, "opp:", opp)
+    log("ok", f"BAN you: {you}  opp: {opp}")
     broadcast({"type": "ban_result", "you": you, "opp": opp})
 
 
@@ -353,7 +384,7 @@ def do_scan():
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
-    print("OCR:", text or "(kosong)")
+    log("ok", f"OCR: {text or '(kosong)'}")
     if text:
         broadcast({"type": "ocr_result", "prefix": text})
     else:
@@ -398,6 +429,7 @@ def clean_words(raw: str) -> list[str]:
 
 async def ws_handler(ws):
     clients.add(ws)
+    log("ok", f"Web Client Terhubung! {_C(90)}(Total client: {len(clients)}){_C(0)}")
     await ws.send(json.dumps({"type": "status", "message": "connected"}))
     await ws.send(json.dumps({"type": "custom_words", "words": load_custom()}))
     await ws.send(json.dumps({"type": "hotkeys", "ok": True, **HOTKEYS}))
@@ -474,7 +506,7 @@ async def ws_handler(ws):
                 ok, err = register_hotkeys({k: msg[k] for k in HOTKEYS if isinstance(msg.get(k), str)})
                 if ok:
                     save_config()
-                    print("Shortcut:", HOTKEYS)
+                    log("ok", f"Shortcut diperbarui: {HOTKEYS}")
                 out = json.dumps({"type": "hotkeys", "ok": ok, "error": err, **HOTKEYS})
                 for c in list(clients):
                     await c.send(out)
@@ -497,6 +529,7 @@ async def ws_handler(ws):
                 threading.Thread(target=do_reselect, daemon=True).start()
     finally:
         clients.discard(ws)
+        log("w", f"Web Client Terputus {_C(90)}(Total client: {len(clients)}){_C(0)}")
         if not clients:
             hk_paused = False
 
@@ -514,17 +547,20 @@ async def main():
     loop = asyncio.get_running_loop()
     origins = _allowed_origins() + [None]                # None = klien non-browser (mis. skrip uji)
     async with websockets.serve(ws_handler, "127.0.0.1", WS_PORT, max_size=None, origins=origins):
+        log("ok", f"Web Bridge Server berjalan di ws://127.0.0.1:{WS_PORT}")
         if SITE_URL:
-            print(f"Situs : {SITE_URL}   (buka alamat ini di Chrome/Edge)")
+            log("i", f"Situs     : {SITE_URL}  {_C(90)}(buka di Chrome/Edge){_C(0)}")
         if (HERE / "index.html").exists():
-            print(f"Web   : http://127.0.0.1:{HTTP_PORT}   (versi lokal)")
-        print(f"Scan  : [{HOTKEYS['scan']}]   Pilih area: [{HOTKEYS['region']}]   Scan ban: [{HOTKEYS['scan_ban']}]   Area ban: [{HOTKEYS['region_ban']}]")
+            log("i", f"Web lokal : http://127.0.0.1:{HTTP_PORT}")
+        log("i", f"Shortcut  : Scan [{HOTKEYS['scan']}]   Pilih area [{HOTKEYS['region']}]   Scan ban [{HOTKEYS['scan_ban']}]   Area ban [{HOTKEYS['region_ban']}]")
+        log("i", f"{_C(90)}Biarkan jendela ini terbuka saat bermain. Tutup untuk berhenti.{_C(0)}\n")
         await asyncio.Future()
 
 
 if __name__ == "__main__":
+    banner(BRIDGE_VERSION)
     load_config()
-    print("Memuat model OCR (pertama kali bisa download, tunggu sebentar)...")
+    log("i", "Memuat model OCR (pertama kali bisa mengunduh, tunggu sebentar)...")
     MODELS = HERE / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
     kw = {"model_storage_directory": str(MODELS)} if MODELS.exists() and any(MODELS.glob("*.pth")) else {}
     reader = easyocr.Reader(["en"], gpu=False, verbose=False, **kw)
@@ -540,11 +576,11 @@ if __name__ == "__main__":
         elif (HERE / "index.html").exists():
             webbrowser.open(f"http://127.0.0.1:{HTTP_PORT}")
         else:
-            print("Alamat situs belum diisi. Tulis alamatnya di site_url.txt (atau tanya admin).")
+            log("w", "Alamat situs belum diisi. Tulis alamatnya di site_url.txt (atau tanya admin).")
     ok, err = register_hotkeys(dict(HOTKEYS))
     if not ok:
-        print("Shortcut dari config tidak valid, pakai bawaan:", err)
+        log("w", f"Shortcut dari config tidak valid, pakai bawaan: {err}")
         ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "["})
     if not CONFIG.exists():
-        print("Belum ada area, tekan", HOTKEYS["region"], "untuk memilih.")
+        log("q", f"Belum ada area scan. Tekan [{HOTKEYS['region']}] untuk memilih.")
     asyncio.run(main())

@@ -1,11 +1,13 @@
 @echo off
 setlocal
+chcp 65001 >nul
 cd /d "%~dp0"
-title 426800
+title 426800 - Bridge
+mode con: cols=110 lines=36 >nul 2>&1
 
 if not exist ".venv\Scripts\python.exe" (
-  echo 426800 is not installed yet.
-  echo Please double-click install.bat first.
+  echo.
+  echo  [!] 426800 belum dipasang. Klik dua kali install.bat dulu.
   echo.
   pause
   exit /b 1
@@ -14,17 +16,17 @@ if not exist ".venv\Scripts\python.exe" (
 call ".venv\Scripts\activate.bat"
 set "OPENFLAG=--open"
 :run
-echo Starting 426800...
-echo (Keep this window open while you play. Close it to stop the program.)
-echo.
+cls
 python -u bridge.py %OPENFLAG%
 if %errorlevel%==75 (
   echo.
-  echo 426800 was updated. Restarting...
+  echo  [+] 426800 diperbarui. Memulai ulang...
   set "OPENFLAG="
+  timeout /t 2 /nobreak >nul
   goto run
 )
 
 echo.
-echo 426800 stopped. If this was unexpected, scroll up for the error message.
+echo  [-] 426800 berhenti. Jika ini tidak disengaja, gulir ke atas untuk melihat pesan error.
+echo.
 pause
