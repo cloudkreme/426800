@@ -38,7 +38,7 @@
   .w b { color:var(--ok); font-weight:700; }
   .w .end { color:var(--warn); font-weight:700; }
   .w .bd { color:var(--mute); font-size:11px; font-weight:500; white-space:nowrap; }
-  .w.g { background:color-mix(in srgb, var(--gc) 13%, var(--card)); border-color:color-mix(in srgb, var(--gc) 50%, var(--line)); }
+  .w.g { background:var(--card); border-color:color-mix(in srgb, var(--gc) 55%, var(--line)); }   /* kartu trap: hanya border yang mengikuti warna grup, latar netral */
   .w.g .sfx { color:var(--gc); font-weight:700; }
   .w.g:hover { border-color:var(--gc); }
   .w.g .bd { color:var(--gc); opacity:.85; }
@@ -101,11 +101,11 @@
 .atb tr:last-child td{border-bottom:none}
 .atb .ate{color:var(--mute);text-align:center;padding:14px}
 .atb .me{margin-left:6px}
+.stt.sep{border-top:1px solid var(--line);margin:6px -16px 0;padding:16px 16px 0}
 .w.g{container-type:inline-size;container-name:wg}
-@container wg (max-width:300px){body.rs1-ratio .tails .rk-ratio,body.rs1-pill .tails .rk-pill,body.rs1-trap .tails .rk-trap,body.rs1-cnt .tails .rk-cnt{display:none}}
-@container wg (max-width:230px){body.rs2-ratio .tails .rk-ratio,body.rs2-pill .tails .rk-pill,body.rs2-trap .tails .rk-trap,body.rs2-cnt .tails .rk-cnt{display:none}}
-.w .tails .lv5,.w.g .rp.rk-ratio{background:var(--bg)}
-#viewModal .irow.on{background:var(--bg)}
+@container wg (max-width:255px){body.rs1-ratio .tails .rk-ratio,body.rs1-pill .tails .rk-pill,body.rs1-trap .tails .rk-trap,body.rs1-cnt .tails .rk-cnt{display:none}}
+@container wg (max-width:175px){body.rs2-ratio .tails .rk-ratio,body.rs2-pill .tails .rk-pill,body.rs2-trap .tails .rk-trap,body.rs2-cnt .tails .rk-cnt{display:none}}
+
 .lv5{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;box-sizing:border-box;padding:1px 8px 0 6px;border-radius:12px;font-style:normal;font-size:12px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 60%,transparent);background:color-mix(in srgb,var(--gc) 16%,transparent);white-space:nowrap}
 .lv5 svg{display:block;flex:none;margin:0}
 .lv5 b{font-weight:700}
@@ -748,9 +748,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div class="stt" style="margin-top:8px">Info Di Samping Kata</div>
     <div id="infoBody" class="infol" style="margin-top:-10px"></div>
     <div id="stratBody"></div>
-    <div class="stt">Info Di Kolom Trap</div>
+    <div class="stt sep">Info Di Kolom Trap</div>
     <div id="rshBody" class="infol" style="margin-top:-10px"></div>
-    <div class="stt" id="opacTitle">Opacity Kategori</div>
+    <div class="stt sep" id="opacTitle">Opacity Kategori</div>
     <div id="viewBody" style="display:flex;flex-direction:column;gap:12px"></div>
   </div>
 </div>
@@ -774,7 +774,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div class="atab" id="banTabs"></div>
     <div id="banBody" class="bangrid"></div>
     <div class="status" id="banHint" style="line-height:1.5"></div>
-    <div class="row" id="banActsBan" style="gap:6px;flex-wrap:wrap"><button onclick="banScan()" id="banScanBtn" style="padding:8px 12px"><span class="ms">document_scanner</span></button><button onclick="banArea()" id="banAreaBtn" style="padding:8px 12px"><span class="ms">crop_free</span></button><button onclick="banClearMenu(event)" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e;display:inline-flex;align-items:center;gap:4px">Kosongkan<span class="ms" style="font-size:18px">expand_more</span></button></div>
+    <div class="row" id="banActsBan" style="gap:6px;flex-wrap:wrap"><button onclick="banScan()" id="banScanBtn" style="padding:8px 12px"><span class="ms">document_scanner</span></button><button onclick="banArea()" id="banAreaBtn" style="padding:8px 12px"><span class="ms">crop_free</span></button><button onclick="banApplyDef()" data-tip="Pakai ban default sebagai ban kamu" style="display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">history</span>Default</button><button onclick="banClearMenu(event)" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e;display:inline-flex;align-items:center;gap:4px">Kosongkan<span class="ms" style="font-size:18px">expand_more</span></button></div>
     <div class="row" id="banActsDef" style="display:none;gap:6px;flex-wrap:wrap"><button onclick="banSetDef()" data-tip="Salin dari ban kamu sekarang">Salin</button><button onclick="banClearDef()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e">Kosongkan</button></div>
   </div>
 </div>
@@ -2934,7 +2934,7 @@ function renderView() {
     ['cnt', 'Counter', 'Ikon petir, warna dan angka 0-4 sesuai peluang (hijau = bagus)', DOT_CNT, dot5('bolt', DOT_CNT, 'Peluang Counter', false, 2)]];
   $('rshBody').innerHTML = RSH.map(([k, n, d, col, ic]) =>
     `<button class="irow${RSHOW[k] ? ' on' : ''}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></button>`).join('');
-  $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:8px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Counter']].map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
+  if (['pill', 'ratio', 'trap', 'cnt'].every(k => RSHOW[k])) $('rshBody').insertAdjacentHTML('beforeend', '<div class="status" style="margin-top:14px;line-height:1.5">Bila ruang sempit, sembunyikan dulu:</div><div class="seg" style="display:flex;margin-top:-4px;margin-bottom:6px">' + [['pill', 'Solve'], ['ratio', 'Rasio'], ['trap', 'Trap'], ['cnt', 'Counter']].map(([k, n]) => `<button class="dbt${RSEC === k ? ' active' : ''}" onclick="rsecSet('${k}')">${n}</button>`).join('') + '</div>');
   $('stratTabs').innerHTML = [['def', 'Defensif'], ['off', 'Ofensif']].map(([k, n]) => `<button class="dbt${(k === 'off') === off ? ' active' : ''}" onclick="setStrat('${k}')">${n}</button>`).join('');
   const cur = infoOf();
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('');
@@ -3052,6 +3052,11 @@ function banEdit(k, i, v) { BAN[k][i] = banClean(v); banRender(); banChanged(); 
 function banScan() { send({ type: 'scan_ban' }); }
 function banArea() { send({ type: 'reselect_ban_region' }); }
 function banClearOpp() { BAN.opp = []; banRender(); banChanged(); toast('Ban lawan dikosongkan'); }
+function banApplyDef() {
+  const d = BAN.def.filter(Boolean).slice(0, BAN_SLOTS);
+  if (!d.length) { toast('Default masih kosong. Isi di tab Default.'); return; }
+  BAN.me = d; banRender(); banChanged(); toast('Ban kamu diganti dengan default');
+}
 function banClearAll() { BAN.opp = []; BAN.me = []; banRender(); banChanged(); toast('Semua ban dikosongkan'); }      // untuk mode tanpa ban
 function banClearMenu(ev) { showMenu(ev, [{ t: '<span class="ms">delete_sweep</span> Kosongkan semua', fn: 'banClearAll()' }, { t: '<span class="ms">person_remove</span> Hanya lawan', fn: 'banClearOpp()' }]); }
 function openBan() { banRender(); $('banModal').style.display = 'flex'; }
