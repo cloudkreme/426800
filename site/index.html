@@ -300,10 +300,11 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </header>
 <div id="setModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeSettings()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:480px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px">
-    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya<button class="sm sq" style="margin-left:2px;border:none;background:transparent;color:var(--mute)" onclick="RETSET=true;closeSettings();openGuide()" data-tip="Panduan"><span class="ms">help</span></button></div>
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya<button class="sm sq" id="guideHelp" style="margin-left:2px;border:none;background:transparent;color:var(--mute);display:none" onclick="RETSET=true;closeSettings();openGuide()" data-tip="Panduan"><span class="ms">help</span></button></div>
     <div class="mg"><div class="mgh">Akun &amp; Alat</div><div class="menu">
       <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
       <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
+      <button class="mrow" id="guideRow" onclick="RETSET=true;closeSettings();openGuide()"><span class="mi"><span class="ms">menu_book</span></span>Panduan</button>
       <button class="mrow" id="bridgeRow" style="display:none" onclick="closeSettings();bridgeDl()"><span class="mi"><span class="ms">download</span></span>Unduh Bridge</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openShortcuts()"><span class="mi"><span class="ms">keyboard</span></span>Shortcuts</button>
     </div></div>
@@ -1722,7 +1723,7 @@ details.nr .w{margin-top:6px}
   function postStart() {
     bridgeUi();
     const row = g('acctRow'); if (row) row.style.display = '';
-    if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; }
+    if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; const gh = g('guideHelp'); if (gh) gh.style.display = ''; const gr = g('guideRow'); if (gr) gr.style.display = 'none'; }   // admin: Panduan jadi ikon ? di samping judul
     if (PROFILE.is_admin) { adminPoll(); adT = setInterval(adminPoll, 12000); }
   }
   let lastPend = -1;
@@ -2089,13 +2090,13 @@ function renderAd() {
   renderAd0();
   const body = $('adBody'), html = body.innerHTML, k = html.indexOf('</button>') + 9;
   const inf = AD.inf !== false;
-  const head = html.slice(0, k) + `<button class="irow${inf ? ' on' : ''}" onclick="adInfToggle()"><span class="ms">${inf ? 'check' : ''}</span><span><b>Kata terpakai otomatis</b><small>Dari dua scan berurutan: bila hanya satu kata yang berawalan scan sebelumnya dan berakhiran scan sekarang, kata itu dianggap terpakai dan dihapus dari saran. Berjalan di latar belakang, terpisah dari OCR.</small></span></button>`, rest = html.slice(k);
+  const head = html.slice(0, k) + `<button class="irow${inf ? ' on' : ''}" onclick="adInfToggle()"><span class="ms">${inf ? 'check' : ''}</span><span><b>Kata terpakai otomatis</b><small>Tandai kata yang terpakai dari dua scan berurutan, di latar belakang.</small></span></button>`, rest = html.slice(k);
   const tabs = '<div class="atab"><button class="' + (ADTAB === 'log' ? 'on' : '') + '" onclick="adTab(\'log\')">Urutan scan</button><button class="' + (ADTAB === 'sum' ? 'on' : '') + '" onclick="adTab(\'sum\')">Ringkasan</button></div>';
   if (ADTAB === 'sum') { body.innerHTML = head + tabs + rest; return; }
   const L = AD.log || [], off = AD.off || 0;
   const rows = L.map((e, i) => {
     const bad = e.c === 'skip', tot = startCount(e.t), rem = Math.max(solvesLeft(e.t), 0);
-    return `<tr><td class="n">${off + i + 1}</td><td class="tn">${e.t}${bad ? ' <small style="color:#ff5f7e">tidak valid</small>' : ''}${e.w ? ' <small style="color:var(--mute);text-transform:none;font-weight:500">← ' + e.w + '</small>' : ''}</td><td class="n" style="color:var(--mute)">${bad ? '—' : rem + '/' + tot}</td><td><button class="sm sq" onclick="adLogEdit(${i})" title="Koreksi awalan"><span class="ms">edit</span></button><button class="sm sq" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>`;
+    return `<tr><td class="n">${off + i + 1}</td><td class="tn">${e.t}${bad ? ' <small style="color:#ff5f7e">tidak valid</small>' : ''}${e.w ? '<div style="color:var(--mute);text-transform:none;font-weight:500;font-size:11px;margin-top:2px">↑ ' + e.w + '</div>' : ''}</td><td class="n" style="color:var(--mute)">${bad ? '—' : rem + '/' + tot}</td><td><div style="display:flex;gap:6px;justify-content:flex-end"><button class="sm sq" onclick="adLogEdit(${i})" title="Koreksi awalan"><span class="ms">edit</span></button><button class="sm sq" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></div></td></tr>`;
   }).join('');
   body.innerHTML = head + tabs + (L.length ? '<div class="status" style="line-height:1.5">Urutan hasil scan OCR tiap ronde sejak reset, untuk dicocokkan dengan riwayat di game. Klik ikon pensil untuk mengoreksi bacaan yang salah.</div><table class="bltab"><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="status">Belum ada scan. Setiap scan OCR tercatat di sini per ronde.</div>');
   const box = $('adModal').firstElementChild; if (box) box.scrollTop = box.scrollHeight;
@@ -2104,7 +2105,7 @@ function renderAd0() {
   const rows = Object.keys(AD.seen).map(t => ({ t, n: AD.seen[t], tot: startCount(t), rem: Math.max(solvesLeft(t), 0), sp: false }))
     .concat([...ADS].map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: 0, sp: true })))
     .sort((a, b) => a.sp - b.sp || a.rem - b.rem || b.n - a.n || (a.t < b.t ? -1 : 1));
-  $('adBody').innerHTML = `<button class="irow${AD.on ? ' on' : ''}" onclick="adToggle()"><span class="ms">${AD.on ? 'check' : ''}</span><span><b>Aktif</b><small>Mencatat awalan dari scan OCR. Trap yang solve-nya hampir habis naik ke grup Adaptif, dan yang sudah habis ke Trap Habis di paling atas. Kosong setelah reset.</small></span></button>` +
+  $('adBody').innerHTML = `<button class="irow${AD.on ? ' on' : ''}" onclick="adToggle()"><span class="ms">${AD.on ? 'check' : ''}</span><span><b>Aktif</b><small>Catat awalan dari scan. Trap yang hampir habis naik ke grup Adaptif.</small></span></button>` +
     (rows.length ? `<div class="status" style="line-height:1.5">Awalan masuk grup saat solve tersisa 3, 2, 1, atau 0.</div><table class="bltab"><thead><tr><th>Awalan</th><th class="n">Muncul</th><th class="n">Solve</th><th></th></tr></thead><tbody>${rows.map(r =>
       `<tr style="${!r.sp && r.rem > 3 ? 'opacity:.6' : ''}"><td class="tn">${r.t}</td><td class="n">${r.n}×</td><td class="n" style="${r.sp ? 'color:var(--mute)' : r.rem <= 0 ? 'color:#ff5f7e' : r.rem === 1 ? 'color:#ffcc44' : r.rem === 2 ? 'color:#a3e635' : ''}">${r.sp ? 'Terpakai' : r.rem <= 0 ? 'Habis' : r.rem + '/' + r.tot}</td><td class="x"><button class="sm sq" onclick="adForget('${r.t}')" title="Hapus"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>
     <button onclick="adResetUi()"><span class="ms">restart_alt</span> Reset Adaptif</button>` : '<div class="status">Belum ada awalan tercatat.</div>');
@@ -4422,7 +4423,11 @@ function dbSend(ops) {
 }
 function dbRun(ops, label) {
   ops = ops.filter(o => o.remove.length || o.add.length); if (!ops.length) return;
-  if (!dbSend(ops)) return;
+  scanPill('work', 'Memproses…', CLOUD ? 15000 : 4000);                       // pil tampil dulu, pekerjaan berat menyusul
+  setTimeout(() => { try { dbRunNow(ops, label); } catch (e) { scanPill(null); throw e; } if (CLOUD) scanPill(null); }, 40);
+}
+function dbRunNow(ops, label) {
+  if (!dbSend(ops)) { scanPill(null); return; }
   DBUNDO.push(ops.map(o => ({ tab: o.tab, remove: o.add, add: o.remove })).reverse()); if (DBUNDO.length > 30) DBUNDO.shift();
   toast(label);
 }
@@ -4794,17 +4799,17 @@ function pickOcr(m) {
 }
 const BRIDGE_LATEST = 14;
 let SCANP_T = 0;
-function scanPill(what) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang
+function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang
   let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; document.body.appendChild(el); }
   clearTimeout(SCANP_T);
   if (!what) { el.classList.remove('on'); return; }
-  el.innerHTML = '<span class="spin"></span>' + (what === 'ban' ? 'Memindai ban…' : 'Memindai awalan…');
-  el.classList.add('on'); SCANP_T = setTimeout(() => el.classList.remove('on'), 30000);
+  el.innerHTML = '<span class="spin"></span>' + (text || (what === 'ban' ? 'Memindai ban…' : 'Memindai awalan…'));
+  el.classList.add('on'); SCANP_T = setTimeout(() => el.classList.remove('on'), ms || 30000);
 }
 function onBridgeMsg(m) {
   {
     if (m.type === 'scanning') { scanPill(m.what); return; }
-    if (m.type === 'ocr_result' || m.type === 'ban_result' || m.type === 'toast') scanPill(null);
+    if (m.type === 'ocr_result' || m.type === 'ban_result' || m.type === 'toast' || m.type === 'custom_words' || m.type === 'dict_reload') scanPill(null);
     if (m.type === 'version') {
       window.BRV = +m.version || 0;
       { const bx = $('bridgeBox'); if (bx) { bx.setAttribute('data-tip', 'Status Bridge OCR · v' + BRV); bx.removeAttribute('title'); } }
