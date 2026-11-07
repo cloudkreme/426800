@@ -413,6 +413,28 @@ grant select, insert, delete on public.dict_chunks to authenticated;
 grant select on public.dict_meta to authenticated;
 
 -- ---------------------------------------------------------------------
+-- 6b. Default pengaturan bersama (Peluang Awalan / Batas Maksimal dan "Penuh di ronde"):
+--     semua akun disetujui boleh membaca, hanya admin yang boleh mengubah.
+--     Pengguna yang mengubah angkanya sendiri menyimpannya di user_data (milik akunnya), jadi default tidak ikut berubah.
+-- ---------------------------------------------------------------------
+create table if not exists public.app_defaults (
+  k           text primary key,
+  v           jsonb not null,
+  updated_at  timestamptz not null default now()
+);
+alter table public.app_defaults enable row level security;
+
+drop policy if exists app_defaults_select on public.app_defaults;
+create policy app_defaults_select on public.app_defaults
+  for select to authenticated using (public.session_ok());
+drop policy if exists app_defaults_write on public.app_defaults;
+create policy app_defaults_write on public.app_defaults
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+revoke all on public.app_defaults from anon;
+grant select, insert, update, delete on public.app_defaults to authenticated;
+
+-- ---------------------------------------------------------------------
 -- 7. JADIKAN DIRIMU ADMIN
 --    Urutan: (a) di Supabase: Authentication -> Providers -> Email -> matikan "Confirm email";
 --            (b) buka situsmu dan DAFTAR sendiri dengan email di bawah, username Roblox cloudkreme;
