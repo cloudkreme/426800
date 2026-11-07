@@ -71,7 +71,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 15
+BRIDGE_VERSION = 16
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -573,11 +573,17 @@ def _vote(reads):
 
 
 def _rank(reads):
-    seen = []
-    for txt, _c in sorted((r for r in reads if r[0]), key=lambda r: -r[1]):
-        if txt not in seen:
-            seen.append(txt)
-    return (seen[0] if seen else ""), seen[1:6], max((r[1] for r in reads if r[0]), default=0.0)
+    """Gabungkan pembacaan: jumlah keyakinan per teks; bacaan yang hanya potongan dari bacaan lain yang yakin dibuang (huruf hilang, mis. 'jo' terbaca 'j')."""
+    score, best = {}, {}
+    for txt, c in reads:
+        if txt:
+            score[txt] = score.get(txt, 0.0) + c
+            best[txt] = max(best.get(txt, 0.0), c)
+    for s in list(score):
+        if any(o != s and s in o and best[o] >= 0.5 for o in score):
+            score.pop(s)
+    order = sorted(score, key=lambda k: -score[k])
+    return (order[0] if order else ""), order[1:6], (best[order[0]] if order else 0.0)
 
 
 def crop_box2(gray, minfrac=0.15):
@@ -625,7 +631,11 @@ def grab_and_ocr():
     cv2.imwrite(str(HERE / "last_ocr.png"), gray)  # persis apa yang dibaca OCR
     _last_gray = gray
     g = _prep(gray, 64)
-    return _rank([_read(g), _read(255 - g)])
+    reads = [_read(g), _read(255 - g)]
+    if reads[0][0] != reads[1][0] or min(r[1] for r in reads) < 0.9:   # dua bacaan tidak sepakat: tambah dua bacaan lagi dengan ukuran lain
+        g2 = _prep(gray, 80)
+        reads += [_read(g2), _read(255 - g2)]
+    return _rank(reads)
 
 
 def deep_ocr():

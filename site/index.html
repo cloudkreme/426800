@@ -1200,6 +1200,10 @@ input::placeholder{text-transform:none}
 header #usedIn{flex:none;width:96px;font-size:12px;font-weight:500;padding:7px 8px;letter-spacing:0;border-radius:8px}
 header .top{padding:0 12px 8px;border-bottom:1px solid var(--line);margin:0 -12px 2px}
 header .srch{align-items:stretch;padding-top:6px}
+header .srch .usw{align-self:stretch}
+header .srch .usw #usedIn{height:100%;box-sizing:border-box}
+#impBody{margin:0 -16px;padding:0 16px}
+#impBody .stt.sep{margin-bottom:8px}
 header .srch>button,header .srch>input,header .srch>select{height:40px;box-sizing:border-box}
 header #modeSel{flex-direction:row;gap:0;min-width:0;padding:0 4px 0 12px}header #modeSel .ms{font-size:18px}
 header .srch>button{padding:0 14px;display:flex;align-items:center;justify-content:center;gap:4px}
@@ -3018,7 +3022,7 @@ function banBar() {
   el.classList.toggle('has', !!(me.length || op.length));
   const pills = (list, col, who) => list.map(t => `<span class="bp" style="--bc:${col}" title="Ban ${who}">${t}</span>`).join('');   // kamu = oranye, lawan = merah; tanpa tulisan
   const mid = both.map(t => `<span class="bp both" title="Ban kamu & lawan">${t}</span>`).join('');                                    // sama-sama diban: satu chip gradien kuning-merah di tengah
-  let h = '<span class="bl">Ban</span><span class="bpl">' + ((me.length || op.length) ? pills(me.filter(t => !both.includes(t)), '#ffb020', 'Kamu') + mid + pills(op.filter(t => !both.includes(t)), '#ff5f7e', 'Lawan') : '<span class="em">Belum ada. Klik untuk mengatur.</span>') + '</span>';
+  let h = '<span class="bl">Ban</span><span class="bpl">' + ((me.length || op.length) ? pills(me.filter(t => !both.includes(t)), '#ffb020', 'Kamu') + mid + pills(op.filter(t => !both.includes(t)), '#ff5f7e', 'Lawan') : '<span class="em">Klik untuk mengatur</span>') + '</span>';
   el.innerHTML = h;
   clearTimeout(BP_T);
   if (!op.length) return;
@@ -4123,7 +4127,7 @@ function impPreview() {
   $('impApplyBtn').disabled = !total;
   const pm = IMP.presets[IMP.sel], mn = pm.mode === 'brutal' ? 'Brutal' : 'Normal';
   const warn = IMP.dropped ? `<div class="status" style="margin-bottom:6px;color:var(--warn)"><span class="ms">warning</span> ${IMP.dropped} akhiran dilewati karena lebih dari ${MAXLEN[pm.mode]} huruf (batas mode ${mn}).</div>` : '';
-  el.innerHTML = gs.length ? `<div class="stt">Hasilnya nanti di mode ${mn} — ${total} akhiran dalam ${gs.length} grup</div>${warn}` + gs.map((g, i) =>
+  el.innerHTML = gs.length ? `<div class="stt sep">Hasilnya nanti di mode ${mn} — ${total} akhiran dalam ${gs.length} grup</div>${warn}` + gs.map((g, i) =>
     `<div class="pv" style="--gc:${PALETTE[i % PALETTE.length]};margin-bottom:6px"><b>#${i + 1} ${esc(g.name)}</b> <span>(${g.suffixes.length})</span><br>${g.suffixes.slice(0, 10).map(s => `${esc(s)} <span>${g.w[s]}</span>`).join(' · ')}${g.suffixes.length > 10 ? ` <span>… +${g.suffixes.length - 10}</span>` : ''}</div>`).join('')
     : '<div class="status">Tidak ada akhiran dengan pilihan ini.</div>';
 }
@@ -4134,13 +4138,13 @@ function impRender() {
   const hasExisting = GSTORE[tm].some(g => g.suffixes.length);
   let h =`<label style="border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)">${IMP.fname ? '<span class="ms">description</span> <b style="color:var(--text)">' + esc(IMP.fname) + '</b> — klik untuk ganti file' : 'Pilih file .json trap (format Samkat)'}<input type="file" accept=".json,application/json" style="display:none" onchange="impPick(this.files[0])"></label>`;
   if (IMP.raw) {
-    h += `<div><div class="stt">1 · Pilih preset yang mau diimpor <span style="text-transform:none;letter-spacing:0">(masuk ke mode sesuai presetnya)</span></div>` + IMP.presets.map((p, i) =>
+    h += `<div><div class="stt sep">1 · Pilih preset yang mau diimpor <span style="text-transform:none;letter-spacing:0">(masuk ke mode sesuai presetnya)</span></div>` + IMP.presets.map((p, i) =>
       `<label class="opt${IMP.sel === i ? ' on' : ''}" style="margin-bottom:6px${p.segs.length ? '' : ';opacity:.4'}"><input type="radio" name="impP" ${IMP.sel === i ? 'checked' : ''} ${p.segs.length ? '' : 'disabled'} onchange="impSet('sel',${i})"><span><b>${p.mode === 'brutal' ? 'Brutal' : 'Normal'} · ${esc(p.name)}</b><small>${p.segs.length} akhiran</small></span></label>`).join('') + '</div>';
     const S = [['tier', 'Kelompokkan per tingkat bobot (disarankan)', 'Bobot besar jadi grup #1, lalu turun. Di dalam grup diurutkan dari bobot terbesar.'],
       ['exact', 'Satu grup untuk tiap bobot yang sama', 'Bisa jadi banyak grup kalau bobotmu bervariasi.'],
       ['single', 'Satu grup saja, diurutkan berdasarkan bobot', 'Hanya mengurutkan, tanpa memecah grup.'],
       ['raw', 'Impor apa adanya, aku atur sendiri nanti', 'Satu grup, urutan sama dengan di file.']];
-    h += `<div><div class="stt">2 · Mau diatur bagaimana?</div>` + S.map(([k, t, d]) =>
+    h += `<div><div class="stt sep">2 · Mau diatur bagaimana?</div>` + S.map(([k, t, d]) =>
       `<label class="opt${IMP.strategy === k ? ' on' : ''}" style="margin-bottom:6px"><input type="radio" name="impS" ${IMP.strategy === k ? 'checked' : ''} onchange="impSet('strategy','${k}')"><span><b>${t}</b><small>${d}</small>${k === 'tier' && IMP.strategy === 'tier' ? `<span style="display:block;margin-top:6px" class="status">Batas bobot (pisah koma): <input class="num" style="width:150px" value="${esc(IMP.tiers)}" oninput="IMP.tiers=this.value;impPreview()"></span>` : ''}</span></label>`).join('') +
       `<label class="status" style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" ${IMP.zero ? 'checked' : ''} onchange="impSet('zero',this.checked)"> Sertakan akhiran berbobot 0 di file (masuk grup “Tanpa bobot” paling bawah)</label>
       <div class="status" style="margin-top:6px;line-height:1.5">Bobot dari file hanya dipakai sekali untuk menentukan urutan awal. Setelah masuk, semuanya diatur lewat nomor <b>#</b>, tanpa bobot.</div></div>`;
@@ -4148,7 +4152,7 @@ function impRender() {
     const T = [['new', 'Buat preset baru dari file ini (disarankan)', `Namanya mengikuti file, preset yang sudah ada di mode ${tmn} tidak disentuh.`],
       ['replace', `Ganti isi preset aktif “${curName}”`, hasExisting ? 'Grup yang ada di preset itu akan hilang.' : 'Preset itu masih kosong.'],
       ['append', `Tambahkan di bawah grup preset aktif “${curName}”`, 'Akhiran yang sama dipindah ke hasil impor.']];
-    h += `<div><div class="stt">3 · Simpan ke mana? (mode ${tmn})</div>` + T.map(([v, t, d]) =>
+    h += `<div><div class="stt sep">3 · Simpan ke mana? (mode ${tmn})</div>` + T.map(([v, t, d]) =>
       `<label class="opt${IMP.target === v ? ' on' : ''}" style="margin-bottom:6px"><input type="radio" name="impR" ${IMP.target === v ? 'checked' : ''} onchange="impSet('target','${v}')"><span><b>${t}</b><small>${d}</small></span></label>`).join('') + '</div>';
     h += '<div id="impPv"></div>';
   }
@@ -4804,7 +4808,7 @@ function connect() {
   ws.onclose = () => { $('dot').className = 'dot'; $('status').textContent = 'Bridge offline'; setTimeout(connect, 2000); };
   ws.onmessage = e => onBridgeMsg(JSON.parse(e.data));
 }
-const OCR_CONF = { i: 'lj', l: 'ij', u: 'nv', n: 'ur', c: 'eo', e: 'co', o: 'cae', a: 'oe', v: 'uy', y: 'v', s: 'e', g: 'qo', q: 'g', t: 'f', f: 't', h: 'bn', b: 'h', m: 'n', d: 'o', w: 'v', r: 'n', k: 'x', x: 'k', z: 's', p: 'q', j: 'i' };
+const OCR_CONF = { i: 'lj', l: 'ij', u: 'nv', n: 'ur', c: 'eo', e: 'co', o: 'cae', a: 'oe', v: 'uy', y: 'v', s: 'eg', g: 'qos', q: 'g', t: 'f', f: 't', h: 'bn', b: 'h', m: 'n', d: 'o', w: 'v', r: 'n', k: 'x', x: 'k', z: 's', p: 'q', j: 'i' };
 function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yang sebenarnya "ii"
   const out = new Set();
   for (let i = 0; i < w.length; i++) {
@@ -4846,6 +4850,10 @@ const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 6 && startCount(w)
 function pickOcr(m) {
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
   const ok = w => w.length >= ocrMin() && w.length <= 6 && startCount(w) > 0 && !BL.has(w);
+  if (ok(first)) {                              // Bridge juga membaca varian yang mirip (mis. G/S) dan varian itu lebih umum di kamus: pakai varian itu
+    const vs = new Set(ocrCands(first)), alt = cands.slice(1).filter(w => vs.has(w) && ok(w)).sort((x, y) => startCount(y) - startCount(x))[0];
+    if (alt && startCount(alt) > startCount(first)) { toast(`OCR ragu “${first}” / “${alt}” → dipilih “${alt}”`); return alt; }
+  }
   for (const w of cands) if (ok(w)) return w;
   let best = '', bn = 0;
   for (const base of cands.slice(0, 3)) for (const v of ocrCands(base)) { const n = ok(v) ? startCount(v) : 0; if (n > bn) { bn = n; best = v; } }
@@ -4853,7 +4861,7 @@ function pickOcr(m) {
   if (BL.has(first)) { toast(`Hasil scan “${first}” ada di blacklist trap, diabaikan. Coba scan lagi.`); return ''; }
   return first;
 }
-const BRIDGE_LATEST = 15;
+const BRIDGE_LATEST = 16;
 let SCANP_T = 0;
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang
   let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; document.body.appendChild(el); }
