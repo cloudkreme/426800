@@ -71,7 +71,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 14
+BRIDGE_VERSION = 15
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -199,6 +199,9 @@ def _make_cb(name):
 
 
 SIDED = {f"{side} {mod}" for side in ("left", "right") for mod in ("ctrl", "shift", "alt", "windows")}
+# library 'keyboard' melaporkan sisi kiri hanya sebagai 'alt'/'ctrl'/'shift', dan Alt kanan sebagai 'alt gr' di banyak layout
+_SIDE_ALIAS = {"ctrl": "left ctrl", "shift": "left shift", "alt": "left alt", "windows": "left windows",
+               "alt gr": "right alt", "right alt gr": "right alt", "left alt gr": "right alt"}
 _sided_cbs: dict = {}      # nama tombol bersisi -> nama aksi
 _sided_held: set = set()
 _sided_hooked = False
@@ -206,7 +209,7 @@ _sided_hooked = False
 
 def _sided_hook(e):
     """Tombol modifier kiri/kanan dicocokkan lewat nama event, bukan kode pindai (hotkey 'right ctrl' bawaan library ikut terpicu Ctrl kiri)."""
-    name = e.name
+    name = _SIDE_ALIAS.get(e.name, e.name)
     if name not in _sided_cbs:
         return
     if e.event_type == "down":
@@ -577,12 +580,48 @@ def _rank(reads):
     return (seen[0] if seen else ""), seen[1:6], max((r[1] for r in reads if r[0]), default=0.0)
 
 
+def crop_box2(gray, minfrac=0.15):
+    """Seperti crop_box, tapi juga melapor apakah kotak putih menyentuh tepi tangkapan (artinya terpotong)."""
+    _, m = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY)
+    n, _, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    if n < 2:
+        return gray, False
+    i = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    x, y, w, h = (int(v) for v in st[i, :4])
+    if w < 12 or h < 12 or w * h < minfrac * gray.shape[0] * gray.shape[1]:
+        return gray, False
+    touch = x <= 1 or x + w >= gray.shape[1] - 1
+    pad = max(1, h // 40)
+    return gray[y + pad:y + h - pad, x + pad:x + w - pad], touch
+
+
+def find_prompt(sct):
+    """Baca area terpilih; bila kotak putih terpotong di tepi (huruf awal/akhir hilang), lebarkan area dan ambil kotak utuh."""
+    shot = np.array(sct.grab(region))[:, :, :3]
+    gray, touch = crop_box2(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
+    if not touch:
+        return gray
+    for ex in (0.6, 1.5):
+        g2, t2 = crop_box2(cv2.cvtColor(_grab_expanded(sct, ex), cv2.COLOR_BGR2GRAY), 0.03)
+        if not t2 and g2.shape[1] > gray.shape[1] and g2.shape[0] < gray.shape[0] * 1.6:
+            return g2
+    return gray
+
+
+def _grab_expanded(sct, ex):
+    mon = sct.monitors[0]
+    l = max(int(region["left"] - region["width"] * ex), mon["left"])
+    r = min(int(region["left"] + region["width"] * (1 + ex)), mon["left"] + mon["width"])
+    tp = max(int(region["top"] - region["height"] * 0.15), mon["top"])
+    b = min(int(region["top"] + region["height"] * 1.15), mon["top"] + mon["height"])
+    return np.array(sct.grab({"left": l, "top": tp, "width": max(r - l, 1), "height": max(b - tp, 1)}))[:, :, :3]
+
+
 def grab_and_ocr():
     """Jalur cepat: 2 pembacaan (normal + terbalik). Kembalikan (teks terbaik, [alternatif])."""
     global _last_gray
     with mss.mss() as sct:
-        shot = np.array(sct.grab(region))[:, :, :3]  # BGR
-    gray = crop_box(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
+        gray = find_prompt(sct)
     cv2.imwrite(str(HERE / "last_ocr.png"), gray)  # persis apa yang dibaca OCR
     _last_gray = gray
     g = _prep(gray, 64)

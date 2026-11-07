@@ -2677,6 +2677,7 @@ function ocrMain(e) {
   if (/^F\d{1,2}$/.test(c)) return c.toLowerCase();
   return OCR_CODES[c] || '';
 }
+const ocrAlt = () => OCR_DEFS.some(d => /^(left |right )?alt$/.test(OCR[d.id] || ''));   // Alt (kiri/kanan) dipakai OCR, jadi shortcut halaman ber-Alt mati
 function ocrPause(on) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pause_hotkeys', on })); }   // selama merekam, shortcut lama di bridge jangan ikut terpicu
 function ocrRecord(id) { SC_REC = null; OCR_REC = OCR_REC === id ? null : id; OCR_MODS.clear(); ocrPause(!!OCR_REC); renderShortcuts(); }
 function ocrCancel() { if (!OCR_REC) return; OCR_REC = null; OCR_MODS.clear(); ocrPause(false); }
@@ -2716,7 +2717,7 @@ function applyShortcutTitles() {
 }
 function renderShortcuts() {
   $('scList').innerHTML = SC_DEFS.map(d => `<div class="srow"><span>${d.label}</span><button class="kbd${SC_REC === d.id ? ' rec' : ''}" onclick="scRecord('${d.id}')">${SC_REC === d.id ? 'Tekan tombol…' : (SC[d.id] || '— kosong —')}</button></div>`).join('') +
-    `<div class="stt" style="margin:8px 0 0">OCR · Berlaku Di Luar Browser</div><div class="status" style="line-height:1.5">Boleh satu tombol, termasuk Ctrl atau Shift kanan. Disimpan di bridge, jadi langsung berlaku.</div>` +
+    `<div class="stt" style="margin:8px 0 0">OCR · Berlaku Di Luar Browser</div><div class="status" style="line-height:1.5">Boleh satu tombol, termasuk Ctrl, Shift, atau Alt kiri/kanan. Disimpan di bridge, jadi langsung berlaku.${ocrAlt() ? '<br><b>Alt dipakai OCR, jadi shortcut halaman yang memakai Alt nonaktif sementara.</b>' : ''}</div>` +
     OCR_DEFS.map(d => `<div class="srow"><span>${d.label}</span><button class="kbd${OCR_REC === d.id ? ' rec' : ''}" onclick="ocrRecord('${d.id}')">${OCR_REC === d.id ? 'Tekan tombol…' : OCR_PEND ? 'Menyimpan…' : ocrFmt(OCR[d.id])}</button></div>`).join('') +
     SC_FIXED.map(([l, k]) => `<div class="srow fixed"><span>${l}</span><span class="kbd off">${k}</span></div>`).join('');
 }
@@ -2733,6 +2734,7 @@ document.addEventListener('keydown', e => {
   const c = comboOf(e); if (!c) return;                                  // baru tombol modifier: tunggu tombol utamanya
   const last = c.split('+').pop();
   if (!/^(Ctrl|Alt)\+/.test(c) && !/^F\d{1,2}$/.test(last)) { toast('Pakai Ctrl/Alt'); return; }
+  if (ocrAlt() && /^Alt\+/.test(c)) { toast('Alt dipakai tombol OCR, jadi shortcut ber-Alt nonaktif'); return; }
   const fixed = SC_FIXED.find(f => f[1] === c) || (c === 'Ctrl+Shift+Z' ? ['Ulangi'] : null);
   const other = SC_DEFS.find(d => d.id !== SC_REC && SC[d.id] === c);
   if (fixed || other) { toast(`Sudah dipakai: ${fixed ? fixed[0] : other.label}`); return; }
@@ -2742,7 +2744,7 @@ document.addEventListener('keydown', e => {                              // menj
   if (SC_REC) return;
   const c = comboOf(e); if (!c) return;
   const d = SC_DEFS.find(x => SC[x.id] && SC[x.id] === c);
-  if (d) { e.preventDefault(); d.run(); }
+  if (d && !(ocrAlt() && /^Alt\+/.test(c))) { e.preventDefault(); d.run(); }
 });
 applyShortcutTitles();
 // kotak status bridge ikut warna titik (tanpa :has supaya jalan di semua browser)
@@ -4851,7 +4853,7 @@ function pickOcr(m) {
   if (BL.has(first)) { toast(`Hasil scan “${first}” ada di blacklist trap, diabaikan. Coba scan lagi.`); return ''; }
   return first;
 }
-const BRIDGE_LATEST = 14;
+const BRIDGE_LATEST = 15;
 let SCANP_T = 0;
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang
   let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; document.body.appendChild(el); }
