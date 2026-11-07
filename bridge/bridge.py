@@ -71,7 +71,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 13
+BRIDGE_VERSION = 14
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -307,7 +307,7 @@ def do_reselect():
 
 
 # ---------- OCR panel ban ----------
-BAN_SKIP = {"banned", "prefixes", "bannedprefixes", "you", "opponent", "yourtier", "bans"}
+BAN_SKIP = {"banned", "prefixes", "bannedprefixes", "you", "opponent", "yourtier", "bans", "noban", "nobans"}
 
 
 def _ban_tokens(img_bw, sat, shot_bw_for_ink, width):
@@ -383,7 +383,7 @@ _HDR_FUZZY = ("banned", "prefixes", "bannedprefixes", "opponent", "yourtier")
 
 def _is_header(s):
     import difflib
-    return s in BAN_SKIP or any(difflib.SequenceMatcher(None, s, h).ratio() >= 0.75 for h in _HDR_FUZZY)
+    return s in BAN_SKIP or any(difflib.SequenceMatcher(None, s, h).ratio() >= 0.75 for h in _HDR_FUZZY) or difflib.SequenceMatcher(None, s, "nobans").ratio() >= 0.88
 
 
 def _read_crop(g):
@@ -433,6 +433,7 @@ def _ban_fast_run(shot, vthr, sthr):
     merged = cv2.morphologyEx(white, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (max(5, int(mh * 1.1)), 3)))
     n, _, st, _ = cv2.connectedComponentsWithStats(merged, connectivity=8)
     you, opp = [], []
+    items, hdr = [], []
     for i in range(1, n):
         x, y, bw, bh, a = (int(v) for v in st[i])
         if bh < mh * 0.55 or bh > mh * 1.9 or bw < mh * 0.4 or bw / max(bh, 1) > 14 or a < mh * mh * 0.3:
@@ -442,10 +443,19 @@ def _ban_fast_run(shot, vthr, sthr):
         if crop.size == 0:
             continue
         txt, conf = _read_crop(crop)
-        if not txt or conf < 0.2 or _is_header(txt):
-            continue
         cx, cy = x + bw / 2, y + bh / 2
+        if txt and _is_header(txt):
+            hdr.append((cx, cy, bh, txt))
+            continue
+        if not txt or conf < 0.2:
+            continue
         left = (abs(cx - xs[0]) <= abs(cx - xs[-1])) if len(xs) >= 2 else (cx < W / 2)
+        items.append((cx, cy, bh, txt, conf, left))
+    # "NO BANS" bisa terbaca terpisah ("no" + "bans"): buang kata pendek di sebelah kiri tulisan "bans" pada baris yang sama
+    for hx, hy, hh_, ht in hdr:
+        if ht in ("bans", "noban", "nobans"):
+            items = [it for it in items if not (len(it[3]) <= 3 and abs(it[1] - hy) < 0.7 * hh_ and 0 < hx - it[0] < 6 * hh_)]
+    for cx, cy, bh, txt, conf, left in items:
         (you if left else opp).append((cy, txt, conf))
     if not you and not opp:
         return None
