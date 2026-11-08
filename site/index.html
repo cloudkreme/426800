@@ -1080,7 +1080,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .dbrow .sm{opacity:0;padding:0;width:24px;height:24px}.dbrow:hover .sm,.dbrow:focus-within .sm{opacity:1}
 .dbrow:hover{border-color:var(--mute)}
 .dbrow.new{border-color:rgba(61,255,176,.45);background:rgba(61,255,176,.07)}
-.dbrow .dbw{font-weight:600;display:block;min-width:0;overflow-wrap:anywhere;word-break:normal;text-wrap:balance;font-size:14px}   /* kata panjang: dua baris dibagi seimbang, bukan satu huruf yatim */
+.dbrow .dbw{font-weight:600;display:block;min-width:0;overflow-wrap:anywhere;word-break:normal;font-size:14px}.dbw .hy::after{content:'-'}   /* kata panjang: dua baris dibagi seimbang, bukan satu huruf yatim */
 .dbrow{padding:0 6px 0 0!important;gap:10px!important;min-height:36px!important;overflow:hidden}
 .dbrow input[type=checkbox]{appearance:none;-webkit-appearance:none;width:36px;height:36px;align-self:stretch;flex:none;margin:0;border:none;border-right:1px solid var(--line);border-radius:0;background:transparent;cursor:pointer;position:relative}
 .dbrow input[type=checkbox]:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
@@ -1134,7 +1134,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
-.tg.ul{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:4px;text-underline-offset:6px;text-decoration-skip-ink:none}
+.tg.ul{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--uc) 55%,transparent);text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-skip-ink:none}
 .dbds.dim{opacity:.38}
 .dbdt .dbpill{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 11px;border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:13px;font-weight:400;background:var(--bg)}
 .dbdt .dbpill:hover{border-color:var(--mute)}.dbdt .dbpill .ms{font-size:16px;margin:0;color:var(--mute)}
@@ -1143,8 +1143,8 @@ select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .selmenu .hn{color:var(--mute);font-size:11px;margin-left:14px;white-space:nowrap;flex:none}
 .azs select{transition:opacity .25s,border-color .25s}.azs{transition:opacity .25s}
 .azfil .azs:has(select:disabled){opacity:.5}
-.azrow{display:flex;gap:8px;min-width:0}.azrow .msb{flex:1;min-width:0}
-.azmt{flex:none;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px;white-space:nowrap;cursor:pointer}.azmt.on{border-color:var(--ok);color:var(--ok)}
+.azrow{display:flex;gap:0;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden;height:36px;box-sizing:border-box}.azrow .msb{flex:1;min-width:0;border:0!important;border-radius:0!important;background:transparent!important;height:100%}
+.azmt{flex:none;height:100%;padding:0 14px;border-radius:0;border:0;border-left:1px solid var(--line);background:transparent;color:var(--text);font-size:13px;white-space:nowrap;cursor:pointer}.azmt:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}.azmt.on{color:var(--ok)}
 .azfil .azhint:empty{display:none}
 .dbrow{cursor:pointer}
 .dbrow.open{border-color:var(--ok);box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 40%,transparent),0 0 14px -4px var(--ok)}
@@ -5191,7 +5191,7 @@ function dbAzRender(src) {
     const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), AR = azRows(L), row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azgx">${AR.map(rw => `<div class="azr" style="grid-template-columns:repeat(${AR.n},minmax(0,1fr))">${rw.map((c, ci) => `<button${ci === 0 && rw.length < AR.n ? ` style="grid-column-start:${1 + (AR.n - rw.length) / 2}"` : ''} class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div>`).join('')}</div></div>`;
     const num = (k, ph) => `<input type="number" min="0" placeholder="${ph}" value="${DB[k]}" onchange="dbEx('${k}',this.value)">`;
     const trl = DB.tr.size ? [...DB.tr].sort((x, y) => x - y).join(', ') + ' huruf' : 'Semua';
-    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label class="azm"><span>Mode</span><span class="seg" style="display:flex"><button type="button" class="dbt${DB.pm === 'akhiran' ? '' : ' active'}" onclick="dbPm('awalan')">Awalan</button><button type="button" class="dbt${DB.pm === 'akhiran' ? ' active' : ''}" onclick="dbPm('akhiran')">Akhiran</button></span></label><label>Panjang kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label>${DB.pm === 'akhiran' ? 'Akhiran yang bisa spawn' : 'Awalan hasil spawn'}<span class="azrow"><button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button>${DB.tr.size >= 2 ? `<button type="button" class="azmt${DB.tm === 'and' ? ' on' : ''}" onclick="dbTm('${DB.tm === 'and' ? 'or' : 'and'}')" title="Klik untuk ganti">${DB.tm === 'and' ? 'Semua' : 'Salah satu'}</button>` : ''}</span></label><label class="azs" title="${DB.tm === 'and' ? 'Hanya untuk Salah satu: kalau semua panjang harus cocok, semua kata sama saja' : 'Urutkan kata menurut panjang pemicu terpanjang yang cocok'}">Urutan pemicu<select class="num"${DB.tr.size >= 2 && DB.tm !== 'and' ? '' : ' disabled'} onchange="dbTs(this.value)"><option value="" data-hint="A–Z"${DB.ts ? '' : ' selected'}>Urutan biasa</option><option value="long" data-hint="${dbTsEx(true)}"${DB.ts === 'long' ? ' selected' : ''}>Terpanjang dulu</option><option value="short" data-hint="${dbTsEx(false)}"${DB.ts === 'short' ? ' selected' : ''}>Terpendek dulu</option></select></label><small class="azhint">${(() => { const Ls = [...DB.tr].sort((x, y) => y - x); if (!Ls.length) return ''; const ak = DB.pm === 'akhiran', run = Ls.length >= 3 && Ls.every((x, i) => i === 0 || Ls[i - 1] - x === 1), lab = Ls.length === 1 ? Ls[0] : run ? `${Ls[Ls.length - 1]}–${Ls[0]}` : (Ls.slice(0, -1).join(', ') + (Ls.length > 2 ? ',' : '') + ' dan ' + Ls[Ls.length - 1]), base = ak ? 'akhiran' : 'awalan', pre = Ls.length === 1 ? base[0].toUpperCase() + base.slice(1) : (DB.tm === 'and' ? '<b>Semua</b> ' : '<b>Salah satu</b> ') + base; return `${pre} <b>${lab}</b> huruf ${ak ? 'bisa spawn' : 'jadi hasil spawn'}`; })()}</small></div></div>`;
+    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label class="azm"><span>Mode</span><span class="seg" style="display:flex"><button type="button" class="dbt${DB.pm === 'akhiran' ? '' : ' active'}" onclick="dbPm('awalan')">Awalan</button><button type="button" class="dbt${DB.pm === 'akhiran' ? ' active' : ''}" onclick="dbPm('akhiran')">Akhiran</button></span></label><label>Panjang kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label>${DB.pm === 'akhiran' ? 'Akhiran yang bisa spawn' : 'Awalan hasil spawn'}<span class="azrow"><button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button>${DB.tr.size >= 2 ? `<button type="button" class="azmt${DB.tm === 'and' ? ' on' : ''}" onclick="dbTm('${DB.tm === 'and' ? 'or' : 'and'}')" title="Klik untuk ganti">${DB.tm === 'and' ? 'Semua' : 'Salah satu'}</button>` : ''}</span></label><label class="azs" title="${DB.tm === 'and' ? 'Hanya untuk mode salah satu' : 'Urutkan kata menurut panjang pemicu terpanjang yang cocok'}">Urutan pemicu<select class="num"${DB.tr.size >= 2 && DB.tm !== 'and' ? '' : ' disabled'} onchange="dbTs(this.value)"><option value="" data-hint="A–Z"${DB.ts ? '' : ' selected'}>Urutan biasa</option><option value="long" data-hint="${dbTsEx(true)}"${DB.ts === 'long' ? ' selected' : ''}>Terpanjang dulu</option><option value="short" data-hint="${dbTsEx(false)}"${DB.ts === 'short' ? ' selected' : ''}>Terpendek dulu</option></select></label><small class="azhint">${(() => { const Ls = [...DB.tr].sort((x, y) => y - x); if (!Ls.length) return ''; const ak = DB.pm === 'akhiran', run = Ls.length >= 3 && Ls.every((x, i) => i === 0 || Ls[i - 1] - x === 1), lab = Ls.length === 1 ? Ls[0] : run ? `${Ls[Ls.length - 1]}–${Ls[0]}` : (Ls.slice(0, -1).join(', ') + (Ls.length > 2 ? ',' : '') + ' dan ' + Ls[Ls.length - 1]), base = ak ? 'akhiran' : 'awalan', pre = Ls.length === 1 ? base[0].toUpperCase() + base.slice(1) : (DB.tm === 'and' ? '<b>Semua</b> ' : '<b>Salah satu</b> ') + base; return `${pre} <b>${lab}</b> huruf ${ak ? 'bisa spawn' : 'jadi hasil spawn'}`; })()}</small></div></div>`;
     body = `<div class="azbody">${row('a', A, DB.fa, 'Awalan')}${row('z', Z, DB.fz, 'Akhiran')}${ex}</div>`;
   }
   $('dbAZ').innerHTML = `<button class="azacc${DB.azOpen ? ' open' : ''}" onclick="dbAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>${body}`;
@@ -5243,7 +5243,7 @@ function dbQuery() {                                              // hasil: pred
   if (q1.includes('*')) { const parts = q1.split('*'); return { pred: dbPred(q1), p: parts[0], s: parts[parts.length - 1], m: '' }; }
   return { pred: w => w.includes(q1), p: '', s: '', m: q1 };
 }
-const TRC = { 2: '#34d399', 3: '#f87171', 4: '#60a5fa', 5: '#fbbf24', 6: '#c084fc', 7: '#f472b6' };      // warna tiap panjang awalan pemicu
+const TRC = { 2: '#22c55e', 3: '#ff4d4d', 4: '#3b6cff', 5: '#ffe033', 6: '#22d3ee', 7: '#ff7a1a' };      // warna tiap panjang awalan pemicu
 function dbTrHl(w) {      // mode Awalan: huruf 1..L; mode Akhiran: huruf terakhir sampai L dari belakang; diwarnai sesuai panjang terpendek yang memuatnya
   const ak = DB.pm === 'akhiran', n = w.length, Ls = [...DB.tr].filter(L => dbTrHit(w, L)).sort((x, y) => x - y); if (!Ls.length) return '';
   let out = '', run = '', cur = '', curU = '';
@@ -5348,9 +5348,29 @@ function dbRender() {
   dbFitWords(); dbFitDet(); dbSelInfo();
 }
 const DB_CHUNK = 120;
-function dbBreakAt(el, idx) {
+function dbBreakAt(el, idx, hy) {
   const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, acc = 0;
-  while ((n = tw.nextNode())) { if (acc + n.length > idx) { const t = n.splitText(idx - acc); t.parentNode.insertBefore(Object.assign(document.createElement('br'), { className: 'fb' }), t); return; } acc += n.length; }
+  while ((n = tw.nextNode())) { if (acc + n.length > idx) { const t = n.splitText(idx - acc); if (hy) t.parentNode.insertBefore(Object.assign(document.createElement('span'), { className: 'hy' }), t); t.parentNode.insertBefore(Object.assign(document.createElement('br'), { className: 'fb' }), t); return; } acc += n.length; }
+}
+// batas suku kata sederhana (bahasa Indonesia): V-KV, VK-KV; ng, ny, sy, kh dihitung satu konsonan
+function sylBreaks(w) {
+  const v = c => 'aeiou'.includes(c), u = []; let i = 0;
+  while (i < w.length) { const d = w.slice(i, i + 2); if (!v(w[i]) && ['ng', 'ny', 'sy', 'kh', 'ch', 'sh', 'th', 'ph'].includes(d)) { u.push([i, 2, 0]); i += 2; } else { u.push([i, 1, v(w[i]) ? 1 : 0]); i++; } }
+  const out = [];
+  for (let k = 0; k < u.length; k++) {
+    if (!u[k][2]) continue;
+    let j = k + 1; while (j < u.length && !u[j][2]) j++;
+    if (j >= u.length) break;
+    const c = j - k - 1;
+    if (c === 0) out.push(u[j][0]); else if (c === 1) out.push(u[k + 1][0]); else out.push(u[k + 2][0]);
+    k = j - 1;
+  }
+  return out;
+}
+function dbFirstLine(w) {                                                // jumlah huruf yang muat di baris pertama (pemecahan bawaan browser)
+  const tw = document.createTreeWalker(w, NodeFilter.SHOW_TEXT), r = document.createRange(); let n, i = 0, top0 = null;
+  while ((n = tw.nextNode())) for (let k = 0; k < n.length; k++, i++) { r.setStart(n, k); r.setEnd(n, k + 1); const b = r.getBoundingClientRect(); if (!b.height) continue; if (top0 === null) top0 = b.top; else if (b.top > top0 + 4) return i; }
+  return i;
 }
 function dbFitWords() {                                                 // kata yang harus turun baris dibagi rata (tidak ada satu huruf yatim di baris bawah)
   const L = $('dbList'); if (!L) return;
@@ -5358,7 +5378,13 @@ function dbFitWords() {                                                 // kata 
   const ws = [...L.querySelectorAll('.dbw')]; if (!ws.length) return;
   const lh = parseFloat(getComputedStyle(ws[0]).lineHeight) || 18;
   const need = ws.map(w => Math.round(w.getBoundingClientRect().height / lh));
-  ws.forEach((w, i) => { const n = need[i]; if (n < 2) return; const chunk = Math.ceil(w.textContent.length / n); for (let k = n - 1; k >= 1; k--) dbBreakAt(w, chunk * k); });
+  ws.forEach((w, i) => {
+    const n = need[i]; if (n < 2) return; const txt = w.textContent, len = txt.length;
+    if (n === 2) { const fit = dbFirstLine(w), bs = sylBreaks(txt.toLowerCase()).filter(b => b >= 3 && len - b >= 4), ok = bs.filter(b => b <= fit - 1);
+      const b = ok.length ? ok[ok.length - 1] : bs.length ? bs[0] : 0;
+      if (b) { dbBreakAt(w, b, true); if (Math.round(w.getBoundingClientRect().height / lh) <= 2) return; w.querySelectorAll('br.fb,span.hy').forEach(x => x.remove()); w.normalize(); } }
+    const chunk = Math.ceil(len / n); for (let k = n - 1; k >= 1; k--) dbBreakAt(w, chunk * k);
+  });
 }
 (function () { const L = $('dbList'); if (!L || !window.ResizeObserver) return; let tm; new ResizeObserver(() => { clearTimeout(tm); tm = setTimeout(() => { dbFitWords(); dbFitDet(); }, 80); }).observe(L); })();
 function dbToggle(ev, w) {
@@ -5394,8 +5420,7 @@ function dbRowHtml0(w) {
       ${editing ? `<input class="dbedit" id="dbEditIn" value="${w}" onkeydown="if(event.key==='Enter')dbEditCommit('${w}',this.value);else if(event.key==='Escape'){DB.editing=null;dbRender()}">`
                 : `<span class="dbw">${dbHl(w, DB.Q)}</span>`}
       <span class="sp"></span>
-      <button class="sm" title="Edit" onclick="dbEdit('${w}')"><span class="ms">edit</span></button>
-      <button class="sm" title="Hapus" onclick="dbDel(['${w}'])"><span class="ms">close</span></button>
+      <button class="sm" title="Opsi" onclick="dbRowMenu(event,'${w}')"><span class="ms">more_vert</span></button>
     </div>`;
 }
 (function () {                                                                                            // muat bagian berikutnya saat daftar di-scroll mendekati bawah
@@ -5455,6 +5480,7 @@ function dbDelSelected() {
   if (!confirm(`Hapus ${ws_.length} kata dari ${DB.tab === 'custom' ? 'kata tambahan' : DB.tab === 'all' ? 'kata tambahan dan kamus dasar' : 'kamus dasar'}?`)) return;
   dbDel(ws_);
 }
+function dbRowMenu(ev, w) { showMenu(ev, [{ t: '<span class="ms">edit</span> Edit', fn: `dbEdit('${w}')` }, { t: '<span class="ms">delete</span> Hapus', fn: `dbDel(['${w}'])` }], { key: 'dbrow:' + w }); }
 function dbEdit(w) { DB.editing = w; dbRender(); }
 function dbEditCommit(old, val) {
   const nw = clean(val.toLowerCase()); DB.editing = null;
