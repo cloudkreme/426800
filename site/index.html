@@ -532,7 +532,7 @@
 </div>
 <div id="msModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
-    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1" id="msTitle">Simpan match</b><button class="sm sq" onclick="msClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1" id="msTitle">Simpan match</b><button class="sm sq" onclick="msTryClose()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="status" id="msInfo" style="line-height:1.5"></div>
     <div style="display:flex;gap:8px;align-items:flex-end"><label class="msf" style="flex:1;min-width:0">Lawan<input id="msOpp" type="text" placeholder="Username lawan" autocomplete="off" spellcheck="false" oninput="msOppInput(event)" onkeydown="msOppKey(event)"></label><div class="msf" style="flex:none;width:150px"><span>Mode</span><button type="button" class="msdd" id="msModeBtn" style="height:40px" onclick="msModeMenu(event)"></button></div></div>
     <div id="msSug" class="mssgl"></div>
@@ -540,7 +540,7 @@
     <div class="msf"><span>Giliran pertama</span><div class="seg" id="msFirst" style="display:flex"></div></div>
     <label class="msf">Deskripsi (opsional)<textarea id="msDesc" rows="3" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
     <label class="msf">Kode replay (opsional)<input id="msReplay" type="text" placeholder="Tempel kode replay dari game" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msSubmit()"></label>
-    <div class="row" style="gap:8px"><button onclick="msClose()">Batal</button><button onclick="msSubmit()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
+    <div class="row" style="gap:8px"><button onclick="msTryClose()">Batal</button><button onclick="msSubmit()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
 <div id="banModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeBan()">
