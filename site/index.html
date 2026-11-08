@@ -3884,7 +3884,7 @@ function cleanRender() {
   $('clnStats').innerHTML = `<span>${vis.length} trap cocok, ${sel.length} dipilih</span><button class="sm" style="width:auto;padding:0 10px" onclick="cleanPreset('reset')">Reset Filter</button>`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<label class="crow"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)">
-      <b>${r.s}</b><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup baru</option></select><span class="bd cr">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw"><span class="rbar"><b style="width:${r.r === Infinity ? 100 : Math.max(3, Math.log(1 + r.r) / mlog * 100)}%;background:${dTier(r.r).c}"></b></span><span class="rv">${fmtR(r.r)}</span></span></label>`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
+      <b>${r.s}</b><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup baru</option></select><span class="bd cr">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw"><span class="rbar"><b style="width:${r.r === Infinity ? 100 : Math.max(3, Math.log(1 + r.r) / mlog * 100)}%;background:${dTier(r.r).c}"></b></span><span class="rv">${fmtR(r.r)}</span></span></label>`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
   $('clnList').scrollTop = sc;
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
   $('clnSelN').textContent = `(${sel.length}/${vis.length})`;
@@ -4146,7 +4146,7 @@ function renderDisc(focusId) {
           <tbody>${shown.map(d => {
             const t = dTier(d.r), w = d.r === Infinity ? 100 : Math.max(2, Math.log(1 + d.r) / maxLog * 100), g = d.gi >= 0 ? GROUPS[d.gi] : null;
             return `<tr data-s="${d.s}" class="${g && g.off ? 'dim ' : ''}drt${DISC.open === d.s ? ' open' : ''}" onclick="discToggle('${d.s}')"><td class="sel" onclick="event.stopPropagation()"><input type="checkbox"${DISC.sel.has(d.s) ? ' checked' : ''} onchange="discSelTog('${d.s}',this.checked)"></td><td class="pw"><i>…</i>${d.s}${CONF[d.s] > 0 ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[d.s]}×)">check_circle</span>` : ''}${discFrom(d) ? `<small class="from">↑ ${discFrom(d)}</small>` : ''}</td>
-              <td onclick="event.stopPropagation()"><select class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)}"` : ''} title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Tanpa grup'}" onchange="discGrp('${d.s}',this.value)"><option value="">–</option>${GROUPS.map((x, k) => `<option value="${k}" data-c="${gcolor(k)}"${k === d.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">＋ Grup baru</option></select></td>
+              <td onclick="event.stopPropagation()"><select class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)}"` : ''} title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Tanpa grup'}" onchange="discGrp('${d.s}',this.value)"><option value="">–</option>${GROUPS.map((x, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (x.name ? ' ' + x.name : ''))}"${k === d.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">＋ Grup baru</option></select></td>
               <td class="rn">${d.e.toLocaleString('id-ID')}</td><td class="rn${d.tot <= 1 ? ' bad' : ''}">${d.rem === d.tot ? d.tot : d.rem + '/' + d.tot}</td>
               <td class="rn"><div class="rcell"><div class="bar"><b style="width:${w}%;background:${t.c}"></b></div><span class="rv">${fmtR(d.r)}</span></div></td>
               <td class="act">${g ? `<button class="sm acc" style="--gc:${gcolor(d.gi)}" onclick="event.stopPropagation();discDel('${d.s}')" data-tip="Hapus dari grup #${d.gi + 1}"><span class="ms">bookmark_added</span></button>` : `<button class="sm" onclick="event.stopPropagation();discMenu(event,'${d.s}')" data-tip="Masukkan ke grup"><span class="ms">add</span></button>`}</td></tr>${DISC.open === d.s ? discDetail(d) : ''}`;
@@ -5235,15 +5235,23 @@ function dbBaseIdx() {                                            // sekali per 
   }
   return DBX;
 }
+const dbTrLevel = w => { let b = 0; for (const L of DB.tr) if (L > b && w.length > L && endCount(w.slice(0, L)) > 0) b = L; return b; };      // panjang awalan pemicu terpanjang yang cocok untuk kata ini
 function dbPick(custom, src, pred, none, so) {
   const cap = DB_CAP, vis = []; let total = 0;
   if (custom) {                                                   // kata tambahan: sedikit, cara sederhana
     const m = src.filter(pred); total = m.length;
-    if (so === 'az') m.sort(); else if (so === 'za') m.sort().reverse();
+    if (so === 'trig') m.sort((x, y) => dbTrLevel(y) - dbTrLevel(x) || (x < y ? -1 : 1));
+    else if (so === 'az') m.sort(); else if (so === 'za') m.sort().reverse();
     else if (so === 'short' || so === 'long') m.sort((a, b) => (so === 'short' ? a.length - b.length : b.length - a.length) || (a < b ? -1 : 1));
     return { vis: m.slice(0, cap), total };
   }
   const X = dbBaseIdx(), a = X.az;
+  if (so === 'trig') {
+    const bk = {}; for (let i = 0; i < a.length; i++) { const w = a[i]; if (none || pred(w)) { total++; const lv = dbTrLevel(w); (bk[lv] || (bk[lv] = [])).push(w); } }
+    const ks = Object.keys(bk).map(Number).sort((x, y) => y - x);
+    outer2: for (const k of ks) for (const w of bk[k]) { vis.push(w); if (vis.length >= cap) break outer2; }
+    return { vis, total };
+  }
   if (so === 'short' || so === 'long') {
     if (none) total = a.length; else for (let i = 0; i < a.length; i++) if (pred(a[i])) total++;
     const ks = []; for (let k = 0; k < X.len.length; k++) if (X.len[k]) ks.push(k); if (so === 'long') ks.reverse();
@@ -5256,8 +5264,9 @@ function dbPick(custom, src, pred, none, so) {
   return { vis, total };
 }
 function dbSortMenu(ev) {
-  const cur = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort, it = (k, t) => ({ t: `<span class="ms">${cur === k ? 'check' : ''}</span> ${t}`, fn: `dbSetSort('${k}')` });
-  showMenu(ev, [...(DB.tab === 'custom' ? [it('new', 'Terbaru')] : []), it('az', 'A → Z'), it('za', 'Z → A'), it('short', 'Terpendek'), it('long', 'Terpanjang')], { left: true, gap: 6 });
+  let cur = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort; if (DB.sort === 'new' && DB.tr.size > 1) cur = 'trig';
+  const it = (k, t) => ({ t: `<span class="ms">${cur === k ? 'check' : ''}</span> ${t}`, fn: `dbSetSort('${k}')` });
+  showMenu(ev, [...(DB.tr.size ? [it('trig', 'Pemicu terpanjang dulu')] : []), ...(DB.tab === 'custom' ? [it('new', 'Terbaru')] : []), it('az', 'A → Z'), it('za', 'Z → A'), it('short', 'Terpendek'), it('long', 'Terpanjang')], { left: true, gap: 6 });
 }
 function dbSetSort(k) { DB.sort = k; DB.sel = new Set(); dbRender(); }
 function dbScan(v) {                                              // scan OCR saat di halaman database: langsung cari kata yang cocok
@@ -5281,7 +5290,8 @@ function dbRender() {
   const custom = DB.tab === 'custom', Q = dbQuery(), pred0 = Q.pred, src = custom ? CUSTOM.slice().reverse() : BASE;   // tambahan: yang terbaru di atas
   dbAzRender(src);
   const fa = DB.fa, fz = DB.fz, ex = dbExOn(), pred = w => (!fa.size || fa.has(w[0])) && (!fz.size || fz.has(w[w.length - 1])) && pred0(w) && (!ex || dbExOk(w));
-  const none = Q.none && !fa.size && !fz.size && !ex, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
+  let none = Q.none && !fa.size && !fz.size && !ex, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
+  if (DB.sort === 'new' && DB.tr.size > 1) so = 'trig';      // pilih 2+ panjang pemicu: yang terpanjang tampil lebih dulu, kecuali kamu memilih urutan lain
   const { vis, total } = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
   $('dbNC').textContent = CUSTOM.length.toLocaleString('id-ID'); $('dbNB').textContent = BASE.length.toLocaleString('id-ID');
@@ -5895,7 +5905,7 @@ function selMark(i) { if (!SELM) return; SELM.idx = i; [...SELM.el.children].for
 function selOpen(sel) {
   if (sel.disabled || sel.multiple) return; const same = SELM && SELM.sel === sel; selClose(); if (same) return;
   const opts = [...sel.options].filter(o => !o.hidden), el = document.createElement('div'); el.className = 'selmenu';
-  el.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.selected ? 'on' : ''}${o.disabled ? ' dis' : ''}"${o.disabled ? ' disabled' : ''}${o.dataset.c ? ` style="--oc:${o.dataset.c}"` : ''}><span class="t">${o.dataset.grad === 'br' ? '<span style="color:#ff9f43">Brutal</span> <span style="color:var(--text)">&amp;</span> <span style="color:#ff5f7e">Ranked</span>' : esc(o.textContent)}</span><span class="ms ck">${o.selected ? 'check' : ''}</span></button>`).join('');
+  el.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.selected ? 'on' : ''}${o.disabled ? ' dis' : ''}"${o.disabled ? ' disabled' : ''}${o.dataset.c ? ` style="--oc:${o.dataset.c}"` : ''}><span class="t">${o.dataset.grad === 'br' ? '<span style="color:#ff9f43">Brutal</span> <span style="color:var(--text)">&amp;</span> <span style="color:#ff5f7e">Ranked</span>' : esc(o.dataset.full || o.textContent)}</span><span class="ms ck">${o.selected ? 'check' : ''}</span></button>`).join('');
   document.body.appendChild(el);
   const r = sel.getBoundingClientRect(), w = Math.max(r.width, 150); el.style.minWidth = w + 'px';
   const h = el.offsetHeight, below = innerHeight - r.bottom - 12, above = r.top - 12, up = h > below && above > below, mh = Math.max(120, up ? above : below);
