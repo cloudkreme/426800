@@ -410,10 +410,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div class="dbgrid">
       <section class="panel dbmain">
         <div class="dbtools">
-          <div class="seg dbtabs">
-            <button class="dbt" id="dbTabC" onclick="dbTab('custom')">Tambahan <b id="dbNC">0</b></button>
-            <button class="dbt" id="dbTabB" onclick="dbTab('base')">Dasar <b id="dbNB">0</b></button>
-          </div>
+          <select id="dbSrc" class="num" onchange="dbTab(this.value)" title="Sumber kata"></select>
           <div class="dbsrch">
             <button id="dbMode" class="mt active" onclick="dbModeMenu(event)" title="Mode pencarian"><b id="dbModeGlyph">A···</b><span class="ms">expand_more</span></button>
             <input type="search" id="dbSearch" placeholder="Awalan…" autocomplete="off" spellcheck="false" oninput="dbRenderSoon()">
@@ -1137,6 +1134,11 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+.dbds.dim{opacity:.38}
+.dbdt .dbpill{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 11px;border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:13px;font-weight:400;background:var(--bg)}
+.dbdt .dbpill:hover{border-color:var(--mute)}.dbdt .dbpill .ms{font-size:16px;margin:0;color:var(--mute)}
+#dbDelSel:disabled{opacity:.4;cursor:default}
+#dbSrc{flex:none;width:auto;min-width:124px;height:36px;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);color:var(--text);padding-left:12px}
 .selmenu .hn{color:var(--mute);font-size:11px;margin-left:14px;white-space:nowrap;flex:none}
 .azs select{transition:opacity .25s,border-color .25s}.azs{transition:opacity .25s}
 .azfil .azs:has(select:disabled){opacity:.5}
@@ -5166,7 +5168,7 @@ function dbEx(k, v) { DB[k] = (v === '' || !isFinite(+v)) ? '' : String(Math.max
 function dbExClear() { DB.tr.clear(); DB.ts = ''; DB.tm = 'or'; DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); dbRender(); }
 function dbAzClear(k) { (k === 'a' ? DB.fa : DB.fz).clear(); DB.sel = new Set(); dbRender(); }
 let DBAZC = { src: null, n: -1, A: {}, Z: {} };
-function dbAzToggle() { DB.azOpen = !DB.azOpen; lsSet('wh_dbaz', DB.azOpen); dbAzRender(DB.tab === 'custom' ? CUSTOM : BASE); }
+function dbAzToggle() { DB.azOpen = !DB.azOpen; lsSet('wh_dbaz', DB.azOpen); dbAzRender(dbSrcArr()); }
 function azRows(L) {      // bagi 26 huruf ke baris-baris; sel tetap semi-persegi, baris terakhir boleh pendek asal sisa kolom kosong genap (dipusatkan)
   const box = $('dbAZ'), w = box ? box.clientWidth : innerWidth, cw = innerWidth >= 1100 ? (w - 56) / 2 : w - 24, maxN = Math.max(6, Math.floor(cw / 33)), tot = L.length;
   let rows = Math.max(2, Math.ceil(tot / maxN)), n = 0;
@@ -5175,7 +5177,7 @@ function azRows(L) {      // bagi 26 huruf ke baris-baris; sel tetap semi-perseg
   const out = []; for (let i = 0; i < tot; i += n) out.push(L.slice(i, i + n));
   out.n = n; return out;
 }
-let AZRT = 0; addEventListener('resize', () => { clearTimeout(AZRT); AZRT = setTimeout(() => { if (document.body.classList.contains('v-db') && DB.azOpen) dbAzRender(DB.tab === 'custom' ? CUSTOM : BASE); }, 120); });
+let AZRT = 0; addEventListener('resize', () => { clearTimeout(AZRT); AZRT = setTimeout(() => { if (document.body.classList.contains('v-db') && DB.azOpen) dbAzRender(dbSrcArr()); }, 120); });
 function dbAzRender(src) {
   const one = S => [...S][0].toUpperCase();
   const sum = (DB.fa.size || DB.fz.size || dbExOn()) ? '<b>Aktif</b>' : 'Default';
@@ -5215,7 +5217,13 @@ function openDb(tab, focusAdd) {
 function closeDb() { setView('search'); }
 function dbTab(t) { DB.tab = t; DB.sel = new Set(); DB.editing = null; dbRender(); }
 function renderCustom() { $('customN').textContent = CUSTOM.length; dbRender(); }
-const dbWords = tab => tab === 'custom' ? CUSTOM : BASE;
+let DBALL = { b: null, c: '', arr: [] };
+function dbAll() {
+  const c = CUSTOM.join('\n'); if (DBALL.b !== BASE || DBALL.c !== c) { const set = new Set(BASE); CUSTOM.forEach(w => set.add(w)); DBALL = { b: BASE, c, arr: [...set].sort() }; }
+  return DBALL.arr;
+}
+const dbWords = tab => tab === 'custom' ? CUSTOM : tab === 'all' ? dbAll() : BASE;
+const dbSrcArr = () => DB.tab === 'custom' ? CUSTOM : DB.tab === 'all' ? dbAll() : BASE;
 function dbPred(q) {                                              // ab* = awalan, *an = akhiran, a*z = keduanya, selain itu "mengandung"
   q = q.toLowerCase().replace(/[^a-z*]/g, ''); if (!q) return () => true;
   if (q.includes('*')) { const re = new RegExp('^' + q.split('*').join('.*') + '$'); return w => re.test(w); }
@@ -5251,11 +5259,11 @@ function dbHl(w, Q) {
 }
 // ---- pengambilan kata cepat: tanpa mengurutkan 226 ribu kata tiap ketikan ----
 let DBX = { base: null, az: null, len: null };
-function dbBaseIdx() {                                            // sekali per kamus: daftar urut a-z + pengelompokan per panjang
-  if (DBX.base !== BASE) {
-    let ok = true; for (let i = 1; i < BASE.length; i++) if (BASE[i - 1] > BASE[i]) { ok = false; break; }
-    const az = ok ? BASE : BASE.slice().sort(), len = []; for (const w of az) (len[w.length] || (len[w.length] = [])).push(w);
-    DBX = { base: BASE, az, len };
+function dbBaseIdx(S = BASE) {                                    // sekali per sumber: daftar urut a-z + pengelompokan per panjang
+  if (DBX.base !== S) {
+    let ok = true; for (let i = 1; i < S.length; i++) if (S[i - 1] > S[i]) { ok = false; break; }
+    const az = ok ? S : S.slice().sort(), len = []; for (const w of az) (len[w.length] || (len[w.length] = [])).push(w);
+    DBX = { base: S, az, len };
   }
   return DBX;
 }
@@ -5274,7 +5282,7 @@ function dbPick(custom, src, pred, none, so) {
     else if (so === 'short' || so === 'long') m.sort((a, b) => (so === 'short' ? a.length - b.length : b.length - a.length) || (a < b ? -1 : 1));
     return { vis: m.slice(0, cap), total };
   }
-  const X = dbBaseIdx(), a = X.az;
+  const X = dbBaseIdx(src), a = X.az;
   if (so === 'trig' || so === 'trigs') {
     const bk = {}; for (let i = 0; i < a.length; i++) { const w = a[i]; if (none || pred(w)) { total++; const lv = dbTrLevel(w); (bk[lv] || (bk[lv] = [])).push(w); } }
     const ks = Object.keys(bk).map(Number).sort((x, y) => so === 'trig' ? y - x : x - y);
@@ -5316,16 +5324,16 @@ function dbSetMode(m) {
 }
 function dbRender() {
   if (!document.body.classList.contains('v-db')) return;
-  const custom = DB.tab === 'custom', Q = dbQuery(), pred0 = Q.pred, src = custom ? CUSTOM.slice().reverse() : BASE;   // tambahan: yang terbaru di atas
+  const custom = DB.tab === 'custom', Q = dbQuery(), pred0 = Q.pred, src = custom ? CUSTOM.slice().reverse() : DB.tab === 'all' ? dbAll() : BASE;   // tambahan: yang terbaru di atas
   dbAzRender(src);
   const fa = DB.fa, fz = DB.fz, ex = dbExOn(), pred = w => (!fa.size || fa.has(w[0])) && (!fz.size || fz.has(w[w.length - 1])) && pred0(w) && (!ex || dbExOk(w));
   let none = Q.none && !fa.size && !fz.size && !ex, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
   if (DB.tr.size && DB.ts && DB.tm !== 'and') so = DB.ts === 'long' ? 'trig' : 'trigs';      // urutan pemicu dipilih di filter
   const { vis, total } = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
-  $('dbNC').textContent = CUSTOM.length.toLocaleString('id-ID'); $('dbNB').textContent = BASE.length.toLocaleString('id-ID');
-  $('dbTabC').classList.toggle('active', custom); $('dbTabB').classList.toggle('active', !custom);
+  { const sel = $('dbSrc'), n = a => a.length.toLocaleString('id-ID'); if (sel) { sel.innerHTML = `<option value="custom" data-hint="${n(CUSTOM)}">Tambahan</option><option value="base" data-hint="${n(BASE)}">Dasar</option><option value="all" data-hint="${n(dbAll())}">Semua</option>`; sel.value = DB.tab; } }
   $('dbAddIn').placeholder = custom ? 'Ketik satu kata atau banyak sekaligus, dipisah spasi, koma, atau baris baru.' : 'Ketik satu kata atau banyak sekaligus untuk kamus dasar, dipisah spasi, koma, atau baris baru.';
+  if (DB.tab === 'all') $('dbAddIn').placeholder = 'Kata baru masuk ke kata tambahan. Pisahkan dengan spasi, koma, atau baris baru.';
   $('dbCount').textContent = `${total.toLocaleString('id-ID')} kata${total > DB_CAP ? ` · ${DB_CAP} teratas` : ''}`;
   const key = [DB.tab, DB.sort, DB.qm, $('dbSearch').value, $('dbSearch2').value, [...fa], [...fz], [...DB.tr], DB.pm, DB.ts, DB.tm, DB.lmin, DB.lmax, DB.umin, DB.umax, src.length].join('|'), sc = $('dbList').scrollTop;
   if (key !== DB.key) { DB.key = key; DB.shown = DB_CHUNK; }                                            // kueri baru: mulai dari bagian pertama; edit/hapus: pertahankan posisi
@@ -5355,16 +5363,16 @@ function dbToggle(ev, w) {
 }
 function dbGoSearch(v, m) { DB.open = ''; DB.fa.clear(); DB.fz.clear(); DB.tr.clear(); DB.ts = ''; DB.tm = 'or'; DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); $('dbSearch2').value = ''; $('dbSearch').value = v; dbSetMode(m); const l = $('dbList'); if (l) l.scrollTop = 0; }
 function dbDetailHtml(w) {
-  const ak = DB.pm === 'akhiran', Ls = (DB.tr.size ? [...DB.tr] : [2, 3, 4, 5, 6, 7]).filter(L => L < w.length).sort((x, y) => y - x), az = dbBaseIdx().az, secs = [];
+  const ak = DB.pm === 'akhiran', Ls = [7, 6, 5, 4, 3, 2].filter(L => L < w.length), az = dbBaseIdx().az, secs = [];
   for (const L of Ls) {
     // mode Awalan: kata yang BERAKHIRAN awalan w (L huruf pertama); mode Akhiran: kata yang BERAWALAN akhiran w (L huruf terakhir)
     const p = ak ? w.slice(w.length - L) : w.slice(0, L), list = []; let total = 0;
     for (let i = 0; i < az.length; i++) { const x = az[i]; if (x === w) continue; if (ak ? x.startsWith(p) : x.endsWith(p)) { total++; if (list.length < 40) list.push(x); } }
     const col = TRC[L] || 'var(--text)', chip = x => ak ? `<span class="dw"><b style="color:${col}">${p}</b>${x.slice(L)}</span>` : `<span class="dw">${x.slice(0, x.length - L)}<b style="color:${col}">${p}</b></span>`;
     const lab = ak ? `${total.toLocaleString('id-ID')} solve${total < 2 ? ' · tidak muncul di game' : ''}` : `${total.toLocaleString('id-ID')} kata berakhiran`;
-    secs.push(`<div class="dbds"><div class="dbdh"><b style="color:${col}">${p}</b><span>${lab}</span></div><div class="dbdc" data-total="${total}">${list.map(chip).join('')}${total ? `<button type="button" class="kbmore dbmore" onclick="dbGoSearch('${p}','${ak ? 'start' : 'end'}')" title="Cari ${ak ? 'awalan' : 'akhiran'} ${p}">+${(total - list.length).toLocaleString('id-ID')} lagi</button>` : '<span class="kbmore">Tidak ada</span>'}</div></div>`);
+    secs.push(`<div class="dbds${DB.tr.size && !DB.tr.has(L) ? ' dim' : ''}"><div class="dbdh"><b style="color:${col}">${p}</b><span>${lab}</span></div><div class="dbdc" data-total="${total}">${list.map(chip).join('')}${total ? `<button type="button" class="kbmore dbmore" onclick="dbGoSearch('${p}','${ak ? 'start' : 'end'}')" title="Cari ${ak ? 'awalan' : 'akhiran'} ${p}">+${(total - list.length).toLocaleString('id-ID')} lagi</button>` : '<span class="kbmore">Tidak ada</span>'}</div></div>`);
   }
-  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">${ak ? 'Solve dari akhiran' : 'Kata yang spawn awalan'} <b>${w}</b><button type="button" class="dbsrch" onclick="dbGoSearch('${w}','start')" title="Cari kata ini"><span class="ms">search</span></button></div>${secs.length ? `<div class="dbdg" style="--n:${Math.min(secs.length, 7)}">${secs.join('')}</div>` : '<div class="dbdc"><span class="kbmore">Kata terlalu pendek untuk panjang terpilih</span></div>'}</div>`;
+  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">${ak ? 'Solve dari akhiran' : 'Kata yang spawn awalan'} <button type="button" class="dbpill" onclick="dbGoSearch('${w}','start')" title="Cari kata ini"><span>${w}</span><span class="ms">search</span></button></div>${secs.length ? `<div class="dbdg" style="--n:${Math.min(secs.length, 7)}">${secs.join('')}</div>` : '<div class="dbdc"><span class="kbmore">Kata terlalu pendek untuk panjang terpilih</span></div>'}</div>`;
 }
 function dbFitDet() {      // tiap solve maksimal dua baris; sisanya diringkas jadi "+N lagi"
   document.querySelectorAll('#dbList .dbdc[data-total]').forEach(c => {
@@ -5399,7 +5407,7 @@ function dbSelInfo() {
   const n = DB.vis.filter(w => DB.sel.has(w)).length;
   $('dbAll').checked = DB.vis.length > 0 && n === DB.vis.length; $('dbAll').indeterminate = n > 0 && n < DB.vis.length;
   $('dbSelN').textContent = n ? `(${n})` : '';
-  $('dbDelSel').disabled = !n;
+  { const b = $('dbDelSel'); b.disabled = !n; b.innerHTML = `<span class="ms">delete</span> Hapus${n ? ` (${n})` : ''}`; b.title = n ? `Hapus ${n} kata yang dicentang dari ${DB.tab === 'custom' ? 'kata tambahan' : DB.tab === 'all' ? 'kata tambahan dan kamus dasar' : 'kamus dasar'}` : 'Centang kata dulu untuk menghapus'; }
 }
 function dbTick(w, on) { on ? DB.sel.add(w) : DB.sel.delete(w); dbSelInfo(); }
 function dbSelAll(on) { DB.vis.forEach(w => on ? DB.sel.add(w) : DB.sel.delete(w)); dbRender(); }
@@ -5426,17 +5434,21 @@ function undoDb() {
 }
 const dbTokens = s => [...new Set(s.toLowerCase().split(/[\s,;]+/).map(clean).filter(w => w.length > 1))];
 function dbAdd() {
-  const inp = $('dbAddIn'), tab = DB.tab, own = new Set(dbWords(tab)), tok = dbTokens(inp.value), fresh = tok.filter(w => !own.has(w));
+  const inp = $('dbAddIn'), tab = DB.tab === 'all' ? 'custom' : DB.tab, own = new Set(dbWords(tab)), tok = dbTokens(inp.value), fresh = tok.filter(w => !own.has(w));
   if (!tok.length) return;
   if (!fresh.length) { toast('Sudah ada'); return; }
   if (tab === 'custom') fresh.forEach(w => DB.recent.add(w));
   dbRun([{ tab, remove: [], add: fresh }], `${fresh.length} kata ditambahkan`);
   inp.value = ''; inp.focus();
 }
-function dbDel(words) { if (words.length) { dbRun([{ tab: DB.tab, remove: words, add: [] }], `${words.length} kata dihapus`); words.forEach(w => DB.sel.delete(w)); } }
+function dbDel(words) {
+  if (!words.length) return;
+  const ops = DB.tab === 'all' ? [{ tab: 'custom', remove: words.filter(w => CUSTOM.includes(w)), add: [] }, { tab: 'base', remove: words.filter(w => BASE.includes(w)), add: [] }].filter(o => o.remove.length) : [{ tab: DB.tab, remove: words, add: [] }];
+  dbRun(ops, `${words.length} kata dihapus`); words.forEach(w => DB.sel.delete(w));
+}
 function dbDelSelected() {
   const ws_ = [...DB.sel]; if (!ws_.length) return;
-  if (!confirm(`Hapus ${ws_.length} kata dari ${DB.tab === 'custom' ? 'kata tambahan' : 'kamus dasar'}?`)) return;
+  if (!confirm(`Hapus ${ws_.length} kata dari ${DB.tab === 'custom' ? 'kata tambahan' : DB.tab === 'all' ? 'kata tambahan dan kamus dasar' : 'kamus dasar'}?`)) return;
   dbDel(ws_);
 }
 function dbEdit(w) { DB.editing = w; dbRender(); }
@@ -5444,13 +5456,14 @@ function dbEditCommit(old, val) {
   const nw = clean(val.toLowerCase()); DB.editing = null;
   if (nw.length < 2 || nw === old) { dbRender(); return; }
   if (dbWords(DB.tab).includes(nw)) { toast(`“${nw}” sudah ada`); dbRender(); return; }
-  if (DB.tab === 'custom') DB.recent.add(nw);
-  dbRun([{ tab: DB.tab, remove: [old], add: [nw] }], `“${old}” → “${nw}”`);
+  const tabs = DB.tab === 'all' ? ['custom', 'base'].filter(t => dbWords(t).includes(old)) : [DB.tab];
+  if (tabs.includes('custom')) DB.recent.add(nw);
+  dbRun(tabs.map(t => ({ tab: t, remove: [old], add: [nw] })), `“${old}” → “${nw}”`);
 }
 function dbDlMenu(ev) { showMenu(ev, [{ t: '<span class="ms">description</span> Teks (.txt)', fn: "dbDownload('txt')" }, { t: '<span class="ms">table_chart</span> CSV (.csv)', fn: "dbDownload('csv')" }, { t: '<span class="ms">data_object</span> JSON (.json)', fn: "dbDownload('json')" }], { left: true, gap: 6 }); }
 function dbDownload(fmt = 'txt') {
   const list = dbWords(DB.tab), json = fmt === 'json', csv = fmt === 'csv', blob = new Blob([json ? JSON.stringify(list) : csv ? 'kata\n' + list.join('\n') + '\n' : list.join('\n') + '\n'], { type: json ? 'application/json' : csv ? 'text/csv' : 'text/plain' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = (DB.tab === 'custom' ? 'kata-tambahan' : 'kamus-dasar') + (json ? '.json' : csv ? '.csv' : '.txt'); a.click();
+  a.href = URL.createObjectURL(blob); a.download = (DB.tab === 'custom' ? 'kata-tambahan' : DB.tab === 'all' ? 'semua-kata' : 'kamus-dasar') + (json ? '.json' : csv ? '.csv' : '.txt'); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(`${list.length.toLocaleString('id-ID')} kata diunduh`);
 }
 
