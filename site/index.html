@@ -52,6 +52,12 @@
   .gh span { color:var(--mute); font-weight:600; margin-left:auto; font-size:10px; letter-spacing:.6px; text-transform:uppercase; white-space:nowrap; }
   .more { text-align:center; color:var(--mute); font-size:12px; padding:8px 0; }
   .empty { text-align:center; color:var(--mute); padding:40px 0; }
+  input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:18px;height:18px;margin:0;border:1px solid var(--line);border-radius:5px;background:var(--bg);cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+  input[type=checkbox]:hover{border-color:var(--mute)}
+  input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:color-mix(in srgb,var(--ok) 22%,transparent);border-color:var(--ok)}
+  input[type=checkbox]:checked::after{content:'';position:absolute;left:50%;top:50%;width:9px;height:5px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
+  input[type=checkbox]:indeterminate::after{content:'';position:absolute;left:50%;top:50%;width:9px;height:2px;background:var(--ok);transform:translate(-50%,-50%)}
+  input[type=checkbox]:disabled{opacity:.4;cursor:default}
   #toast { z-index:999; position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--card); border:1px solid var(--ok); padding:8px 16px; border-radius:20px; font-size:12px; opacity:0; transition:opacity .25s; pointer-events:none; }
 </style>
 <script src="config.js"></script>
@@ -203,9 +209,10 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 .kbh:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
 .kbr.open>.kbh{background:color-mix(in srgb,var(--ok) 6%,transparent)}
 .kbp{font-weight:800;font-size:18px;letter-spacing:.5px;min-width:74px;display:flex;align-items:center;gap:4px}
-.kbp .vfy{font-size:16px;margin:0}
+.kbp .vfy{font-size:16px;margin:0 0 0 10px}
+.kbp .kbchkic{margin-left:10px}
 .kbp .vfy:not(.nv){color:var(--ok)}
-.kbp .vfy.nv{color:var(--mute);opacity:.55}
+.kbp .vfy.nv{color:color-mix(in srgb,var(--text) 55%,var(--bg))}
 .kbpills{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
 .kpill .ms{font-size:14px;margin:0 0 0 2px;vertical-align:-3px;width:auto}
 .kakh{font-weight:700;letter-spacing:.5px}
@@ -292,7 +299,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <body>
 <header>
   <div class="row top">
-    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span><button id="btnScan" onclick="ocrMenu(event)" title="Scan OCR" style="padding:0 0 0 10px;gap:0"><span class="ms">document_scanner</span><span style="align-self:stretch;display:inline-flex;align-items:center;margin-left:9px;padding:0 6px 0 5px;border-left:1px solid var(--line)"><span class="ms" style="font-size:16px;width:16px;margin:0">expand_more</span></span></button></div><span class="status" id="status" style="display:none">Bridge offline</span>
+    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span></div><span class="status" id="status" style="display:none">Bridge offline</span>
     <button class="gmt" id="viewBtn" onclick="openView()" title="Strategi & Tampilan"><span class="ms" id="viewIco">shield</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
@@ -365,8 +372,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </aside>
 <div id="sideGrip" title="Geser untuk ubah ukuran sidebar"></div>
 <div id="trapModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeAddTrap()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
-    <div style="font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="ms">add</span> Tambah trap <span id="trapWhere" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="trapMode" class="num dsel" onchange="trapSetMode(this.value)" title="Mode"></select><select id="trapPre" class="num dsel" onchange="trapSetPre(this.value)" title="Preset"></select></span></div>
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">add</span> Tambah trap</div>
+    <div id="trapWhere" class="trapsel"><label>Mode<select id="trapMode" class="num" onchange="trapSetMode(this.value)"></select></label><label>Preset<select id="trapPre" class="num" onchange="trapSetPre(this.value)"></select></label></div>
     <div class="row" style="align-items:stretch">
       <input type="text" id="trapIn" placeholder="akhiran (boleh banyak: yl yn ii)" autocomplete="off" spellcheck="false" style="font-size:15px" oninput="trapPreview()" onkeydown="if(event.key==='Enter')submitTrap()">
       <button onclick="submitTrap()" style="border-color:var(--ok);color:var(--ok)">Tambah</button>
@@ -377,11 +385,13 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="scModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeShortcuts()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
-    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">keyboard</span> Shortcuts</div>
-    <div class="status" style="line-height:1.5">Klik shortcut, lalu tekan kombinasi barunya (wajib pakai Ctrl atau Alt). Backspace mengosongkan, Esc membatalkan.</div>
-    <div id="scList" style="display:flex;flex-direction:column;gap:6px"></div>
-    <div class="row"><button onclick="resetShortcuts()"><span class="ms">restart_alt</span> Bawaan</button><button onclick="closeShortcuts()" style="margin-left:auto">Tutup</button></div>
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;gap:0;padding:0">
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px;padding:16px;border-bottom:1px solid var(--line);flex:none"><span class="ms">keyboard</span> Shortcuts</div>
+    <div style="overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px;min-height:0">
+      <div class="status" style="line-height:1.5">Klik shortcut, lalu tekan kombinasi barunya (wajib pakai Ctrl atau Alt). Backspace mengosongkan, Esc membatalkan.</div>
+      <div id="scList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="row"><button onclick="resetShortcuts()"><span class="ms">restart_alt</span> Bawaan</button><button onclick="closeShortcuts()" style="margin-left:auto">Tutup</button></div>
+    </div>
   </div>
 </div>
 <div id="ctx" class="ctx"></div>
@@ -389,8 +399,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 <main><div id="out" class="empty">Memuat kata...</div><div id="disc" style="display:none"></div><div id="kb" style="display:none"></div>
 <div id="dbpage" style="display:none"><div class="dbbox">
     <div class="dhead"><h2 class="dtitle">Database Kata</h2><span class="sp"></span>
+      <button id="dbSortBtn" onclick="dbSortMenu(event)" title="Urutkan"><span class="ms">sort</span></button>
       <button onclick="undoDb()" title="Urungkan perubahan terakhir"><span class="ms">undo</span></button>
-      <button id="dbDl" onclick="dbDlMenu(event)" title="Unduh tab ini"><span class="ms">download</span> Unduh <span class="ms">expand_more</span></button>
+      <button id="dbDl" class="splitb" onclick="dbDlMenu(event)" title="Unduh tab ini"><span class="sb1"><span class="ms">download</span><span>Unduh</span></span><span class="sb2"><span class="ms">expand_more</span></span></button>
     </div>
     <div class="dbgrid">
       <section class="panel dbmain">
@@ -404,7 +415,6 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
             <input type="search" id="dbSearch" placeholder="Awalan…" autocomplete="off" spellcheck="false" oninput="dbRenderSoon()">
             <input type="search" id="dbSearch2" placeholder="Akhiran…" autocomplete="off" spellcheck="false" oninput="dbRenderSoon()" style="display:none">
           </div>
-          <button id="dbSortBtn" onclick="dbSortMenu(event)" title="Urutkan"><span class="ms">sort</span></button>
         </div>
         <div class="dbaz" id="dbAZ"></div>
         <div class="dbselbar">
@@ -631,7 +641,12 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </div>
 <div id="brModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeBr()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
-    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">sensors_off</span> Bridge belum terhubung</b><button class="sm sq" onclick="closeBr()" title="Tutup"><span class="ms">close</span></button></div>
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms" id="brIco">sensors_off</span><span id="brTtl">Bridge belum terhubung</span></b><button class="sm sq" onclick="closeBr()" title="Tutup"><span class="ms">close</span></button></div>
+    <div id="brOn" style="display:none;flex-direction:column;gap:10px">
+      <div class="status" id="brOnTxt" style="line-height:1.6;font-size:13px"></div>
+      <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="closeBr();reselect()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
+    </div>
+    <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
     <div class="status" style="line-height:1.6;font-size:13px">Bridge adalah program kecil di komputermu yang membaca layar (OCR) dan menangkap shortcut. Tanpa Bridge, pencarian kata tetap bisa dipakai, hanya Scan dan shortcut yang tidak jalan.</div>
     <ol id="brSteps" style="margin:0;padding-left:20px;font-size:13px;line-height:1.8"></ol>
     <div id="brMsg" class="status" style="min-height:18px"></div>
@@ -639,6 +654,9 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
       <button id="brDl" onclick="bridgeDl()" style="display:none"><span class="ms">download</span> Unduh Bridge</button>
       <button id="brChk" onclick="brRefresh()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">refresh</span> Periksa</button>
     </div>
+    </div>
+    <div class="stt sep" style="margin-bottom:0">Masalah Umum</div>
+    <div id="brTips"></div>
   </div>
 </div>
 <div id="adminModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeAdmin()">
@@ -798,24 +816,25 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="blModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeBl()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Blacklist Trap <span id="blCount" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="closeBl();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="status" id="blNote" style="line-height:1.5"></div>
     <div class="row" style="gap:6px;align-items:stretch"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-size:14px" onkeydown="if(event.key==='Enter')blAdd()"><button onclick="blAdd()">Tambah</button><button onclick="ctOpen('')" data-tip="Tempel hasil bot CEK TRAP"><span class="ms">fact_check</span></button></div>
     <div class="seg" id="blTabs" style="display:flex"></div>
-    <div class="blt"><label>Urutkan<select class="num" id="blSort" onchange="BLF.sort=this.value;renderBl()"><option value="def">Bawaan</option><option value="len">Panjang</option><option value="az">A–Z</option></select></label><button class="sm sq" onclick="BLF.dir=-BLF.dir;renderBl()" title="Balik urutan"><span class="ms">swap_vert</span></button><label>Jumlah huruf<span class="pair"><input class="num" type="number" id="blLmin" min="1" max="7" placeholder="min" onchange="BLF.lmin=this.value;renderBl()"><i>–</i><input class="num" type="number" id="blLmax" min="1" max="7" placeholder="maks" onchange="BLF.lmax=this.value;renderBl()"></span></label></div>
+    <div class="blt"><label>Urutkan<select class="num" id="blSort" onchange="blSortSel(this.value)"><option value="def">Bawaan</option><option value="longest">Terpanjang</option><option value="shortest">Terpendek</option><option value="az">A–Z</option><option value="za">Z–A</option><option value="col" disabled hidden>Sesuai kolom</option></select></label><label>Jumlah huruf<span class="rng"><input type="number" id="blLmin" min="1" max="7" placeholder="Min" onchange="BLF.lmin=this.value;renderBl()"><i></i><input type="number" id="blLmax" min="1" max="7" placeholder="Maks" onchange="BLF.lmax=this.value;renderBl()"></span></label></div>
     <input id="blQ" type="search" placeholder="Cari awalan…" autocomplete="off" spellcheck="false" oninput="BLQ=this.value;renderBl()" style="display:none;font-size:14px">
     <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
 </div>
 <div id="ruleModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeRules()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:300px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
-    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Aturan Trap <span style="font-weight:400;color:var(--mute)">·</span> <button class="mdrop" onclick="ruleModeMenu(event)"><span id="cfgMode"></span><span class="ms">expand_more</span></button></b><button class="sm sq" onclick="closeRules();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Aturan Trap</b><button class="sm sq" onclick="closeRules();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="cfgg">
-      <label>Panjang Akhiran<span class="pair"><input class="num" type="number" id="cfgMin" min="1" max="5" onchange="saveCfg()"><i>–</i><input class="num" type="number" id="cfgMax" min="1" max="5" onchange="saveCfg()"></span></label>
+      <label class="w2">Mode<select class="num" id="cfgModeSel" onchange="setRM(this.value)"><option value="normal">Normal</option><option value="brutal">Brutal &amp; Ranked</option></select></label>
+      <label class="w2">Panjang Akhiran<span class="rng"><input type="number" id="cfgMin" min="1" max="5" placeholder="Min" onchange="saveCfg()"><i></i><input type="number" id="cfgMax" min="1" max="5" placeholder="Maks" onchange="saveCfg()"></span></label>
       <label>Min. Kata Akhir<input class="num" type="number" id="cfgEnd" min="1" onchange="saveCfg()"></label>
       <label title="Akhiran dianggap trap kalau rasionya segini atau lebih">Rasio Minimal<input class="num" type="number" id="cfgTrap" min="1" step="0.5" onchange="saveCfg()"></label>
-      <label title="Di atas ini bukan trap">Solve Maksimal<input class="num" type="number" id="cfgSolve" min="1" onchange="saveCfg()"></label>
+      <label class="w2" title="Di atas ini bukan trap">Solve Maksimal<input class="num" type="number" id="cfgSolve" min="1" onchange="saveCfg()"></label>
     </div>
   </div>
 </div>
@@ -1090,12 +1109,18 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 @media (min-width:1100px){.azbody{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}.azbody .azx{grid-column:1/-1}}
 .azh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}.azh a{cursor:pointer;text-transform:uppercase;letter-spacing:.6px;font-weight:700}.azh a:hover{color:var(--text)}
 .azg{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.azgx{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.azr{display:flex;gap:4px}.azr .azt{flex:1 1 0;min-width:0}
 @media (max-width:620px){.azg{gap:2px}.azg .azt b{font-size:11px}.azg .azt small{font-size:8px}}
-.azfil{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;font-size:11px;color:var(--mute)}
-.azfil label{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
-.azfil .pair{display:flex;align-items:center;gap:6px}.azfil .pair i{font-style:normal}
-.azfil .pair .num{width:76px;font-size:13px;padding:5px 8px}
-.msb{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:170px;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);text-align:left}
+.azfil{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:end;font-size:11px;color:var(--mute)}
+.azfil label{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rng{display:flex;align-items:stretch;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
+.rng:focus-within{border-color:var(--mute)}
+.rng input{flex:1 1 0;width:50%;min-width:0;border:none;background:transparent;text-align:center;font-size:13px;font-family:inherit;color:var(--text);padding:0 10px;outline:none;-moz-appearance:textfield}
+.rng input::-webkit-inner-spin-button,.rng input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.rng input::placeholder{color:var(--mute)}
+.rng i{width:1px;background:var(--line);flex:none}
+.msb{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;height:36px;font-size:13px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);text-align:left}
 .msb .ms{font-size:18px;margin:0;width:auto}
 .mck{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;font-size:13px;cursor:pointer;min-width:120px}
 .mck:hover{background:var(--line)}.mck input{accent-color:var(--ok);margin:0}
@@ -1383,11 +1408,53 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w.net{border-style:dashed;border-color:color-mix(in srgb,#38bdf8 45%,var(--line))}
 .netspin{display:inline-block;width:12px;height:12px;border:2px solid color-mix(in srgb,#38bdf8 30%,transparent);border-top-color:#38bdf8;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
 .kin input[type=checkbox]{accent-color:var(--ok);width:18px;height:18px;margin:0;cursor:pointer}
-.blt{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
-.blt label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--mute);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
-.blt .num{padding:5px 8px;font-size:12px;text-transform:none;letter-spacing:0}
-.blt .pair{display:flex;gap:4px;align-items:center}.blt .pair .num{width:64px}.blt .pair i{font-style:normal;color:var(--mute)}
-.blt select.num{width:110px}
+.blt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.blt label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--mute);min-width:0}
+.blt select.num{width:100%;height:36px;font-size:13px;padding:0 10px;box-sizing:border-box}
+.bltab th .bth{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+.bltab th.n .bth{justify-content:flex-end}
+.bltab th .bth:hover,.bltab th .bth.on{color:var(--text)}.bltab th .bth .ms{font-size:14px;margin:0}
+.dfilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;overflow:visible;-webkit-mask-image:none;mask-image:none}      /* filter memenuhi lebar kotak, turun baris bila sempit */
+.dfilters label{min-width:0;width:auto}
+.dfilters .num,.dfilters select.num{width:100%;min-width:0;box-sizing:border-box}
+#ocrSeg .bridge{border-radius:8px}
+.bract{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bract button{display:flex;align-items:center;gap:10px;padding:12px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer}
+.bract button:hover{border-color:var(--ok)}
+.bract b{display:block;font-size:13px}.bract small{display:block;color:var(--mute);font-size:11px;margin-top:2px;font-weight:400}
+.bract .ms{font-size:22px;color:var(--ok);margin:0;width:auto}
+.brtip{border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-bottom:6px}
+.brtip summary{padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.brtip p{margin:0;padding:0 12px 10px;color:var(--mute);font-size:12.5px;line-height:1.55}
+.dtable th.sel,.dtable td.sel{position:relative;width:42px;padding:0;border-right:1px solid var(--line)}
+.dtable th.sel input,.dtable td.sel input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;border:none;border-radius:0;background:transparent;cursor:pointer}
+.dtable .sel input:checked,.dtable .sel input:indeterminate{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.dtable .sel input:checked::after,.crow>input:checked::after,.chead>input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
+.dtable .sel input:indeterminate::after,.crow>input:indeterminate::after,.chead>input:indeterminate::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:2px;background:var(--ok);transform:translate(-50%,-50%)}
+.crow>input[type=checkbox],.chead>input[type=checkbox]{height:auto;appearance:none;-webkit-appearance:none;position:relative;align-self:stretch;width:42px;margin:-8px 0 -8px -10px;border:none;border-right:1px solid var(--line);border-radius:0;background:transparent;cursor:pointer}
+.crow>input:checked,.chead>input:checked,.chead>input:indeterminate{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.trapsel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trapsel label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--mute);min-width:0}
+.trapsel select.num{width:100%;box-sizing:border-box;height:36px;font-size:13px;padding:0 10px}
+.cfgg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cfgg label.w2{grid-column:1/-1}
+.cfgg select.num{height:36px;padding:0 10px}
+.splitb{display:inline-flex;align-items:stretch;padding:0;overflow:hidden;min-height:36px}
+.splitb .sb1{display:inline-flex;align-items:center;gap:10px;padding:0 12px}
+.splitb .sb2{display:inline-flex;align-items:center;padding:0 8px;border-left:1px solid var(--line)}
+.splitb .ms{margin:0}
+@media (max-width:760px){
+  .dtable td{padding:7px 4px;font-size:12px}.dtable td.pw{font-size:13px}
+  .dtable th button{padding:7px 4px;font-size:11px;gap:2px}.dtable th .ar{display:none}
+  .dtable th.sel,.dtable td.sel{width:34px}
+  .dtable select.gsel{width:44px;max-width:44px;padding:3px 10px 3px 4px;text-overflow:clip}
+  .rcell{min-width:80px;gap:5px}.rcell .bar{min-width:18px}.rcell .rv{min-width:30px}
+  .dtable td.act button{width:26px;height:26px}
+}
+.cfoot{align-items:stretch!important}
+.cfoot>*{height:auto!important;min-height:38px;align-self:stretch}
+.cfoot .msplit select{height:auto;align-self:stretch}
+.cfoot .msplit #clnMove{height:auto;align-self:stretch}
 .irow.stk{flex-wrap:wrap}
 .irow.stk .rsic{flex:0 0 100%;margin:6px 0 0 26px;align-self:flex-start;justify-content:flex-start}
 .irow .rp{font-style:normal;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:12px;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
@@ -2395,12 +2462,26 @@ function autoTraps() {                                  // trap yang dianggap si
 let BLT = 'bl', BLQ = '';
 const BLF = { sort: 'def', dir: 1, lmin: '', lmax: '' };      // urutan dan filter panjang awalan di dialog Blacklist Trap
 const blFilt = () => t => (BLF.lmin === '' || t.length >= +BLF.lmin) && (BLF.lmax === '' || t.length <= +BLF.lmax);
-function blOrder(arr) {
-  if (BLF.sort === 'def' && BLF.dir === 1) return arr;
-  const r = arr.slice();
-  if (BLF.sort === 'len') r.sort((x, y) => (x.t.length - y.t.length) * BLF.dir); else if (BLF.sort === 'az') r.sort((x, y) => (x.t < y.t ? -1 : 1) * BLF.dir); else r.reverse();
-  return r;
+function blVal(x, k) {
+  const t = typeof x === 'string' ? x : x.t, o = typeof x === 'object';
+  if (k === 'len') return t.length;
+  if (k === 'az') return t;
+  if (k === 'solve') return o ? x.rem : Math.max(solvesLeft(t), 0);
+  if (k === 'cnt') return trapSolves(t).n;
+  if (k === 'r') { if (o) return x.r; const rem = Math.max(solvesLeft(t), 0); return rem <= 0 ? Infinity : endCount(t) / rem; }
+  if (k === 'n') return o ? (x.n || 0) : (CONF[t] || 0);
+  return 0;
 }
+function blOrder(arr) {
+  if (BLF.sort === 'def') return arr;
+  return arr.slice().sort((a, b) => { const x = blVal(a, BLF.sort), y = blVal(b, BLF.sort), c = x === y ? 0 : x < y ? -1 : 1; return c * BLF.dir; });
+}
+function blSortBy(k) { if (BLF.sort === k) BLF.dir = -BLF.dir; else { BLF.sort = k; BLF.dir = k === 'az' ? 1 : -1; } renderBl(); }
+function blSortSel(v) {
+  if (v === 'def') BLF.sort = 'def'; else if (v === 'longest') { BLF.sort = 'len'; BLF.dir = -1; } else if (v === 'shortest') { BLF.sort = 'len'; BLF.dir = 1; } else if (v === 'az') { BLF.sort = 'az'; BLF.dir = 1; } else if (v === 'za') { BLF.sort = 'az'; BLF.dir = -1; }
+  renderBl();
+}
+const blth = (k, t, cls) => `<th class="${cls}"><button class="bth${BLF.sort === k ? ' on' : ''}" onclick="blSortBy('${k}')">${t}${BLF.sort === k ? `<span class="ms">${BLF.dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
 function blTab(t) { BLT = t; renderBl(); }
 function trapTailsOf(x) {                     // semua awalan trap yang akan diterima pemain berikutnya kalau x dijawab (versi daftar dari sendsTrap)
   const n = x.length, M = Math.min(MAXLEN[GM], n - 1), c = CFG[GM], O = effOdds(), SM = getSM(), isUsed = used.has(x), out = [];
@@ -2812,13 +2893,13 @@ function setGM(gm) {
 let RM = null;
 function ruleModeMenu(ev) {
   const it = (m, t) => ({ t: `<span style="margin-right:18px">${t}</span><span class="ms" style="margin-left:auto;width:18px;font-size:16px">${RM === m ? 'check' : ''}</span>`, fn: `setRM('${m}')` });
-  showMenu(ev, [it('normal', 'Normal'), it('brutal', 'Brutal / Ranked')], { left: true, gap: 10, compact: true });
+  showMenu(ev, [it('normal', 'Normal'), it('brutal', 'Brutal &amp; Ranked')], { left: true, gap: 10, compact: true });
 }
 function setRM(m) { RM = m; fillCfg(); }
 function fillCfg() {
   if (!RM) RM = GM;
   const c = CFG[RM], M = MAXLEN[RM];
-  $('cfgMode').textContent = RM === 'brutal' ? 'Brutal / Ranked' : 'Normal';
+  $('cfgModeSel').value = RM;
   $('cfgMin').value = c.minLen; $('cfgMax').value = c.maxLen; $('cfgMax').max = M; $('cfgMin').max = M;
   $('cfgEnd').value = CFG.minEnd; $('cfgTrap').value = CFG.trap; $('cfgSolve').value = CFG.maxSolve;
 }
@@ -2879,7 +2960,7 @@ function openAddTrap() {
 }
 function closeAddTrap() { $('trapModal').style.display = 'none'; }
 function trapFillWhere() {                          // mode & preset tujuan trap: dropdown (mengganti mode/preset aktif aplikasi)
-  $('trapMode').innerHTML = `<option value="normal"${GM === 'normal' ? ' selected' : ''}>Normal</option><option value="brutal"${GM === 'brutal' ? ' selected' : ''}>Brutal / Ranked</option>`;
+  $('trapMode').innerHTML = `<option value="normal"${GM === 'normal' ? ' selected' : ''}>Normal</option><option value="brutal"${GM === 'brutal' ? ' selected' : ''}>Brutal &amp; Ranked</option>`;
   const P = PRE[GM]; $('trapPre').innerHTML = P.list.map(p => `<option value="${p.id}"${p.id === P.active ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
 }
 function trapSetMode(m) { setGM(m); LASTGRP = 0; trapFillWhere(); fillTrapGroups(); trapPreview(); }
@@ -3279,8 +3360,8 @@ function blDel(t) { BL.delete(t); blRefresh(); }
 function blClear() { BL.clear(); blRefresh(); }
 function blMenu(ev, t) { ev.preventDefault(); ev.stopPropagation(); showMenu(ev, [{ t: `<span class="ms">block</span> Blacklist “${t}”`, fn: `blAdd('${t}')` }]); }
 function renderBl() {
-  const f = blFilt(); $('blSort').value = BLF.sort; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
-  const a = [...BL].filter(f).sort((x, y) => (BLF.sort === 'az' ? x.localeCompare(y) : x.length - y.length || x.localeCompare(y)) * BLF.dir);
+  const f = blFilt(); $('blSort').value = BLF.sort === 'def' ? 'def' : BLF.sort === 'len' ? (BLF.dir < 0 ? 'longest' : 'shortest') : BLF.sort === 'az' ? (BLF.dir > 0 ? 'az' : 'za') : 'col'; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
+  const a = blOrder([...BL].filter(f).sort((x, y) => x.length - y.length || x.localeCompare(y)));
   const cand = autoTraps(), have = new Set(cand.map(x => x.t));
   const man = [...VALIDM].filter(t => !have.has(t) && !BL.has(t)).map(t => { const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), e = endCount(t); return { t, e, tot, rem, r: rem <= 0 ? Infinity : e / rem, n: CONF[t] || 0 }; });
   const seen = blOrder(cand.filter(x => x.n > 0 || VALIDM.has(x.t)).concat(man).filter(x => f(x.t)).sort((x, y) => (y.r === x.r ? y.e - x.e : y.r - x.r) || (x.t < y.t ? -1 : 1)));
@@ -3291,14 +3372,14 @@ function renderBl() {
   $('blNote').textContent = BLT === 'bl' ? 'Trap di sini diabaikan sistem, untuk strategi defensif maupun ofensif. Trap di grupmu tidak terpengaruh.'
     : BLT === 'new' ? 'Unchecked: tebakan sistem yang belum pernah terlihat di scan. Banyak yang mungkin tidak ada di game.' : 'Valid: trap yang sudah pernah muncul di game, jadi kemungkinan besar nyata. Ketik awalan di atas lalu Tambah untuk memasukkannya ke Valid.';
   if (BLT === 'bl') {
-    $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr><th>Trap</th><th class="n">Solve</th><th class="n">Counter</th><th class="n">Muncul</th><th></th></tr></thead><tbody>${a.map(t => {
+    $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr>${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('cnt', 'Counter', 'n')}${blth('n', 'Muncul', 'n')}<th></th></tr></thead><tbody>${a.map(t => {
       const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), c = trapSolves(t).n, n = CONF[t] || 0;
       return `<tr><td class="tn">${t}</td><td class="n" title="Sisa Solve/Total Kata Berawalan Ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n" title="Jawaban Lawan Yang Bisa Menjebak Balik">${c}${c >= CFG.K ? '+' : ''}</td><td class="n" title="Berapa Kali Muncul Di Scan">${n ? n + '×' : '—'}</td><td class="x"><button class="sm sq" onclick="blDel('${t}')" title="Hapus"><span class="ms">close</span></button></td></tr>`;
     }).join('')}</tbody></table>` : '<div class="status">Belum ada trap di blacklist.</div>';
   } else {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = 150;
     const showN = BLT === 'seen';
-    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr><th>Trap</th><th class="n">Solve</th><th class="n">Rasio</th>${showN ? '<th class="n">Muncul</th>' : ''}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
+    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('r', 'Rasio', 'n')}${showN ? blth('n', 'Muncul', 'n') : ''}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
       `<tr><td class="tn">${x.t}</td><td class="n" title="Sisa Solve/Total Kata Berawalan Ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" title="${x.e.toLocaleString('id-ID')} Kata Berakhiran Ini">${fmtR(x.r)}</td>${showN ? `<td class="n">${x.n ? x.n + '×' : '—'}</td>` : ''}<td class="x"><button class="sm sq" onclick="blAdd('${x.t}')" title="Masukkan Ke Blacklist"><span class="ms">block</span></button></td></tr>`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')} lagi, persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
@@ -3861,7 +3942,7 @@ function renderDisc(focusId) {
 
 
 // ---------- Eksplor Kata Baru: cari kata baru untuk awalan yang solve-nya sedikit ----------
-const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, chk: 'hide', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
+const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
 const KBIGN = new Set(lsGet('wh_kbign_v1', []) || []);
 const KB = { q: '', open: '', show: 80, src: [], idx: null, loaded: false, cc: new Map(), rowMap: new Map(), expand: '' };
 const KBO = {};                                   // hasil pencarian online per awalan (hanya di memori)
@@ -4207,6 +4288,7 @@ function kbRows() {
     if (KBCFG.chk === 'hide' && KBCHK.has(s)) continue;            // sudah dicek: disembunyikan kecuali filter diubah
     if (KBCFG.chk === 'only' && !KBCHK.has(s)) continue;
     const tot = startCount(s), seen = CONF[s] > 0;
+    if ((KBCFG.sf === 'seen' && !seen) || (KBCFG.sf === 'unseen' && seen)) continue;          // filter muncul di game
     if (tot > KBCFG.maxS || tot < KBCFG.minS) continue;
     if (tot < 1 && (KBCFG.zero === 'none' || (KBCFG.zero === 'seen' && !seen))) continue;   // 0 solve: tampilkan semua / hanya yang pernah terlihat di game / sembunyikan
     rows.push({ s, e, tot, seen, c: -1 });
@@ -4342,6 +4424,7 @@ function kbRender(keep, focusId) {
           <label>Akhir minimal<input class="num" type="number" min="1" value="${KBCFG.minE}" onchange="kbCfg('minE',Math.max(1,+this.value||1))"></label>
           <label>Urutkan<select class="num" onchange="kbCfg('sort',this.value)">${opt('s', 'Solve tersedikit', KBCFG.sort)}${opt('e', 'Paling sering muncul', KBCFG.sort)}${opt('c', 'Kandidat terbanyak', KBCFG.sort)}${opt('v', 'Terverifikasi dulu', KBCFG.sort)}</select></label>
           <label>Tampilkan<select class="num" onchange="kbCfg('only',this.value==='1')">${opt('0', 'Semua awalan', KBCFG.only ? 1 : 0)}${opt('1', 'Hanya yang ada kandidat', KBCFG.only ? 1 : 0)}</select></label>
+          <label>Muncul di game<select class="num" onchange="kbCfg('sf',this.value)">${opt('all', 'Semua', KBCFG.sf)}${opt('seen', 'Pernah terlihat', KBCFG.sf)}${opt('unseen', 'Belum pernah terlihat', KBCFG.sf)}</select></label>
           <label>Sudah dicek<select class="num" onchange="kbCfg('chk',this.value)">${opt('hide', 'Sembunyikan', KBCFG.chk)}${opt('show', 'Tampilkan (pudar)', KBCFG.chk)}${opt('only', 'Hanya yang dicek', KBCFG.chk)}</select></label>
         </div></div>
         <div class="kbl">${shown.map(r => `<div class="kbr${KB.open === r.s ? ' open' : ''}${KBCHK.has(r.s) ? ' chk' : ''}"><div class="kbh" onclick="kbToggle('${r.s}')">
@@ -4822,6 +4905,13 @@ function dbExClear() { DB.tr.clear(); DB.lmin = DB.lmax = DB.umin = DB.umax = ''
 function dbAzClear(k) { (k === 'a' ? DB.fa : DB.fz).clear(); DB.sel = new Set(); dbRender(); }
 let DBAZC = { src: null, n: -1, A: {}, Z: {} };
 function dbAzToggle() { DB.azOpen = !DB.azOpen; lsSet('wh_dbaz', DB.azOpen); dbAzRender(DB.tab === 'custom' ? CUSTOM : BASE); }
+function azRows(L) {      // bagi 26 huruf ke beberapa baris sama panjang (13+13, atau 9+9+8 di layar kecil, dst.)
+  const box = $('dbAZ'), w = box ? box.clientWidth : innerWidth, cw = innerWidth >= 1100 ? (w - 56) / 2 : w - 24, maxN = Math.max(6, Math.floor(cw / 38));
+  const rows = Math.max(2, Math.ceil(L.length / maxN)), base = Math.floor(L.length / rows), rem = L.length % rows, out = []; let i = 0;
+  for (let r = 0; r < rows; r++) { const n = base + (r < rem ? 1 : 0); out.push(L.slice(i, i + n)); i += n; }
+  return out;
+}
+let AZRT = 0; addEventListener('resize', () => { clearTimeout(AZRT); AZRT = setTimeout(() => { if (document.body.classList.contains('v-db') && DB.azOpen) dbAzRender(DB.tab === 'custom' ? CUSTOM : BASE); }, 120); });
 function dbAzRender(src) {
   const one = S => [...S][0].toUpperCase();
   const sum = [DB.fa.size ? `Awalan <b>${one(DB.fa)}</b>` : '', DB.fz.size ? `Akhiran <b>${one(DB.fz)}</b>` : '', dbExOn() ? 'Filter <b>tambahan</b>' : ''].filter(Boolean).join(' · ');
@@ -4829,10 +4919,10 @@ function dbAzRender(src) {
   if (DB.azOpen) {
     if (DBAZC.src !== src || DBAZC.n !== src.length) { const A = {}, Z = {}; for (const w of src) { const a = w[0], z = w[w.length - 1]; A[a] = (A[a] || 0) + 1; Z[z] = (Z[z] || 0) + 1; } DBAZC = { src, n: src.length, A, Z }; }
     const { A, Z } = DBAZC;
-    const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azg">${L.map(c => `<button class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div></div>`;
-    const num = (k, ph) => `<input class="num" type="number" min="0" placeholder="${ph}" value="${DB[k]}" onchange="dbEx('${k}',this.value)">`;
+    const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azgx">${azRows(L).map(rw => `<div class="azr">${rw.map(c => `<button class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div>`).join('')}</div></div>`;
+    const num = (k, ph) => `<input type="number" min="0" placeholder="${ph}" value="${DB[k]}" onchange="dbEx('${k}',this.value)">`;
     const trl = DB.tr.size ? [...DB.tr].sort((x, y) => x - y).join(', ') + ' huruf' : 'Semua';
-    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label>Bisa dipicu lewat awalan<button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button></label><label>Panjang kata<span class="pair">${num('lmin', 'min')}<i>–</i>${num('lmax', 'maks')}</span></label><label>Huruf unik<span class="pair">${num('umin', 'min')}<i>–</i>${num('umax', 'maks')}</span></label></div></div>`;
+    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label>Bisa dipicu lewat awalan<button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button></label><label>Panjang kata<span class="rng">${num('lmin', 'Min')}<i></i>${num('lmax', 'Maks')}</span></label><label>Huruf unik<span class="rng">${num('umin', 'Min')}<i></i>${num('umax', 'Maks')}</span></label></div></div>`;
     body = `<div class="azbody">${row('a', A, DB.fa, 'Awalan')}${row('z', Z, DB.fz, 'Akhiran')}${ex}</div>`;
   }
   $('dbAZ').innerHTML = `<button class="azacc${DB.azOpen ? ' open' : ''}" onclick="dbAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>${body}`;
@@ -5307,8 +5397,35 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1
 
 // ---------- bridge ----------
 let ws;
+const BR_TIPS = {
+  on: [
+    ['Hasil scan kosong atau salah', 'Pilih ulang area: kotak putih awalan harus utuh di dalamnya, sedikit lebih lebar dari kotak. Jangan sertakan latar game. Lalu scan lagi.'],
+    ['Huruf pertama atau terakhir salah (G jadi S, R jadi N)', 'Biasanya huruf di tepi terpotong. Perlebar area sedikit ke kiri dan kanan, lalu scan lagi.'],
+    ['Scan tidak bereaksi saat bermain', 'Pastikan jendela Bridge (start.bat) tetap terbuka dan game berjalan Windowed atau Borderless. Fullscreen eksklusif tidak bisa ditangkap.'],
+    ['Shortcut tidak jalan di dalam game', 'Jalankan start.bat sebagai administrator kalau game berjalan sebagai admin. Cek juga Lainnya → Shortcuts kalau tombolnya bentrok.'],
+    ['Scan ban salah baca', 'Buka popup Ban, pilih Area Ban sampai kolom YOU dan OPPONENT masuk semua, lalu Scan Ban lagi. Ban bisa juga diisi manual.'],
+    ['Bridge terasa lama atau versinya lama', 'Tutup Bridge lalu jalankan start.bat lagi. Pembaruan terpasang otomatis saat start.']
+  ],
+  off: [
+    ['Tombol Periksa tidak berhasil', 'Pastikan start.bat masih terbuka. Kalau browser menanyakan akses jaringan lokal, pilih Izinkan. Brave atau pemblokir iklan bisa memblokir koneksi lokal, matikan untuk situs ini.'],
+    ['install.bat gagal', 'Butuh Python 3.10 sampai 3.14. Saat memasang Python, centang "Add Python to PATH", lalu jalankan install.bat lagi.'],
+    ['Bridge tertutup sendiri', 'Jangan klik di dalam jendela Bridge. Kalau tertutup juga, jalankan start.bat lagi dan lihat pesan terakhir di jendelanya.']
+  ]
+};
+function brTipsRender(on) {
+  const L = on ? BR_TIPS.on.concat(BR_TIPS.off) : BR_TIPS.off.concat(BR_TIPS.on);
+  $('brTips').innerHTML = L.map(([q, a]) => `<details class="brtip"><summary>${q}</summary><p>${a}</p></details>`).join('');
+}
 function brClick() {
-  if (ws && ws.readyState === 1) { toast('Bridge terhubung'); return; }
+  const conn = !!(ws && ws.readyState === 1);
+  $('brIco').textContent = conn ? 'sensors' : 'sensors_off'; $('brTtl').textContent = conn ? 'Bridge terhubung' : 'Bridge belum terhubung';
+  $('brOn').style.display = conn ? 'flex' : 'none'; $('brOff').style.display = conn ? 'none' : 'flex';
+  brTipsRender(conn);
+  if (conn) {
+    $('brOnTxt').textContent = `Bridge v${window.BRV || '?'} terhubung. Pilih aksi:`;
+    $('brSc1').textContent = `Baca awalan dari layar (${ocrFmt(OCR.scan)})`; $('brSc2').textContent = `Atur kotak yang dibaca (${ocrFmt(OCR.region)})`;
+    $('brModal').style.display = 'flex'; return;
+  }
   const cloud = !!CLOUD, ok = cloud && window.WH_CLOUD && WH_CLOUD.bridgeOk;
   $('brSteps').innerHTML = cloud
     ? (ok ? '<li>Klik <b>Unduh Bridge</b> di bawah, lalu ekstrak zip-nya.</li>' : (CLOUD.isAdmin ? '<li>File Bridge belum diunggah. Unggah <b>426800-Bridge.zip</b> di <b>Lainnya → Admin → Bridge</b>, lalu tombol Unduh muncul di sini.</li>' : '<li>File Bridge belum tersedia. Hubungi admin.</li>')) +
