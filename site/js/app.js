@@ -220,9 +220,13 @@ let ADTAB = 'log';
 // ================================ Match: simpan hasil sebelum direset ================================
 // ban hanya ada di mode Ranked; match Normal/Brutal dianggap tanpa ban walau tersimpan dengan ban sisa
 const msBans = m => (m.gm || 'ranked') === 'ranked' ? { me: (m.bans && m.bans.me) || [], opp: (m.bans && m.bans.opp) || [] } : { me: [], opp: [] };
-const msModeLbl = m => ({ normal: 'Normal', brutal: 'Brutal' }[m.gm] || ((m.gm || 'ranked') === 'ranked' ? (m.rl ? `Ranked (${m.rl})` : 'Ranked') : (m.gm || '—')));
-const msModeCol = m => ({ normal: '#ffcc44', brutal: '#ff9f43' }[m.gm] || ({ 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[m.rl] || '#ff5f7e'));
-let MATCHES = lsGet('wh_matches_v1', []) || [], ADMAIN = 'now', MSEDIT = '', MSRES = '', MSFIRST = '';
+const msRl = m => { if ([5, 6, 7].includes(+m.rl)) return +m.rl; const mx = Math.max(0, ...(m.used || []).map(w => w.length)); return mx >= 5 ? Math.min(mx, 7) : LEN; };
+const msModeLbl = m => ({ normal: 'Normal', brutal: 'Brutal' }[m.gm] || ((m.gm || 'ranked') === 'ranked' ? `Ranked (${msRl(m)})` : (m.gm || '—')));
+const msModeCol = m => ({ normal: '#ffcc44', brutal: '#ff9f43' }[m.gm] || ({ 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[msRl(m)] || '#ff5f7e'));
+let MATCHES = lsGet('wh_matches_v1', []) || [];
+// match Ranked lama belum menyimpan tingkatnya (5/6/7): tebak dari kata terpanjang yang terpakai, kalau tak ada pakai tingkat sekarang
+MATCHES.forEach(m => { if ((m.gm || 'ranked') === 'ranked' && ![5, 6, 7].includes(+m.rl)) { const mx = Math.max(0, ...(m.used || []).map(w => w.length)); m.rl = mx >= 5 ? Math.min(mx, 7) : LEN; } });
+let ADMAIN = 'now', MSEDIT = '', MSRES = '', MSFIRST = '';
 const msPersist = () => lsSet('wh_matches_v1', MATCHES);
 const MSF = { q: '', res: '', mode: '', banMe: new Set(), banOpp: new Set(), open: '', words: new Set(), scans: new Set() };
 const msDate = ts => { try { return new Date(ts).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
@@ -510,7 +514,7 @@ const MSPF = { q: '', res: '', mode: '' };
 function msprListRender() {      // daftar match di profil: mengikuti cari, Status, dan Mode
   const el = $('msprList'); if (!el) return;
   const ms = MATCHES.filter(m => msKey(m.opp) === msKey(MSPOPP)), q = MSPF.q.trim().toLowerCase(), f = MSPF.mode;
-  const list = ms.filter(m => (!q || ((m.desc || '') + ' ' + (m.replay || '')).toLowerCase().includes(q)) && (!MSPF.res || (MSPF.res === 'none' ? !m.res : m.res === MSPF.res)) && (!f || (/^ranked\d$/.test(f) ? (m.gm || 'ranked') === 'ranked' && String(m.rl) === f.slice(6) : (m.gm || 'ranked') === f)));
+  const list = ms.filter(m => (!q || ((m.desc || '') + ' ' + (m.replay || '')).toLowerCase().includes(q)) && (!MSPF.res || (MSPF.res === 'none' ? !m.res : m.res === MSPF.res)) && (!f || (/^ranked\d$/.test(f) ? (m.gm || 'ranked') === 'ranked' && String(msRl(m)) === f.slice(6) : (m.gm || 'ranked') === f)));
   el.innerHTML = list.length ? mslTable(list, true) : '<div class="status">Tidak ada match yang cocok.</div>';
   const cnt = $('msprCnt'); if (cnt) cnt.textContent = `${list.length} dari ${ms.length}`;
 }
@@ -571,7 +575,7 @@ function msSelDel() {
   MATCHES = MATCHES.filter(m => !MSSEL.has(m.id)); MSSEL.clear(); msPersist(); msStore();
 }
 function mslTable(list, fromProfile) {
-  const st = m => m.res === 'win' ? 0 : m.res === 'lose' ? 1 : 2, md = m => ({ normal: 0, brutal: 1, ranked: 2 }[m.gm || 'ranked'] * 10 + (+m.rl || 0)), key = { p: m => (m.opp || 'Lawan').toLowerCase(), d: m => new Date(m.ts).getTime() || 0, m: md, s: st }[MSS.k];
+  const st = m => m.res === 'win' ? 0 : m.res === 'lose' ? 1 : 2, md = m => ({ normal: 0, brutal: 1, ranked: 2 }[m.gm || 'ranked'] * 10 + ((m.gm || 'ranked') === 'ranked' ? msRl(m) : 0)), key = { p: m => (m.opp || 'Lawan').toLowerCase(), d: m => new Date(m.ts).getTime() || 0, m: md, s: st }[MSS.k];
   const a = list.slice().sort((x, y) => { const u = key(x), v = key(y); return (u < v ? -1 : u > v ? 1 : 0) * MSS.d || (new Date(y.ts) - new Date(x.ts)); });
   const th = (k, t, cls) => `<th class="${cls || ''}"><button type="button" class="msth${MSS.k === k ? ' on' : ''}" onclick="msSort('${k}')">${t}${MSS.k === k ? `<span class="ms">${MSS.d > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
   const badge = r => r === 'win' ? '<span class="msr g">Win</span>' : r === 'lose' ? '<span class="msr r">Lose</span>' : '<span class="msr">Unknown</span>';
@@ -597,7 +601,7 @@ function msStore() {
   const body = $('adBody'); if (!body) return;
   const q = MSF.q.trim().toLowerCase(), n = x => x.toLocaleString('id-ID');
   const bansOf = side => [...new Set(MATCHES.flatMap(m => (m.bans && m.bans[side]) || []))].sort();
-  const list = MATCHES.filter(m => (!q || (m.opp + ' ' + m.desc + ' ' + m.replay).toLowerCase().includes(q)) && (!MSF.res || (MSF.res === 'none' ? !m.res : m.res === MSF.res)) && ((f, g) => !f || (/^ranked\d$/.test(f) ? g === 'ranked' && String(m.rl) === f.slice(6) : g === f))(MSF.mode, m.gm || 'ranked') && [...MSF.banMe].every(w => msBans(m).me.includes(w)) && [...MSF.banOpp].every(w => msBans(m).opp.includes(w)));
+  const list = MATCHES.filter(m => (!q || (m.opp + ' ' + m.desc + ' ' + m.replay).toLowerCase().includes(q)) && (!MSF.res || (MSF.res === 'none' ? !m.res : m.res === MSF.res)) && ((f, g) => !f || (/^ranked\d$/.test(f) ? g === 'ranked' && String(msRl(m)) === f.slice(6) : g === f))(MSF.mode, m.gm || 'ranked') && [...MSF.banMe].every(w => msBans(m).me.includes(w)) && [...MSF.banOpp].every(w => msBans(m).opp.includes(w)));
   const chips = (side, S) => { const a = bansOf(side); return a.length ? `<div class="msbl"><span>${side === 'me' ? 'Ban kamu' : 'Ban lawan'}</span><div class="blch2">${a.map(w => `<button type="button" class="msbp${S.has(w) ? ' on' : ''}" onclick="msBan('${side}','${w}')">${w}</button>`).join('')}</div></div>` : ''; };
   const resBadge = r => r === 'win' ? '<span class="msr g">Win</span>' : r === 'lose' ? '<span class="msr r">Lose</span>' : '<span class="msr">Unknown</span>';
   const card = m => {
