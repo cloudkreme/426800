@@ -1147,6 +1147,20 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+.kbdet .kbc:not(.rej),.kbdet .dw.kbpick{background:color-mix(in srgb,var(--rc,var(--ok)) 16%,transparent);border-color:color-mix(in srgb,var(--rc,var(--ok)) 45%,var(--line))}
+.kbdet .dw.kbpick b{color:var(--ok);font-weight:600}.kbdet .kbc .kbw{color:var(--text)}
+/* tab hasil: maks 3 per baris. 4 tab -> 2+2, 5 tab -> 3+2, 6 tab -> 3+3 */
+.kbstat .kbtabs[data-n="4"],.kbstat .kbtabs[data-n="5"],.kbstat .kbtabs[data-n="6"]{display:grid}
+.kbstat .kbtabs[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kbstat .kbtabs[data-n="4"] .kbt:nth-child(odd){border-left:0}.kbstat .kbtabs[data-n="4"] .kbt:nth-child(even){border-left:1px solid var(--line)}.kbstat .kbtabs[data-n="4"] .kbt:nth-child(n+3){border-top:1px solid var(--line)}
+.kbstat .kbtabs[data-n="5"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.kbstat .kbtabs[data-n="5"] .kbt:nth-child(-n+3){grid-column:span 2}.kbstat .kbtabs[data-n="5"] .kbt:nth-child(n+4){grid-column:span 3;border-top:1px solid var(--line)}
+.kbstat .kbtabs[data-n="5"] .kbt:nth-child(1),.kbstat .kbtabs[data-n="5"] .kbt:nth-child(4){border-left:0}
+.kbstat .kbtabs[data-n="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kbstat .kbtabs[data-n="6"] .kbt:nth-child(3n+1){border-left:0}.kbstat .kbtabs[data-n="6"] .kbt:nth-child(n+4){border-top:1px solid var(--line)}
+/* ikon hapus di tab Tolak: merah, kecil, garis pemisah seperti tab lain */
+.kbt.split .kbtx{padding:0 8px;border-left:1px solid var(--line);color:#ff5f7e;background:none}
+.kbt.split .kbtx:hover{background:color-mix(in srgb,#ff5f7e 18%,transparent)}.kbt.split .kbtx .ms{color:#ff5f7e;font-size:16px}
 .dbsbw{display:inline-flex;gap:6px}
 .dbh .dbsb{width:auto;height:30px;padding:0 10px;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}.dbh .dbsb .ms{font-size:16px;margin:0}
 .dbdhr{display:inline-flex;align-items:center;gap:6px}
@@ -1164,7 +1178,7 @@ select{background-image:var(--chev)!important}
 .kbt .s{display:none}
 .kbind{margin-left:14px;padding-left:14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:14px}
 .kbc .kba{margin-left:6px;border-left:1px solid var(--line);border-radius:0;padding:2px 6px}.kbc .kbx{margin-left:0}
-.kbc.aff .kbw,.kbc.aff .kbw b{color:var(--warn)}
+.kbc.aff .kbw{color:var(--warn)}.kbc.aff .kbw b{color:var(--ok)}
 .kbgo{cursor:pointer}.kbgo:hover .kbw{text-decoration:underline;text-underline-offset:3px}
 .dw.kbpick{cursor:pointer}.dw.kbpick:hover{border-color:var(--mute)}
 .bltab tr.blr{cursor:pointer}.bltab tr.blr:hover{background:rgba(255,255,255,.03)}.bltab tr.blr.open{background:rgba(255,255,255,.05)}
@@ -3746,7 +3760,7 @@ const BR_LOG = [      // b = nomor build internal Bridge (angka yang dipakai pem
   { v: '1.0', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
-  { v: '1.16', d: '2026-11-08T12:46:00+08:00', t: ['Eksplor Trap: tab dan pencarian di atas, filter lengkap jadi accordion overlay (akhiran, solve, rasio, urutan panjang)', 'Eksplor Solve Baru: ikon bohlam untuk solve, filter awalan tanpa kata lebih jelas', 'Database Kata: sorotan warna awalan pemicu per panjang, filter min-maks, accordion overlay', 'Blacklist & Valid Trap: urutan terbaru ditambahkan di atas, kolom input dan tab menempel saat scroll', 'Header memindahkan dropdown mode ke Lainnya saat terlalu penuh; sidebar jadi overlay di layar kecil', 'Adaptif: border makin tebal dan bayangan makin besar tapi lebih redup saat solve makin habis; warnanya tetap ungu', 'Warna grup jadi 10 warna yang beda jelas (tanpa ungu/pink); warna lama otomatis disesuaikan', 'Pencarian dan Database Kata: kata yang kena beberapa pemicu memakai warna huruf plus garis bawah di seluruh pemicu terpanjang; warna panjang pemicu 2-7 mengikuti warna grup', 'Database Kata: kotak panjang + Semua/Salah satu menyatu, tombol Edit/Hapus jadi titik tiga, kata panjang dipecah per suku kata dengan tanda hubung', 'Database Kata: dropdown Urutan kata: Terbaru (khusus Tambahan), Terpanjang, Terpendek, A-Z, Z-A; dropdown sumber lebih kecil tanpa jumlah; kata berbobot semi-bold', 'Kata diabaikan: filter huruf seperti Database Kata, urutan (Terbaru/Terpanjang/Terpendek/A-Z/Z-A), klik kata untuk memilih, Pilih Semua, Kosongkan Terpilih; ikon undo dipisah garis dan minta konfirmasi', 'Eksplor Trap: tombol tambah hanya ikon, panah dropdown grup mengikuti warna grup', 'Kolom isian: Tab dan Enter di daftar ban kini pindah ke kolom berikutnya walau daftar dirender ulang', 'Kata Baru: kata ditemukan di kiri dan solve sekarang di kanan; tab pil yang dibuka terisi penuh; teks jumlah di baris cari berkotak', 'Kata Baru: hasil pencarian jadi tab (Ditemukan, Sudah Ada, Baru, Tidak Lolos, Diabaikan, Dibuang); tombol aksi satu baris bila muat, kalau tidak dua baris berimbang', 'Blacklist & Valid Trap: klik kata membuka kotak kata pemicu dan solve; tiap baris bisa dipindah ke daftar lain', 'Database Kata: Urutan kata pindah ke dalam filter, dengan opsi Paling banyak/sedikit kena saat 2+ panjang dipilih dengan Salah satu (kotak urutan berkedip dua kali sebagai petunjuk); sorotan pencarian tetap tampil saat warna pemicu aktif', 'Kata Baru: kata ditemukan dikelompokkan menurut sumber (tanpa label sumber di tiap kata), solve dan kata ditemukan maksimal 3 baris dengan +N lagi yang bisa dibuka, tombol tambah dan hapus dipisah garis',  'Eksplor Trap: jawaban lawan yang bisa menjebak balik didahulukan, huruf akhirnya diwarnai menurut grup trapmu (garis bawah tipis bila kena dua grup), infonya di tooltip', 'Strategi Defensif: kategori tengah dinamai Bisa Dibalas Trap', 'Kartu trap di kolom sempit: pil jumlah, Kena, dan Dibalik dirapatkan bertahap (jarak, padding, ukuran huruf) supaya ketiganya terlihat',  'Dropdown panjang huruf (Eksplor Trap, Kata Baru, Bersihkan Trap) dan Grup di Bersihkan Trap berwarna seperti di Database Kata',  'Bersihkan Trap: klik baris membuka kotak kata pemicu dan solve di bawahnya',  'Bersihkan Trap: filter jadi accordion (tertutup bawaan, ada ringkasan Default/Aktif)',  'Match (dulu Adaptif): Simpan Match dengan nama lawan, pemenang, deskripsi, dan kode replay; tab Penyimpanan dengan pencarian, filter hasil dan ban, serta word log; popup hanya ditutup lewat tombol X; Alt+S menyimpan match (Fokus ke pencarian pindah ke Alt+F)',  'Kotak kata pemicu dan solve: +N lagi membuka daftar lengkap di tempat, klik sebuah kata membuka pencarian dengan kata itu; nama lawan di Match punya autocomplete dari match tersimpan',  'Semua tombol +N lagi membuka daftar lengkap di tempat (Eksplor Trap, Database Kata, Blacklist, Kata Baru) dengan gaya yang sama; ikon cari di judul bagian membuka pencarian; posisi scroll tetap saat klik baris',  'Panah dropdown selalu berwarna sama dengan tulisannya; Brutal & Ranked memakai merah Ranked',  'Tooltip memanjang ke samping (satu baris bila bisa); fade kiri pada pil hanya muncul saat benar-benar tidak muat', 'Nama menu diperjelas: Peluang Spawn, Syarat Jadi Trap, Impor & Ekspor, Keyboard Shortcuts, Pembaruan'] },
+  { v: '1.16', d: '2026-11-08T12:46:00+08:00', t: ['Eksplor Trap: tab dan pencarian di atas, filter lengkap jadi accordion overlay (akhiran, solve, rasio, urutan panjang)', 'Eksplor Solve Baru: ikon bohlam untuk solve, filter awalan tanpa kata lebih jelas', 'Database Kata: sorotan warna awalan pemicu per panjang, filter min-maks, accordion overlay', 'Blacklist & Valid Trap: urutan terbaru ditambahkan di atas, kolom input dan tab menempel saat scroll', 'Header memindahkan dropdown mode ke Lainnya saat terlalu penuh; sidebar jadi overlay di layar kecil', 'Adaptif: border makin tebal dan bayangan makin besar tapi lebih redup saat solve makin habis; warnanya tetap ungu', 'Warna grup jadi 10 warna yang beda jelas (tanpa ungu/pink); warna lama otomatis disesuaikan', 'Pencarian dan Database Kata: kata yang kena beberapa pemicu memakai warna huruf plus garis bawah di seluruh pemicu terpanjang; warna panjang pemicu 2-7 mengikuti warna grup', 'Database Kata: kotak panjang + Semua/Salah satu menyatu, tombol Edit/Hapus jadi titik tiga, kata panjang dipecah per suku kata dengan tanda hubung', 'Database Kata: dropdown Urutan kata: Terbaru (khusus Tambahan), Terpanjang, Terpendek, A-Z, Z-A; dropdown sumber lebih kecil tanpa jumlah; kata berbobot semi-bold', 'Kata diabaikan: filter huruf seperti Database Kata, urutan (Terbaru/Terpanjang/Terpendek/A-Z/Z-A), klik kata untuk memilih, Pilih Semua, Kosongkan Terpilih; ikon undo dipisah garis dan minta konfirmasi', 'Eksplor Trap: tombol tambah hanya ikon, panah dropdown grup mengikuti warna grup', 'Kolom isian: Tab dan Enter di daftar ban kini pindah ke kolom berikutnya walau daftar dirender ulang', 'Kata Baru: kata ditemukan di kiri dan solve sekarang di kanan; tab pil yang dibuka terisi penuh; teks jumlah di baris cari berkotak', 'Kata Baru: hasil pencarian jadi tab (Ditemukan, Sudah Ada, Baru, Tidak Lolos, Diabaikan, Dibuang); tombol aksi satu baris bila muat, kalau tidak dua baris berimbang', 'Blacklist & Valid Trap: klik kata membuka kotak kata pemicu dan solve; tiap baris bisa dipindah ke daftar lain', 'Database Kata: Urutan kata pindah ke dalam filter, dengan opsi Paling banyak/sedikit kena saat 2+ panjang dipilih dengan Salah satu (kotak urutan berkedip dua kali sebagai petunjuk); sorotan pencarian tetap tampil saat warna pemicu aktif', 'Kata Baru: kata ditemukan dikelompokkan menurut sumber (tanpa label sumber di tiap kata), solve dan kata ditemukan maksimal 3 baris dengan +N lagi yang bisa dibuka, tombol tambah dan hapus dipisah garis',  'Eksplor Trap: jawaban lawan yang bisa menjebak balik didahulukan, huruf akhirnya diwarnai menurut grup trapmu (garis bawah tipis bila kena dua grup), infonya di tooltip', 'Strategi Defensif: kategori tengah dinamai Bisa Dibalas Trap', 'Kartu trap di kolom sempit: pil jumlah, Kena, dan Dibalik dirapatkan bertahap (jarak, padding, ukuran huruf) supaya ketiganya terlihat',  'Dropdown panjang huruf (Eksplor Trap, Kata Baru, Bersihkan Trap) dan Grup di Bersihkan Trap berwarna seperti di Database Kata',  'Bersihkan Trap: klik baris membuka kotak kata pemicu dan solve di bawahnya',  'Bersihkan Trap: filter jadi accordion (tertutup bawaan, ada ringkasan Default/Aktif)',  'Match (dulu Adaptif): Simpan Match dengan nama lawan, pemenang, deskripsi, dan kode replay; tab Penyimpanan dengan pencarian, filter hasil dan ban, serta word log; popup hanya ditutup lewat tombol X; Alt+S menyimpan match (Fokus ke pencarian pindah ke Alt+F)',  'Kotak kata pemicu dan solve: +N lagi membuka daftar lengkap di tempat, klik sebuah kata membuka pencarian dengan kata itu; nama lawan di Match punya autocomplete dari match tersimpan',  'Semua tombol +N lagi membuka daftar lengkap di tempat (Eksplor Trap, Database Kata, Blacklist, Kata Baru) dengan gaya yang sama; ikon cari di judul bagian membuka pencarian; posisi scroll tetap saat klik baris',  'Panah dropdown selalu berwarna sama dengan tulisannya; Brutal & Ranked memakai merah Ranked',  'Popup punya URL sendiri: pindah ke pencarian dari popup lalu tekan Back akan membuka popup itu lagi',  'Kata Baru: pil solve dan kandidat berlatar warna rasio baris, huruf awalan hijau dan sisanya putih (kata berimbuhan: sisanya kuning), info menjebak balik di tooltip; tab hasil maksimal tiga per baris',  'Tooltip memanjang ke samping (satu baris bila bisa); fade kiri pada pil hanya muncul saat benar-benar tidak muat', 'Nama menu diperjelas: Peluang Spawn, Syarat Jadi Trap, Impor & Ekspor, Keyboard Shortcuts, Pembaruan'] },
   { v: '1.15', d: '2026-11-08T04:22:41+08:00', t: ['Mode jadi Normal, Brutal (baru: tanpa ban, maks 5 huruf), dan Ranked (mode lama: ban, tingkat Normal/Legend/Mythic = 5/6/7 huruf)', 'Peluang Spawn bisa diedit terpisah untuk Normal, Brutal, dan Ranked', 'Brutal: awalan 2 huruf (yl, ii) punya batas muncul; setelah penuh tidak ditaruh di kanan lagi', 'Filter Huruf di Database Kata: dua kolom, bisa dipicu lewat N huruf, jumlah huruf min-maks', 'Blacklist Trap bisa diurutkan dan difilter menurut panjang'] },
   { v: '1.14', d: '2026-11-08T03:59:48+08:00', t: ['Bersihkan jadi Filter Trap: pilih banyak trap lewat filter (rasio jelek, akhir, solve, panjang, grup), lalu pindahkan ke satu grup atau hapus', 'Eksplor Trap bisa memilih banyak baris lalu memasukkannya ke satu grup', 'Scan tanpa hasil langsung mencari kata di internet, bertanda belum terverifikasi', 'Kata terpakai ikut disimpulkan dari beberapa scan yang kandidatnya sama', 'Prediksi ban membuang awalan dengan solve 1 dan lebih mengutamakan akhiran banyak'] },
   { v: '1.13', d: '2026-11-08T03:59:48+08:00', t: ['Panjang awalan 5, 6, atau 7 huruf lewat dropdown; Alt+5, Alt+6, Alt+7 untuk ganti', 'Trap 5 sampai 7 huruf bisa campur dalam satu grup; yang lebih panjang dari pilihan redup', 'Peluang Spawn punya Batas Maksimal 6 dan 7 huruf', 'Admin bisa menyimpan Batas Maksimal dan Penuh di ronde sebagai default semua akun'] },
@@ -4281,9 +4295,10 @@ const fmtR = r => r === Infinity ? '∞' : r >= 100 ? Math.round(r).toLocaleStri
 function refreshDisc() { const c = document.body.classList; if (c.contains('v-kb')) kbRefresh(); else if (c.contains('v-disc') && !c.contains('v-db')) renderDisc(); }
 function setView(v) {
   const d = v === 'disc', b = v === 'db', k = v === 'kb', page = d || b || k, want = d ? '#eksplor' : b ? '#database' : k ? '#kata-baru' : '';
-  if (want !== location.hash) {
+  if (want !== hashView()) {
     const url = want || location.pathname + location.search;
-    if (history.state && history.state.modal) { history.replaceState(null, '', url); if (window.modalReplaced) modalReplaced(); } else history.pushState(null, '', url);
+    history.pushState(null, '', url);       // entri popup (kalau ada) tetap di riwayat, jadi Back kembali ke popup itu
+    if (window.modalReplaced) modalReplaced();
   }
   document.body.classList.toggle('v-disc', page); document.body.classList.toggle('v-db', b); document.body.classList.toggle('v-kb', k); $('discBack').style.display = page ? '' : 'none';
   $('out').style.display = page ? 'none' : ''; $('disc').style.display = d ? '' : 'none'; $('dbpage').style.display = b ? '' : 'none'; $('kb').style.display = k ? '' : 'none';
@@ -4932,7 +4947,7 @@ function kbEmptyWhy() {          // daftar kosong: tunjukkan filter mana yang ke
   return `<div class="kbempty"><b>Tidak ada awalan yang cocok.</b><ul class="kbwhy">${li.map(x => x[2]).join('')}${note}</ul></div>`;
 }
 function kbDetail(r) {
-  const n = x => x.toLocaleString('id-ID');
+  const n = x => x.toLocaleString('id-ID'), rc = SIG4[cls4(tier(endCount(r.s), Math.max(solvesLeft(r.s), 0)))];
   const cs = kbCands(r.s), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad), o = KBO[r.s], loading = !!(o && o.state === 'load');
   const solveWords = []; for (const w of WORDS) { if (w !== r.s && w.startsWith(r.s)) solveWords.push(w); }
   const SMk = getSM(), mcw = new Map(solveWords.map(w => [w, used.has(w) ? 0 : allMatches(w, SMk).length]));
@@ -4944,8 +4959,8 @@ function kbDetail(r) {
   const exWords = [...found].filter(w => WSET.has(w)).sort(), ignWords = [...found].filter(w => !WSET.has(w) && KBIGN.has(w)).sort();
   const tab = ['all', 'ex', 'new', 'rej', 'ign', 'drop'].includes(KB.tab) ? KB.tab : 'all';
   const pre = w => `<span class="kbw"><b>${w.slice(0, r.s.length)}</b>${w.slice(r.s.length)}</span>`;
-  const chip = c => `<span class="kbc${c.aff ? ' aff' : ''}${c.bad ? ' rej' : ''}${c.plant ? ' pl' : ''}" title="${esc(c.src.join(', '))}${c.info ? ' · ' + (c.info.id == null ? 'catatan Indonesia belum dicek' : c.info.id.toLocaleString('id-ID') + ' catatan di Indonesia') : ''}${c.bad ? ' · tidak lolos: ' + c.bad : ''}"><span class="kbgo" onclick="kbGoogle('${c.w}')" data-tip="${c.aff ? 'Kata berimbuhan. Klik untuk cari arti di Google' : 'Cari arti di Google'}">${pre(c.w)}</span><button class="kba" onclick="kbAdd('${c.w}')" data-tip="Tambahkan ke kata tambahan"><span class="ms">add</span></button><button class="kbx" onclick="kbIgnore('${c.w}')" data-tip="Jangan rekomendasikan lagi"><span class="ms">close</span></button></span>`;
-  const exChip = w => `<span class="kbc ex" style="cursor:pointer" onclick="discOpen('${w}')" title="Sudah ada di kamus. Klik untuk membuka di pencarian"><span class="ms">check</span>${pre(w)}</span>`;
+  const chip = c => `<span class="kbc${c.aff ? ' aff' : ''}${c.bad ? ' rej' : ''}${c.plant ? ' pl' : ''}" title="${esc(c.src.join(', '))}${c.info ? ' · ' + (c.info.id == null ? 'catatan Indonesia belum dicek' : c.info.id.toLocaleString('id-ID') + ' catatan di Indonesia') : ''}${c.bad ? ' · tidak lolos: ' + c.bad : ''}"><span class="kbgo" onclick="kbGoogle('${c.w}')" data-tip="${c.aff ? 'Kata berimbuhan. Klik untuk cari arti di Google' : 'Cari arti di Google'}">${pre(c.w)}</span>${c.bad ? (() => { const v = c.src.filter(x => x !== 'GBIF'), n0 = v.length ? v : ['GBIF']; return `<i class="kbs">${esc(kbShort(n0[0]))}${n0.length > 1 ? '+' + (n0.length - 1) : ''}</i>`; })() : ''}<button class="kba" onclick="kbAdd('${c.w}')" data-tip="Tambahkan ke kata tambahan"><span class="ms">add</span></button><button class="kbx" onclick="kbIgnore('${c.w}')" data-tip="Jangan rekomendasikan lagi"><span class="ms">close</span></button></span>`;
+  const exChip = w => `<span class="kbc ex" style="cursor:pointer" onclick="discOpen('${w}')" title="Klik untuk cari di pencarian"><span class="ms">check</span>${pre(w)}</span>`;
   const ignChip = w => `<span class="kbc rej" style="cursor:pointer" onclick="kbUnign('${w}')" title="Diabaikan. Klik untuk memulihkan"><span class="kbw">${pre(w).replace(/^<span class="kbw">|<\/span>$/g, '')}</span><button class="kba" data-tip="Pulihkan"><span class="ms">undo</span></button></span>`;
   const isOpen = k => KBEXP.has(r.s + '|' + k);
   const lst = (arr, f, k) => { const op = isOpen(k), list = op ? arr : arr.slice(0, 150); return `<div class="kbws kbclamp${op ? ' open' : ''}" data-total="${arr.length}" data-key="${esc(k)}">${list.map(f).join('')}${op ? '' : `<button type="button" class="kbmoreb" onclick="kbExp('${esc(k).replace(/'/g, '')}')">+0 lagi</button>`}</div>`; };
@@ -4955,7 +4970,7 @@ function kbDetail(r) {
   const lone = (arr, f, k, head) => arr.length ? `<div class="kbg">${head ? `<div class="kbgh">${head} <span>(${n(arr.length)})</span></div>` : ''}${lst(arr, f, k)}</div>` : '';
   const dropWords = (o && o.droppedList ? o.droppedList : []).filter(w => w.startsWith(r.s));
   const dropChip = w => `<span class="kbc rej" title="Entri bahasa lain di Wiktionary (dibuang)">${pre(w)}</span>`;
-  const views = { all: grpS(ok, chip, 'ok') + grpRej(rej) + lone(exWords, exChip, 'ex', 'Sudah ada') + lone(ignWords, ignChip, 'ign', 'Diabaikan'), new: grpS(ok, chip, 'ok'), rej: grpS(rej, chip, 'rej'), ex: lone(exWords, exChip, 'ex'), ign: lone(ignWords, ignChip, 'ign'), drop: lone(dropWords, dropChip, 'drop') };
+  const views = { all: grpS(ok, chip, 'ok') + lone(rej, chip, 'rej', 'Tidak lolos') + lone(exWords, exChip, 'ex', 'Sudah ada') + lone(ignWords, ignChip, 'ign', 'Diabaikan'), new: grpS(ok, chip, 'ok'), rej: lone(rej, chip, 'rej'), ex: lone(exWords, exChip, 'ex'), ign: lone(ignWords, ignChip, 'ign'), drop: lone(dropWords, dropChip, 'drop') };
   const counts = { all: found.size, ex: exWords.length, new: ok.length, rej: rej.length, ign: ignWords.length, drop: dropWords.length };
   const tabBtn = (t, label, cls, tip) => (counts[t] || t === 'all' || t === 'new') ? `<button type="button" class="kbt${cls ? ' ' + cls : ''}${tab === t ? ' on' : ''}" onclick="kbTab('${t}')" title="${tip}"><span class="l">${label}</span><span class="s">${({ all: 'Semua', ex: 'Ada', new: 'Baru', rej: 'Tolak', ign: 'Abai', drop: 'Buang' })[t]}</span> <b>${n(counts[t])}</b></button>` : '';
   const tabBtn1 = tabBtn;
@@ -4968,13 +4983,14 @@ function kbDetail(r) {
     + tabBtnX('drop', 'Dibuang', '', 'Entri bahasa lain di Wiktionary yang dibuang') + `</div>`
     + (o && o.langErr ? '<span class="kpill o" title="Bahasa entri Wiktionary tidak bisa dicek">bahasa ?</span>' : '')
     + (o && o.err.length ? `<span class="kpill o" title="Sumber gagal dihubungi">gagal: ${o.err.join(', ')}</span>` : '');
+  { const nT = (pills.match(/class="kbt(?: |")/g) || []).length; pills = pills.replace('<div class="kbtabs">', `<div class="kbtabs" data-n="${nT}">`); }
   const have = KB.src.length || o;
   const empty = `<div class="kbno"><span class="ms">${have ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
   const cp = ok.concat(rej).map(c => c.w), cpT = Math.ceil(cp.length / 15), cpI = cpT ? (KBCP[r.s] || 0) % cpT : 0;   // "Salin untuk bot": maks 15 kata per salinan
-  const solves = solveWords.length ? solveWords.slice(0, KBEXP.has(r.s + '|solve') ? 2000 : 150).map(w => trapChip(w, SMk)).join('') : '<span class="kbmute">Belum ada solve di kamus.</span>';
+  const solves = solveWords.length ? solveWords.slice(0, KBEXP.has(r.s + '|solve') ? 2000 : 150).map(w => solveChip(w, SMk, r.s)).join('') : '<span class="kbmute">Belum ada solve di kamus.</span>';
   const rejBar = '';
   const content = views[tab] ? `<div class="kbgl">${views[tab]}</div>` : (found.size ? '<div class="kbmute">Tidak ada.</div>' : empty);
-  return `<div class="kbdet">
+  return `<div class="kbdet" style="--rc:${rc}">
     <section class="kbsec">
       <div class="kbsh"><h4>Solve sekarang <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? 'Sudah dicek, klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span> Dicek</button><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Lihat di pencarian"><span class="ms">search</span> Pencarian</button></div></div>
       <div class="dws kbclamp${KBEXP.has(r.s + '|solve') ? ' open' : ''}" data-total="${solveWords.length}" data-key="solve">${solves}${solveWords.length && !KBEXP.has(r.s + '|solve') ? `<button type="button" class="kbmoreb" onclick="kbExp('solve')">+0 lagi</button>` : ''}</div>
@@ -4998,6 +5014,11 @@ function trapChip(w, SM) {     // kata dengan huruf akhir diwarnai menurut grup 
   for (let i = 0; i < nw; i++) { const d = nw - i, L = Ls.find(x => x >= d), c = L ? gcolor(byLen[L].gi) : '', ul = L && Ls.length > 1 ? gcolor(byLen[maxL].gi) : ''; if (c !== cur || ul !== curU) { flush(); cur = c; curU = ul; } run += w[i]; }
   flush();
   return `<span class="dw kbpick" onclick="discOpen('${w}')" data-tip="${esc('Menjebakmu balik: ' + ms.map(m => `${m.suf} (${m.gi < 0 ? 'Adaptif' : '#' + (m.gi + 1)})`).join(' · '))}">${out}</span>`;
+}
+function solveChip(w, SM, pre) {      // solve: huruf awalan hijau, sisanya putih; info menjebak balik hanya di tooltip; klik membuka pencarian
+  const ms = used.has(w) ? [] : allMatches(w, SM);
+  const tip = used.has(w) ? 'Sudah terpakai' : ms.length ? 'Menjebakmu balik: ' + ms.map(m => `${m.suf} (${m.gi < 0 ? 'Adaptif' : '#' + (m.gi + 1)})`).join(' · ') : 'Tidak menjebakmu balik';
+  return `<span class="dw kbpick${used.has(w) ? ' u' : ''}" onclick="discOpen('${w}')" data-tip="${esc(tip)}"><b>${w.slice(0, pre.length)}</b>${w.slice(pre.length)}</span>`;
 }
 function kbGoogle(w) { window.open('https://www.google.com/search?q=' + encodeURIComponent('arti kata ' + w), '_blank', 'noopener'); }
 function kbTab(t) { KB.tab = t; KB.expand = ''; kbRender(true); }
@@ -6358,23 +6379,32 @@ document.addEventListener('scroll', e => { if (e.target.classList && e.target.ma
 addEventListener('resize', discFade);
 // ---- tombol Back browser menutup popup (satu lapis), bukan pindah halaman; dari popup yang dibuka lewat Pengaturan kembali ke Pengaturan ----
 let RETSET = false;
+const MOD_OPEN = { bl: () => openBl(), clean: () => openClean(), ad: () => openAd(), ban: () => openBan(), kbign: () => kbIgnOpen(), set: () => openSettings(), sc: () => openShortcuts(), dict: () => openDict(), rule: () => openRules() };
+const hashView = () => location.hash.split('+')[0], hashMod = () => location.hash.split('+')[1] || '';
 (function () {
   const mods = [...document.querySelectorAll('[id$="Modal"]')], ORDER = []; let flag = false, ign = 0;
   const vis = m => m.style.display !== 'none' && m.style.display !== '';
+  const nameOf = m => m.id.replace(/Modal$/, '').toLowerCase();
   const sync = () => {
     mods.forEach(m => { const i = ORDER.indexOf(m); if (vis(m)) { if (i < 0) ORDER.push(m); } else if (i >= 0) ORDER.splice(i, 1); });
     if (vis($('setModal'))) RETSET = false;
-    if (ORDER.length && !flag) { history.pushState({ modal: 1 }, ''); flag = true; }
+    if (ORDER.length && !flag) { history.pushState({ modal: 1 }, '', hashView() + '+' + nameOf(ORDER[ORDER.length - 1])); flag = true; }
     else if (!ORDER.length && flag) { flag = false; RETSET = false; if (history.state && history.state.modal) { ign++; history.back(); } }
   };
   window.modalReplaced = () => { flag = false; };
+  window.modalSetFlag = v => { flag = v; };
   const mo = new MutationObserver(sync);
   mods.forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['style'] }));
   addEventListener('popstate', () => {
     if (ign > 0) { ign--; return; }
+    const want = hashMod(), top = ORDER[ORDER.length - 1];
+    if (want) {                                                      // kembali ke entri popup: buka lagi popup itu
+      if (!top && MOD_OPEN[want]) { flag = true; try { MOD_OPEN[want](); } catch (e) { } sync(); }
+      return;
+    }
     if (!flag) return;
     flag = false;
-    const top = ORDER[ORDER.length - 1]; if (!top) return;
+    if (!top) return;
     const back = RETSET && top !== $('setModal');
     top.style.display = 'none';
     if (back) openSettings();
@@ -6430,9 +6460,10 @@ document.addEventListener('keydown', e => {
   if (s && s.tagName === 'SELECT' && !s.disabled && !s.multiple && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); selOpen(s); }
 }, true);
 addEventListener('resize', selClose); addEventListener('scroll', e => { if (SELM && !(e.target.closest && e.target.closest('.selmenu'))) selClose(); }, true);
-const viewFromHash = () => location.hash === '#eksplor' ? 'disc' : location.hash === '#database' ? 'db' : location.hash === '#kata-baru' ? 'kb' : 'search';
+const viewFromHash = () => hashView() === '#eksplor' ? 'disc' : hashView() === '#database' ? 'db' : hashView() === '#kata-baru' ? 'kb' : 'search';
 addEventListener('popstate', () => setView(viewFromHash()));
-if (location.hash === '#eksplor' || location.hash === '#database' || location.hash === '#kata-baru') setView(viewFromHash());
+if (['#eksplor', '#database', '#kata-baru'].includes(hashView())) setView(viewFromHash());
+{ const m0 = hashMod(); if (m0 && MOD_OPEN[m0]) { history.replaceState({ modal: 1 }, '', location.href); modalSetFlag(true); setTimeout(() => { try { MOD_OPEN[m0](); } catch (e) { } }, 900); } }
 </script>
 </body>
 </html>
