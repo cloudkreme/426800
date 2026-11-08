@@ -298,6 +298,25 @@ def select_region():
     return result if result.get("width", 0) > 5 and result.get("height", 0) > 5 else None
 
 
+def areas_payload() -> dict:
+    """Info area yang dipilih (awalan dan ban), ukuran layar, dan potongan awalan terakhir; ditampilkan di popup status Bridge."""
+    scr = None
+    try:
+        with mss.mss() as _s:
+            m = _s.monitors[0]
+            scr = {"left": m["left"], "top": m["top"], "width": m["width"], "height": m["height"]}
+    except Exception:
+        pass
+    img = None
+    try:
+        p = HERE / "last_ocr.png"
+        if p.exists() and p.stat().st_size < 60000:
+            img = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+    except Exception:
+        pass
+    return {"type": "areas", "scan": region, "ban": ban_region, "screen": scr, "scan_img": img}
+
+
 def do_reselect():
     global region
     r = select_region()
@@ -305,6 +324,7 @@ def do_reselect():
         region = r
         save_config()
         broadcast({"type": "toast", "message": f"Area disimpan {r['width']}x{r['height']}"})
+        broadcast(areas_payload())
     else:
         broadcast({"type": "toast", "message": "Pilih area dibatalkan"})
 
@@ -522,6 +542,7 @@ def do_reselect_ban():
         save_config()
         broadcast({"type": "toast", "message": f"Area ban disimpan {r['width']}x{r['height']}"})
         broadcast({"type": "ban_area", "set": True})
+        broadcast(areas_payload())
     else:
         broadcast({"type": "toast", "message": "Pilih area ban dibatalkan"})
 
@@ -742,6 +763,7 @@ async def ws_handler(ws):
     await ws.send(json.dumps({"type": "custom_words", "words": load_custom()}))
     await ws.send(json.dumps({"type": "hotkeys", "ok": True, **HOTKEYS}))
     await ws.send(json.dumps({"type": "ban_area", "set": bool(ban_region)}))
+    await ws.send(json.dumps(areas_payload()))
     await ws.send(json.dumps({"type": "version", "version": BRIDGE_VERSION, "updatable": UPDATABLE and not _updated}))
     try:
         async for raw in ws:
@@ -831,6 +853,8 @@ async def ws_handler(ws):
                 threading.Thread(target=do_deep, args=(bool(msg.get("silent")),), daemon=True).start()
             elif msg.get("type") == "scan_ban":
                 threading.Thread(target=do_scan_ban, daemon=True).start()
+            elif msg.get("type") == "get_areas":
+                await ws.send(json.dumps(areas_payload()))
             elif msg.get("type") == "reselect_ban_region":
                 threading.Thread(target=do_reselect_ban, daemon=True).start()
             elif msg.get("type") == "trigger_ocr":
