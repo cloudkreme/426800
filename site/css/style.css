@@ -1478,3 +1478,31 @@ details.nr .w{margin-top:6px}
 
 #wdBody>*,#msdBody>*,#msprBody>*,#adsBody>*,#banPlBody>*{flex:none}
 .wdbox{flex:none}
+
+/* Set to Default: tulisan saja supaya sejajar dengan judul kolom Lawan */
+.banh{min-height:22px}.banh .bandef{all:unset;box-sizing:border-box;cursor:pointer;margin-left:auto;font-size:12px;color:var(--mute);text-decoration:underline dotted;text-underline-offset:3px}.banh .bandef:hover{color:var(--text)}
+
+/* Ban Lab: garis pemisah hanya setelah kolom Awalan dan sebelum kolom tambah */
+.labt td+td,.labt th+th{border-left:0}.labt td:nth-child(2),.labt th:nth-child(2),.labt td.x,.labt th.x{border-left:1px solid var(--line)}
+
+/* tray pilihan Ban Lab: Pakai dan Batal berupa sel penuh setinggi isi di kiri */
+.labtray{padding:0;gap:0;flex-wrap:nowrap;align-items:stretch;overflow:hidden}.labtray .labtc{padding:10px 12px;flex:1}
+.labcell{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 16px;border-left:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));cursor:pointer;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}.labcell.use{color:var(--ok)}.labcell:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}.labcell.use:hover{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+
+/* ===== peluang dari match tersimpan: akordion ===== */
+.oddsacc{border:1px solid var(--line);border-radius:10px;overflow:hidden}.oddsacc summary{padding:10px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;list-style:none}.oddsacc summary::-webkit-details-marker{display:none}.oddsacc summary .ch{margin-left:auto;transition:transform .15s}.oddsacc[open] summary .ch{transform:rotate(180deg)}
+.oddsacb{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}.oddsacb button{align-self:flex-start}.oddsacb small{color:var(--mute);font-size:12px}
+.oddsdef{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px -12px -12px;padding:10px 12px;border-top:1px solid var(--line);font-size:13px}
+
+/* ===== popup peluang spawn: tiap bagian dipisah garis selebar popup ===== */
+.osec{padding:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px}.osec.omaxbox{padding-top:16px}
+
+/* bilah hapus massal: kotak melayang di atas isi, mengikuti tinggi area gulir popup */
+#adBody .msbulk{position:sticky;bottom:12px;z-index:6;display:flex;align-items:stretch;gap:0;margin:12px 0 0;padding:0;border:1px solid #ff5f7e;border-radius:10px;background:var(--card);overflow:hidden;box-shadow:0 -10px 24px rgba(0,0,0,.6),0 6px 20px rgba(0,0,0,.5)}
+#adBody .msbulk .msbn2{flex:1;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--mute)}
+#adBody .msbulk .labcell{width:auto;min-height:46px;gap:6px;border:0;border-left:1px solid #ff5f7e;color:#ff5f7e;border-radius:0;background:transparent}#adBody .msbulk .labcell:hover{background:color-mix(in srgb,#ff5f7e 14%,transparent)}
+
+/* ===== tabel urutan scan: teks biasa, garis pemisah setelah nomor ===== */
+#msdTbl td.n,#msdTbl th.n{border-right:1px solid var(--line);text-align:center;padding:0 4px}
+#msdTbl th.n{font-size:11px;font-weight:700;color:var(--mute)}
+.msp{cursor:pointer;font-size:13px}.msp.t{font-weight:700}.msp.t:hover,.msp.w:hover{text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}.msp.t.open{color:var(--ok)}.msp.w.none{color:var(--mute);font-size:12px;opacity:.7;cursor:default}.msp.w.none:hover{text-decoration:none}

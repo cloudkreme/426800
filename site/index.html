@@ -444,10 +444,11 @@
   </div>
 </div>
 <div id="oddsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeOdds()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
-    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Peluang Spawn</b><button class="sm sq" onclick="closeOdds();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
-    <div class="seg" id="oddsTabs" style="display:flex"></div>
-    <div>
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:min(92vh,860px);overflow:auto;display:flex;flex-direction:column;gap:0;padding:0">
+    <div class="osec" style="border-top:0"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Peluang Spawn</b><button class="sm sq" onclick="closeOdds();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="seg" id="oddsTabs" style="display:flex"></div></div>
+    <div class="osec">
+<div>
       <div class="stt" id="oddsTitle" style="margin-bottom:8px">Peluang Sekarang</div>
       <div class="obar" id="oddsBar"><i id="ob1"></i><i id="ob2"></i><i id="ob3"></i><i id="ob4"></i><i id="ob5"></i><i id="ob6"></i><i id="ob7"></i></div>
       <div class="otiles" id="oddsRow">
@@ -461,18 +462,20 @@
       </div>
       <div class="status" id="oddsSum" style="margin-top:6px"></div>
     </div>
-    <div class="omaxbox">
-      <div class="stt" style="margin:0">Batas Maksimal</div>
+    </div>
+    <div class="osec omaxbox">
+<div class="stt" style="margin:0">Batas Maksimal</div>
       <div class="status" style="line-height:1.5;margin:2px 0 8px"><span id="oddsMaxSum" style="float:right"></span>Samakan dengan panel Prefix Length Odds di game.</div>
       <div class="omax"><label><span>1</span><input id="od1" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(1,this.value)"></label><label><span>2</span><input id="od2" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(2,this.value)"></label><label><span>3</span><input id="od3" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(3,this.value)"></label><label><span>4</span><input id="od4" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(4,this.value)"></label><label><span>5</span><input id="od5" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(5,this.value)"></label><label><span>6</span><input id="od6" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(6,this.value)"></label><label><span>7</span><input id="od7" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(7,this.value)"></label></div>
       <div id="oddsCap" style="margin-top:8px"></div>
-      <div id="oddsObs" style="margin-top:8px"></div>
-      <div id="oddsAdm" style="margin-top:8px"></div>
+      <div id="oddsAdm"></div>
     </div>
-    <div class="stt" style="margin-top:4px">Adaptif Per Ronde</div>
+    <div class="osec"><div id="oddsObs"></div></div>
+    <div class="osec">
+<div class="stt" style="margin-top:4px">Adaptif Per Ronde</div>
     <button class="irow" id="rndTog" onclick="rndToggle()"></button>
     <div id="rndBox" style="display:flex;flex-direction:column;gap:8px"></div>
-
+    </div>
   </div>
 </div>
 <div id="viewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeView()">
@@ -535,12 +538,11 @@
 <div id="banModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeBan()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Ban Awalan</b><button class="sm sq" onclick="closeBan();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
-    <div class="status" style="line-height:1.5">Awalan yang diban oleh kamu atau lawan tidak akan muncul, jadi sistem tidak merekomendasikan trap itu. Ban kamu juga mengarahkan peluang ke awalan yang tersisa.</div>
     <div class="atab" id="banTabs"></div>
     <div id="banBody" class="bangrid"></div>
     <div class="status" id="banHint" style="line-height:1.5"></div>
     <div class="row" id="banActsBan" style="gap:6px;flex-wrap:wrap"><button onclick="banScan()" id="banScanBtn" style="padding:8px 12px"><span class="ms">document_scanner</span></button><button onclick="banArea()" id="banAreaBtn" style="padding:8px 12px"><span class="ms">crop_free</span></button><button onclick="banApplyDef()" data-tip="Pakai ban default sebagai ban kamu" style="display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">history</span>Default</button><button onclick="banClearMenu(event)" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e;display:inline-flex;align-items:center;gap:4px">Kosongkan<span class="ms" style="font-size:18px">expand_more</span></button></div>
-    <div class="row" id="banActsDef" style="display:none;gap:6px;flex-wrap:wrap"><button onclick="banSetDef()" data-tip="Salin dari ban kamu sekarang">Salin</button><button onclick="banClearDef()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e">Kosongkan</button></div>
+    <div class="row" id="banActsDef" style="display:none;gap:6px;flex-wrap:wrap"><button onclick="banClearDef()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e">Kosongkan</button></div>
   </div>
 </div>
 <div id="blModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeBl()">
