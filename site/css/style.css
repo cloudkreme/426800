@@ -1441,3 +1441,23 @@ details.nr .w{margin-top:6px}
 
 #msInfo:empty{display:none}
 #msFirst .dbt{flex:1;justify-content:center;white-space:nowrap}
+
+/* ===== blok posisi: tingkat Adaptif mengikuti penekanan di hasil pencarian (makin habis makin tebal dan bercahaya) ===== */
+.adb.ab1{border-color:var(--c);box-shadow:inset 0 0 0 2px var(--c),0 0 14px 2px color-mix(in srgb,var(--c) 26%,transparent)}
+.adb.ab2{box-shadow:inset 0 0 0 1.5px var(--c),0 0 12px 2px color-mix(in srgb,var(--c) 22%,transparent)}
+.adb.ab3{box-shadow:inset 0 0 0 1px var(--c),0 0 10px 1px color-mix(in srgb,var(--c) 18%,transparent)}
+.adb.ab4{box-shadow:inset 0 0 0 .5px var(--c),0 0 8px 1px color-mix(in srgb,var(--c) 14%,transparent)}
+.adb.dropb{box-shadow:0 -3px 0 var(--c)!important}.adb.dropa{box-shadow:0 3px 0 var(--c)!important}
+.adb>.adnum{width:auto;min-width:24px}
+
+/* ===== ban lab: kolom terpisah ===== */
+.labt th,.labt td{padding:6px 12px}.labt td+td,.labt th+th{border-left:1px solid var(--line)}
+.labt td.r,.labt th.r{text-align:right}.labt .sg{display:inline-flex;justify-content:flex-end}.labt .sg svg{width:32px!important;height:15px!important;margin:0!important}
+.labt td.x,.labt th.x{width:48px;padding:0;text-align:center}
+.msx2.pick:hover,.msx2.pick.on{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+
+.banh{display:flex;align-items:center;justify-content:space-between;gap:8px}.banh .bandef{width:auto;height:26px;padding:0 10px;font-size:12px;margin-left:auto}
+
+#oddsObs .kbox button{align-self:flex-start}
+
+#msFirst .dbt.u{color:var(--mute)}#msFirst .dbt.u.active{border-color:var(--mute)}#msFirst .dbt.active:not(.u){color:var(--text)}
