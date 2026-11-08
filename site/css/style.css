@@ -1591,9 +1591,20 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .msps.mspm{border-top:1px solid var(--line);margin-top:8px;padding-top:14px}.mspm .msbt small{text-transform:none;letter-spacing:0;font-weight:400}
 
 /* peta area Bridge: jarak judul lebih longgar, kotak bereaksi saat disorot */
-#brAreas .brah{margin-bottom:14px}.brg{cursor:default}.brg.scan{cursor:pointer}.brg:hover .vis{fill-opacity:.5}
+#brAreas .brah{margin-bottom:14px}.brg,.brg.scan{cursor:pointer}.brg:hover .vis{fill-opacity:.5}
 
 /* edit area Bridge */
 .brdef{display:flex;gap:8px;flex-wrap:wrap}.brdef button{flex:1 1 150px;display:flex;align-items:center;gap:8px;text-align:left}.brdef button span:last-child{display:flex;flex-direction:column;font-size:13px;font-weight:600}.brdef small{font-weight:400;color:var(--mute);font-size:11px}
 .arch{display:flex;gap:8px}.arch button{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;text-align:left}.arch b{display:block;font-size:14px}.arch small{display:block;color:var(--mute);font-size:11px;font-weight:400}
 .arfg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.arfg label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--mute)}.arfg input{width:100%}
+
+.arch b{margin-bottom:3px}
+#arForm .oddsapply{width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+.arfg input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;outline:none;font-weight:400}.arfg input:focus{border-color:var(--ok)}
+.brreset{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px}
+#lsSub{margin-left:5px}
+.msps.mspm{padding-top:24px}
+#msdTbl .bldg,.labt .bldg{padding:0}
+.mspd.off{cursor:help;opacity:.45}
+.msdd{all:unset;box-sizing:border-box;width:100%;height:36px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px 0 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text)}.msdd:hover{border-color:var(--mute)}.msdd .ms{font-size:18px;color:var(--mute)}
+.msban .msfil3{padding:12px 14px 0}

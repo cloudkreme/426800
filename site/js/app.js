@@ -220,8 +220,9 @@ let ADTAB = 'log';
 // ================================ Match: simpan hasil sebelum direset ================================
 // ban hanya ada di mode Ranked; match Normal/Brutal dianggap tanpa ban walau tersimpan dengan ban sisa
 const msBans = m => (m.gm || 'ranked') === 'ranked' ? { me: (m.bans && m.bans.me) || [], opp: (m.bans && m.bans.opp) || [] } : { me: [], opp: [] };
-const msModeLbl = m => ({ normal: 'Normal', brutal: 'Brutal' }[m.gm] || ((m.gm || 'ranked') === 'ranked' ? (m.rl ? `Ranked (${m.rl})` : 'Ranked') : (m.gm || '—')));
-const msModeCol = m => ({ normal: '#ffcc44', brutal: '#ff9f43' }[m.gm] || ({ 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[m.rl] || '#ff5f7e'));
+const msRl = m => { if ([5, 6, 7].includes(+m.rl)) return +m.rl; const mx = Math.max(0, ...(m.used || []).map(w => w.length)); return mx >= 5 ? Math.min(mx, 7) : LEN; };      // match Ranked lama tanpa tingkat: tebak dari kata terpanjang terpakai
+const msModeLbl = m => ({ normal: 'Normal', brutal: 'Brutal' }[m.gm] || ((m.gm || 'ranked') === 'ranked' ? `Ranked (${msRl(m)})` : (m.gm || '—')));
+const msModeCol = m => ({ normal: '#ffcc44', brutal: '#ff9f43' }[m.gm] || ({ 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[msRl(m)] || '#ff5f7e'));
 let MATCHES = lsGet('wh_matches_v1', []) || [], ADMAIN = 'now', MSEDIT = '', MSRES = '', MSFIRST = '';
 const msPersist = () => lsSet('wh_matches_v1', MATCHES);
 const MSF = { q: '', res: '', mode: '', banMe: new Set(), banOpp: new Set(), open: '', words: new Set(), scans: new Set() };
@@ -311,7 +312,7 @@ function msOpenSave(id) {
   MSEDIT = id || ''; const m = id ? MATCHES.find(x => x.id === id) : null;
   $('msTitle').textContent = m ? 'Ubah match' : 'Simpan match';
   $('msInfo').textContent = '';
-  $('msOpp').value = m ? m.opp : ''; $('msDesc').value = m ? m.desc : ''; $('msReplay').value = m ? m.replay : ''; MSRES = m ? m.res : ''; MSFIRST = m ? (m.first || '') : ''; msResRender(); msFirstRender();
+  $('msOpp').value = m ? m.opp : ''; $('msDesc').value = m ? m.desc : ''; $('msReplay').value = m ? m.replay : ''; MSRES = m ? m.res : ''; MSFIRST = m ? (m.first || '') : ''; MSMODE = m ? ((m.gm || 'ranked') === 'ranked' ? 'ranked' + msRl(m) : m.gm) : (msRank() === 'ranked' ? 'ranked' + LEN : msRank()); msResRender(); msFirstRender(); msModeRender();
   $('msModal').style.display = 'flex'; msSug(); setTimeout(() => $('msOpp').focus(), 30);
 }
 // saran nama lawan: muncul di bawah kolom seiring mengetik, diurutkan dari yang paling sering dilawan, lengkap dengan jumlah match
@@ -325,6 +326,13 @@ function msSug() {
 function msPickOpp(n) { const el = $('msOpp'); el.value = n; msSug(); el.focus(); }
 function msOppInput() { msSug(); }
 function msOppKey(e) { if (e.key === 'Enter') msSubmit(); }
+let MSMODE = 'normal';
+const MSMODES = [['normal', 'Normal', '#ffcc44'], ['brutal', 'Brutal', '#ff9f43'], ['ranked5', 'Ranked (5)', '#ff5f7e'], ['ranked6', 'Ranked (6)', '#d56bff'], ['ranked7', 'Ranked (7)', '#ff3b3b']];
+function msModeRender() { const o = MSMODES.find(x => x[0] === MSMODE) || MSMODES[0]; $('msModeBtn').innerHTML = `<span style="color:${o[2]}">${o[1]}</span><span class="ms">expand_more</span>`; }
+function msModeMenu(ev) {
+  const ck = on => `<span class="ms" style="margin-left:auto;width:16px;margin-right:-4px;font-size:16px;color:currentColor">${on ? 'check' : ''}</span>`;
+  showMenu(ev, MSMODES.map(o => ({ t: `<span style="margin-right:22px">${o[1]}</span>${ck(o[0] === MSMODE)}`, fn: `MSMODE='${o[0]}';msModeRender()`, cls: o[0] === MSMODE ? 'on' : '', oc: o[2] })), { left: true, gap: 8, compact: true });
+}
 function msResRender() {
   $('msRes').innerHTML = [['win', 'Win'], ['lose', 'Lose'], ['', 'Unknown']].map(([v, l]) => `<button type="button" class="dbt${MSRES === v ? ' active' : ''}${v === 'win' ? ' g' : v === 'lose' ? ' r' : ' u'}" onclick="MSRES='${v}';msResRender()">${l}</button>`).join('');
 }
@@ -334,8 +342,8 @@ function msFirstRender() {      // Unknown (bawaan) = giliran dihitung otomatis 
 function msClose() { $('msModal').style.display = 'none'; }
 function msSubmit() {
   const opp = $('msOpp').value.trim(), desc = $('msDesc').value.trim(), replay = $('msReplay').value.trim(), wasEdit = !!MSEDIT;
-  if (MSEDIT) { const m = MATCHES.find(x => x.id === MSEDIT); if (m) { m.opp = opp; m.res = MSRES; m.desc = desc; m.replay = replay; if (MSFIRST) { if (m.first !== MSFIRST) delete m.firstAuto; m.first = MSFIRST; } else { delete m.first; delete m.firstAuto; } } }
-  else MATCHES.unshift({ id: 'm' + Date.now().toString(36), ts: new Date().toISOString(), opp, res: MSRES, desc, replay, ...(MSFIRST ? { first: MSFIRST } : {}), gm: msRank(), ...(rk() ? { rl: LEN } : {}), bans: rk() ? { me: BAN.me.filter(Boolean), opp: BAN.opp.filter(Boolean) } : { me: [], opp: [] }, log: (AD.log || []).map(e => ({ t: e.t, c: e.c, ...(e.w ? { w: e.w } : {}) })), off: AD.off || 0, used: [...used], seen: { ...AD.seen } });
+  if (MSEDIT) { const m = MATCHES.find(x => x.id === MSEDIT); if (m) { m.opp = opp; m.res = MSRES; ((g, r) => { m.gm = g; if (g === 'ranked') m.rl = r; else delete m.rl; })(MSMODE.startsWith('ranked') ? 'ranked' : MSMODE, +MSMODE.slice(6)); m.desc = desc; m.replay = replay; if (MSFIRST) { if (m.first !== MSFIRST) delete m.firstAuto; m.first = MSFIRST; } else { delete m.first; delete m.firstAuto; } } }
+  else MATCHES.unshift({ id: 'm' + Date.now().toString(36), ts: new Date().toISOString(), opp, res: MSRES, desc, replay, ...(MSFIRST ? { first: MSFIRST } : {}), gm: MSMODE.startsWith('ranked') ? 'ranked' : MSMODE, ...(MSMODE.startsWith('ranked') ? { rl: +MSMODE.slice(6) } : {}), bans: MSMODE.startsWith('ranked') ? { me: BAN.me.filter(Boolean), opp: BAN.opp.filter(Boolean) } : { me: [], opp: [] }, log: (AD.log || []).map(e => ({ t: e.t, c: e.c, ...(e.w ? { w: e.w } : {}) })), off: AD.off || 0, used: [...used], seen: { ...AD.seen } });
   msPersist(); msClose(); toast(wasEdit ? 'Match diperbarui' : 'Match disimpan'); MSEDIT = '';
   if ($('msdModal').style.display === 'flex') msdRender();
   if ($('adModal').style.display === 'flex') { if (!wasEdit && ADMAIN === 'now') ADMAIN = 'store'; renderAd(); }
@@ -391,12 +399,12 @@ function msdRender() {
   const cell = r => {      // teks biasa: awalan hijau + sisa kata, lalu (sisa/total solve); kotak isian hanya saat baris diedit
     const e = r.e, w = r.a.w, ed = MSDE.has(r.i), t = e.t || '', L = t.length, cand = r.a.c.concat(r.a.p.filter(x => !r.a.c.includes(x)));
     const sol = r.bad && t ? `<span class="unk">Unchecked (${r.rem}/${r.tot})</span><button type="button" class="mspen" onclick="msdValid(${r.i})" title="Tandai valid"><span class="ms">edit</span></button>` : (t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">(${r.rem}/${r.tot})</small>` : '');
-    const gb = `<b class="dgr msp tl${MSDO.has(r.i) ? ' open' : ''}" onclick="event.stopPropagation();msdToggleT(${r.i})" title="Lihat pemicu dan solve">${esc(t)}</b>`;
-    const hl = x => !t ? esc(x) : x.startsWith(t) ? gb + esc(x.slice(L)) : x.endsWith(t) && x.length > L ? esc(x.slice(0, x.length - L)) + gb : esc(x);
+    const gbt = k => `<b class="dgr msp tl${MSDO.has(r.i) ? ' open' : ''}" onclick="event.stopPropagation();msdToggleT(${r.i})" data-tip="${k === 'start' ? `Hijau = awalan ronde ini (“${esc(t)}”). Kata ini diawali awalan tersebut, jadi ini kata yang menjawabnya.` : k === 'end' ? `Hijau = awalan ronde ini (“${esc(t)}”). Kata ini berakhiran awalan tersebut, jadi ini kata ronde sebelumnya yang memicu awalan ini.` : `Hijau = awalan hasil scan ronde ini (“${esc(t)}”). Kata lengkapnya belum diketahui.`} Klik untuk melihat pemicu dan solve.">${esc(t)}</b>`, gb = gbt('');
+    const hl = x => !t ? esc(x) : x.startsWith(t) ? gbt('start') + esc(x.slice(L)) : x.endsWith(t) && x.length > L ? esc(x.slice(0, x.length - L)) + gbt('end') : esc(x);
     let main;
     if (ed) main = `<input class="msin wd" value="${esc(w || t)}" placeholder="kata atau awalan" spellcheck="false" autocomplete="off" onchange="msdSetCell(${r.i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;
     else if (w) main = `<span class="msp wd" onclick="wdOpen('${w}')">${hl(w)}</span>`;
-    else main = `${t ? gb : '<span class="msp wd none">—</span>'}${cand.length ? `<span class="mspd" data-tip="Prediksi kata" onclick="msdPred(event,${r.i})">…</span>` : '<span class="msp wd none">…</span>'}`;
+    else main = `${t ? gb : '<span class="msp wd none">—</span>'}${cand.length ? `<span class="mspd" data-tip="Klik untuk melihat tebakan kata lengkap dari awalan ini, lalu pilih salah satu untuk mengisi kolom ini" onclick="msdPred(event,${r.i})">…</span>` : '<span class="mspd off" data-tip="Tidak bisa diklik: belum ada kata yang tercatat untuk baris ini dan tidak ada kata di kamus yang cocok untuk ditebak">…</span>'}`;
     return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}"><span class="msmain">${main}</span>${sol}</div>`;
   };
   const head = sides ? '<th class="g"></th><th class="n">#</th><th>Aku</th><th class="r">Lawan</th><th class="x"></th><th class="x"></th>' : '<th class="g"></th><th class="n">#</th><th>Scan</th><th class="x"></th><th class="x"></th>';
@@ -417,8 +425,8 @@ function msdRender() {
   $('msdTitle').innerHTML = `<button type="button" class="msopp" onclick="msprOpen('${esc(m.opp || '')}')" title="Lihat profil lawan">${esc(m.opp || 'Lawan')}</button>${res}`;
   const fl = m.first === 'me' || m.first === 'opp' ? (m.firstAuto ? '<span class="unc">(Prediksi)</span> ' : '') + (m.first === 'me' ? 'Aku' : 'Lawan') : '<button type="button" class="msplk" onclick="msdPredictFirst()">Belum Diisi. Prediksi?</button>';
   const unf = '<span class="unc">Belum Diisi</span>', gml = msModeLbl(m);
-  $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n">${esc(gml)}</td></tr><tr><td>Giliran Pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode Replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde Scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata Terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-Rata Panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? kshow.map(t => '<b>' + t + '</b>').join(', ') + (killers.length > 3 ? ` <small class="bnr">+${killers.length - 3}</small>` : '') : '—'}</td></tr></tbody></table>
-    <table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu</th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>
+  $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n msmd" style="color:${msModeCol(m)}">${esc(gml)}</td></tr><tr><td>Giliran Pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode Replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde Scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata Terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-Rata Panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? kshow.map(t => '<b>' + t + '</b>').join(', ') + (killers.length > 3 ? ` <small class="bnr">+${killers.length - 3}</small>` : '') : '—'}</td></tr></tbody></table>
+    ${(m.gm || 'ranked') === 'ranked' ? `<table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu</th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>` : ''}
     <div class="msbt msurh"><span>Urutan Scan</span><button type="button" class="msplus" onclick="msdAddRow()" title="Tambah ronde"><span class="ms">add</span></button></div>
     ${rows.length ? `<table class="bltab mst" id="msdTbl"><colgroup><col class="cg"><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : '<div class="status">Belum ada ronde. Klik + untuk menambah.</div>'}`;
   blFitDet();
@@ -493,7 +501,7 @@ function msdSetW(i, v) {
 function msdPred(ev, i) {
   ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return; const r = msdAssign(m)[i], t = (m.log[i] && m.log[i].t) || '';
   const list = r.c.concat(r.p.filter(x => !r.c.includes(x))).slice(0, 40);
-  showMenu(ev, list.map(w => ({ t: w.startsWith(t) ? `<span><b style="color:var(--ok)">${esc(t)}</b>${esc(w.slice(t.length))}</span>` : `<span>${esc(w)}</span>`, fn: `msdPick(${i},'${w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
+  showMenu(ev, list.map(w => ({ t: w.startsWith(t) ? `<span><b style="color:var(--ok)">${esc(t)}</b>${esc(w.slice(t.length))}</span>` : `<span>${esc(w)}</span>`, tip: w.startsWith(t) ? `Hijau = awalan ronde ini (“${t}”). Kata ini diawali awalan itu, jadi cocok sebagai tebakan. Klik untuk memakainya.` : 'Tebakan kata untuk baris ini. Klik untuk memakainya.', fn: `msdPick(${i},'${w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
 }
 function msdPick(i, w) { msdSetW(i, w); msdRender(); }
 function msdAddRow() { const m = MATCHES.find(x => x.id === MSD); if (!m) return; (m.log = m.log || []).push({ t: '', c: 'skip' }); MSDE.add(m.log.length - 1); MSDSNAP[m.log.length - 1] = { e: { t: '', c: 'skip' }, used: (m.used || []).slice(), isNew: true }; msdSaveRender(); setTimeout(() => { const r = [...document.querySelectorAll('#msdTbl .msin.t')].pop(); if (r) { r.focus(); r.scrollIntoView({ block: 'nearest' }); } }, 30); }
@@ -510,7 +518,7 @@ const MSPF = { q: '', res: '', mode: '' };
 function msprListRender() {      // daftar match di profil: mengikuti cari, Status, dan Mode
   const el = $('msprList'); if (!el) return;
   const ms = MATCHES.filter(m => msKey(m.opp) === msKey(MSPOPP)), q = MSPF.q.trim().toLowerCase(), f = MSPF.mode;
-  const list = ms.filter(m => (!q || ((m.desc || '') + ' ' + (m.replay || '')).toLowerCase().includes(q)) && (!MSPF.res || (MSPF.res === 'none' ? !m.res : m.res === MSPF.res)) && (!f || (/^ranked\d$/.test(f) ? (m.gm || 'ranked') === 'ranked' && String(m.rl) === f.slice(6) : (m.gm || 'ranked') === f)));
+  const list = ms.filter(m => (!q || ((m.desc || '') + ' ' + (m.replay || '')).toLowerCase().includes(q)) && (!MSPF.res || (MSPF.res === 'none' ? !m.res : m.res === MSPF.res)) && (!f || (/^ranked\d$/.test(f) ? (m.gm || 'ranked') === 'ranked' && String(msRl(m)) === f.slice(6) : (m.gm || 'ranked') === f)));
   el.innerHTML = list.length ? mslTable(list, true) : '<div class="status">Tidak ada match yang cocok.</div>';
   const cnt = $('msprCnt'); if (cnt) cnt.textContent = `${list.length} dari ${ms.length}`;
 }
@@ -536,10 +544,24 @@ function msprRender() {
   $('msprTitle').textContent = opp || 'Lawan';
   $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total Match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Win / Lose</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
     ${tbl('bo', 'Ban Dia', top(m => msBans(m).opp))}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('tr', 'Trap Andalan', top(m => (m.log || []).filter(e => e.c !== 'skip' && e.t).map(e => e.t)))}
-    <section class="msps mspm"><div class="msbt" style="margin:0 0 10px">Riwayat Match <small id="msprCnt"></small></div><div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div><div class="msfil3" style="margin-top:8px"><label>Status<select class="num gcol" onchange="MSPF.res=this.value;msprListRender()"><option value="" data-c="#f3f4f6"${MSPF.res ? '' : ' selected'}>Semua</option><option value="win" data-c="#4ade80"${MSPF.res === 'win' ? ' selected' : ''}>Win</option><option value="lose" data-c="#ff5f7e"${MSPF.res === 'lose' ? ' selected' : ''}>Lose</option><option value="none" data-c="#8b92a5"${MSPF.res === 'none' ? ' selected' : ''}>Unknown</option></select></label><label>Mode<select class="num gcol" onchange="MSPF.mode=this.value;msprListRender()"><option value="" data-c="#f3f4f6"${MSPF.mode ? '' : ' selected'}>Semua</option><option value="normal" data-c="#ffcc44"${MSPF.mode === 'normal' ? ' selected' : ''}>Normal</option><option value="brutal" data-c="#ff9f43"${MSPF.mode === 'brutal' ? ' selected' : ''}>Brutal</option><option value="ranked" data-c="#ff5f7e" data-full="Ranked · Semua"${MSPF.mode === 'ranked' ? ' selected' : ''}>Ranked</option><option value="ranked5" data-c="#ff5f7e" data-full="Ranked · Normal"${MSPF.mode === 'ranked5' ? ' selected' : ''}>Ranked (5)</option><option value="ranked6" data-c="#d56bff" data-full="Ranked · Legend"${MSPF.mode === 'ranked6' ? ' selected' : ''}>Ranked (6)</option><option value="ranked7" data-c="#ff3b3b" data-full="Ranked · Mythic"${MSPF.mode === 'ranked7' ? ' selected' : ''}>Ranked (7)</option></select></label></div><div id="msprList" style="margin-top:10px"></div></section>`;
-  msprListRender(); $('msprBody').querySelectorAll('select.gcol').forEach(gcolSync);
+    <section class="msps mspm"><div class="msbt" style="margin:0 0 10px">Riwayat Match <small id="msprCnt"></small></div><div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div><div class="msfil3" style="margin-top:8px">${msDD('res','mspr')}${msDD('mode','mspr')}</div><div id="msprList" style="margin-top:10px"></div></section>`;
+  msprListRender();
   blFitDet();
 }
+const MSDDF = {
+  res: { t: 'Status', o: [['', 'Semua', '#f3f4f6'], ['win', 'Win', '#4ade80'], ['lose', 'Lose', '#ff5f7e'], ['none', 'Unknown', '#8b92a5']] },
+  mode: { t: 'Mode', o: [['', 'Semua', '#f3f4f6'], ['normal', 'Normal', '#ffcc44'], ['brutal', 'Brutal', '#ff9f43'], ['ranked', 'Ranked', '#f3f4f6'], ['ranked5', 'Normal', '#ff5f7e', 'Ranked (5)'], ['ranked6', 'Legend', '#d56bff', 'Ranked (6)'], ['ranked7', 'Mythic', '#ff3b3b', 'Ranked (7)']] }
+};
+const msddSt = c => c === 'mspr' ? MSPF : MSF;
+function msDD(k, c) {      // tombol filter berlabel; menunya memakai gaya menu yang sama dengan dropdown Mode di header
+  const d = MSDDF[k], v = msddSt(c)[k] || '', o = d.o.find(x => x[0] === v) || d.o[0];
+  return `<label>${d.t}<button type="button" class="msdd" onclick="msddOpen(event,'${k}','${c}')"><span style="color:${o[2]}">${o[3] || o[1]}</span><span class="ms">expand_more</span></button></label>`;
+}
+function msddOpen(ev, k, c) {
+  const d = MSDDF[k], v = msddSt(c)[k] || '', ck = on => `<span class="ms" style="margin-left:auto;width:16px;margin-right:-4px;font-size:16px;color:currentColor">${on ? 'check' : ''}</span>`;
+  showMenu(ev, d.o.map(o => ({ t: `<span style="${o[0].length > 6 ? 'margin-left:18px;' : ''}margin-right:22px">${o[1]}</span>${ck(o[0] === v)}`, fn: `msddSet('${k}','${o[0]}','${c}')`, cls: o[0] === v ? 'on' : '', oc: o[2] })), { left: true, gap: 8, compact: true });
+}
+function msddSet(k, v, c) { if (c === 'mspr') { MSPF[k] = v; msprKeep(); } else msFilt(k, v); }
 function msFilt(k, v) { MSF[k] = v; MSF.open = ''; msStore(); }
 function msBan(side, w) { const S = side === 'me' ? MSF.banMe : MSF.banOpp; S.has(w) ? S.delete(w) : S.add(w); MSF.open = ''; msStore(); }
 function msCopy(id) { const m = MATCHES.find(x => x.id === id); if (!m || !m.replay) return; try { navigator.clipboard.writeText(m.replay); toast('Kode replay disalin'); } catch (e) { toast('Tidak bisa menyalin'); } }
@@ -557,7 +579,7 @@ function msSelDel() {
   MATCHES = MATCHES.filter(m => !MSSEL.has(m.id)); MSSEL.clear(); msPersist(); msStore();
 }
 function mslTable(list, fromProfile) {
-  const st = m => m.res === 'win' ? 0 : m.res === 'lose' ? 1 : 2, md = m => ({ normal: 0, brutal: 1, ranked: 2 }[m.gm || 'ranked'] * 10 + (+m.rl || 0)), key = { p: m => (m.opp || 'Lawan').toLowerCase(), d: m => new Date(m.ts).getTime() || 0, m: md, s: st }[MSS.k];
+  const st = m => m.res === 'win' ? 0 : m.res === 'lose' ? 1 : 2, md = m => ({ normal: 0, brutal: 1, ranked: 2 }[m.gm || 'ranked'] * 10 + ((m.gm || 'ranked') === 'ranked' ? msRl(m) : 0)), key = { p: m => (m.opp || 'Lawan').toLowerCase(), d: m => new Date(m.ts).getTime() || 0, m: md, s: st }[MSS.k];
   const a = list.slice().sort((x, y) => { const u = key(x), v = key(y); return (u < v ? -1 : u > v ? 1 : 0) * MSS.d || (new Date(y.ts) - new Date(x.ts)); });
   const th = (k, t, cls) => `<th class="${cls || ''}"><button type="button" class="msth${MSS.k === k ? ' on' : ''}" onclick="msSort('${k}')">${t}${MSS.k === k ? `<span class="ms">${MSS.d > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
   const badge = r => r === 'win' ? '<span class="msr g">Win</span>' : r === 'lose' ? '<span class="msr r">Lose</span>' : '<span class="msr">Unknown</span>';
@@ -583,7 +605,7 @@ function msStore() {
   const body = $('adBody'); if (!body) return;
   const q = MSF.q.trim().toLowerCase(), n = x => x.toLocaleString('id-ID');
   const bansOf = side => [...new Set(MATCHES.flatMap(m => (m.bans && m.bans[side]) || []))].sort();
-  const list = MATCHES.filter(m => (!q || (m.opp + ' ' + m.desc + ' ' + m.replay).toLowerCase().includes(q)) && (!MSF.res || (MSF.res === 'none' ? !m.res : m.res === MSF.res)) && ((f, g) => !f || (/^ranked\d$/.test(f) ? g === 'ranked' && String(m.rl) === f.slice(6) : g === f))(MSF.mode, m.gm || 'ranked') && [...MSF.banMe].every(w => msBans(m).me.includes(w)) && [...MSF.banOpp].every(w => msBans(m).opp.includes(w)));
+  const list = MATCHES.filter(m => (!q || (m.opp + ' ' + m.desc + ' ' + m.replay).toLowerCase().includes(q)) && (!MSF.res || (MSF.res === 'none' ? !m.res : m.res === MSF.res)) && ((f, g) => !f || (/^ranked\d$/.test(f) ? g === 'ranked' && String(msRl(m)) === f.slice(6) : g === f))(MSF.mode, m.gm || 'ranked') && [...MSF.banMe].every(w => msBans(m).me.includes(w)) && [...MSF.banOpp].every(w => msBans(m).opp.includes(w)));
   const chips = (side, S) => { const a = bansOf(side); return a.length ? `<div class="msbl"><span>${side === 'me' ? 'Ban kamu' : 'Ban lawan'}</span><div class="blch2">${a.map(w => `<button type="button" class="msbp${S.has(w) ? ' on' : ''}" onclick="msBan('${side}','${w}')">${w}</button>`).join('')}</div></div>` : ''; };
   const resBadge = r => r === 'win' ? '<span class="msr g">Win</span>' : r === 'lose' ? '<span class="msr r">Lose</span>' : '<span class="msr">Unknown</span>';
   const card = m => {
@@ -614,12 +636,12 @@ function msStore() {
     const pill = ([w, c], on) => `<button type="button" class="msbp${on ? ' on' : ''}" onclick="msBan('${side}','${w}')">${w}<small>${c}</small></button>`;
     return `<div class="msbc"><input type="search" class="num" placeholder="${title}…" autocomplete="off" spellcheck="false" value="${esc(MSF['q_' + side] || '')}" oninput="MSF['q_${side}']=this.value;msStore();var e=document.getElementById('msq_${side}');e.focus();e.setSelectionRange(e.value.length,e.value.length)" id="msq_${side}"><div class="blch2 msbl2" data-side="${side}"${op ? '' : ` data-total="${total}"`}>${picked.map(w => pill([w, cnt.get(w) || 0], true)).join('')}${rest.map(x => pill(x, false)).join('') || (picked.length ? '' : '<em>tidak ada</em>')}${total ? `<button type="button" class="msbmore" onclick="msbExp('${side}')">${op ? 'Sembunyikan' : '+0'}</button>` : ''}</div></div>`;
   };
-  const bans = `<details class="msban"${MSF.banOpenAcc || MSF.banMe.size || MSF.banOpp.size ? ' open' : ''} ontoggle="MSF.banOpenAcc=this.open"><summary><span class="ms">filter_list</span> Filter Ban${MSF.banMe.size + MSF.banOpp.size ? ` <b>${MSF.banMe.size + MSF.banOpp.size}</b>` : ''}${MSF.banMe.size + MSF.banOpp.size || (MSF.q_opp || MSF.q_me) ? '<button type="button" class="sm msrst" onclick="event.preventDefault();event.stopPropagation();msbReset()">Reset Filter</button>' : ''}<span class="ms ch">expand_more</span></summary><div class="msbg"><div><span class="msbt">Ban Lawan</span>${bcol('opp', MSF.banOpp, 'Cari ban lawan')}</div><div><span class="msbt">Ban Kamu</span>${bcol('me', MSF.banMe, 'Cari ban kamu')}</div></div></details>`;
-  body.innerHTML = `<div class="msfil"><input type="search" id="msQ" placeholder="Cari lawan, deskripsi, atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSF.q)}" oninput="MSF.q=this.value;MSF.open='';msStore();document.getElementById('msQ').focus()"></div><div class="msfil3"><label>Status<select class="num gcol" onchange="msFilt('res',this.value)"><option value="" data-c="#f3f4f6"${MSF.res ? '' : ' selected'}>Semua</option><option value="win" data-c="#4ade80"${MSF.res === 'win' ? ' selected' : ''}>Win</option><option value="lose" data-c="#ff5f7e"${MSF.res === 'lose' ? ' selected' : ''}>Lose</option><option value="none" data-c="#8b92a5"${MSF.res === 'none' ? ' selected' : ''}>Unknown</option></select></label><label>Mode<select class="num gcol" onchange="msFilt('mode',this.value)"><option value="" data-c="#f3f4f6"${MSF.mode ? '' : ' selected'}>Semua</option><option value="normal" data-c="#ffcc44"${MSF.mode === 'normal' ? ' selected' : ''}>Normal</option><option value="brutal" data-c="#ff9f43"${MSF.mode === 'brutal' ? ' selected' : ''}>Brutal</option><option value="ranked" data-c="#ff5f7e" data-full="Ranked · Semua"${MSF.mode === 'ranked' ? ' selected' : ''}>Ranked</option><option value="ranked5" data-c="#ff5f7e" data-full="Ranked · Normal"${MSF.mode === 'ranked5' ? ' selected' : ''}>Ranked (5)</option><option value="ranked6" data-c="#d56bff" data-full="Ranked · Legend"${MSF.mode === 'ranked6' ? ' selected' : ''}>Ranked (6)</option><option value="ranked7" data-c="#ff3b3b" data-full="Ranked · Mythic"${MSF.mode === 'ranked7' ? ' selected' : ''}>Ranked (7)</option></select></label></div>${bans}<div class="status">${n(list.length)} dari ${n(MATCHES.length)} match</div><div class="mslist">${list.length ? mslTable(list) : `<div class="status">${MATCHES.length ? 'Tidak ada match yang cocok.' : 'Belum ada match tersimpan. Klik ikon simpan atau tekan ' + esc(SC.savematch || 'Alt+S') + ' sebelum reset.'}</div>`}</div>`;
+  const bans = `<details class="msban"${MSF.banOpenAcc || MSF.banMe.size || MSF.banOpp.size || MSF.res || MSF.mode ? ' open' : ''} ontoggle="MSF.banOpenAcc=this.open"><summary><span class="ms">filter_list</span> Filter${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0) ? ` <b>${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0)}</b>` : ''}${MSF.banMe.size + MSF.banOpp.size || (MSF.q_opp || MSF.q_me) ? '<button type="button" class="sm msrst" onclick="event.preventDefault();event.stopPropagation();msbReset()">Reset Filter</button>' : ''}<span class="ms ch">expand_more</span></summary><div class="msfil3">${msDD('res','ms')}${msDD('mode','ms')}</div><div class="msbg"><div><span class="msbt">Ban Lawan</span>${bcol('opp', MSF.banOpp, 'Cari ban lawan')}</div><div><span class="msbt">Ban Kamu</span>${bcol('me', MSF.banMe, 'Cari ban kamu')}</div></div></details>`;
+  body.innerHTML = `<div class="msfil"><input type="search" id="msQ" placeholder="Cari lawan, deskripsi, atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSF.q)}" oninput="MSF.q=this.value;MSF.open='';msStore();var e=document.getElementById('msQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>${bans}<div class="status">${n(list.length)} dari ${n(MATCHES.length)} match</div><div class="mslist">${list.length ? mslTable(list) : `<div class="status">${MATCHES.length ? 'Tidak ada match yang cocok.' : 'Belum ada match tersimpan. Klik ikon simpan atau tekan ' + esc(SC.savematch || 'Alt+S') + ' sebelum reset.'}</div>`}</div>`;
   body.querySelectorAll('select.gcol').forEach(gcolSync); msbFit();
 }
 function adTab(t) { ADTAB = t; renderAd(); }
-function adLogDel(i) { const e = AD.log[i]; if (!e) return; adUndoEffect(e); AD.log.splice(i, 1); adSave(); renderAd(); renderGroups(); search(); }
+function adLogDel(i) { const e = AD.log[i]; if (!e) return; adUndoEffect(e); AD.log.splice(i, 1); ADLO.clear(); adSave(); renderAd(); renderGroups(); search(); }
 function adLogEdit(i) {
   const e = AD.log[i]; if (!e) return;
   const v = clean(prompt('Koreksi awalan ronde ' + ((AD.off || 0) + i + 1) + ':', e.t) || '');
@@ -645,11 +667,15 @@ function renderAdNow() {
   const L = AD.log || [], off = AD.off || 0;
   const rows = L.map((e, i) => {
     const bad = e.c === 'skip' && !VALIDM.has(e.t), tot = startCount(e.t), rem = Math.max(solvesLeft(e.t), 0);
-    return `<tr><td class="n">${off + i + 1}</td><td class="tn"><input class="msin t" value="${esc(e.t)}" spellcheck="false" autocomplete="off" onchange="adLogSet(${i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">${bad ? ' <small class="unk">Unchecked (' + rem + '/' + tot + ')</small><button type="button" class="mspen" onclick="adLogValid(' + i + ')" title="Tandai valid"><span class="ms">edit</span></button>' : ''}${e.w ? '<div style="color:var(--mute);text-transform:none;font-weight:500;font-size:11px;margin-top:2px">↑ ' + e.w + '</div>' : ''}</td><td class="n" style="color:var(--mute)">${rem}/${tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>`;
+    return `<tr class="blr${ADLO.has(i) ? ' open' : ''}" onclick="adLogTog(${i},event)"><td class="n">${off + i + 1}</td><td class="tn" style="color:${SIG4[cls4(tier(endCount(e.t), rem))]}"><input class="msin t" style="color:inherit" value="${esc(e.t)}" spellcheck="false" autocomplete="off" onchange="adLogSet(${i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">${bad ? ' <small class="unk">Unchecked (' + rem + '/' + tot + ')</small><button type="button" class="mspen" onclick="adLogValid(' + i + ')" title="Tandai valid"><span class="ms">edit</span></button>' : ''}${e.w ? '<div style="color:var(--mute);text-transform:none;font-weight:500;font-size:11px;margin-top:2px">↑ ' + e.w + '</div>' : ''}</td><td class="n" style="color:var(--mute)">${rem}/${tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>${ADLO.has(i) && e.t ? blDetail(e.t, 4) : ''}`;
   }).join('');
   body.innerHTML = head + tabs + (L.length ? '<div class="status" style="line-height:1.5">Urutan hasil scan OCR tiap ronde sejak reset, untuk dicocokkan dengan riwayat di game. Klik awalan untuk mengoreksi bacaan yang salah.</div><table class="bltab adt"><colgroup><col style="width:52px"><col><col style="width:116px"><col style="width:48px"></colgroup><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th class="x"></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="status">Belum ada scan. Setiap scan OCR tercatat di sini per ronde.</div>');
-  body.scrollTop = body.scrollHeight;
+  if (ADKEEPY != null) { body.scrollTop = ADKEEPY; ADKEEPY = null; } else body.scrollTop = body.scrollHeight;
+  blFitDet();
 }
+let ADLO = new Set(), ADKEEPY = null;
+function adLogKeep() { ADKEEPY = $('adBody').scrollTop; renderAdNow(); }
+function adLogTog(i, ev) { if (ev && ev.target.closest('input,button')) return; ADLO.has(i) ? ADLO.delete(i) : ADLO.add(i); adLogKeep(); }
 function renderAd0() {
   const rows = adKeys(true).map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: Math.max(solvesLeft(t), 0), sp: false }))
     .concat([...ADS].map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: 0, sp: true })))
@@ -1635,7 +1661,7 @@ function showMenu(ev, items, o = {}) {
   const m = $('ctx'), key = o.key || ev.currentTarget;
   if (SM_KEY === key && m.style.display !== 'none') { hideMenu(); return false; }      // klik pemicu yang sama lagi: tutup
   SM_KEY = key;
-  m.innerHTML = items.map(it => it === '-' ? '<div class="sep"></div>' : it.html ? it.html : `<button${it.cls ? ` class="${it.cls}"` : ''}${it.oc ? ` style="--oc:${it.oc}"` : ''} onclick="hideMenu();${it.fn}">${it.t}</button>`).join('');
+  m.innerHTML = items.map(it => it === '-' ? '<div class="sep"></div>' : it.html ? it.html : `<button${it.cls ? ` class="${it.cls}"` : ''}${it.tip ? ` data-tip="${it.tip.replace(/"/g, '&quot;')}"` : ''}${it.oc ? ` style="--oc:${it.oc}"` : ''} onclick="hideMenu();${it.fn}">${it.t}</button>`).join('');
   m.classList.toggle('compact', !!o.compact); m.style.maxHeight = o.maxH || ''; m.style.overflowY = o.maxH ? 'auto' : ''; m.style.width = ''; m.style.maxWidth = ''; m.style.gridTemplateColumns = ''; m.style.display = 'flex';
   const r = ev.currentTarget.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - w - 8, o.left ? r.left : r.right - w)) + 'px';
@@ -1877,7 +1903,7 @@ function blMove(ts, dest) {
 const blMoveSel = d => blMove(blPicked(), d);
 let BLOPEN = '';
 const BLEXP = new Set();
-const blRerender = () => { if ($('banModal') && $('banModal').style.display === 'flex' && typeof BANTAB !== 'undefined' && BANTAB === 'lab' && !($('msprModal').style.display === 'flex')) { banLabTog_keep(); return; } if ($('msprModal') && $('msprModal').style.display === 'flex') { msprKeep(); return; } if (MSD && $('msdModal').style.display === 'flex') { const b = $('msdBody'), y = b.scrollTop; msdRender(); b.scrollTop = y; return; } if ($('cleanModal') && $('cleanModal').style.display === 'flex') cleanRender(); else renderBl(); };
+const blRerender = () => { if ($('adModal') && $('adModal').style.display === 'flex' && ADTAB === 'log') { adLogKeep(); return; } if ($('banModal') && $('banModal').style.display === 'flex' && typeof BANTAB !== 'undefined' && BANTAB === 'lab' && !($('msprModal').style.display === 'flex')) { banLabTog_keep(); return; } if ($('msprModal') && $('msprModal').style.display === 'flex') { msprKeep(); return; } if (MSD && $('msdModal').style.display === 'flex') { const b = $('msdBody'), y = b.scrollTop; msdRender(); b.scrollTop = y; return; } if ($('cleanModal') && $('cleanModal').style.display === 'flex') cleanRender(); else renderBl(); };
 function blExpand(k) { BLEXP.add(k); blRerender(); }
 function blCollapse(k) { BLEXP.delete(k); blRerender(); }
 // ---- popup rincian kata: apa yang dipicu kata ini, solve tiap pemicu, serta kata berawalan dan berakhiran kata ini ----
@@ -1943,10 +1969,10 @@ function blDetail(t, cols) {      // kata yang memicu trap (berakhiran t) dan ka
   for (let i = lo; i < WORDS.length && WORDS[i].startsWith(t); i++) { const w = WORDS[i]; if (w === t || used.has(w)) continue; ns++; if (sol.length < 1500) sol.push(w); }
   const n = x => x.toLocaleString('id-ID');
   const sec = (ttl, list, tot, m, chip) => { const key = t + '|' + m, op = BLEXP.has(key), lst = op ? list : list.slice(0, 80), rest = Math.max(tot - lst.length, 0); return `<section><div class="blh"><h5>${ttl} <span>(${n(tot)})</span></h5><button type="button" class="blsrch" onclick="blGoSearch('${t}','${m}')" title="Buka di pencarian"><span class="ms">search</span></button></div><div class="blch"${op ? '' : ` data-total="${tot}"`}>${lst.length ? lst.map(chip).join('') + (op ? `<button type="button" class="blmore" onclick="blCollapse('${key}')">Sembunyikan</button>` : (tot > lst.length || list.length > 0 ? `<button type="button" class="blmore" onclick="blExpand('${key}')">+${n(rest)}</button>` : '')) : '<span class="blno">Tidak ada</span>'}</div></section>`; };
-  return `<tr class="bldet"><td colspan="${cols}"><div class="bldg"><div class="blhd"><b>${t}</b><button type="button" class="bladd" onclick="event.stopPropagation();discMenu(event,'${t}')" title="Tambah ke grup"><span class="ms">add</span><span>Tambah ke Grup</span></button></div>${sec('Kata yang memicu', trig, nt, 'end', w => `<span class="bw" onclick="blWord('${w}')">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol, ns, 'start', w => `<span class="bw" onclick="blWord('${w}')"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
+  return `<tr class="bldet"><td colspan="${cols}"><div class="bldg"><div class="blhd"><b>${t}</b>${bladdBtn(t)}</div>${sec('Kata yang memicu', trig, nt, 'end', w => `<span class="bw" onclick="blWord('${w}')">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol, ns, 'start', w => `<span class="bw" onclick="blWord('${w}')"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
 }
 function blFitDet() {
-  document.querySelectorAll('#blList .blch[data-total],#clnList .blch[data-total],#msdBody .blch[data-total],#msprBody .blch[data-total],#banBody .blch[data-total]').forEach(c => {
+  document.querySelectorAll('#blList .blch[data-total],#clnList .blch[data-total],#msdBody .blch[data-total],#msprBody .blch[data-total],#adBody .blch[data-total],#banBody .blch[data-total]').forEach(c => {
     const chips = [...c.querySelectorAll('.bw')], more = c.querySelector('.blmore'), total = +c.dataset.total; let k = chips.length;
     const apply = () => { chips.forEach((x, i) => x.style.display = i < k ? '' : 'none'); if (more) { more.style.display = total > k ? '' : 'none'; more.textContent = `+${(total - k).toLocaleString('id-ID')}`; } };
     const rows = () => { const cs = [...chips.slice(0, k), ...(more && total > k ? [more] : [])].map(e => e.offsetTop + e.offsetHeight / 2).sort((x, y) => x - y); let n = 0, last = -1e9; cs.forEach(c => { if (c - last > 10) n++; last = c; }); return n; };
@@ -2599,12 +2625,22 @@ function discAdd(s, v) {
   GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => x !== s));          // satu akhiran hanya di satu grup
   let tg;
   if (v === 'new') { GROUPS.push({ name: '', color: PALETTE[GROUPS.length % PALETTE.length], suffixes: [] }); tg = GROUPS.length - 1; } else tg = +v;
-  GROUPS[tg].suffixes.push(s); changed(); toast(`“${s}” → #${tg + 1}`);
+  GROUPS[tg].suffixes.push(s); changed(); bladdSync(); toast(`“${s}” → #${tg + 1}`);
 }
+const grpIdx = s => GROUPS.findIndex(g => g.suffixes.includes(s));
+function bladdParts(s) {      // label tombol grup mengikuti keadaan: sudah di grup -> "+ #n Nama" berwarna grup
+  const k = grpIdx(s); if (k < 0) return { st: '', html: '<span class="ms">add</span><span>Tambah ke Grup</span>' };
+  const c = gcolor(k); return { st: `color:${c};border:1px solid ${c};background:color-mix(in srgb,${c} 14%,transparent);padding:3px 9px;border-radius:8px`, html: `<span class="ms">add</span><span>#${k + 1}${GROUPS[k].name ? ' ' + esc(GROUPS[k].name) : ''}</span>` };
+}
+function bladdBtn(s, cls) { const q = bladdParts(s); return `<button type="button" class="bladd${cls ? ' ' + cls : ''}" data-s="${s}" style="${q.st}" onclick="event.stopPropagation();discMenu(event,'${s}')" title="Tambah atau pindahkan ke grup">${q.html}</button>`; }
+function bladdSync() { document.querySelectorAll('.bladd[data-s]').forEach(b => { const q = bladdParts(b.dataset.s); b.style.cssText = q.st; b.innerHTML = q.html; }); }
+function discRemove(s) { GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => x !== s)); changed(); bladdSync(); toast(`“${s}” dihapus dari grup`); }
 function discMenu(ev, s) {
   const items = [{ t: `<b>${s}</b> — masukkan ke:`, fn: '' }];
-  GROUPS.forEach((g, k) => items.push({ t: `<b style="color:${gcolor(k)}">#${k + 1}</b>${g.name ? ' ' + esc(g.name) : ''}`, fn: `discAdd('${s}','${k}')` }));
+  const cur = grpIdx(s), ck = on => `<span class="ms" style="margin-left:auto;width:16px;font-size:16px">${on ? 'check' : ''}</span>`;
+  GROUPS.forEach((g, k) => items.push({ t: `<b style="color:${gcolor(k)}">#${k + 1}</b>${g.name ? ' ' + esc(g.name) : ''}${cur >= 0 ? ck(k === cur) : ''}`, fn: `discAdd('${s}','${k}')` }));
   items.push({ t: '<span class="ms">add</span> Grup baru', fn: `discAdd('${s}','new')` });
+  if (cur >= 0) items.push({ t: '<span class="ms" style="color:#ff5f7e">delete</span> <span style="color:#ff5f7e">Hapus dari grup</span>', fn: `discRemove('${s}')` });
   showMenu(ev, items);
 }
 function discData() {
@@ -4002,7 +4038,7 @@ function dbDetailHtml(w) {
     const lab = ak ? `${total.toLocaleString('id-ID')} solve${total < 2 ? ' · tidak muncul di game' : ''}` : `${total.toLocaleString('id-ID')} kata berakhiran`;
     secs.push(`<div class="dbds${DB.tr.size && !DB.tr.has(L) ? ' dim' : ''}${ak && total < 2 ? ' lo' : ''}"><div class="dbdh"><span class="dbdhr"><b style="color:${col}">${p}</b><button type="button" class="blsrch" onclick="${ak ? `discOpen('${p}')` : `discOpenEnd('${p}')`}" data-tip="Cari di pencarian"><span class="ms">search</span></button></span><span>${lab}</span></div><div class="dbdc"${op ? '' : ` data-total="${total}"`}>${list.map(chip).join('')}${total ? (op ? `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},false)">Sembunyikan</button>` : `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},true)">+${(total - list.length).toLocaleString('id-ID')}</button>`) : '<span class="kbmore">Tidak ada</span>'}</div></div>`);
   }
-  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">${ak ? 'Solve dari akhiran' : 'Kata yang spawn awalan'} <button type="button" class="dbwd" onclick="discOpen('${w}')" title="Cari di pencarian"><span>${w}</span><span class="ms">search</span></button><button type="button" class="bladd dbadd" onclick="event.stopPropagation();discMenu(event,'${w}')" title="Tambah ke grup"><span class="ms">add</span><span>Tambah ke Grup</span></button></div>${secs.length ? `<div class="dbdg" style="--n:${Math.min(secs.length, 7)}">${secs.join('')}</div>` : '<div class="dbdc"><span class="kbmore">Kata terlalu pendek untuk panjang terpilih</span></div>'}</div>`;
+  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">${ak ? 'Solve dari akhiran' : 'Kata yang spawn awalan'} <button type="button" class="dbwd" onclick="discOpen('${w}')" title="Cari di pencarian"><span>${w}</span><span class="ms">search</span></button>${bladdBtn(w, 'dbadd')}</div>${secs.length ? `<div class="dbdg" style="--n:${Math.min(secs.length, 7)}">${secs.join('')}</div>` : '<div class="dbdc"><span class="kbmore">Kata terlalu pendek untuk panjang terpilih</span></div>'}</div>`;
 }
 function dbPlaceDet() {      // kotak solve ditaruh setelah kata terakhir di baris yang sama, supaya kata di sebelahnya tidak ikut turun
   const d = document.querySelector('#dbList .dbdet'), r = document.querySelector('#dbList .dbrow.open'); if (!d || !r) return;
@@ -4435,33 +4471,48 @@ function brClick() {
   $('brDl').style.display = ok ? '' : 'none'; $('brMsg').textContent = '';
   $('brModal').style.display = 'flex';
 }
-let BRAREAS = null;
+let BRAREAS = null, ARPEND = '';
+const ARDEF = lsGet('wh_area_def', {}) || {};      // area default: hanya diubah lewat dialog Edit Area, bukan lewat Pilih Area
+const arSame = (p, q) => p && q && ['left', 'top', 'width', 'height'].every(k => p[k] === q[k]);
+function arTrack(m) {
+  ['scan', 'ban'].forEach(k => {
+    if (!m[k]) return;
+    if (ARPEND === k && !arSame(BRAREAS && BRAREAS[k], m[k])) { ARDEF[k] = m[k]; ARPEND = ''; }
+    else if (!ARDEF[k]) ARDEF[k] = m[k];
+  });
+  lsSet('wh_area_def', ARDEF);
+}
+function arReset() {
+  const A = BRAREAS || {}; let n = 0;
+  ['scan', 'ban'].forEach(k => { if (ARDEF[k] && !arSame(A[k], ARDEF[k])) { send({ type: 'set_region', which: k, ...ARDEF[k] }); n++; } });
+  toast(n ? 'Area dikembalikan ke default' : 'Area sudah sama dengan default');
+}
 function brAreasRender() {      // peta area baca di layar; info muncul saat kotak di-hover, klik area membuka Last Scanned; di bawahnya pengaturan dimensi
   const el = $('brAreas'); if (!el) return;
   const A = BRAREAS; if (!A) { el.innerHTML = '<div class="stt sep brah">Area Dipilih</div><div class="status">Info area belum dikirim Bridge. Perbarui Bridge ke versi terbaru untuk melihatnya.</div>'; return; }
   const S = A.screen || { left: 0, top: 0, width: 1920, height: 1080 }, sw = Math.max(3, Math.round(S.width / 260)), pad = Math.round(S.width / 40);
   const tip = (nm, r) => `${nm}\n${r.width} × ${r.height} px\nkiri ${r.left}, atas ${r.top}\nrasio ${(r.width / r.height).toFixed(2)} : 1`;
   const box = (nm, r, col, cls, click) => r ? `<g class="brg ${cls}" data-tip="${esc(tip(nm, r))}" data-tipc="${col}" onclick="${click}"><rect class="vis" x="${r.left - S.left}" y="${r.top - S.top}" width="${r.width}" height="${r.height}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="${sw}"/><rect x="${r.left - S.left - pad}" y="${r.top - S.top - pad}" width="${r.width + pad * 2}" height="${r.height + pad * 2}" fill="transparent"/></g>` : '';
-  const dim = r => r ? `${r.width} × ${r.height}` : 'belum dipilih';
+  const dim = r => r ? `${r.width} × ${r.height}` : 'belum dipilih', D = k => ARDEF[k] || A[k];
   el.innerHTML = `<div class="stt sep brah">Area Dipilih</div><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${S.width}" height="${S.height}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="${sw}" data-tip="Layar ${S.width} × ${S.height} px" style="pointer-events:stroke"/>${box('Ban', A.ban, '#ffb020', 'ban', "lsOpen('ban')")}${box('Awalan', A.scan, '#3dffb0', 'scan', "lsOpen('scan')")}</svg>
-    <div class="stt sep brah" style="margin-top:14px">Default</div><div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="ms">crop_free</span><span>Edit Area Awalan<small>${dim(A.scan)}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">crop_free</span><span>Edit Area Ban<small>${dim(A.ban)}</small></span></button></div>`;
+    <div class="stt sep brah" style="margin-top:14px">Default</div><div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="ms">document_scanner</span><span>Edit Area Awalan<small>${dim(D('scan'))}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">block</span><span>Edit Area Ban<small>${dim(D('ban'))}</small></span></button></div><button type="button" class="brreset" onclick="arReset()"><span class="ms">crop_free</span> Kembalikan ke Default</button>`;
 }
 function lsOpen(kind) { const A = BRAREAS, img = A && (kind === 'ban' ? A.ban_img : A.scan_img); $('lsSub').textContent = kind === 'ban' ? 'Ban' : 'Awalan'; $('lsBody').innerHTML = img ? `<img alt="Last Scanned" src="${img}" style="width:100%;max-width:100%;image-rendering:pixelated;object-fit:contain;display:block">` : `<div class="status">${kind === 'ban' ? 'Belum ada scan ban. Scan ban sekali supaya gambarnya tersimpan.' : 'Belum ada scan.'}</div>`; $('lsModal').style.display = 'flex'; }
 function lsClose() { $('lsModal').style.display = 'none'; }
 // ---- edit area: tulis dimensi atau crop di layar ----
 let AREDIT = '';
 function arEdit(w) {
-  AREDIT = w; const A = BRAREAS || {}, r = (w === 'ban' ? A.ban : A.scan) || { left: 0, top: 0, width: 0, height: 0 };
+  AREDIT = w; const A = BRAREAS || {}, r = ARDEF[w] || (w === 'ban' ? A.ban : A.scan) || { left: 0, top: 0, width: 0, height: 0 };
   $('arTitle').textContent = 'Edit Area ' + (w === 'ban' ? 'Ban' : 'Awalan');
-  $('arBody').innerHTML = `<div class="arch"><button type="button" onclick="arCrop()"><span class="ms">crop</span><span><b>Crop di Layar</b><small>Pilih area langsung di layar</small></span></button><button type="button" onclick="arForm()"><span class="ms">edit_square</span><span><b>Tulis Dimensi</b><small>Ketik kiri, atas, lebar, dan tinggi</small></span></button></div><div id="arForm" style="display:none"><div class="arfg">${[['left', 'Kiri'], ['top', 'Atas'], ['width', 'Lebar'], ['height', 'Tinggi']].map(([k, l]) => `<label>${l}<input class="num" id="ar_${k}" type="number" value="${r[k]}"></label>`).join('')}</div><button type="button" class="oddsapply" onclick="arSave()"><span class="ms">check</span> Simpan</button></div>`;
+  $('arBody').innerHTML = `<div class="arch"><button type="button" onclick="arCrop()"><span class="ms">crop</span><span><b>Crop di Layar</b><small>Pilih area langsung di layar</small></span></button><button type="button" onclick="arForm()"><span class="ms">edit_square</span><span><b>Tulis Dimensi</b><small>Ketik dimensi area</small></span></button></div><div id="arForm" style="display:none"><div class="arfg">${[['left', 'Kiri'], ['top', 'Atas'], ['width', 'Lebar'], ['height', 'Tinggi']].map(([k, l]) => `<label>${l}<input class="num" id="ar_${k}" type="number" value="${r[k]}"></label>`).join('')}</div><button type="button" class="oddsapply" onclick="arSave()"><span class="ms">check</span> Simpan</button></div>`;
   $('arModal').style.display = 'flex';
 }
-function arCrop() { $('arModal').style.display = 'none'; closeBr(); if (AREDIT === 'ban') banArea(); else reselect(); toast('Pilih area di layar'); }
+function arCrop() { ARPEND = AREDIT; $('arModal').style.display = 'none'; closeBr(); if (AREDIT === 'ban') banArea(); else reselect(); toast('Pilih area di layar'); }
 function arForm() { $('arForm').style.display = ''; $('ar_width').focus(); }
 function arSave() {
   const v = {}; ['left', 'top', 'width', 'height'].forEach(k => { v[k] = Math.round(+$('ar_' + k).value); });
   if (!(v.width >= 6) || !(v.height >= 6)) { toast('Lebar dan tinggi minimal 6'); return; }
-  send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none';
+  ARDEF[AREDIT] = v; lsSet('wh_area_def', ARDEF); send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none';
 }
 function closeBr() { $('brModal').style.display = 'none'; }
 function brRefresh() {
@@ -4586,9 +4637,14 @@ function onBridgeMsg(m) {
       window.BRV = +m.version || 0;
       { const bx = $('bridgeBox'); if (bx) { bx.setAttribute('data-tip', 'Status Bridge OCR · v' + BRV); bx.removeAttribute('title'); } }
       if (BRV < BRIDGE_LATEST && !window.__brOld) { window.__brOld = 1; toast(`Bridge v${BRV} usang, jalankan ulang start.bat`); }
-      if (m.updatable && window.WH_CLOUD && WH_CLOUD.fetchBridgeUpdate) WH_CLOUD.fetchBridgeUpdate().then(u => {
-        if (u && +u.version > +m.version && ws && ws.readyState === 1) { toast('Memperbarui Bridge ke versi ' + u.version + '…'); ws.send(JSON.stringify({ type: 'update', version: +u.version, code: u.code, sig: u.sig })); }
-      }).catch(() => {});
+      if (m.updatable) {      // pengecekan pembaruan Bridge; ditunda sampai koneksi cloud siap (tab baru dari start.bat sering tersambung sebelum login selesai)
+        let tries = 0; const tryUpd = () => {
+          if (!(window.WH_CLOUD && WH_CLOUD.fetchBridgeUpdate)) { if (++tries < 40) setTimeout(tryUpd, 1500); return; }
+          WH_CLOUD.fetchBridgeUpdate().then(u => {
+            if (u && +u.version > +m.version && ws && ws.readyState === 1) { toast('Memperbarui Bridge ke versi ' + u.version + '…'); ws.send(JSON.stringify({ type: 'update', version: +u.version, code: u.code, sig: u.sig })); }
+          }).catch(() => {});
+        }; tryUpd();
+      }
       return;
     }
     if (m.type === 'ocr_result') {
@@ -4611,7 +4667,7 @@ function onBridgeMsg(m) {
       if (m.ok === false && m.error) toast(m.error); else if (was) toast('Shortcut OCR disimpan');
       applyShortcutTitles(); if ($('scModal').style.display === 'flex') renderShortcuts();
     } else if (m.type === 'areas') {
-      BRAREAS = m; if ($('brModal').style.display === 'flex') brAreasRender();
+      arTrack(m); BRAREAS = m; if ($('brModal').style.display === 'flex') brAreasRender();
     } else if (m.type === 'ban_area') {
       BAN_AREA = !!m.set; if ($('banModal').style.display === 'flex') banRender();
     } else if (m.type === 'ban_result') {
