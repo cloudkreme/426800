@@ -58,7 +58,8 @@
   input[type=checkbox]:checked::after{content:'';position:absolute;left:50%;top:50%;width:9px;height:5px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
   input[type=checkbox]:indeterminate::after{content:'';position:absolute;left:50%;top:50%;width:9px;height:2px;background:var(--ok);transform:translate(-50%,-50%)}
   input[type=checkbox]:disabled{opacity:.4;cursor:default}
-  #toast { z-index:999; position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--card); border:1px solid var(--ok); padding:8px 16px; border-radius:20px; font-size:12px; opacity:0; transition:opacity .25s; pointer-events:none; }
+  #toast { z-index:999; position:fixed; bottom:18px; left:50%; transform:translate(-50%,6px); background:var(--card); border:1px solid var(--ok); padding:8px 16px; border-radius:20px; font-size:12px; opacity:0; transition:opacity .15s ease-out,transform .15s ease-out; pointer-events:none; }
+  #toast[style*="opacity: 1"] { transform:translate(-50%,0); }
 </style>
 <script src="config.js"></script>
 <style>
@@ -1237,6 +1238,8 @@ select{background-image:var(--chev)!important}
 .kbind{margin-left:14px;padding-left:14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:14px}
 .kbc .kba{margin-left:6px;border-left:1px solid var(--line);border-radius:0;padding:2px 6px}.kbc .kbx{margin-left:0}
 .kbc.aff .kbw{color:var(--warn)}.kbc.aff .kbw b{color:var(--ok)}
+.kblinks.ico .kbl{display:none}
+.dbdt .dbwd{display:inline-flex;align-items:center;gap:4px;background:none;border:none;padding:0;margin:0;font:inherit;font-weight:inherit;color:var(--text);cursor:pointer;vertical-align:baseline}.dbdt .dbwd .ms{font-size:14px;margin:0;color:var(--mute)}.dbdt .dbwd:hover .ms{color:var(--text)}.dbdet{cursor:default}.dbdet .dbdc .dw{cursor:pointer}.dbdet .dbdc .dw:hover{border-color:var(--mute)}#dbList .dbdt{gap:4px}header #btnAd .ms{margin:0}header #btnAd{gap:0;display:inline-flex;align-items:center;justify-content:center}@media (min-width:1100px){header #btnAd{gap:6px}}
 .kbgo{cursor:pointer;align-self:stretch;display:inline-flex;align-items:center;margin:-2px 0 -2px -10px;padding:2px 6px 2px 10px;border-radius:15px 0 0 15px}.kbgo:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}.kbgo:hover .kbw{text-decoration:none}
 .kbc.ex:hover,.kbc.rej:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
 .msban{border:1px solid var(--line);border-radius:10px;margin:8px 0;overflow:hidden}.msban summary{padding:9px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;list-style:none}.msban summary::-webkit-details-marker{display:none}.msban summary .ch{margin-left:auto;transition:transform .15s}.msban[open] summary .ch{transform:rotate(180deg)}
@@ -1620,7 +1623,8 @@ button .ms:only-child,.sm .ms{margin-right:0}
 .tc b .ms{font-size:12px;margin:0;vertical-align:-.15em}
 .bk .ms{font-size:13px;margin-right:2px;vertical-align:-.2em}
 /* tooltip sendiri: langsung muncul, tanpa jeda bawaan browser */
-.tip{display:none;position:fixed;z-index:100;width:max-content;max-width:min(560px,94vw);background:#06070b;color:var(--text);border:1px solid var(--border2,#353650);border-radius:7px;padding:4px 9px;font-size:12px;font-weight:500;line-height:1.4;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.55);white-space:pre-line}
+.tip{display:none;position:fixed;z-index:100;width:max-content;max-width:min(560px,94vw);background:#06070b;color:var(--text);border:1px solid var(--border2,#353650);border-radius:7px;padding:4px 9px;font-size:12px;font-weight:500;line-height:1.4;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.55);white-space:pre-line;animation:tipin .1s ease-out}
+@keyframes tipin{from{opacity:0}to{opacity:1}}
 /* header ringkas: 2 baris */
 header{padding:8px 12px;gap:6px}
 header .row{gap:6px}
@@ -4039,7 +4043,7 @@ function blFitDet() {
     const chips = [...c.querySelectorAll('.bw')], more = c.querySelector('.blmore'), total = +c.dataset.total; let k = chips.length;
     const apply = () => { chips.forEach((x, i) => x.style.display = i < k ? '' : 'none'); if (more) { more.style.display = total > k ? '' : 'none'; more.textContent = `+${(total - k).toLocaleString('id-ID')} lagi`; } };
     const rows = () => new Set([...chips.slice(0, k), ...(more && total > k ? [more] : [])].map(e => e.offsetTop)).size;
-    apply(); while (k > 0 && rows() > 3) { k--; apply(); }
+    apply(); while (k > 0 && rows() > 2) { k--; apply(); }
   });
 }
 addEventListener('resize', () => { if (($('blModal') && $('blModal').style.display === 'flex') || ($('cleanModal') && $('cleanModal').style.display === 'flex')) blFitDet(); });
@@ -5211,7 +5215,7 @@ function kbDetail(r) {
     </section>
     <section class="kbsec">
       <div class="kbsh"><h4>Kata ditemukan</h4>
-        <div class="kbacts"><button class="kbbtn pri" onclick="kbFind('${r.s}')"${loading ? ' disabled' : ''}><span class="ms">travel_explore</span> Cari online</button><button class="kbbtn" onclick="kbCopyBot('${r.s}')"${cp.length ? '' : ' disabled'} data-tip="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin untuk bot${cpT > 1 ? ' (' + (cpI + 1) + '/' + cpT + ')' : ''}</button><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
+        <div class="kbacts"><button class="kbbtn" onclick="kbCopyBot('${r.s}')"${cp.length ? '' : ' disabled'} data-tip="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin untuk bot${cpT > 1 ? ' (' + (cpI + 1) + '/' + cpT + ')' : ''}</button><button class="kbbtn pri" onclick="kbFind('${r.s}')"${loading ? ' disabled' : ''}><span class="ms">travel_explore</span> Cari online</button><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
       <div class="kbbox">${pills ? `<div class="kbstat">${pills}</div>` : ''}${rejBar}${content}</div>
     </section>
   </div>`;
@@ -5244,18 +5248,26 @@ function kbAlign() {
   });
 }
 function kbExp(k) { KBEXP.add(KB.open + '|' + k); kbRender(true); }
-function kbFitLines() {      // maksimal 3 baris per daftar; sisanya ringkas jadi "+N lagi" (klik untuk membuka semua)
+function kbFitLinks() {      // ikon Dicek dan Pencarian: label disembunyikan kalau tidak muat di baris judulnya
+  document.querySelectorAll('#kb .kblinks').forEach(l => {
+    l.classList.remove('ico'); const sec = l.closest('.kbsec'), h = l.closest('.kbsh'); if (!sec || !h) return;
+    const lim = sec.getBoundingClientRect().right - (parseFloat(getComputedStyle(sec).paddingRight) || 0) + 1, r = l.getBoundingClientRect();
+    if (r.right > lim || h.scrollWidth > h.clientWidth + 1 || l.offsetTop - h.offsetTop > 4) l.classList.add('ico');
+  });
+}
+function kbFitLines() {
+  kbFitLinks();      // maksimal 2 baris per daftar; sisanya ringkas jadi "+N lagi" (klik untuk membuka semua)
   document.querySelectorAll('#kb .kbclamp:not(.open)').forEach(c => {
     const more = c.querySelector('.kbmoreb'); if (!more) return;
     const chips = [...c.children].filter(e => e !== more), total = +c.dataset.total; if (!chips.length) return;
     chips.forEach(x => x.style.display = ''); more.style.display = 'none';
     const rowsOf = () => [...new Set(chips.filter(x => x.style.display !== 'none').map(x => x.offsetTop))].sort((a, b) => a - b);
     let k = chips.length; const tops = chips.map(x => x.offsetTop), uniq = [...new Set(tops)].sort((a, b) => a - b);
-    if (uniq.length > 3) k = tops.filter(t => t <= uniq[2]).length;
+    if (uniq.length > 2) k = tops.filter(t => t <= uniq[1]).length;
     const apply = () => { chips.forEach((x, i) => x.style.display = i < k ? '' : 'none'); more.style.display = total > k ? '' : 'none'; more.textContent = `+${(total - k).toLocaleString('id-ID')} lagi`; };
     apply();
     const rows = () => new Set([...chips.slice(0, k), ...(total > k ? [more] : [])].map(e => e.offsetTop)).size;
-    while (k > 0 && rows() > 3) { k--; apply(); }
+    while (k > 0 && rows() > 2) { k--; apply(); }
   });
 }
 (function () { let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('v-kb')) { kbAlign(); kbFitLines(); } }, 120); }); })();
@@ -6029,11 +6041,11 @@ function dbDetailHtml(w) {
     // mode Awalan: kata yang BERAKHIRAN awalan w (L huruf pertama); mode Akhiran: kata yang BERAWALAN akhiran w (L huruf terakhir)
     const p = ak ? w.slice(w.length - L) : w.slice(0, L), list = []; let total = 0;
     const op = DBEXP.has(w + '|' + L); for (let i = 0; i < az.length; i++) { const x = az[i]; if (x === w) continue; if (ak ? x.startsWith(p) : x.endsWith(p)) { total++; if (list.length < (op ? 1500 : 40)) list.push(x); } }
-    const col = TRC[L] || 'var(--text)', chip = x => ak ? `<span class="dw"><b style="color:${col}">${p}</b>${x.slice(L)}</span>` : `<span class="dw">${x.slice(0, x.length - L)}<b style="color:${col}">${p}</b></span>`;
+    const col = TRC[L] || 'var(--text)', chip = x => ak ? `<span class="dw" onclick="discOpen('${x}')" data-tip="Cari di pencarian"><b style="color:${col}">${p}</b>${x.slice(L)}</span>` : `<span class="dw" onclick="discOpen('${x}')" data-tip="Cari di pencarian">${x.slice(0, x.length - L)}<b style="color:${col}">${p}</b></span>`;
     const lab = ak ? `${total.toLocaleString('id-ID')} solve${total < 2 ? ' · tidak muncul di game' : ''}` : `${total.toLocaleString('id-ID')} kata berakhiran`;
-    secs.push(`<div class="dbds${DB.tr.size && !DB.tr.has(L) ? ' dim' : ''}${ak && total < 2 ? ' lo' : ''}"><div class="dbdh"><span class="dbdhr"><b style="color:${col}">${p}</b><button type="button" class="blsrch" onclick="dbGoSearch('${p}','${ak ? 'start' : 'end'}')" data-tip="Buka di pencarian"><span class="ms">search</span></button></span><span>${lab}</span></div><div class="dbdc"${op ? '' : ` data-total="${total}"`}>${list.map(chip).join('')}${total ? (op ? `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},false)">Lebih sedikit</button>` : `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},true)">+${(total - list.length).toLocaleString('id-ID')} lagi</button>`) : '<span class="kbmore">Tidak ada</span>'}</div></div>`);
+    secs.push(`<div class="dbds${DB.tr.size && !DB.tr.has(L) ? ' dim' : ''}${ak && total < 2 ? ' lo' : ''}"><div class="dbdh"><span class="dbdhr"><b style="color:${col}">${p}</b><button type="button" class="blsrch" onclick="${ak ? `discOpen('${p}')` : `discOpenEnd('${p}')`}" data-tip="Cari di pencarian"><span class="ms">search</span></button></span><span>${lab}</span></div><div class="dbdc"${op ? '' : ` data-total="${total}"`}>${list.map(chip).join('')}${total ? (op ? `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},false)">Lebih sedikit</button>` : `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},true)">+${(total - list.length).toLocaleString('id-ID')} lagi</button>`) : '<span class="kbmore">Tidak ada</span>'}</div></div>`);
   }
-  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">${ak ? 'Solve dari akhiran' : 'Kata yang spawn awalan'} <button type="button" class="dbpill" onclick="dbGoSearch('${w}','start')" title="Cari kata ini"><span>${w}</span><span class="ms">search</span></button></div>${secs.length ? `<div class="dbdg" style="--n:${Math.min(secs.length, 7)}">${secs.join('')}</div>` : '<div class="dbdc"><span class="kbmore">Kata terlalu pendek untuk panjang terpilih</span></div>'}</div>`;
+  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">${ak ? 'Solve dari akhiran' : 'Kata yang spawn awalan'} <button type="button" class="dbwd" onclick="discOpen('${w}')" title="Cari di pencarian"><span>${w}</span><span class="ms">search</span></button></div>${secs.length ? `<div class="dbdg" style="--n:${Math.min(secs.length, 7)}">${secs.join('')}</div>` : '<div class="dbdc"><span class="kbmore">Kata terlalu pendek untuk panjang terpilih</span></div>'}</div>`;
 }
 function dbPlaceDet() {      // kotak solve ditaruh setelah kata terakhir di baris yang sama, supaya kata di sebelahnya tidak ikut turun
   const d = document.querySelector('#dbList .dbdet'), r = document.querySelector('#dbList .dbrow.open'); if (!d || !r) return;
@@ -6045,6 +6057,11 @@ const DBEXP = new Set();
 function dbExp(w, L, on) { const k = w + '|' + L; on ? DBEXP.add(k) : DBEXP.delete(k); keepAnchor(() => document.querySelector(`#dbList .dbrow[onclick="dbToggle(event,'${w}')"]`), () => dbRender()); }
 function dbFitDet() {      // tiap solve maksimal dua baris; sisanya diringkas jadi "+N lagi"
   dbPlaceDet();
+  document.querySelectorAll('#dbList .dbdg').forEach(g => {      // baris terakhir yang tidak penuh: kotak terakhir melebar mengisi sisa kolom (tanpa kotak kosong dan garis kanan)
+    const ds = [...g.children].filter(e => e.classList.contains('dbds')); ds.forEach(e => { e.style.gridColumn = ''; e.style.borderRight = ''; });
+    const cols = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length, rem = cols ? ds.length % cols : 0;
+    if (rem && ds.length) { const l = ds[ds.length - 1]; l.style.gridColumn = `span ${cols - rem + 1}`; l.style.borderRight = 'none'; }
+  });
   document.querySelectorAll('#dbList .dbdc[data-total]').forEach(c => {
     const chips = [...c.querySelectorAll('.dw')], more = c.querySelector('.dbmore'), total = +c.dataset.total; let k = chips.length;
     const apply = () => { chips.forEach((x, i) => x.style.display = i < k ? '' : 'none'); if (more) { more.style.display = total > k ? '' : 'none'; more.textContent = `+${(total - k).toLocaleString('id-ID')} lagi`; } };
