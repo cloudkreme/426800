@@ -385,7 +385,7 @@ function msdRender() {
     let main;
     if (ed) main = `<input class="msin wd" value="${esc(w || t)}" placeholder="kata atau awalan" spellcheck="false" autocomplete="off" onchange="msdSetCell(${r.i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;
     else if (w) main = `<span class="msp wd" onclick="wdOpen('${w}')">${hl(w)}</span>`;
-    else main = `${t ? gb : '<span class="msp wd none">—</span>'}${cand.length ? ` <span class="mspd" onclick="msdPred(event,${r.i})">Prediksi<span class="ms">expand_more</span></span>` : ''}`;
+    else main = `${t ? gb : '<span class="msp wd none">—</span>'}${cand.length ? ` <span class="mspd" onclick="msdPred(event,${r.i})"><span class="mspt">Prediksi</span><span class="ms">expand_more</span></span>` : ''}`;
     return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}"><span class="msmain">${main}</span>${sol}</div>`;
   };
   const head = sides ? '<th class="g"></th><th class="n">#</th><th>Aku</th><th class="r">Lawan</th><th class="x"></th><th class="x"></th>' : '<th class="g"></th><th class="n">#</th><th>Scan</th><th class="x"></th><th class="x"></th>';
@@ -983,7 +983,7 @@ function oddsTrayRender() {
   const el = $('oddsTray'); if (!el) return;
   if (!ODP || ODP.m !== om()) { el.innerHTML = ''; return; }
   const adm = !!(window.WH_CLOUD && window.WH_CLOUD.on && window.WH_CLOUD.isAdmin);
-  el.innerHTML = `<div class="labtray otray"><div class="labtc"><b>Simpan angka ini?</b></div><button type="button" class="labcell use" onclick="oddsDraftSave(false)">Simpan Pribadi</button>${adm ? '<button type="button" class="labcell use" onclick="oddsDraftSave(true)">Jadikan Default</button>' : ''}<button type="button" class="labcell" onclick="oddsDraftCancel()">Batal</button></div>`;
+  el.innerHTML = `<div class="labtray otray"><button type="button" class="labcell use" onclick="oddsDraftSave(false)">Simpan Pribadi</button>${adm ? '<button type="button" class="labcell use" onclick="oddsDraftSave(true)">Jadikan Default</button>' : ''}<button type="button" class="labcell" onclick="oddsDraftCancel()">Batal</button></div>`;
 }
 function oddsApplyObs() {      // isi kotak Batas Maksimal di atas dengan angka dari match tersimpan; disimpan setelah dikonfirmasi lewat kotak melayang
   const m = om(), o = oddsObs(m); if (!o.total) { toast('Belum ada scan tersimpan untuk mode ini'); return; }
@@ -2340,7 +2340,7 @@ function cleanFiltUi() {
   const fbody = `<div class="frow">${sel('Kategori', 'cat', [[-1, 'Semua'], [0, `0 solve (${cnt[0]})`], [1, `1 solve (${cnt[1]})`], [2, `Valid (${cnt[2]})`], [3, `Terlalu banyak (${cnt[3]})`]], CLN.cat)}${sel('Grup', 'grp', [[-1, 'Semua'], ...GROUPS.map((g, k) => [k, `#${k + 1}${g.name ? ' ' + esc(g.name) : ''}`, gcolor(k)])], CLN.grp)}${sel('Panjang', 'len', lens, CLN.len)}<label>Cari<input class="num" type="search" placeholder="potongan…" value="${esc(CLN.q)}" oninput="cleanSet('q',this.value)"></label></div>
     <div class="frow">${rg('Rasio', 'rmin', '0', 'rmax', String(CFG.trap))}${rg('Akhiran', 'emin', '0', 'emax', '∞')}${rg('Solve', 'smin', '0', 'smax', '∞')}</div>`;
   const fact = CLN.cat !== -1 || CLN.grp !== -1 || CLN.len !== 0 || CLN.q || ['rmin', 'rmax', 'emin', 'emax', 'smin', 'smax'].some(k => String(CLN[k]) !== '');
-  $('clnFilters').innerHTML = `<button type="button" class="azacc${CLN.fOpen ? ' open' : ''}" onclick="cleanFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fact ? '<b>Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>` + (CLN.fOpen ? `<div class="cfbody">${fbody}</div>` : '');
+  $('clnFilters').innerHTML = `<button type="button" class="azacc${CLN.fOpen ? ' open' : ''}" onclick="cleanFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fact ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();cleanPreset(\'reset\')">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>` + (CLN.fOpen ? `<div class="cfbody">${fbody}</div>` : '');
   $('clnFilters').querySelectorAll('select.gcol').forEach(gcolSync);
 }
 function cleanRender() {
@@ -2545,6 +2545,7 @@ function fitSh(el) {
 }
 function dbulkCol(sel) { DISC.bulkG = sel.value; sel.style.setProperty('--gc', sel.selectedOptions[0].dataset.c || 'var(--text)'); }
 function discFTog() { DISC.fOpen = !DISC.fOpen; lsSet('wh_discf', DISC.fOpen); renderDisc(); }
+function discFReset() { Object.assign(DISC, { len: 0, lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, one: false, hideUnv: false, derived: false, show: 120 }); lsSet('wh_hideunv', false); renderDisc(); }
 function discSet(k, v) { DISC[k] = v; DISC.show = 120; renderDisc(); }
 function discRg(k, v, d) { v = String(v).trim(); DISC[k] = v === '' || !isFinite(+v) ? d : Math.max(0, +v); DISC.show = 120; renderDisc(); }
 function discTab(t) { DISC.tab = t; DISC.show = 120; renderDisc(); }
@@ -2631,7 +2632,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
         <label class="lr">Asal<select class="num" onchange="discSet('derived',this.value==='1')"><option value="0"${DISC.derived ? '' : ' selected'}>Semua</option><option value="1"${DISC.derived ? ' selected' : ''}>Turunan trapku</option></select></label>
       </div>`;
   const fAct = (DISC.len ? 1 : 0) + (DISC.lsort ? 1 : 0) + (DISC.minE !== CFG.minEnd || isFinite(DISC.maxE) ? 1 : 0) + (DISC.minS > 0 || DISC.maxS !== 5 ? 1 : 0) + (DISC.rmin > 0 || isFinite(DISC.rmax) ? 1 : 0) + (DISC.one ? 1 : 0) + (DISC.hideUnv ? 1 : 0) + (DISC.derived ? 1 : 0);
-  const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? '<b>Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
+  const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();discFReset()">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
   DISC.sel = DISC.sel || new Set(); DISC.shownKeys = shown.map(d => d.s);
   const bulk = DISC.sel.size ? `<div class="dbar"><label class="dbg"><span>Masukkan ke (${DISC.sel.size.toLocaleString('id-ID')})</span><select id="dbulkG" class="num" style="--gc:${DISC.bulkG === 'new' ? 'var(--text)' : gcolor(+DISC.bulkG || 0)}" onchange="dbulkCol(this)">${GROUPS.map((x, k) => `<option value="${k}" data-c="${gcolor(k)}"${String(k) === String(DISC.bulkG || 0) ? ' selected' : ''}>#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new"${DISC.bulkG === 'new' ? ' selected' : ''}>＋ Grup baru</option></select></label><div class="dbb"><button class="dbp" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan</button>${(() => { const n = [...DISC.sel].filter(s => GROUPS.some(g => g.suffixes.includes(s))).length; return n ? `<button class="dbd" onclick="discBulkDel()"><span class="ms">delete</span>Hapus</button>` : ''; })()}<button class="dbx" onclick="discSelClear()">Batal</button></div></div>` : '';
   const mainEl = document.querySelector('main'), keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
@@ -2677,6 +2678,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
 // ---------- Eksplor Solve Baru: cari kata baru untuk awalan yang solve-nya sedikit ----------
 const KBF = { open: !!lsGet('wh_kbf', false) };
 const kbFAct = () => (KBCFG.len ? 1 : 0) + (KBCFG.minS !== 0 || KBCFG.maxS !== 3 ? 1 : 0) + (KBCFG.zero !== 'seen' ? 1 : 0) + (KBCFG.minE !== CFG.minEnd || KBCFG.maxE ? 1 : 0) + (KBCFG.sort !== 's' ? 1 : 0) + (KBCFG.only ? 1 : 0) + (KBCFG.sf !== 'all' ? 1 : 0) + (KBCFG.chk !== 'hide' ? 1 : 0);
+function kbFReset() { Object.assign(KBCFG, { len: 0, minS: 0, maxS: 3, zero: 'seen', minE: CFG.minEnd, maxE: 0, sort: 's', only: false, sf: 'all', chk: 'hide' }); kbSaveCfg(); KB.show = 80; KB.cc = new Map(); KB.order = null; kbRender(true); }
 function kbFTog() { KBF.open = !KBF.open; lsSet('wh_kbf', KBF.open); kbRender(true); }
 const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
 const KBIGN = new Set(lsGet('wh_kbign_v1', []) || []);
@@ -2973,7 +2975,7 @@ function kbIgnRender() { const so = $('kbIgnSort'); if (so) so.value = KBI.sort;
 function kbIgnAz() {                              // filter huruf awalan/akhiran, desain sama dengan Database Kata
   const all = [...KBIGN], L = 'abcdefghijklmnopqrstuvwxyz'.split(''), A = {}, Z = {};
   all.forEach(w => { A[w[0]] = (A[w[0]] || 0) + 1; Z[w[w.length - 1]] = (Z[w[w.length - 1]] || 0) + 1; });
-  const sum = (KBI.fa.size || KBI.fz.size) ? '<b>Aktif</b>' : 'Default';
+  const sum = (KBI.fa.size || KBI.fz.size) ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();kbIgnAzReset()">Aktif</b>' : 'Default';
   const AR = azRows(L, ($('kbIgnAZ').clientWidth || 480) - 24);
   const row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="kbIgnLetterClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azgx">${AR.map(rw => `<div class="azr" style="grid-template-columns:repeat(${AR.n},minmax(0,1fr))">${rw.map((c, ci) => `<button${ci === 0 && rw.length < AR.n ? ` style="grid-column-start:${1 + (AR.n - rw.length) / 2}"` : ''} class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="kbIgnLetter('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div>`).join('')}</div></div>`;
   $('kbIgnAZ').innerHTML = `<button class="azacc${KBI.open ? ' open' : ''}" onclick="kbIgnAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>` + (KBI.open ? `<div class="azbody">${row('a', A, KBI.fa, 'Awalan')}${row('z', Z, KBI.fz, 'Akhiran')}</div>` : '');
@@ -2997,6 +2999,7 @@ function kbIgnList() {
 }
 function kbIgnLetter(k, c) { const S = k === 'a' ? KBI.fa : KBI.fz; S.has(c) ? S.delete(c) : S.add(c); KBI.all = false; kbIgnRender(); }
 function kbIgnLetterClear(k) { (k === 'a' ? KBI.fa : KBI.fz).clear(); KBI.all = false; kbIgnRender(); }
+function kbIgnAzReset() { KBI.fa.clear(); KBI.fz.clear(); kbIgnRender(); }
 function kbIgnAzToggle() { KBI.open = !KBI.open; lsSet('wh_kbignaz', KBI.open); kbIgnAz(); }
 function kbIgnSel(w) { KBI.sel.has(w) ? KBI.sel.delete(w) : KBI.sel.add(w); kbIgnList(); }
 function kbIgnSelAll() { kbIgnRows().rows.forEach(w => KBI.sel.add(w)); kbIgnList(); }
@@ -3236,7 +3239,7 @@ function kbRender(keep, focusId) {
           <input id="kbq" type="search" placeholder="Cari awalan…" autocomplete="off" value="${esc(KB.q)}" oninput="KB.q=this.value;KB.show=80;KB.order=null;kbRender(true,'kbq')">
           <span class="count">${rows.length.toLocaleString('id-ID')} awalan${KBCFG.chk === 'hide' && KBCHK.size ? ` · ${KBCHK.size.toLocaleString('id-ID')} dicek disembunyikan` : ''}</span>
         </div>
-        <div class="dfwrap"><button class="azacc${KBF.open ? ' open' : ''}" onclick="kbFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${kbFAct() ? '<b>Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>${KBF.open ? `<div class="dfilters">
+        <div class="dfwrap"><button class="azacc${KBF.open ? ' open' : ''}" onclick="kbFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${kbFAct() ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();kbFReset()">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>${KBF.open ? `<div class="dfilters">
           <label>Urutkan<select class="num" onchange="kbCfg('sort',this.value)">${opt('s', 'Solve tersedikit', KBCFG.sort)}${opt('e', 'Paling sering muncul', KBCFG.sort)}${opt('c', 'Kandidat terbanyak', KBCFG.sort)}${opt('v', 'Terverifikasi dulu', KBCFG.sort)}</select></label>
           <label>Panjang<select class="num gcol" onchange="kbCfg('len',+this.value)">${lens.map(L => opt(L, L ? L + ' huruf' : 'Semua', KBCFG.len, L ? TRC[L] : '')).join('')}</select></label>
           <label class="lr">Solve<span class="rng"><span class="rf"><b>Min</b><input type="number" min="0" placeholder="0" value="${KBCFG.minS}" onchange="kbCfg('minS',Math.max(0,+this.value||0))"></span><i></i><span class="rf"><b>Maks</b><input type="number" min="0" placeholder="∞" value="${KBCFG.maxS}" onchange="kbCfg('maxS',Math.max(0,+this.value||0))"></span></span></label>
@@ -3733,6 +3736,7 @@ function dbTs(v) { DB.ts = v; DB.sel = new Set(); dbRender(); }
 function dbTr(L) { const was = DB.tr.size; DB.tr.has(L) ? DB.tr.delete(L) : DB.tr.add(L); DB.sel = new Set(); dbRender(); if (was < 2 && DB.tr.size >= 2 && DB.tm !== 'and') dbBlinkSort(); }
 function dbEx(k, v) { DB[k] = (v === '' || !isFinite(+v)) ? '' : String(Math.max(0, Math.round(+v))); DB.sel = new Set(); dbRender(); }
 function dbExClear() { DB.tr.clear(); DB.ts = ''; DB.tm = 'or'; DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); dbRender(); }
+function dbFReset() { DB.fa.clear(); DB.fz.clear(); dbExClear(); }
 function dbAzClear(k) { (k === 'a' ? DB.fa : DB.fz).clear(); DB.sel = new Set(); dbRender(); }
 let DBAZC = { src: null, n: -1, A: {}, Z: {} };
 function dbAzToggle() { DB.azOpen = !DB.azOpen; lsSet('wh_dbaz', DB.azOpen); dbAzRender(dbSrcArr()); }
@@ -3747,7 +3751,7 @@ function azRows(L, cwOver) {      // bagi 26 huruf ke baris-baris; sel tetap sem
 let AZRT = 0; addEventListener('resize', () => { clearTimeout(AZRT); AZRT = setTimeout(() => { if (document.body.classList.contains('v-db') && DB.azOpen) dbAzRender(dbSrcArr()); }, 120); });
 function dbAzRender(src) {
   const one = S => [...S][0].toUpperCase();
-  const sum = (DB.fa.size || DB.fz.size || dbExOn()) ? '<b>Aktif</b>' : 'Default';
+  const sum = (DB.fa.size || DB.fz.size || dbExOn()) ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();dbFReset()">Aktif</b>' : 'Default';
   let body = '';
   if (DB.azOpen) {
     if (DBAZC.src !== src || DBAZC.n !== src.length) { const A = {}, Z = {}; for (const w of src) { const a = w[0], z = w[w.length - 1]; A[a] = (A[a] || 0) + 1; Z[z] = (Z[z] || 0) + 1; } DBAZC = { src, n: src.length, A, Z }; }
@@ -4675,6 +4679,7 @@ function fixModalHeaders() {
     const pt = px(cs.paddingTop), pl = px(cs.paddingLeft), pr = px(cs.paddingRight);
     hd.classList.add('mhd');
     hd.style.margin = `${-pt}px ${-pr}px 0 ${-pl}px`;
+    hd.style.top = `${-pt}px`;      // sticky dihitung dari tepi isi kartu (di luar padding), jadi geser naik setinggi padding atas
     hd.style.padding = `${pt + px(hs.paddingTop)}px ${pr + px(hs.paddingRight)}px ${px(hs.paddingBottom) + 12}px ${pl + px(hs.paddingLeft)}px`;
   });
 }

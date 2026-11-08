@@ -1546,3 +1546,17 @@ details.nr .w{margin-top:6px}
 .mscell{align-items:baseline}.mscell .msmain{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mscell.opp .msmain{text-align:right}
 .msp.wd{font-size:13px;cursor:pointer}.msp.wd.none{color:var(--mute);cursor:default}
 #msdTbl tr.editing .msin{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}#msdTbl tr.editing .msin:focus{border-bottom-color:var(--ok)}
+
+/* sel scan: jumlah solve menempel di kata, awalan hijau tebal, Prediksi bergaris putus-putus */
+.mscell{gap:8px}.mscell .msmain{flex:0 1 auto!important}
+.msp.tl{color:var(--ok)!important;font-weight:700}
+.mspd .mspt{border-bottom:1px dashed var(--mute)}.mspd:hover .mspt{border-bottom-color:var(--text)}
+
+/* peluang spawn: jarak lebih rapat antara Batas Maksimal dan akordion */
+.osec.omaxbox>#oddsCap:empty{display:none}.osec.omaxbox>.omax{margin-top:0}.osec.omaxbox>#oddsObs{margin-top:2px}
+
+/* kotak simpan Peluang: tiga sel sama lebar, border abu-abu, hanya teks Simpan dan Default yang hijau */
+.otray{border-color:var(--line)!important}.otray .labcell{flex:1 1 0;min-width:0;border-left:1px solid var(--line);padding:12px 8px}.otray .labcell:first-child{border-left:0}
+
+/* "Aktif" di judul filter: klik untuk kembali ke default */
+.azsum b.azreset{cursor:pointer}.azsum b.azreset:hover{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
