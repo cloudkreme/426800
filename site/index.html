@@ -1137,6 +1137,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+.dbrow{cursor:pointer}
+.dbrow.open{border-color:var(--ok);box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 40%,transparent),0 0 14px -4px var(--ok)}
+.dbdet{grid-column:1/-1;display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:default}
+.dbdt{font-size:12px;color:var(--mute);font-weight:600}.dbdt b{color:var(--text)}
+.dbds{display:flex;flex-direction:column;gap:6px}.dbdh{display:flex;align-items:baseline;gap:8px;font-size:13px}.dbdh b{font-weight:700}.dbdh span{color:var(--mute);font-size:12px}
+.dbdc{display:flex;flex-wrap:wrap;gap:5px}
 .dbbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dbbtns .dbadd{margin:0;padding:0 8px;height:38px;white-space:nowrap;min-width:0;justify-content:center;display:inline-flex;align-items:center;gap:6px}
 .azfil select.num{height:36px;font-size:13px;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);color:var(--text);padding-left:10px}
 .azfil label.azm>span:first-child{display:block}
@@ -4135,7 +4141,7 @@ function renderDisc(focusId) {
         <label class="lr">Asal<select class="num" onchange="discSet('derived',this.value==='1')"><option value="0"${DISC.derived ? '' : ' selected'}>Semua</option><option value="1"${DISC.derived ? ' selected' : ''}>Turunan trapku</option></select></label>
       </div>`;
   const fAct = (DISC.len ? 1 : 0) + (DISC.lsort ? 1 : 0) + (DISC.minE !== CFG.minEnd || isFinite(DISC.maxE) ? 1 : 0) + (DISC.minS > 0 || DISC.maxS !== 5 ? 1 : 0) + (DISC.rmin > 0 || isFinite(DISC.rmax) ? 1 : 0) + (DISC.one ? 1 : 0) + (DISC.hideUnv ? 1 : 0) + (DISC.derived ? 1 : 0);
-  const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? `<b>${fAct} diubah</b>` : 'bawaan'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
+  const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? '<b>Filter Aktif</b>' : 'Filter Default'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
   DISC.sel = DISC.sel || new Set(); DISC.shownKeys = shown.map(d => d.s);
   const bulk = DISC.sel.size ? `<div class="dbar"><label class="dbg"><span>Masukkan ke (${DISC.sel.size.toLocaleString('id-ID')})</span><select id="dbulkG" class="num" style="--gc:${DISC.bulkG === 'new' ? 'var(--text)' : gcolor(+DISC.bulkG || 0)}" onchange="dbulkCol(this)">${GROUPS.map((x, k) => `<option value="${k}" data-c="${gcolor(k)}"${String(k) === String(DISC.bulkG || 0) ? ' selected' : ''}>#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new"${DISC.bulkG === 'new' ? ' selected' : ''}>＋ Grup baru</option></select></label><div class="dbb"><button class="dbp" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan</button>${(() => { const n = [...DISC.sel].filter(s => GROUPS.some(g => g.suffixes.includes(s))).length; return n ? `<button class="dbd" onclick="discBulkDel()"><span class="ms">delete</span>Hapus</button>` : ''; })()}<button class="dbx" onclick="discSelClear()">Batal</button></div></div>` : '';
   const mainEl = document.querySelector('main'), keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
@@ -4656,7 +4662,7 @@ function kbRender(keep, focusId) {
           <input id="kbq" type="search" placeholder="Cari awalan…" autocomplete="off" value="${esc(KB.q)}" oninput="KB.q=this.value;KB.show=80;KB.order=null;kbRender(true,'kbq')">
           <span class="count">${rows.length.toLocaleString('id-ID')} awalan${KBCFG.chk === 'hide' && KBCHK.size ? ` · ${KBCHK.size.toLocaleString('id-ID')} dicek disembunyikan` : ''}</span>
         </div>
-        <div class="dfwrap"><button class="azacc${KBF.open ? ' open' : ''}" onclick="kbFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${kbFAct() ? `<b>${kbFAct()} diubah</b>` : 'bawaan'}</span><span class="ms ch">expand_more</span></button>${KBF.open ? `<div class="dfilters">
+        <div class="dfwrap"><button class="azacc${KBF.open ? ' open' : ''}" onclick="kbFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${kbFAct() ? '<b>Filter Aktif</b>' : 'Filter Default'}</span><span class="ms ch">expand_more</span></button>${KBF.open ? `<div class="dfilters">
           <label>Urutkan<select class="num" onchange="kbCfg('sort',this.value)">${opt('s', 'Solve tersedikit', KBCFG.sort)}${opt('e', 'Paling sering muncul', KBCFG.sort)}${opt('c', 'Kandidat terbanyak', KBCFG.sort)}${opt('v', 'Terverifikasi dulu', KBCFG.sort)}</select></label>
           <label>Panjang<select class="num" onchange="kbCfg('len',+this.value)">${lens.map(L => opt(L, L ? L + ' huruf' : 'Semua', KBCFG.len)).join('')}</select></label>
           <label class="lr">Solve<span class="rng"><span class="rf"><b>Min</b><input type="number" min="0" placeholder="0" value="${KBCFG.minS}" onchange="kbCfg('minS',Math.max(0,+this.value||0))"></span><i></i><span class="rf"><b>Maks</b><input type="number" min="0" placeholder="∞" value="${KBCFG.maxS}" onchange="kbCfg('maxS',Math.max(0,+this.value||0))"></span></span></label>
@@ -5123,7 +5129,7 @@ function dictApply(m) {
 }
 
 // ---------- database kata: kata tambahan (custom_words.txt) dipisah dari kamus dasar (words.txt) ----------
-const DB = { azOpen: !!lsGet('wh_dbaz', false), sort: 'new', qm: 'start', tab: 'custom', sel: new Set(), recent: new Set(), editing: null, vis: [], fa: new Set(), fz: new Set(), tr: new Set(), ts: '', tm: 'or', lmin: '', lmax: '', umin: '', umax: '' };
+const DB = { azOpen: !!lsGet('wh_dbaz', false), sort: 'new', qm: 'start', tab: 'custom', sel: new Set(), recent: new Set(), editing: null, vis: [], fa: new Set(), fz: new Set(), open: '', tr: new Set(), ts: '', tm: 'or', lmin: '', lmax: '', umin: '', umax: '' };
 const fmtK = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 10000 ? Math.round(n / 1000) + 'K' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
 function dbAz(k, c) { const S = k === 'a' ? DB.fa : DB.fz, was = S.has(c); S.clear(); if (!was) S.add(c); DB.sel = new Set(); dbRender(); }   // satu pilihan per kategori: klik lagi untuk melepas
 // filter tambahan: kata bisa dipicu lewat awalan N huruf kalau ada kata lain yang berakhiran N huruf pertamanya; panjang kata dan jumlah huruf unik min-maks
@@ -5161,7 +5167,7 @@ function azRows(L) {      // bagi 26 huruf ke baris-baris; sel tetap semi-perseg
 let AZRT = 0; addEventListener('resize', () => { clearTimeout(AZRT); AZRT = setTimeout(() => { if (document.body.classList.contains('v-db') && DB.azOpen) dbAzRender(DB.tab === 'custom' ? CUSTOM : BASE); }, 120); });
 function dbAzRender(src) {
   const one = S => [...S][0].toUpperCase();
-  const sum = [DB.fa.size ? `Awalan <b>${one(DB.fa)}</b>` : '', DB.fz.size ? `Akhiran <b>${one(DB.fz)}</b>` : '', dbExOn() ? 'Filter <b>tambahan</b>' : ''].filter(Boolean).join(' · ');
+  const sum = (DB.fa.size || DB.fz.size || dbExOn()) ? '<b>Filter Aktif</b>' : 'Filter Default';
   let body = '';
   if (DB.azOpen) {
     if (DBAZC.src !== src || DBAZC.n !== src.length) { const A = {}, Z = {}; for (const w of src) { const a = w[0], z = w[w.length - 1]; A[a] = (A[a] || 0) + 1; Z[z] = (Z[z] || 0) + 1; } DBAZC = { src, n: src.length, A, Z }; }
@@ -5328,9 +5334,23 @@ function dbFitWords() {                                                 // kata 
   ws.forEach((w, i) => { const n = need[i]; if (n < 2) return; const chunk = Math.ceil(w.textContent.length / n); for (let k = n - 1; k >= 1; k--) dbBreakAt(w, chunk * k); });
 }
 (function () { const L = $('dbList'); if (!L || !window.ResizeObserver) return; let tm; new ResizeObserver(() => { clearTimeout(tm); tm = setTimeout(dbFitWords, 80); }).observe(L); })();
-function dbRowHtml(w) {
+function dbToggle(ev, w) {
+  if (ev.target.closest('button,input,textarea,select')) return;
+  DB.open = DB.open === w ? '' : w; dbRender();
+}
+function dbDetailHtml(w) {      // solve = kata yang berawalan akhiran kata ini, per panjang akhiran (terpanjang dulu)
+  const n = w.length, top = Math.min(7, n - 1), secs = [];
+  for (let L = top; L >= 2; L--) {
+    const e = w.slice(n - L), list = []; let total = 0;
+    for (const x of WORDS) if (x !== w && x.startsWith(e)) { total++; if (list.length < 14) list.push(x); }
+    secs.push(`<div class="dbds"><div class="dbdh"><b style="color:${TRC[L] || 'var(--text)'}">${e}</b><span>${total.toLocaleString('id-ID')} solve${total === 1 ? ' (tidak muncul di game)' : ''}</span></div>${total ? `<div class="dbdc">${list.map(x => `<span class="dw"><b style="color:${TRC[L] || 'var(--ok)'}">${e}</b>${x.slice(L)}</span>`).join('')}${total > list.length ? `<span class="kbmore">+${(total - list.length).toLocaleString('id-ID')} lagi</span>` : ''}</div>` : '<div class="dbdc"><span class="kbmore">Tidak ada solve</span></div>'}</div>`);
+  }
+  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">Solve dari akhiran <b>${w}</b></div>${secs.join('') || '<div class="dbdc"><span class="kbmore">Kata terlalu pendek</span></div>'}</div>`;
+}
+function dbRowHtml(w) { return dbRowHtml0(w) + (DB.open === w && DB.editing !== w ? dbDetailHtml(w) : ''); }
+function dbRowHtml0(w) {
   const isNew = DB.custom && DB.recent.has(w), editing = DB.editing === w;
-  return `<div class="dbrow${isNew ? ' new' : ''}">
+  return `<div class="dbrow${isNew ? ' new' : ''}${DB.open === w ? ' open' : ''}" onclick="dbToggle(event,'${w}')">
       <input type="checkbox" ${DB.sel.has(w) ? 'checked' : ''} onchange="dbTick('${w}', this.checked)">
       ${editing ? `<input class="dbedit" id="dbEditIn" value="${w}" onkeydown="if(event.key==='Enter')dbEditCommit('${w}',this.value);else if(event.key==='Escape'){DB.editing=null;dbRender()}">`
                 : `<span class="dbw">${dbHl(w, DB.Q)}</span>`}
