@@ -504,7 +504,7 @@ function msdSetW(i, v) {
 function msdPred(ev, i) {
   ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return; const r = msdAssign(m)[i], t = (m.log[i] && m.log[i].t) || '';
   const list = r.c.concat(r.p.filter(x => !r.c.includes(x))).slice(0, 40);
-  showMenu(ev, list.map(w => ({ t: w.startsWith(t) ? `<span><b style="color:var(--ok)" data-tip="Awalan ronde ini">${esc(t)}</b><span data-tip="Sisa kata tebakan">${esc(w.slice(t.length))}</span></span>` : `<span data-tip="Kata tebakan">${esc(w)}</span>`, fn: `msdPick(${i},'${w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
+  showMenu(ev, list.map(w => ({ t: w.startsWith(t) ? `<span><b style="color:var(--ok)" data-tip="Awalan ronde ini">${esc(t)}</b><span data-tip="Sisa kata tebakan">${esc(w.slice(t.length))}</span></span>` : `<span data-tip="Kata tebakan">${esc(w)}</span>`, cls: 'pk', fn: `msdPick(${i},'${w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
 }
 function msdPick(i, w) { msdSetW(i, w); msdRender(); }
 function msdAddRow() { const m = MATCHES.find(x => x.id === MSD); if (!m) return; (m.log = m.log || []).push({ t: '', c: 'skip' }); MSDE.add(m.log.length - 1); MSDSNAP[m.log.length - 1] = { e: { t: '', c: 'skip' }, used: (m.used || []).slice(), isNew: true }; msdSaveRender(); setTimeout(() => { const r = [...document.querySelectorAll('#msdTbl .msin.t')].pop(); if (r) { r.focus(); r.scrollIntoView({ block: 'nearest' }); } }, 30); }
