@@ -4435,33 +4435,48 @@ function brClick() {
   $('brDl').style.display = ok ? '' : 'none'; $('brMsg').textContent = '';
   $('brModal').style.display = 'flex';
 }
-let BRAREAS = null;
+let BRAREAS = null, ARPEND = '';
+const ARDEF = lsGet('wh_area_def', {}) || {};      // area default: hanya diubah lewat dialog Edit Area, bukan lewat Pilih Area
+const arSame = (p, q) => p && q && ['left', 'top', 'width', 'height'].every(k => p[k] === q[k]);
+function arTrack(m) {
+  ['scan', 'ban'].forEach(k => {
+    if (!m[k]) return;
+    if (ARPEND === k && !arSame(BRAREAS && BRAREAS[k], m[k])) { ARDEF[k] = m[k]; ARPEND = ''; }
+    else if (!ARDEF[k]) ARDEF[k] = m[k];
+  });
+  lsSet('wh_area_def', ARDEF);
+}
+function arReset() {
+  const A = BRAREAS || {}; let n = 0;
+  ['scan', 'ban'].forEach(k => { if (ARDEF[k] && !arSame(A[k], ARDEF[k])) { send({ type: 'set_region', which: k, ...ARDEF[k] }); n++; } });
+  toast(n ? 'Area dikembalikan ke default' : 'Area sudah sama dengan default');
+}
 function brAreasRender() {      // peta area baca di layar; info muncul saat kotak di-hover, klik area membuka Last Scanned; di bawahnya pengaturan dimensi
   const el = $('brAreas'); if (!el) return;
   const A = BRAREAS; if (!A) { el.innerHTML = '<div class="stt sep brah">Area Dipilih</div><div class="status">Info area belum dikirim Bridge. Perbarui Bridge ke versi terbaru untuk melihatnya.</div>'; return; }
   const S = A.screen || { left: 0, top: 0, width: 1920, height: 1080 }, sw = Math.max(3, Math.round(S.width / 260)), pad = Math.round(S.width / 40);
   const tip = (nm, r) => `${nm}\n${r.width} × ${r.height} px\nkiri ${r.left}, atas ${r.top}\nrasio ${(r.width / r.height).toFixed(2)} : 1`;
   const box = (nm, r, col, cls, click) => r ? `<g class="brg ${cls}" data-tip="${esc(tip(nm, r))}" data-tipc="${col}" onclick="${click}"><rect class="vis" x="${r.left - S.left}" y="${r.top - S.top}" width="${r.width}" height="${r.height}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="${sw}"/><rect x="${r.left - S.left - pad}" y="${r.top - S.top - pad}" width="${r.width + pad * 2}" height="${r.height + pad * 2}" fill="transparent"/></g>` : '';
-  const dim = r => r ? `${r.width} × ${r.height}` : 'belum dipilih';
+  const dim = r => r ? `${r.width} × ${r.height}` : 'belum dipilih', D = k => ARDEF[k] || A[k];
   el.innerHTML = `<div class="stt sep brah">Area Dipilih</div><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${S.width}" height="${S.height}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="${sw}" data-tip="Layar ${S.width} × ${S.height} px" style="pointer-events:stroke"/>${box('Ban', A.ban, '#ffb020', 'ban', "lsOpen('ban')")}${box('Awalan', A.scan, '#3dffb0', 'scan', "lsOpen('scan')")}</svg>
-    <div class="stt sep brah" style="margin-top:14px">Default</div><div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="ms">crop_free</span><span>Edit Area Awalan<small>${dim(A.scan)}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">crop_free</span><span>Edit Area Ban<small>${dim(A.ban)}</small></span></button></div>`;
+    <div class="stt sep brah" style="margin-top:14px">Default</div><div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="ms">document_scanner</span><span>Edit Area Awalan<small>${dim(D('scan'))}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">block</span><span>Edit Area Ban<small>${dim(D('ban'))}</small></span></button></div><button type="button" class="brreset" onclick="arReset()"><span class="ms">crop_free</span> Kembalikan ke Default</button>`;
 }
 function lsOpen(kind) { const A = BRAREAS, img = A && (kind === 'ban' ? A.ban_img : A.scan_img); $('lsSub').textContent = kind === 'ban' ? 'Ban' : 'Awalan'; $('lsBody').innerHTML = img ? `<img alt="Last Scanned" src="${img}" style="width:100%;max-width:100%;image-rendering:pixelated;object-fit:contain;display:block">` : `<div class="status">${kind === 'ban' ? 'Belum ada scan ban. Scan ban sekali supaya gambarnya tersimpan.' : 'Belum ada scan.'}</div>`; $('lsModal').style.display = 'flex'; }
 function lsClose() { $('lsModal').style.display = 'none'; }
 // ---- edit area: tulis dimensi atau crop di layar ----
 let AREDIT = '';
 function arEdit(w) {
-  AREDIT = w; const A = BRAREAS || {}, r = (w === 'ban' ? A.ban : A.scan) || { left: 0, top: 0, width: 0, height: 0 };
+  AREDIT = w; const A = BRAREAS || {}, r = ARDEF[w] || (w === 'ban' ? A.ban : A.scan) || { left: 0, top: 0, width: 0, height: 0 };
   $('arTitle').textContent = 'Edit Area ' + (w === 'ban' ? 'Ban' : 'Awalan');
-  $('arBody').innerHTML = `<div class="arch"><button type="button" onclick="arCrop()"><span class="ms">crop</span><span><b>Crop di Layar</b><small>Pilih area langsung di layar</small></span></button><button type="button" onclick="arForm()"><span class="ms">edit_square</span><span><b>Tulis Dimensi</b><small>Ketik kiri, atas, lebar, dan tinggi</small></span></button></div><div id="arForm" style="display:none"><div class="arfg">${[['left', 'Kiri'], ['top', 'Atas'], ['width', 'Lebar'], ['height', 'Tinggi']].map(([k, l]) => `<label>${l}<input class="num" id="ar_${k}" type="number" value="${r[k]}"></label>`).join('')}</div><button type="button" class="oddsapply" onclick="arSave()"><span class="ms">check</span> Simpan</button></div>`;
+  $('arBody').innerHTML = `<div class="arch"><button type="button" onclick="arCrop()"><span class="ms">crop</span><span><b>Crop di Layar</b><small>Pilih area langsung di layar</small></span></button><button type="button" onclick="arForm()"><span class="ms">edit_square</span><span><b>Tulis Dimensi</b><small>Ketik dimensi area</small></span></button></div><div id="arForm" style="display:none"><div class="arfg">${[['left', 'Kiri'], ['top', 'Atas'], ['width', 'Lebar'], ['height', 'Tinggi']].map(([k, l]) => `<label>${l}<input class="num" id="ar_${k}" type="number" value="${r[k]}"></label>`).join('')}</div><button type="button" class="oddsapply" onclick="arSave()"><span class="ms">check</span> Simpan</button></div>`;
   $('arModal').style.display = 'flex';
 }
-function arCrop() { $('arModal').style.display = 'none'; closeBr(); if (AREDIT === 'ban') banArea(); else reselect(); toast('Pilih area di layar'); }
+function arCrop() { ARPEND = AREDIT; $('arModal').style.display = 'none'; closeBr(); if (AREDIT === 'ban') banArea(); else reselect(); toast('Pilih area di layar'); }
 function arForm() { $('arForm').style.display = ''; $('ar_width').focus(); }
 function arSave() {
   const v = {}; ['left', 'top', 'width', 'height'].forEach(k => { v[k] = Math.round(+$('ar_' + k).value); });
   if (!(v.width >= 6) || !(v.height >= 6)) { toast('Lebar dan tinggi minimal 6'); return; }
-  send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none';
+  ARDEF[AREDIT] = v; lsSet('wh_area_def', ARDEF); send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none';
 }
 function closeBr() { $('brModal').style.display = 'none'; }
 function brRefresh() {
@@ -4611,7 +4626,7 @@ function onBridgeMsg(m) {
       if (m.ok === false && m.error) toast(m.error); else if (was) toast('Shortcut OCR disimpan');
       applyShortcutTitles(); if ($('scModal').style.display === 'flex') renderShortcuts();
     } else if (m.type === 'areas') {
-      BRAREAS = m; if ($('brModal').style.display === 'flex') brAreasRender();
+      arTrack(m); BRAREAS = m; if ($('brModal').style.display === 'flex') brAreasRender();
     } else if (m.type === 'ban_area') {
       BAN_AREA = !!m.set; if ($('banModal').style.display === 'flex') banRender();
     } else if (m.type === 'ban_result') {
