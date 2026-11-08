@@ -71,7 +71,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 16
+BRIDGE_VERSION = 18
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -314,7 +314,37 @@ def areas_payload() -> dict:
             img = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     except Exception:
         pass
-    return {"type": "areas", "scan": region, "ban": ban_region, "screen": scr, "scan_img": img}
+    bimg = None
+    try:
+        p = HERE / "last_ban.png"
+        if p.exists() and p.stat().st_size < 250000:
+            bimg = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+    except Exception:
+        pass
+    return {"type": "areas", "scan": region, "ban": ban_region, "screen": scr, "scan_img": img, "ban_img": bimg}
+
+
+def do_set_region(msg: dict):
+    """Atur area dari angka yang diketik di web (alternatif dari memilih lewat layar)."""
+    global region, ban_region
+    which = "ban" if msg.get("which") == "ban" else "scan"
+    try:
+        r = {k: int(msg[k]) for k in ("left", "top", "width", "height")}
+    except Exception:
+        broadcast({"type": "toast", "message": "Dimensi tidak valid"})
+        return
+    if r["width"] < 6 or r["height"] < 6 or r["width"] > 10000 or r["height"] > 10000 or abs(r["left"]) > 20000 or abs(r["top"]) > 20000:
+        broadcast({"type": "toast", "message": "Dimensi di luar batas"})
+        return
+    if which == "ban":
+        ban_region = r
+    else:
+        region = r
+    save_config()
+    broadcast({"type": "toast", "message": f"Area {'ban' if which == 'ban' else 'scan'} disimpan {r['width']}x{r['height']}"})
+    if which == "ban":
+        broadcast({"type": "ban_area", "set": True})
+    broadcast(areas_payload())
 
 
 def do_reselect():
@@ -526,6 +556,10 @@ def do_scan_ban():
     try:
         with mss.mss() as sct:
             shot = np.array(sct.grab(ban_region))[:, :, :3]
+        try:
+            cv2.imwrite(str(HERE / "last_ban.png"), shot)  # potongan area ban yang dibaca, untuk ditampilkan di popup status
+        except Exception:
+            pass
         you, opp = ocr_ban(shot)
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR ban error: {e}"})
@@ -853,6 +887,8 @@ async def ws_handler(ws):
                 threading.Thread(target=do_deep, args=(bool(msg.get("silent")),), daemon=True).start()
             elif msg.get("type") == "scan_ban":
                 threading.Thread(target=do_scan_ban, daemon=True).start()
+            elif msg.get("type") == "set_region":
+                do_set_region(msg)
             elif msg.get("type") == "get_areas":
                 await ws.send(json.dumps(areas_payload()))
             elif msg.get("type") == "reselect_ban_region":

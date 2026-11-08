@@ -15,6 +15,7 @@ words*.txt
 custom_words.txt
 config.json
 last_ocr.png
+last_ban.png
 .venv/
 *.log
 ocr_log/

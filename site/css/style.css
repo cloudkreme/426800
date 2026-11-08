@@ -1580,3 +1580,20 @@ details.nr .w{margin-top:6px}
 body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.blhd b{font-size:14px}
 .bladd{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:var(--mute);font-size:12px}.bladd:hover{color:var(--text)}.bladd .ms{font-size:17px;margin:0}
 .dbdt .dbadd{margin-left:auto}
+
+.msfil3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.msfil3 label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--mute);min-width:0}.msfil3 select{width:100%;min-width:0}
+
+/* bagian hijau di tabel scan: garis bawah biasa berwarna hijau (bukan versi samar) */
+.msp.tl{text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:auto}
+
+/* profil lawan: baris Lihat N lagi selebar tabel, riwayat match dipisah garis penuh */
+.msmorerow{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;padding:10px;margin-top:8px;border:1px solid var(--line);border-radius:8px;color:var(--ok);font-size:13px}.msmorerow:hover{background:color-mix(in srgb,var(--ok) 8%,transparent)}
+.msps.mspm{border-top:1px solid var(--line);margin-top:8px;padding-top:14px}.mspm .msbt small{text-transform:none;letter-spacing:0;font-weight:400}
+
+/* peta area Bridge: jarak judul lebih longgar, kotak bereaksi saat disorot */
+#brAreas .brah{margin-bottom:14px}.brg{cursor:default}.brg.scan{cursor:pointer}.brg:hover .vis{fill-opacity:.5}
+
+/* edit area Bridge */
+.brdef{display:flex;gap:8px;flex-wrap:wrap}.brdef button{flex:1 1 150px;display:flex;align-items:center;gap:8px;text-align:left}.brdef button span:last-child{display:flex;flex-direction:column;font-size:13px;font-weight:600}.brdef small{font-weight:400;color:var(--mute);font-size:11px}
+.arch{display:flex;gap:8px}.arch button{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;text-align:left}.arch b{display:block;font-size:14px}.arch small{display:block;color:var(--mute);font-size:11px;font-weight:400}
+.arfg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.arfg label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--mute)}.arfg input{width:100%}
