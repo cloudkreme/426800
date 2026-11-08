@@ -679,7 +679,7 @@ select{background-image:var(--chev)!important}
 #msRes .dbt.g{color:var(--ok)}#msRes .dbt.r{color:#ff8da3}#msRes .dbt.u{color:var(--mute)}#msRes .dbt.u.active{border-color:var(--mute)}#msRes .dbt.active:not(.g):not(.r):not(.u){color:var(--text)}
 .msdtl{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}.msdtl .msopp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;color:var(--text);font-size:15px}.msdtl .msr{flex:none}
 .msopp{text-decoration:none!important}
-.mscell{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}.msin{background:transparent;border:1px solid transparent;border-radius:6px;color:var(--text);font:inherit;font-size:13px;padding:3px 6px;min-width:0;outline:none}.msin:hover{border-color:var(--line)}.msin:focus{border-color:var(--ok);background:var(--bg)}.msin.t{width:72px;font-weight:700}.msin.w{width:110px;flex:1}.msbad{color:#ff5f7e;font-size:11px}.msn{white-space:nowrap}.msdrag{cursor:grab;color:var(--mute);vertical-align:middle;margin-right:2px}.msdrag .ms{font-size:16px}#msdTbl tr.drag{opacity:.4}#msdTbl tr.dropb td{box-shadow:inset 0 2px 0 var(--ok)}#msdTbl tr.dropa td{box-shadow:inset 0 -2px 0 var(--ok)}
+.mscell{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}.msin{background:transparent;border:1px solid transparent;border-radius:6px;color:var(--text);font:inherit;font-size:13px;padding:3px 6px;min-width:0;outline:none}.msin:hover{border-color:var(--line)}.msin:focus{border-color:var(--ok);background:var(--bg)}.msin.t{width:72px;font-weight:700}.msin.wd{width:110px;flex:1}.msbad{color:#ff5f7e;font-size:11px}.msn{white-space:nowrap}.msdrag{cursor:grab;color:var(--mute);vertical-align:middle;margin-right:2px}.msdrag .ms{font-size:16px}#msdTbl tr.drag{opacity:.4}#msdTbl tr.dropb td{box-shadow:inset 0 2px 0 var(--ok)}#msdTbl tr.dropa td{box-shadow:inset 0 -2px 0 var(--ok)}
 .msurh{margin:0;display:flex;align-items:center;justify-content:space-between}.msbt2 td{vertical-align:top}.msbt2 .blch2{max-height:none}
 .msin[readonly]{cursor:pointer}.msin.t.open{border-color:color-mix(in srgb,var(--ok) 60%,var(--line))}#msdTbl tr.bldet td{padding:0}#msdTbl .bldg{padding:10px 8px}
 .mslt{width:100%}.mslt th,.mslt td{padding:9px 10px}.mslt th.r,.mslt td.r{text-align:right}.mslt tbody tr{cursor:pointer}.mslt tbody tr:hover td{background:color-mix(in srgb,var(--text) 5%,transparent)}.msth{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--mute)}.msth.on{color:var(--text)}.msth .ms{font-size:14px}.mspn b{display:block}.mspn small{display:block;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}.msdt2{color:var(--mute);white-space:nowrap}
@@ -1371,7 +1371,7 @@ details.nr .w{margin-top:6px}
 /* ===== tambahan ===== */
 .msplus{all:unset;cursor:pointer;color:var(--mute);display:inline-flex;align-items:center}.msplus:hover{color:var(--text)}.msplus .ms{font-size:16px}
 #msdTbl td{padding:12px 8px;vertical-align:middle}#msdTbl th.r,#msdTbl td.r{text-align:right}#msdTbl td.x,#msdTbl th.x{width:46px;border-left:1px solid var(--line);text-align:center;padding:0}
-.mscell.opp{flex-direction:row-reverse}.mscell.opp .msin.w{text-align:right}.msin.t{background:color-mix(in srgb,var(--text) 8%,transparent)}.msin.w{flex:1;min-width:60px}
+.mscell.opp{flex-direction:row-reverse}.mscell.opp .msin.wd{text-align:right}.msin.t{background:color-mix(in srgb,var(--text) 8%,transparent)}.msin.wd{flex:1;min-width:60px}
 .msbt2 th.r,.msbt2 td.r{text-align:right}.msbtxt.on,.msbtxt.on:hover{background:color-mix(in srgb,var(--text) 12%,transparent)}
 .mslt td{padding-top:14px;padding-bottom:14px}
 #adBody .msfil select.gcol.gcoln{border-color:var(--line);background-color:var(--bg)}
@@ -1414,7 +1414,7 @@ details.nr .w{margin-top:6px}
 .msdrag{margin:0;display:inline-flex}.msdrag .ms{font-size:18px}
 .msx2{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;cursor:pointer;color:var(--mute)}.msx2 .ms{font-size:22px}
 .msx2.del:hover{background:color-mix(in srgb,#ff5f7e 14%,transparent);color:#ff5f7e}.msx2.ed:hover,.msx2.ed.on{background:color-mix(in srgb,#fbbf24 14%,transparent);color:#fbbf24}
-.mscell{flex-wrap:nowrap}.mscell .msin.w{flex:1 1 auto;width:auto;min-width:40px}.mscell .msin.t{flex:none;width:auto;min-width:36px;field-sizing:content}.mscell .msin{white-space:nowrap}
+.mscell{flex-wrap:nowrap}.mscell .msin.wd{flex:1 1 auto;width:auto;min-width:40px}.mscell .msin.t{flex:none;width:auto;min-width:36px;field-sizing:content}.mscell .msin{white-space:nowrap}
 #msdTbl tr.editing .msin{border-color:color-mix(in srgb,#fbbf24 55%,var(--line));background:var(--bg)}
 .bnr{font-weight:400!important;color:var(--mute);font-size:12px;margin-left:5px}
 
@@ -1467,7 +1467,7 @@ details.nr .w{margin-top:6px}
 /* ===== tabel urutan scan v4: lebar tetap, kolom saling makan ruang ===== */
 #msdTbl{table-layout:fixed;width:100%}#msdTbl col.cg{width:52px}#msdTbl col.cn{width:38px}#msdTbl col.ce,#msdTbl col.cx{width:52px}
 #msdTbl td.g,#msdTbl th.g{width:52px}#msdTbl td.x,#msdTbl th.x{width:52px}#msdTbl td{overflow:hidden}
-.mscell{min-width:0;overflow:hidden}.mscell .msin.w{flex:1 1 0;min-width:0;width:0}.mscell .msin.t{flex:none}
+.mscell{min-width:0;overflow:hidden}.mscell .msin.wd{flex:1 1 0;min-width:0;width:0}.mscell .msin.t{flex:none}
 #msdTbl tr.editing td{background:color-mix(in srgb,#fbbf24 8%,transparent)}
 .msplk{all:unset;cursor:pointer;color:var(--mute);font-size:12px;text-decoration:underline dotted}.msplk:hover{color:var(--text)}
 
@@ -1505,7 +1505,7 @@ details.nr .w{margin-top:6px}
 /* ===== tabel urutan scan: teks biasa, garis pemisah setelah nomor ===== */
 #msdTbl td.n,#msdTbl th.n{border-right:1px solid var(--line);text-align:center;padding:0 4px}
 #msdTbl th.n{font-size:11px;font-weight:700;color:var(--mute)}
-.msp{cursor:pointer;font-size:13px}.msp.t{font-weight:700}.msp.t:hover,.msp.w:hover{text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}.msp.t.open{color:var(--ok)}.msp.w.none{color:var(--mute);font-size:12px;opacity:.7;cursor:default}.msp.w.none:hover{text-decoration:none}
+.msp{cursor:pointer;font-size:13px}.msp.t{font-weight:700}.msp.t:hover,.msp.wd:hover{text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}.msp.t.open{color:var(--ok)}.msp.wd.none{color:var(--mute);font-size:12px;opacity:.7;cursor:default}.msp.wd.none:hover{text-decoration:none}
 
 /* Ban Lab: kolom Off, Def, Mix rata tengah dan dipisah garis */
 .labt td.c,.labt th.c{text-align:center}.labt td.c .sg{justify-content:center}.labt th.c .msth{justify-content:center}
@@ -1516,4 +1516,33 @@ details.nr .w{margin-top:6px}
 #msdTbl tr.editing td{background:color-mix(in srgb,var(--text) 6%,transparent)}#msdTbl tr.editing .msin{border-color:var(--line)}
 .msx2.cancel:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
 .msp.tl{font-weight:700}.mspd{cursor:pointer;color:var(--mute);font-size:12px;display:inline-flex;align-items:center;margin-right:6px;white-space:nowrap}.mspd:hover{color:var(--text)}.mspd .ms{font-size:16px}
-.msp.w.none{color:var(--mute);opacity:.7;cursor:default}
+.msp.wd.none{color:var(--mute);opacity:.7;cursor:default}
+
+/* ===== peluang spawn: akordion menyatu dengan Batas Maksimal, kotak simpan melayang ===== */
+.osec.omaxbox{gap:6px}.osec.omaxbox>.omax{margin-top:4px}.osec.omaxbox>#oddsCap:not(:empty){margin-top:6px}.osec.omaxbox>#oddsObs{margin-top:10px}.osec.omaxbox>#oddsAdm:empty{display:none}
+.osec.omaxbox .status{margin:0!important}.osec.rndsec{gap:8px}
+.oddsacb button.oddsapply{align-self:stretch;width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+#oddsTray{position:sticky;bottom:12px;z-index:6;margin:0 12px 12px}#oddsTray:empty{display:none}.otray{margin:0}
+
+/* ===== header popup: menempel di atas, garis bawah penuh ===== */
+.mhd{position:sticky;top:0;z-index:7;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+
+/* tabel urutan scan (tab Sekarang): awalan tanpa kotak, langsung bisa diedit; kolom Solve cukup lebar */
+.adt td.n{white-space:nowrap;font-size:13px}
+.adt .msin{background:transparent;border:0;border-bottom:1px solid transparent;border-radius:0;padding:2px 0;width:100%;min-width:0;font-weight:700;color:var(--text)}
+.adt .msin:hover{border-bottom:1px dotted var(--mute)}.adt .msin:focus{border-bottom:1px solid var(--ok);background:transparent}
+
+/* tab Ringkasan Match: tombol hapus selebar sel */
+.bltab.adsm td.x,.bltab.adsm th.x{padding:0;width:48px;border-left:1px solid var(--line);text-align:center}.bltab.adsm .msx2{min-height:40px}
+
+/* kotak melayang: tidak menambah tinggi popup (kotak sendiri setinggi 0, isinya menumpuk di atas konten) */
+.fltz{position:sticky;bottom:12px;height:0;z-index:8}.fltz>.fltb{position:absolute;left:0;right:0;bottom:0}
+#adBody .fltb>.msbulk,.fltb>.labtray{position:static!important;margin:0!important}
+#oddsTray{position:sticky;bottom:12px;height:0;z-index:6;margin:0 12px}.otray{position:absolute!important;left:0;right:0;bottom:0;margin:0!important}
+
+/* ===== tabel urutan scan v6: teks biasa, isian tanpa kotak ===== */
+#msdTbl .msin{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:2px 0;width:100%;min-width:0;font-size:13px;color:var(--text)}
+#msdTbl .msin:focus{border-bottom-color:var(--ok);background:transparent}#msdTbl .msin:hover{border-bottom-color:var(--mute)}
+.mscell{align-items:baseline}.mscell .msmain{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mscell.opp .msmain{text-align:right}
+.msp.wd{font-size:13px;cursor:pointer}.msp.wd.none{color:var(--mute);cursor:default}
+#msdTbl tr.editing .msin{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}#msdTbl tr.editing .msin:focus{border-bottom-color:var(--ok)}
