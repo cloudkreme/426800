@@ -5132,7 +5132,7 @@ function dbExOk(w) {
   const n = w.length;
   if (DB.lmin !== '' && n < +DB.lmin) return false; if (DB.lmax !== '' && n > +DB.lmax) return false;
   if (DB.umin !== '' || DB.umax !== '') { const u = new Set(w).size; if (DB.umin !== '' && u < +DB.umin) return false; if (DB.umax !== '' && u > +DB.umax) return false; }
-  if (DB.tr.size) { const hit = L => n > L && endCount(w.slice(0, L)) > 0; if (DB.tm === 'and' ? ![...DB.tr].every(hit) : ![...DB.tr].some(hit)) return false; }
+  if (DB.tr.size) { const hit = L => dbTrHit(w, L); if (DB.tm === 'and' ? ![...DB.tr].every(hit) : ![...DB.tr].some(hit)) return false; }
   return true;
 }
 function dbTrMenu(ev) {      // dropdown pilihan ganda: tetap terbuka saat memilih
@@ -5169,7 +5169,7 @@ function dbAzRender(src) {
     const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), AR = azRows(L), row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azgx">${AR.map(rw => `<div class="azr" style="grid-template-columns:repeat(${AR.n},minmax(0,1fr))">${rw.map((c, ci) => `<button${ci === 0 && rw.length < AR.n ? ` style="grid-column-start:${1 + (AR.n - rw.length) / 2}"` : ''} class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div>`).join('')}</div></div>`;
     const num = (k, ph) => `<input type="number" min="0" placeholder="${ph}" value="${DB[k]}" onchange="dbEx('${k}',this.value)">`;
     const trl = DB.tr.size ? [...DB.tr].sort((x, y) => x - y).join(', ') + ' huruf' : 'Semua';
-    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label>Bisa dipicu lewat awalan<button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button></label><label>Panjang kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label class="azm"><span>Syarat pemicu</span><span class="seg" style="display:flex"><button type="button" class="dbt${DB.tm === 'and' ? '' : ' active'}"${DB.tr.size ? '' : ' disabled'} onclick="dbTm('or')">Salah satu</button><button type="button" class="dbt${DB.tm === 'and' ? ' active' : ''}"${DB.tr.size ? '' : ' disabled'} onclick="dbTm('and')">Semua</button></span></label><label class="azs">Urutan pemicu<select class="num"${DB.tr.size ? '' : ' disabled'} onchange="dbTs(this.value)"><option value=""${DB.ts ? '' : ' selected'}>Urutan biasa</option><option value="long"${DB.ts === 'long' ? ' selected' : ''}>Terpanjang dulu</option><option value="short"${DB.ts === 'short' ? ' selected' : ''}>Terpendek dulu</option></select></label><small class="azhint">${DB.tr.size ? `Kata yang bisa dipicu awalan <b>${[...DB.tr].sort((x, y) => y - x).join(DB.tm === 'and' ? ' dan ' : ' atau ')}</b> huruf` : 'Pilih panjang awalan di atas dulu'}</small></div></div>`;
+    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label>Bisa dipicu lewat awalan<button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button></label><label>Panjang kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label class="azm"><span>Syarat pemicu</span><span class="seg" style="display:flex"><button type="button" class="dbt${DB.tm === 'and' ? '' : ' active'}"${DB.tr.size ? '' : ' disabled'} onclick="dbTm('or')">Salah satu</button><button type="button" class="dbt${DB.tm === 'and' ? ' active' : ''}"${DB.tr.size ? '' : ' disabled'} onclick="dbTm('and')">Semua</button></span></label><label class="azs" title="${DB.tm === 'and' ? 'Hanya untuk syarat Salah satu: kalau semua panjang harus cocok, semua kata sama saja' : 'Urutan menurut panjang awalan pemicu'}">Urutan pemicu<select class="num"${DB.tr.size && DB.tm !== 'and' ? '' : ' disabled'} onchange="dbTs(this.value)"><option value=""${DB.ts ? '' : ' selected'}>Urutan biasa</option><option value="long"${DB.ts === 'long' ? ' selected' : ''}>Terpanjang dulu</option><option value="short"${DB.ts === 'short' ? ' selected' : ''}>Terpendek dulu</option></select></label><small class="azhint">${(() => { const Ls = [...DB.tr].sort((x, y) => y - x); if (!Ls.length) return 'Pilih panjang awalan di atas dulu'; const run = Ls.length >= 3 && Ls.every((x, i) => i === 0 || Ls[i - 1] - x === 1), lab = Ls.length === 1 ? Ls[0] : run ? `${Ls[Ls.length - 1]}–${Ls[0]}` : (Ls.slice(0, -1).join(', ') + (Ls.length > 2 ? ',' : '') + ' dan ' + Ls[Ls.length - 1]); return `Kata yang bisa dipicu ${Ls.length === 1 ? '' : DB.tm === 'and' ? '<b>semua</b> ' : '<b>salah satu</b> '}awalan <b>${lab}</b> huruf` + (DB.tm === 'and' && Ls.length > 1 ? ' sekaligus' : ''); })()}</small></div></div>`;
     body = `<div class="azbody">${row('a', A, DB.fa, 'Awalan')}${row('z', Z, DB.fz, 'Akhiran')}${ex}</div>`;
   }
   $('dbAZ').innerHTML = `<button class="azacc${DB.azOpen ? ' open' : ''}" onclick="dbAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>${body}`;
@@ -5216,10 +5216,12 @@ function dbQuery() {                                              // hasil: pred
   return { pred: w => w.includes(q1), p: '', s: '', m: q1 };
 }
 const TRC = { 2: '#34d399', 3: '#f87171', 4: '#60a5fa', 5: '#fbbf24', 6: '#c084fc', 7: '#f472b6' };      // warna tiap panjang awalan pemicu
-function dbTrHl(w) {      // tiap huruf di posisi L diwarnai sesuai panjang awalan pemicu L (hanya untuk L yang dipilih dan cocok untuk kata ini)
-  const Ls = new Set([...DB.tr].filter(L => w.length > L && endCount(w.slice(0, L)) > 0)); if (!Ls.size) return '';
-  let out = ''; for (let i = 0; i < w.length; i++) out += Ls.has(i + 1) ? `<span class="tg" style="color:${TRC[i + 1] || '#999'}">${w[i]}</span>` : w[i];
-  return out;
+function dbTrHl(w) {      // huruf 1..L diwarnai sesuai awalan pemicu terpendek yang memuatnya; huruf setelah awalan terpanjang tidak diwarnai
+  const Ls = [...DB.tr].filter(L => dbTrHit(w, L)).sort((x, y) => x - y); if (!Ls.length) return '';
+  let out = '', run = '', cur = '';
+  const flush = () => { if (!run) return; out += cur ? `<span class="tg" style="color:${cur}">${run}</span>` : run; run = ''; };
+  for (let i = 0; i < w.length; i++) { const L = Ls.find(x => x >= i + 1), c = L ? (TRC[L] || '#999') : ''; if (c !== cur) { flush(); cur = c; } run += w[i]; }
+  flush(); return out;
 }
 function dbHl(w, Q) {
   if (DB.tr.size) { const h = dbTrHl(w); if (h) return h; }                                             // awalan hijau tebal, akhiran kuning (sama seperti pencarian utama)
@@ -5240,7 +5242,8 @@ function dbBaseIdx() {                                            // sekali per 
   }
   return DBX;
 }
-const dbTrLevel = w => { let b = 0; for (const L of DB.tr) if (L > b && w.length > L && endCount(w.slice(0, L)) > 0) b = L; return b; };      // panjang awalan pemicu terpanjang yang cocok untuk kata ini
+const dbTrHit = (w, L) => { if (w.length <= L) return false; const p = w.slice(0, L); return endCount(p) > 0 && startCount(p) >= 2; };      // awalan L huruf: ada kata lain yang berakhiran itu, dan solve-nya 2 atau lebih (1 solve tidak muncul di game)
+const dbTrLevel = w => { let b = 0; for (const L of DB.tr) if (L > b && dbTrHit(w, L)) b = L; return b; };      // panjang awalan pemicu terpanjang yang cocok untuk kata ini
 function dbPick(custom, src, pred, none, so) {
   const cap = DB_CAP, vis = []; let total = 0;
   if (custom) {                                                   // kata tambahan: sedikit, cara sederhana
@@ -5296,7 +5299,7 @@ function dbRender() {
   dbAzRender(src);
   const fa = DB.fa, fz = DB.fz, ex = dbExOn(), pred = w => (!fa.size || fa.has(w[0])) && (!fz.size || fz.has(w[w.length - 1])) && pred0(w) && (!ex || dbExOk(w));
   let none = Q.none && !fa.size && !fz.size && !ex, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
-  if (DB.tr.size && DB.ts) so = DB.ts === 'long' ? 'trig' : 'trigs';      // urutan pemicu dipilih di filter
+  if (DB.tr.size && DB.ts && DB.tm !== 'and') so = DB.ts === 'long' ? 'trig' : 'trigs';      // urutan pemicu dipilih di filter
   const { vis, total } = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
   $('dbNC').textContent = CUSTOM.length.toLocaleString('id-ID'); $('dbNB').textContent = BASE.length.toLocaleString('id-ID');
