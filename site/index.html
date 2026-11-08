@@ -431,8 +431,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
       <aside class="panel dbside">
         <h3>Tambah Kata</h3>
         <textarea id="dbAddIn" rows="6" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();dbAdd()}"></textarea>
-        <button onclick="dbAdd()" class="dbadd"><span class="ms">add</span> Tambah</button>
-        <button onclick="cekOpen('')" class="dbadd" style="border-color:var(--line);color:var(--text)"><span class="ms">fact_check</span> Tempel hasil bot</button>
+        <div class="dbbtns"><button onclick="cekOpen('')" class="dbadd" style="border-color:var(--line);color:var(--text)"><span class="ms">fact_check</span> Tempel Hasil Bot</button><button onclick="dbAdd()" class="dbadd"><span class="ms">add</span> Tambah</button></div>
         <small>Boleh banyak sekaligus: pisahkan dengan spasi, koma, atau baris baru. Tekan Enter untuk menambah, Shift+Enter untuk baris baru.</small>
         <h3 id="dbTipH" style="display:none">Tips Cari</h3>
         <small id="dbTip" style="display:none"><b>ab*</b> awalan · <b>*an</b> akhiran · <b>a*z</b> awalan dan akhiran · selain itu mencari bagian kata.</small>
@@ -1138,6 +1137,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+.dbbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dbbtns .dbadd{margin:0;padding:0 8px;height:38px;white-space:nowrap;min-width:0;justify-content:center;display:inline-flex;align-items:center;gap:6px}
 .azfil select.num{height:36px;font-size:13px;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);color:var(--text);padding-left:10px}
 .azfil label.azm>span:first-child{display:block}
 .azfil .seg .dbt{flex:1;height:36px;padding:0 8px;font-size:13px;justify-content:center;white-space:nowrap}
@@ -3356,10 +3356,13 @@ function moveSuffixToGroup(gi, si, v) {
   window.updSideHead = setH; if (window.ResizeObserver) new ResizeObserver(setH).observe(sh); if (document.fonts && document.fonts.ready) document.fonts.ready.then(setH); setH();
 })();
 // ---- menu kecil (⋯) supaya sidebar tidak penuh tombol ----
-function hideMenu() { const m = $('ctx'); if (m) m.style.display = 'none'; }
+let SM_KEY = null;
+function hideMenu() { const m = $('ctx'); if (m) m.style.display = 'none'; SM_KEY = null; }
 function showMenu(ev, items, o = {}) {
   ev.stopPropagation();
-  const m = $('ctx');
+  const m = $('ctx'), key = o.key || ev.currentTarget;
+  if (SM_KEY === key && m.style.display !== 'none') { hideMenu(); return false; }      // klik pemicu yang sama lagi: tutup
+  SM_KEY = key;
   m.innerHTML = items.map(it => it === '-' ? '<div class="sep"></div>' : it.html ? it.html : `<button${it.cls ? ` class="${it.cls}"` : ''}${it.oc ? ` style="--oc:${it.oc}"` : ''} onclick="hideMenu();${it.fn}">${it.t}</button>`).join('');
   m.classList.toggle('compact', !!o.compact); m.style.width = ''; m.style.maxWidth = ''; m.style.gridTemplateColumns = ''; m.style.display = 'flex';
   const r = ev.currentTarget.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
@@ -5134,7 +5137,7 @@ function dbExOk(w) {
 }
 function dbTrMenu(ev) {      // dropdown pilihan ganda: tetap terbuka saat memilih
   const btn = ev.currentTarget;
-  showMenu(ev, [2, 3, 4, 5, 6, 7].map(n => ({ html: `<label class="mck" onclick="event.stopPropagation()"><input type="checkbox" ${DB.tr.has(n) ? 'checked' : ''} onchange="dbTr(${n})"><i class="mdot" style="background:${TRC[n]}"></i><span>${n} huruf</span></label>` })), { left: true, gap: 6 });
+  if (showMenu(ev, [2, 3, 4, 5, 6, 7].map(n => ({ html: `<label class="mck" onclick="event.stopPropagation()"><input type="checkbox" ${DB.tr.has(n) ? 'checked' : ''} onchange="dbTr(${n})"><i class="mdot" style="background:${TRC[n]}"></i><span>${n} huruf</span></label>` })), { left: true, gap: 6, key: 'dbtr' }) === false) return;
   const m = $('ctx'), r = btn.getBoundingClientRect(), cols = r.width >= 420 ? 3 : r.width >= 260 ? 2 : 1;      // selebar tombolnya; makin lebar makin banyak kolom
   m.style.width = r.width + 'px'; m.style.maxWidth = 'none'; m.style.display = 'grid'; m.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
   m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, r.left)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + 'px';
