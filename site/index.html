@@ -137,7 +137,7 @@ header .usw #usedIn{width:116px;padding-right:28px}
 .fpk{flex:1;min-width:200px;border:2px dashed var(--line);border-radius:12px;padding:14px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fpk:hover{border-color:var(--mute)}
 #cekList .kpill,#cekSum .kpill,#ctList .kpill,#ctSum .kpill{text-transform:uppercase;letter-spacing:.3px}
-#scanPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--card);border:1px solid color-mix(in srgb,var(--ok) 50%,var(--line));color:var(--ok);font-size:12px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#scanPill{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999;display:none;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 16px;border-radius:20px;background:var(--card);border:1px solid var(--ok);color:var(--text);font-size:12px;font-weight:400;line-height:1.35;pointer-events:none}
 #scanPill.on{display:flex}
 #scanPill .spin{width:12px;height:12px;border:2px solid color-mix(in srgb,var(--ok) 30%,transparent);border-top-color:var(--ok);border-radius:50%;animation:gspin .8s linear infinite}
 .kbwhy{margin:8px 0 0;padding-left:18px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.5}
@@ -445,170 +445,153 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <input type="text" id="guideQ" placeholder="Cari di panduan… (mis. adaptif, ban, bridge)" autocomplete="off" spellcheck="false" style="font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;padding:9px 12px" oninput="guideFilter(this.value)">
     <div id="guideBody">
 
-<details class="gd" data-open open><summary><span class="ms">rocket_launch</span> Mulai cepat</summary><div class="gb">
-<p>426800 membaca <b>awalan kata di layar game</b> (lewat OCR), mencari di kamus 226 ribu kata, lalu menampilkan <b>jawaban aman</b> dan <b>jawaban jebakan (trap)</b> yang bisa membuat lawan sulit menjawab.</p>
-<ol>
-<li><b>Masuk</b> ke akunmu. Perangkat baru harus disetujui admin dulu (lihat bagian <i>Akun &amp; perangkat</i>).</li>
-<li><b>Tanpa scan layar</b>: ketik awalan di kolom pencarian, hasil langsung muncul. Ini sudah bisa dipakai.</li>
-<li><b>Dengan scan layar</b> (opsional, jauh lebih cepat): pasang <b>Bridge</b> di PC Windows-mu, lihat bagian <i>Pasang Bridge</i>.</li>
-</ol>
-<div class="tip">Titik bulat di kiri atas: <b>hijau</b> = Bridge terhubung, <b>abu-abu</b> = Bridge belum jalan. Bridge hanya dipakai untuk scan layar dan shortcut global.</div>
+<details class="gd"><summary><span class="ms">rocket_launch</span> Mulai cepat</summary><div class="gb">
+<ul>
+<li>426800 membaca <b>awalan di layar game</b>, mencarinya di kamus, lalu menunjukkan jawaban <b>aman</b> dan jawaban <b>jebakan (trap)</b>.</li>
+<li><b>Tanpa scan</b>: ketik awalan di kolom pencarian. Sudah bisa dipakai.</li>
+<li><b>Dengan scan</b> (lebih cepat): pasang <b>Bridge</b>, lihat bagian berikutnya.</li>
+<li>Titik di kiri atas: <b>hijau</b> = Bridge terhubung, <b>abu-abu</b> = belum jalan.</li>
+</ul>
 </div></details>
 
-<details class="gd" data-open><summary><span class="ms">download</span> Pasang Bridge (scan layar)</summary><div class="gb">
-<p>Bridge adalah program kecil di PC-mu yang menangkap layar, membaca teksnya, dan mengirimnya ke halaman ini. Unduh lewat <span id="guideBridge">tautan ini</span>, atau minta file <b>426800-Bridge.zip</b> ke admin.</p>
+<details class="gd"><summary><span class="ms">download</span> Pasang Bridge (scan layar)</summary><div class="gb">
+<p>Unduh lewat <span id="guideBridge">tautan ini</span>, atau minta <b>426800-Bridge.zip</b> ke admin.</p>
 <ol>
-<li>Pasang <b>Python 3.12</b> dari python.org. Centang <b>"Add python.exe to PATH"</b> dan biarkan <b>"tcl/tk and IDLE"</b> tercentang.</li>
-<li>Unzip foldernya (mis. ke <code>C:\426800</code>), klik dua kali <b>install.bat</b>, tunggu sampai muncul <i>Done</i> (sekali saja, unduhan ±300 MB).</li>
-<li>Setiap mau main: klik dua kali <b>start.bat</b>, biarkan jendela hitamnya terbuka. Browser akan membuka halaman ini.</li>
-<li>Titik di kiri atas halaman jadi <b>hijau</b>.</li>
+<li>Pasang <b>Python 3.12</b>. Centang <b>Add python.exe to PATH</b> dan <b>tcl/tk</b>.</li>
+<li>Unzip, klik dua kali <b>install.bat</b> (sekali saja).</li>
+<li>Tiap main: klik <b>start.bat</b> dan biarkan jendelanya terbuka.</li>
+<li>Pertama kali: tekan <kbd>'</kbd>, seret kotak di sekitar kotak awalan, lalu tekan <kbd>\</kbd> untuk scan.</li>
 </ol>
-<div class="warn">Pakai <b>Chrome atau Edge</b> di Windows. Jika browser menanyakan izin <b>"akses ke perangkat di jaringan lokal"</b>, pilih <b>Izinkan</b> supaya halaman bisa bicara dengan Bridge. Safari tidak didukung.</div>
-<p><b>Pertama kali:</b> mulai game sampai kotak awalan terlihat. Tekan <kbd>'</kbd> (apostrof), layar meredup, lalu <b>seret kotak</b> di sekitar kotak awalan (cukup kotaknya saja). Tekan <kbd>\</kbd> untuk scan; awalan terisi sendiri dan hasil muncul. Tombol yang sama dipakai untuk scan di setiap giliran.</p>
+<div class="warn">Pakai <b>Chrome atau Edge</b> di Windows. Izinkan akses jaringan lokal bila browser bertanya.</div>
 </div></details>
 
 <details class="gd"><summary><span class="ms">search</span> Pencarian</summary><div class="gb">
 <ul>
-<li>Tombol <b>A···</b> memilih jenis pencarian: <b>Awalan</b>, <b>Akhiran</b>, atau keduanya. Hasil scan selalu mengisi awalan.</li>
-<li><b>Terpakai</b>: ketik kata yang sudah dipakai di ronde ini lalu Enter, supaya kata itu hilang dari hasil.</li>
-<li><b>Urungkan</b> (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) dan <b>Reset</b> (<kbd>Alt</kbd>+<kbd>R</kbd>). Reset menghapus kata terpakai, memori Adaptif, hitungan ronde, dan ban lawan. Pakai saat <b>pertandingan baru</b> dimulai.</li>
+<li><b>A···</b> memilih jenis pencarian: awalan, akhiran, atau keduanya. Hasil scan mengisi awalan.</li>
+<li><b>Terpakai</b>: ketik kata yang sudah dipakai lalu Enter, supaya hilang dari hasil.</li>
+<li><b>Urungkan</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd>. <b>Reset</b> <kbd>Alt</kbd>+<kbd>R</kbd> menghapus kata terpakai, memori Adaptif, ronde, dan ban lawan. Pakai di match baru, dan simpan match dulu bila perlu.</li>
 </ul>
 </div></details>
 
-<details class="gd"><summary><span class="ms">view_column</span> Membaca hasil (dua kolom)</summary><div class="gb">
-<p><b>Kolom kiri</b>: jawaban dikelompokkan menurut risiko.</p>
+<details class="gd"><summary><span class="ms">view_column</span> Membaca hasil</summary><div class="gb">
 <ul>
-<li>Strategi <b>Defensif</b>: <i>Aman / Bisa Dibalas Trap / Berisiko / Dihindari</i>.</li>
-<li>Strategi <b>Ofensif</b>: <i>Menjebak Kuat / Menjebak Sedang / Lemah / Percuma</i>.</li>
+<li><b>Kolom kiri</b>: jawaban per risiko. Defensif: <i>Aman, Bisa Dibalas Trap, Berisiko, Dihindari</i>. Ofensif: <i>Menjebak Kuat, Sedang, Lemah, Percuma</i>.</li>
+<li><b>Kolom kanan</b>: kata berakhiran trapmu, per grup (#1 paling berbahaya). Grup Adaptif berwarna ungu.</li>
+<li>Pil di kartu: sisa/total solve, kekuatan rasio, peluang lawan kena trap, dan peluang lawan menjebak balik.</li>
+<li>Kata yang kena dua trap diberi warna huruf plus garis bawah tipis.</li>
 </ul>
-<p><b>Kolom kanan</b>: kata yang berakhiran <b>trap milikmu</b>, dikelompokkan menurut grup (#1 paling berbahaya). Tiap kartu bisa menampilkan:</p>
-<ul>
-<li><b>Pil biru</b> (mis. <code>5/5</code>): sisa jawaban / total jawaban untuk awalan itu.</li>
-<li><b>Pil oranye</b>: kekuatan trap: <i>Lemah, Sedang, Kuat, Ganas, Buntu</i>.</li>
-<li><b>Target merah</b>: peluang lawan mendapat trap itu. <b>Petir hijau</b>: peluang lawan bisa menjebak balik (counter).</li>
-</ul>
-<p>Lingkaran terisi seperti gelas: makin penuh, makin besar nilainya. Judul bagian menempel di atas saat digulir.</p>
 </div></details>
 
-<details class="gd"><summary><span class="ms">shield</span> Strategi &amp; Tampilan (ikon perisai)</summary><div class="gb">
+<details class="gd"><summary><span class="ms">shield</span> Strategi &amp; tampilan (ikon perisai)</summary><div class="gb">
 <ul>
-<li>Tab <b>Defensif | Ofensif</b> menentukan cara kata diurutkan. Tiap tab menyimpan pilihan <b>info di samping kata</b> sendiri.</li>
-<li>Defensif: <b>Trap Untukku</b> (3 trap yang bisa dikirim lawan kembali), <b>Ringkasan</b> (dua lingkaran: peluang trap dan counter), <b>Bersih</b>.</li>
-<li>Ofensif: <b>Peluang Spawn</b>, <b>Trap Baru</b> (trap tebakan sistem yang belum ada di grupmu), <b>Bersih</b>.</li>
-<li><b>Batas Risiko</b>: berapa jawaban lawan yang bisa menjebakmu supaya dianggap "pasti".</li>
-<li><b>Info Di Kolom Trap</b>: pilih statistik yang tampil di kartu kolom kanan.</li>
-<li><b>Opacity Kategori</b>: memudarkan kategori yang kurang penting.</li>
+<li>Tab <b>Defensif</b> dan <b>Ofensif</b> menentukan urutan kata. Masing-masing punya pilihan info di samping kata sendiri.</li>
+<li><b>Batas Risiko</b>, <b>Info Di Kolom Trap</b>, dan <b>Opacity Kategori</b> mengatur isi dan kejelasan tampilan.</li>
 </ul>
 </div></details>
 
 <details class="gd"><summary><span class="ms">view_sidebar</span> Sidebar trap &amp; preset</summary><div class="gb">
 <ul>
-<li>Di atas sidebar ada bar <b>Ban</b> (lihat bagian Ban). Di bawahnya <b>dropdown preset</b> dan tombol ⋯: kamu bisa punya beberapa daftar trap (buat, duplikat, ganti nama, hapus, urutkan).</li>
-<li>Toolbar: <b>Lipat</b> (tutup semua grup), <b>Reset</b> (kembalikan urutan), <b>Adaptif</b>, <b>Sapu</b> (bersihkan trap) dan <b>+</b> (grup baru) di paling kanan.</li>
-<li>Tiap grup berupa kartu berwarna (#1, #2, …). Di dalamnya tiap trap menampilkan peringkat, bar kekuatan, dan sisa jawaban. <b>Seret</b> grup atau trap untuk mengubah urutan, lalu tekan <b>Simpan</b>. <b>Klik kanan</b> pil trap di hasil untuk memasukkannya ke blacklist.</li>
-<li><b>Impor/Ekspor trap</b> ada di <b>Lainnya → Impor &amp; Ekspor</b>; memudahkan berbagi daftar trap dengan teman (format Samkat, 426800 persis, CSV, atau teks).</li>
+<li>Bar <b>Ban</b> di atas, lalu <b>dropdown preset</b> dan ⋯ (buat, duplikat, ganti nama, hapus).</li>
+<li>Toolbar: <b>Lipat</b>, <b>Match</b>, <b>Cari</b>, <b>Filter</b>, <b>+ Grup</b>.</li>
+<li>Seret grup atau trap untuk mengubah urutan. <b>Klik kanan</b> pil trap di hasil untuk memasukkannya ke blacklist.</li>
+<li><b>Lainnya → Impor &amp; Ekspor</b> untuk berbagi daftar trap.</li>
 </ul>
 </div></details>
 
-<details class="gd"><summary><span class="ms">auto_mode</span> Mode Adaptif</summary><div class="gb">
-<p>Setiap scan dianggap "awalan ini muncul di game". Setiap kemunculan mengurangi satu jawaban yang tersisa untuk awalan itu. Saat sebuah awalan tinggal <b>3, 2, 1, atau 0 jawaban</b>, ia pindah ke grup <b>Adaptif</b> (merah muda) dan kata-katanya naik di kolom kanan:</p>
-<table>
-<tr><th>Sisa jawaban</th><th>Posisi</th></tr>
-<tr><td>0 (<b>Trap Habis</b>)</td><td>Paling atas, di atas grup #1</td></tr>
-<tr><td>1</td><td>Di bawah Trap Habis, tetap di atas grup #1</td></tr>
-<tr><td>2</td><td>Di bawah sisa 1, tetap di atas grup #1</td></tr>
-<tr><td>3</td><td>Di bawah sisa 2, tetap di atas grup #1</td></tr>
-</table>
-<p>Jika awalan muncul lagi setelah mencapai 0, berarti ada yang kalah di situ dan tidak akan kembali, jadi ia dihapus. <b>Reset</b> mengosongkan memori Adaptif. Popup tombol Adaptif menampilkan semua awalan yang dilacak.</p>
-<div class="tip">Scan <b>setiap giliran</b> (milikmu dan lawan) supaya Adaptif dan hitungan ronde akurat.</div>
+<details class="gd"><summary><span class="ms">auto_mode</span> Match</summary><div class="gb">
+<ul>
+<li>Tab <b>Sekarang</b>: urutan scan dan ringkasan match ini. Tab <b>Penyimpanan</b>: match yang sudah kamu simpan.</li>
+<li><b>Ikon pengaturan</b>: <b>Mode Adaptif</b> (awalan yang sisa solve-nya 3, 2, 1, atau 0 naik ke grup Adaptif) dan <b>Eliminasi Kata Otomatis</b> (menandai kata terpakai dari scan berurutan). Pilihannya: <i>Yang pasti saja</i> atau <i>Hitung awalan yang berulang</i>.</li>
+<li><b>Ikon simpan</b> atau <kbd>Alt</kbd>+<kbd>S</kbd>: simpan match sebelum Reset. Isi nama lawan, pemenang, deskripsi, dan kode replay (opsional). Nama lawan punya saran dari match sebelumnya.</li>
+<li>Di Penyimpanan: cari, filter hasil dan ban, klik match untuk melihat ban, urutan scan, dan word log.</li>
+<li>Popup ini hanya ditutup lewat <b>X</b>. Dari popup kamu bisa pindah ke pencarian lalu tekan <b>Back</b> untuk kembali.</li>
+</ul>
+<div class="tip">Scan <b>tiap giliran</b> supaya Adaptif dan hitungan ronde akurat.</div>
 </div></details>
 
 <details class="gd"><summary><span class="ms">percent</span> Peluang Spawn</summary><div class="gb">
-<p>Game punya panel "Prefix Length Odds". Isi persentasenya di bagian <b>Batas Maksimal</b>. Kotak besar di atas menunjukkan peluang <b>saat ini</b>: di awal match awalan 2 huruf mendominasi, lalu awalan 3/4/5 huruf perlahan naik (ronde = jumlah scan) sampai batas maksimalmu. Kamu bisa mengatur ronde secara manual dan ronde kapan peluang dianggap penuh (bawaan 32).</p>
+<p>Isi persentase panel <i>Prefix Length Odds</i> game di <b>Batas Maksimal</b>. Peluang awalan 3 sampai 5 huruf naik pelan seiring ronde sampai batasmu. Ronde bisa diatur manual.</p>
 </div></details>
 
 <details class="gd"><summary><span class="ms">gpp_bad</span> Ban Awalan</summary><div class="gb">
-<p>Ban hanya ada di mode <b>Brutal</b> (bar Ban disembunyikan di mode Normal). Di awal match kedua pemain mem-ban awalan. Awalan yang di-ban tidak akan muncul, jadi sistem <b>tidak merekomendasikan trap</b> pada awalan itu. Contoh: kamu ban <code>mus</code> dan <code>us</code>, maka peluang <code>esmus</code> muncul naik, dan itu bagus untuk menyerang.</p>
 <ul>
-<li>Klik bar <b>Ban</b> di sidebar. Tiap sisi punya <b>8 slot</b> (boleh tidak diisi). Pil oranye = ban-mu, pil merah = ban lawan.</li>
-<li><b>Scan Ban</b> (<kbd>]</kbd>) membaca panel <i>Banned Prefixes</i> di game (kamu di kiri, lawan di kanan) dan <b>menimpa kedua daftar</b>. Pertama tekan <b>Pilih Area</b> (<kbd>[</kbd>) dan seret kotak di sekitar daftar <b>tanpa judulnya</b>.</li>
-<li>Ban-mu tersimpan antar match; ban lawan dihapus saat <b>Reset</b>.</li>
+<li>Hanya di mode <b>Brutal</b>. Awalan yang di-ban tidak akan muncul, jadi tidak direkomendasikan sebagai trap.</li>
+<li>Klik bar <b>Ban</b>: 8 slot per sisi. Oranye = ban-mu, merah = ban lawan.</li>
+<li><b>Scan Ban</b> <kbd>]</kbd> membaca panel ban di game. Pilih area dulu dengan <kbd>[</kbd> (tanpa judul).</li>
+<li>Ban-mu tersimpan antar match, ban lawan dihapus saat Reset. Tab dan Enter berpindah antar kolom.</li>
 </ul>
 </div></details>
 
 <details class="gd"><summary><span class="ms">block</span> Blacklist &amp; Valid Trap</summary><div class="gb">
-<p>Sistem menebak trap yang belum ada di grupmu. Jika kamu tahu tebakan itu tidak mungkin terjadi, masukkan ke blacklist dan sistem akan mengabaikannya. Tab: <b>Blacklist</b>, <b>Unchecked</b> (ditebak tapi belum pernah terlihat di scan), <b>Valid</b> (ditebak dan pernah terlihat di scan). Ikon blokir memasukkan ke blacklist, tanda × mengeluarkan.</p>
+<ul>
+<li>Tiga daftar: <b>Blacklist</b> (diabaikan sistem), <b>Unchecked</b> (tebakan sistem, belum terlihat di scan), <b>Valid</b> (pernah terlihat).</li>
+<li>Tiap baris punya dua ikon untuk memindahkan ke daftar lain: ✓ Valid, ? Unchecked, ⊘ Blacklist. Centang beberapa baris untuk memindahkan sekaligus.</li>
+<li>Klik baris untuk melihat <b>kata pemicu</b> dan <b>solve</b>. Klik sebuah kata untuk mencarinya.</li>
+<li>Kolom di atas menambah trap ke daftar yang sedang dibuka. <b>Tempel Hasil Bot</b> menandai trap dari balasan bot CEK TRAP.</li>
+</ul>
 </div></details>
 
 <details class="gd"><summary><span class="ms">database</span> Database Kata</summary><div class="gb">
 <ul>
-<li>Tab <b>Tambahan</b> = kata milikmu sendiri. Tab <b>Dasar</b> = kamus bersama 226 ribu kata.</li>
-<li>Kamu bisa mencari (awalan/akhiran/keduanya), menyaring per huruf awal/akhir, mengurutkan, memilih banyak kata, menghapus, dan mengunduh TXT/JSON.</li>
-<li><b>Penting:</b> perubahan yang kamu buat di tab <i>Dasar</i> (menghapus atau mengganti kata) <b>hanya berlaku di akunmu</b>. Kamus bersama tetap sama untuk semua orang, dan hanya admin yang bisa menggantinya.</li>
-<li>Saat kamu scan dengan halaman ini terbuka, pencarian otomatis mengikuti awalan hasil scan.</li>
-<li><b>Tempel hasil bot:</b> salin balasan “CEK KATA” atau “CARI SOLVE” dari bot Discord lalu tempel (<kbd>Ctrl</kbd>+<kbd>V</kbd>) di halaman ini, di popup <b>+ Kata</b>, atau lewat tombol <b>Tempel hasil bot</b>. Sistem menyaring kata yang <b>Valid</b>, lalu kamu mencentang mana yang mau ditambahkan.</li>
+<li>Dropdown sumber: <b>Tambahan</b> (milikmu), <b>Default</b> (kamus bersama), <b>Semua</b>.</li>
+<li><b>Filter Huruf</b>: huruf awal dan akhir. <b>Filter Kata</b>: arah pemicu, panjang kata, panjang pemicu 2 sampai 7 (berwarna), <b>Salah satu / Semua</b>, dan <b>Urutan kata</b>.</li>
+<li>Dengan 2 panjang atau lebih dan <b>Salah satu</b>, urutan punya opsi <i>Paling banyak kena</i> dan <i>Paling sedikit kena</i>.</li>
+<li>Klik kata untuk melihat solve per panjang. <b>+N lagi</b> membuka daftar lengkap di tempat.</li>
+<li><b>Tempel Hasil Bot</b>: tempel balasan bot CEK KATA atau CARI SOLVE, lalu centang kata yang mau ditambah.</li>
 </ul>
+<div class="tip">Perubahan di sumber <b>Default</b> hanya berlaku di akunmu. Kamus bersama hanya bisa diganti admin.</div>
 </div></details>
 
 <details class="gd"><summary><span class="ms">science</span> Eksplor Trap</summary><div class="gb">
-<p>Tabel semua akhiran beserta rasionya (kata berakhiran itu ÷ jawaban tersisa). Tab <b>Trap-ku / Kandidat / Semua</b>; filter panjang, minimum, "Solve 1", asal, dan <b>Belum Terverifikasi</b> (tampilkan/sembunyikan). Tombol <b>+</b> memasukkan kandidat ke salah satu grupmu. Centang hijau = akhiran itu sudah pernah terlihat di scan.</p>
+<ul>
+<li>Tabel akhiran dan rasionya. Tab <b>Trap-ku, Kandidat, Semua</b>, plus filter. Ikon + memasukkan kandidat ke grup.</li>
+<li>Klik baris untuk detail: <b>jawaban lawan</b> (huruf akhirnya berwarna grup trapmu bila bisa menjebak balik) dan <b>kata pemicu</b>. Tombol <b>Awalan</b> dan <b>Akhiran</b> membuka pencarian.</li>
+<li><b>Filter Trap</b> (ikon sapu di sidebar) membersihkan banyak trap sekaligus: filter, pilih, lalu hapus atau pindah grup.</li>
+</ul>
 <div class="tip">Setelah beberapa match, pilih <b>Belum Terverifikasi → Sembunyikan</b> untuk melihat hanya trap yang benar-benar muncul.</div>
 </div></details>
 
 <details class="gd"><summary><span class="ms">travel_explore</span> Eksplor Solve Baru</summary><div class="gb">
-<p>Menu untuk mencari <b>kata baru</b> bagi awalan yang <b>solve-nya sedikit</b>. Buka lewat <b>⋯ → Eksplor Solve Baru</b>.</p>
 <ul>
-<li>Daftar menampilkan awalan yang bisa muncul di game (akhir kata di kamus) dengan solve ≤ batas yang kamu pilih. Awalan bercentang hijau pernah terlihat di scan; yang <b>0 solve tapi terverifikasi</b> ikut ditampilkan karena paling berharga.</li>
-<li>Klik sebuah awalan untuk melihat <b>solve yang ada</b> dan <b>kandidat kata baru</b>. Pil hijau di baris menunjukkan jumlah kandidat dari sumber yang kamu unggah.</li>
-<li><b>+</b> pada kandidat memasukkannya ke <b>Database Kata → Tambahan</b>. <b>✕</b> berarti <b>jangan rekomendasikan lagi</b> (tersimpan di akunmu; kelola lewat tombol Kata diabaikan).</li>
-<li><b>Salin untuk bot</b> menyalin <code>sk cek kata1 kata2 …</code> ke clipboard (maks 15 kata per salinan, sesuai batas bot; klik lagi untuk batch berikutnya) supaya bisa ditempel ke bot pengecek kata di Discord.</li>
-<li><b>Hapus semua</b> mengabaikan seluruh kandidat baru di awalan itu sekaligus (di tab <i>tidak lolos</i>: seluruh yang tidak lolos). Bisa dipulihkan lewat panel Diabaikan.</li>
-<li>Hasil pencarian dikelompokkan dalam tab kecil: <b>ditemukan</b> (semua), <b>sudah ada</b> (sudah di kamusmu), <b>baru</b> (lolos penyaring), <b>tidak lolos</b>, <b>diabaikan</b>, dan <b>dibuang</b> (entri bahasa lain di Wiktionary). Klik tab untuk melihat isinya.</li>
-<li><b>Sudah dicek:</b> awalan yang kandidatnya sudah kamu abaikan (✕ atau Hapus semua) otomatis ditandai sudah dicek dan disembunyikan dari daftar. Ubah filter <i>Sudah dicek</i> untuk menampilkannya (pudar, di bagian bawah) atau hanya melihat yang sudah dicek. Kamu juga bisa menandainya sendiri dari dalam awalan.</li>
+<li>Mencari <b>kata baru</b> untuk awalan yang solve-nya sedikit. Buka lewat <b>⋯ → Eksplor Solve Baru</b>.</li>
+<li>Klik awalan: kiri <b>Solve yang sudah ada</b> (yang bisa menjebak balik didahulukan), kanan <b>Kata ditemukan</b>. Garis tepi pil mengikuti kekuatan awalan; tingkatnya ada di tooltip.</li>
+<li>Tab hasil: <b>Semua, Ada, Baru, Tolak, Abai, Buang</b>. Ikon hapus di tab Tolak menghapus semua yang tidak lolos.</li>
+<li><b>+</b> memasukkan kata ke Database Kata. <b>✕</b> berarti jangan rekomendasikan lagi. Klik kata kandidat untuk cari artinya di Google; klik kata yang sudah ada untuk membukanya di pencarian.</li>
+<li><b>Salin Untuk Bot</b> menyalin kata (maks 15 per salinan) untuk dicek di bot.</li>
+<li><b>Dicek</b> menandai awalan yang sudah selesai. <b>Kata diabaikan</b> bisa dicari, difilter, dan dipulihkan.</li>
+<li><b>Sumber</b>: unggah file (.txt, .json, .csv dari POWO, WCVP, atau GBIF) atau <b>Cari Online</b> (Wiktionary, Wikipedia, GBIF).</li>
 </ul>
-<p><b>Sumber kandidat</b></p>
-<ul>
-<li><b>Unggah file</b> (panel kanan): <code>.txt</code> satu kata per baris, <code>.json</code>, atau <code>.csv/.tsv</code> hasil unduhan <b>POWO / WCVP / GBIF</b> (kolom genus, species, taxon_name, dst. dikenali otomatis). Pilih jenis <b>Kata umum</b>, <b>Nama ilmiah</b>, atau <b>Campuran</b> (satu file berisi keduanya: file terstruktur dikenali dari kolomnya, .txt ditebak per kata). Setiap unggahan bisa dihapus kapan saja dengan ikon tong sampah. File hanya tersimpan di perangkat ini.</li>
-<li><b>Cari online</b> (tombol di dalam awalan): Wiktionary Indonesia, Wikipedia Indonesia, dan GBIF (nama genus dan famili semua makhluk hidup, maks 100 per jenis). Nyalakan opsi <b>Hanya yang tercatat di Indonesia</b> (muncul di bawah GBIF) untuk membuang nama GBIF yang tidak punya catatan di Indonesia, karena tampaknya tidak diterima game. POWO tidak bisa dipanggil langsung dari browser, jadi unduh daftarnya dari situs POWO/WCVP lalu unggah.</li>
-</ul>
-<p><b>Penyaring game</b> memakai kriteria dari pengumuman: panjang 3–15 huruf; tanpa kombinasi huruf asing (<code>ph th ck sch gh wh ou ea ee q x ii ae</code>, <code>kh</code> tanpa vokal); tanpa akhiran asing (<code>-tion -ment -ness -ical -ally -ity -ous -ers -ted -ded -ly -ensis -ata -ae -ii</code>); akhiran dua konsonan hanya boleh <code>ng ks rs ns st rt rk</code>. Untuk <b>nama ilmiah</b> hanya panjang dan nama famili tumbuhan (<code>-aceae</code>) yang disaring. Label <i>imbuhan</i> menandai kata berpola imbuhan baku.</p>
-<div class="warn">Kandidat adalah <b>saran</b>, bukan jaminan game menerimanya. Tambahkan dan buktikan lewat scan; awalan yang pernah terlihat di game ditandai terverifikasi.</div>
+<div class="warn">Kandidat hanya saran. Buktikan lewat scan di game.</div>
 </div></details>
 
-<details class="gd"><summary><span class="ms">account_circle</span> Akun, perangkat &amp; penyimpanan data</summary><div class="gb">
+<details class="gd"><summary><span class="ms">account_circle</span> Akun &amp; perangkat</summary><div class="gb">
 <ul>
-<li><b>Datamu tersimpan di akunmu</b> (grup trap, preset, strategi, Adaptif, ban, blacklist, kata tambahan, dll.), jadi ikut ke perangkat mana pun yang sudah disetujui. Pengaturan khusus perangkat (shortcut, ukuran sidebar) tidak ikut.</li>
-<li><b>Pendaftaran</b> perlu disetujui admin. Admin melihat emailmu, jenis perangkat, dan perkiraan provinsi; password tidak pernah terlihat oleh siapa pun.</li>
-<li><b>Satu perangkat = satu browser.</b> Setelah disetujui kamu bisa masuk seperti biasa, tetapi hanya dari perangkat tempat kamu mendaftar. Browser lain, PC lain, atau browser yang datanya dihapus dianggap <b>perangkat baru</b> dan harus minta izin admin lagi (halaman menunggu otomatis terbuka setelah disetujui).</li>
-<li>Jika akun yang sama dipakai dari dua tempat bersamaan, izin perangkat bisa diminta ulang. Jangan membagikan akunmu.</li>
-<li>Menu <b>Lainnya → Akun &amp; Perangkat</b>: lihat perangkatmu (tabel), ganti password, keluar. Jika kamu admin, ada menu <b>Lainnya → Admin</b> dengan tab <b>Pengguna</b> (pendaftaran baru, menunggu izin, anggota), <b>Bridge</b>, dan <b>Kamus</b>. Titik merah di ⋯ menandakan ada yang menunggu persetujuan.</li>
-<li>Menu <b>Lainnya → Impor &amp; Ekspor</b>: ekspor dan impor terpisah untuk <b>Kata tambahan</b>, <b>Blacklist trap</b>, <b>Kata diabaikan</b> dan <b>Awalan sudah dicek</b> (Eksplor Solve Baru). Impor menggabungkan, tidak menghapus data yang ada.</li>
+<li>Datamu tersimpan di akun dan ikut ke perangkat yang sudah disetujui.</li>
+<li>Pendaftaran dan perangkat baru perlu disetujui admin. Satu perangkat = satu browser.</li>
+<li><b>Lainnya → Akun &amp; Perangkat</b>: lihat perangkat, ganti password, keluar. Admin punya menu <b>Admin</b>.</li>
+<li><b>Lainnya → Impor &amp; Ekspor</b>: kata tambahan, blacklist, kata diabaikan, dan awalan sudah dicek.</li>
 </ul>
-<div class="warn">Selalu pakai tombol <b>Log out</b> bila memakai komputer bersama. Datamu akan dihapus dari browser itu saat keluar (tetap aman di akunmu).</div>
+<div class="warn">Di komputer bersama, selalu pakai <b>Log out</b>.</div>
 </div></details>
 
 <details class="gd"><summary><span class="ms">build</span> Masalah umum</summary><div class="gb">
 <table>
 <tr><th>Masalah</th><th>Solusi</th></tr>
-<tr><td>Titik tetap abu-abu</td><td>Jendela hitam <b>start.bat</b> harus terbuka. Izinkan Python di firewall bila diminta. Izinkan akses jaringan lokal di browser. Muat ulang halaman (F5).</td></tr>
-<tr><td><kbd>\</kbd> tidak berfungsi</td><td>Klik jendela game dulu. Jika game berjalan sebagai administrator, jalankan <b>start.bat</b> sebagai administrator juga.</td></tr>
-<tr><td>Huruf salah terbaca (mis. I jadi l)</td><td>Pilih ulang area supaya hanya mencakup kotak awalan putih. Lihat <code>last_ocr.png</code> di folder Bridge untuk melihat apa yang dibaca OCR.</td></tr>
-<tr><td>Area bergeser</td><td>Skala layar Windows (125%/150%) bisa menggeser area. Pilih ulang area atau pakai skala 100%.</td></tr>
-<tr><td>Hasil screenshot hitam</td><td>Mainkan game dalam mode <b>windowed/borderless</b>.</td></tr>
-<tr><td>"Pilih area" tidak bereaksi</td><td>Python tanpa tkinter: pasang ulang Python dan centang <i>tcl/tk</i>.</td></tr>
-<tr><td>Ikon tampil sebagai teks (<code>more_horiz</code>)</td><td>Halaman tidak bisa memuat Google Fonts. Cek internetmu.</td></tr>
-<tr><td>Kamus kosong</td><td>Kamus bersama belum diunggah admin, atau koneksi ke server bermasalah. Muat ulang atau hubungi admin.</td></tr>
-<tr><td>Halaman menunggu terus</td><td>Admin belum menyetujui. Hubungi admin; halaman terbuka sendiri setelah disetujui.</td></tr>
-<tr><td>Datamu hilang di perangkat baru</td><td>Data ikut akun dan akan muncul setelah perangkat itu disetujui dan kamu masuk.</td></tr>
+<tr><td>Titik tetap abu-abu</td><td>Jendela <b>start.bat</b> harus terbuka. Izinkan Python di firewall, lalu muat ulang (F5).</td></tr>
+<tr><td><kbd>\</kbd> tidak berfungsi</td><td>Klik jendela game dulu. Bila game berjalan sebagai administrator, jalankan <b>start.bat</b> sebagai administrator.</td></tr>
+<tr><td>Huruf salah terbaca</td><td>Pilih ulang area hanya di kotak awalan putih. Cek <code>last_ocr.png</code> di folder Bridge.</td></tr>
+<tr><td>Area bergeser atau hitam</td><td>Pakai skala layar 100% dan game mode windowed atau borderless.</td></tr>
+<tr><td>Kamus kosong</td><td>Muat ulang atau hubungi admin.</td></tr>
+<tr><td>Halaman menunggu terus</td><td>Admin belum menyetujui perangkatmu.</td></tr>
 </table>
 </div></details>
 
 <details class="gd"><summary><span class="ms">tips_and_updates</span> Tips main</summary><div class="gb">
 <ul>
-<li>Scan <b>setiap giliran</b>. Adaptif dan peluang spawn bergantung pada hitungan ronde.</li>
-<li>Awal match: <b>scan ban</b> dulu, lalu main. Tekan <b>Reset</b> (<kbd>Alt</kbd>+<kbd>R</kbd>) saat match baru dimulai.</li>
-<li>Taruh trap terkuatmu di grup <b>#1</b>; kolom kanan dan statistik mengikuti urutanmu.</li>
-<li>Sering-seringlah memakai <b>Eksplor Trap</b> untuk menemukan akhiran baru yang layak jadi trap.</li>
+<li>Scan <b>tiap giliran</b>.</li>
+<li>Awal match: scan ban, lalu main. Simpan match (<kbd>Alt</kbd>+<kbd>S</kbd>) sebelum Reset.</li>
+<li>Taruh trap terkuat di grup <b>#1</b>.</li>
+<li>Pakai <b>Eksplor Trap</b> untuk menemukan akhiran baru.</li>
 </ul>
 </div></details>
 
@@ -799,10 +782,11 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="adModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:22">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;height:92vh;max-height:760px;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:min(92vh,760px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Match</b><button class="sm sq" onclick="closeAd()" title="Tutup"><span class="ms">close</span></button></div>
     <div id="adTop" class="adtop"></div>
-    <div id="adBody" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0;flex:1"></div>
+    <div id="adSet" style="display:none;flex-direction:column;gap:8px;flex:none"></div>
+    <div id="adBody" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0;flex:0 1 auto"></div>
   </div>
 </div>
 <div id="msModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:23">
@@ -832,7 +816,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:0 16px 16px">
     <div style="display:flex;align-items:center;gap:8px;padding-top:16px"><b style="font-size:15px;flex:1">Blacklist &amp; Valid Trap <span id="blCount" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="closeBl();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="status" id="blNote" style="line-height:1.5"></div>
-    <div class="blstk"><div id="blInLbl" style="font-size:12px;color:var(--mute);margin-bottom:6px"></div><div class="row" style="gap:6px;align-items:stretch"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-size:14px" onkeydown="if(event.key==='Enter')blAdd()"><button onclick="blAdd()">Tambah</button><button onclick="ctOpen('')" data-tip="Tempel hasil bot CEK TRAP"><span class="ms">fact_check</span></button></div>
+    <div class="blstk"><div id="blInLbl" style="font-size:12px;color:var(--mute);margin-bottom:6px"></div><div class="row" style="gap:6px;align-items:stretch"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-size:14px" onkeydown="if(event.key==='Enter')blAdd()"><button onclick="blAdd()">Tambah</button><button onclick="ctOpen('')" data-tip="Tempel Hasil Bot"><span class="ms">fact_check</span></button></div>
     <div class="seg" id="blTabs" style="display:flex"></div></div>
     <div class="blt"><label>Urutkan<select class="num" id="blSort" onchange="blSortSel(this.value)"><option value="def">Terbaru</option><option value="longest">Terpanjang</option><option value="shortest">Terpendek</option><option value="az">A–Z</option><option value="za">Z–A</option><option value="col" disabled hidden>Sesuai kolom</option></select></label><label>Jumlah huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label></div>
     <input id="blQ" type="search" placeholder="Cari awalan…" autocomplete="off" spellcheck="false" oninput="BLQ=this.value;renderBl()" style="display:none;font-size:14px">
@@ -977,7 +961,7 @@ main{min-width:0}
 #side .tb .lb{display:none;margin:0}
 #side .tb button{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:32px;height:32px;padding:0;box-sizing:border-box}   /* sidebar kiri: kotak persegi, hanya ikon */
 #side .tb button .ms{margin:0}
-#btnAd.on{border-color:color-mix(in srgb,#e879f9 70%,var(--line));color:#e879f9}
+#btnAd.on{border-color:color-mix(in srgb,#38bdf8 70%,var(--line));color:#38bdf8}
 @media (max-width:820px){#side .tb .lb{display:inline}#side .tb button{width:auto;padding:0 8px}}
 #side #grpList .grp .sr.pinned{outline:1.5px solid var(--gc);outline-offset:-1px}
 .pinb{font-style:normal;font-size:10px;font-weight:700;color:var(--gc);background:color-mix(in srgb,var(--gc) 16%,transparent);border-radius:8px;padding:1px 6px;margin-left:8px;vertical-align:middle}
@@ -1147,7 +1131,53 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
-.kbdet .kbc:not(.rej),.kbdet .dw.kbpick{background:color-mix(in srgb,var(--rc,var(--ok)) 16%,transparent);border-color:color-mix(in srgb,var(--rc,var(--ok)) 45%,var(--line))}
+/* Blacklist & Valid: header lengket lebih rapat, dan garis abu selebar popup di bawah tab saat discroll */
+body .blstk{margin:-8px -16px -12px;padding:4px 16px 12px;border-bottom:1px solid transparent}
+body .blstk.stuck{border-bottom-color:var(--line)}
+body #blInLbl{margin-bottom:-8px!important;line-height:1.2}
+.adtop .adic{width:36px;height:auto;min-height:36px;flex:none;display:inline-flex;align-items:center;justify-content:center}.adtop .adic.on{border-color:var(--text);color:var(--text);background:color-mix(in srgb,var(--text) 10%,transparent)}
+.adtop .adic.sv{border-color:var(--text);color:var(--text)}
+#adSet .irow.sub{margin-left:22px}#adSet .irow .ms{font-size:18px}
+/* kotak kata pemicu dan solve: kolom dipisah garis vertikal setinggi kotak; saat sempit jadi garis horizontal */
+body .bldg{container-type:inline-size;gap:0;padding:0;align-items:stretch}
+body .bldg>section{padding:12px 14px}
+@container (min-width:500px){body .bldg>section:nth-child(2){border-left:1px solid var(--line)}}
+@container (max-width:499px){body .bldg>section:nth-child(2){border-top:1px solid var(--line)}}
+.dwc{cursor:pointer}.dwc:hover{border-color:var(--mute)}
+body .dbox .dbh{margin:-12px -14px 0;padding:12px 14px;border-bottom:1px solid var(--line)}
+body .dbox .dcols{margin:0 -14px -12px;gap:0;align-items:stretch}
+body .dbox .dcols>div{padding:14px}
+body .dbox .dcols>div:nth-child(2){border-left:1px solid var(--line)}
+@media (max-width:700px){body .dbox .dcols>div:nth-child(2){border-left:0;border-top:1px solid var(--line)}}
+/* detail awalan: dua kolom dipisah garis vertikal setinggi kolom; saat sempit, garis horizontal di antaranya */
+body .kbdet{container-type:inline-size;container-name:kbd;gap:0}
+body .kbdet>.kbsec:nth-child(1){flex:1 1 300px}
+body .kbdet>.kbsec:nth-child(2){flex:2 1 500px}
+@container kbd (min-width:800px){
+  body .kbdet{align-items:stretch}
+  body .kbdet>.kbsec:nth-child(1){padding-right:28px}
+  body .kbdet>.kbsec:nth-child(2){padding-left:28px;border-left:1px solid var(--line)}
+}
+@container kbd (max-width:799px){
+  body .kbdet>.kbsec:nth-child(2){border-top:1px solid var(--line);margin-top:24px;padding-top:24px}
+}
+/* kotak untuk tab dan daftar kata */
+.kbbox{border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--text) 4%,transparent);overflow:hidden}
+.kbbox .kbstat{display:block}
+.kbbox .kbstat .kbtabs{border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.kbbox .kbgl{gap:0}
+.kbbox .kbg{padding:12px 14px;border-top:1px solid var(--line)}
+.kbbox .kbstat+.kbgl>.kbg:first-child{border-top:0}
+.kbbox>.kbgl>.kbg:first-child{border-top:0}
+.kbdet .dws.kbclamp{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--text) 4%,transparent)}
+/* tab: satu baris selama muat; bertumpuk (maks 3 per baris) hanya di lebar sempit */
+@container (min-width:420px){
+  .kbstat .kbtabs[data-n="4"],.kbstat .kbtabs[data-n="5"],.kbstat .kbtabs[data-n="6"]{display:flex!important}
+  .kbstat .kbtabs[data-n] .kbt{grid-column:auto!important;border-top:0!important;border-left:1px solid var(--line)!important}
+  .kbstat .kbtabs[data-n] .kbt:first-child{border-left:0!important}
+}
+.kbh .kbpills{flex:0 0 auto!important;flex-wrap:nowrap!important}.kbh .kbpills .kpill{white-space:nowrap}
+.kbdet .kbc:not(.rej),.kbdet .dw.kbpick{background:transparent;border-color:color-mix(in srgb,var(--rc,var(--ok)) 75%,var(--line))}
 .kbdet .dw.kbpick b{color:var(--ok);font-weight:600}.kbdet .kbc .kbw{color:var(--text)}
 /* tab hasil: maks 3 per baris. 4 tab -> 2+2, 5 tab -> 3+2, 6 tab -> 3+3 */
 .kbstat .kbtabs[data-n="4"],.kbstat .kbtabs[data-n="5"],.kbstat .kbtabs[data-n="6"]{display:grid}
@@ -1272,7 +1302,7 @@ body .dtable td.act button.sm:not(.acc):hover{color:var(--text);background:color
 /* teks jumlah di baris pencarian ikut berkotak (garis tepi, tanpa latar) seperti kolom cari dan tombol di sebelahnya */
 body .dtools .count,body .dsrch .count{display:inline-flex;align-items:center;align-self:stretch;min-height:0;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent}
 /* Kata Baru, detail awalan: Kata ditemukan di kiri, Solve sekarang di kanan; turun jadi satu kolom (solve dulu) saat sempit */
-body .kbdet{display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:26px 36px;align-items:flex-start}
+body .kbdet{display:flex;flex-direction:row;flex-wrap:wrap;gap:26px 36px;align-items:flex-start}
 body .kbdet>.kbsec{min-width:0}
 body .kbdet>.kbsec:nth-child(1){flex:1 1 280px}
 body .kbdet>.kbsec:nth-child(2){flex:2 1 460px}
@@ -2555,7 +2585,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false });
+const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false, im: AD.im === 'count' ? 'count' : 'sure' });
 const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: semua tingkat Adaptif (habis, sisa 1, 2, 3) selalu di atas grup #1, berurutan -4 sampai -1
 // kandidat Adaptif: hanya awalan yang benar-benar pernah muncul (terlihat di scan); trap yang belum pernah spawn tidak ikut
@@ -2590,6 +2620,7 @@ function adSeen(v) {
   const now = Date.now(); if (AD_LAST.v === v && now - AD_LAST.t < 1500) return; AD_LAST = { v, t: now };   // scan ganda di giliran yang sama
   const c = AD.on ? adApply(v) : 'off';
   AD.log.push({ t: v, c }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
+  if (c === 'seen' && AD.inf !== false && AD.im === 'count') setTimeout(() => infCountRun(v), 350);
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
 }
 function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.off = 0; INF.prev = ''; adSave(); }
@@ -2601,8 +2632,18 @@ const MSF = { q: '', res: '', banMe: new Set(), banOpp: new Set(), open: '', wor
 const msDate = ts => { try { return new Date(ts).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 function msTop() {
   const el = $('adTop'); if (!el) return;
-  el.innerHTML = `<div class="seg" style="display:flex;flex:1"><button type="button" class="dbt${ADMAIN === 'now' ? ' active' : ''}" onclick="msMain('now')">Sekarang</button><button type="button" class="dbt${ADMAIN === 'store' ? ' active' : ''}" onclick="msMain('store')">Penyimpanan <b>${MATCHES.length}</b></button></div><button type="button" class="kbbtn pri" onclick="msOpenSave()" title="Simpan match sekarang (${esc(SC.savematch || 'Alt+S')})"><span class="ms">save</span> Simpan Match</button>`;
+  el.innerHTML = `<div class="seg" style="display:flex;flex:1"><button type="button" class="dbt${ADMAIN === 'now' ? ' active' : ''}" onclick="msMain('now')">Sekarang</button><button type="button" class="dbt${ADMAIN === 'store' ? ' active' : ''}" onclick="msMain('store')">Penyimpanan <b>${MATCHES.length}</b></button></div><button type="button" class="sm sq adic${ADSET ? ' on' : ''}" onclick="adSetTog()" title="Pengaturan"><span class="ms">tune</span></button><button type="button" class="sm sq adic sv" onclick="msOpenSave()" title="Simpan match (${esc(SC.savematch || 'Alt+S')})"><span class="ms">save</span></button>`;
+  const ps = $('adSet'); if (!ps) return;
+  ps.style.display = ADSET ? 'flex' : 'none';
+  if (!ADSET) { ps.innerHTML = ''; return; }
+  const inf = AD.inf !== false, im = AD.im === 'count' ? 'count' : 'sure';
+  ps.innerHTML = `<button class="irow${AD.on ? ' on' : ''}" onclick="adToggle()"><span class="ms">${AD.on ? 'check' : ''}</span><span><b>Mode Adaptif</b><small>Catat awalan dari scan. Trap yang hampir habis naik ke grup Adaptif.</small></span></button>`
+    + `<button class="irow${inf ? ' on' : ''}" onclick="adInfToggle()"><span class="ms">${inf ? 'check' : ''}</span><span><b>Eliminasi Kata Otomatis</b><small>Tandai kata yang terpakai dari scan berurutan, di latar belakang.</small></span></button>`
+    + (inf ? `<button class="irow sub${im === 'sure' ? ' on' : ''}" onclick="adIm('sure')"><span class="ms">${im === 'sure' ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>Yang pasti saja</b><small>Hanya kata yang pasti terpakai dari dua scan berurutan.</small></span></button><button class="irow sub${im === 'count' ? ' on' : ''}" onclick="adIm('count')"><span class="ms">${im === 'count' ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>Hitung awalan yang berulang</b><small>Awalan yang sudah spawn berkali-kali mengeliminasi kata berawalan itu sebanyak kemunculannya.</small></span></button>` : '');
 }
+let ADSET = false;
+function adSetTog() { ADSET = !ADSET; renderAd(); }
+function adIm(v) { AD.im = v; adSave(); renderAd(); }
 function msMain(t) { ADMAIN = t; renderAd(); }
 const msRank = () => (typeof rk === 'function' && rk()) ? 'ranked' : GM;
 function msOpenSave(id) {
@@ -2668,7 +2709,7 @@ function msStore() {
     return `<div class="msc${open ? ' open' : ''}"><div class="msh" onclick="msTogOpen('${m.id}')"><b class="mso">${esc(m.opp || 'Lawan')}</b>${resBadge(m.res)}<span class="msdt">${msDate(m.ts)}</span><span class="ms ch">expand_more</span></div>${!open && m.desc ? `<div class="msdesc sm1">${esc(m.desc)}</div>` : ''}${det}</div>`;
   };
   const bans = chips('opp', MSF.banOpp) + chips('me', MSF.banMe);
-  body.innerHTML = `<div class="msfil"><input type="search" id="msQ" placeholder="Cari lawan, deskripsi, atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSF.q)}" oninput="MSF.q=this.value;MSF.open='';msStore();document.getElementById('msQ').focus()"><select class="num" onchange="msFilt('res',this.value)"><option value=""${MSF.res ? '' : ' selected'}>Semua hasil</option><option value="win"${MSF.res === 'win' ? ' selected' : ''}>Aku menang</option><option value="lose"${MSF.res === 'lose' ? ' selected' : ''}>Lawan menang</option><option value="none"${MSF.res === 'none' ? ' selected' : ''}>Belum ditandai</option></select></div>${bans}<div class="status">${n(list.length)} dari ${n(MATCHES.length)} match</div><div class="mslist">${list.length ? list.map(card).join('') : `<div class="status">${MATCHES.length ? 'Tidak ada match yang cocok.' : 'Belum ada match tersimpan. Klik Simpan Match atau tekan ' + esc(SC.savematch || 'Alt+S') + ' sebelum reset.'}</div>`}</div>`;
+  body.innerHTML = `<div class="msfil"><input type="search" id="msQ" placeholder="Cari lawan, deskripsi, atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSF.q)}" oninput="MSF.q=this.value;MSF.open='';msStore();document.getElementById('msQ').focus()"><select class="num" onchange="msFilt('res',this.value)"><option value=""${MSF.res ? '' : ' selected'}>Semua hasil</option><option value="win"${MSF.res === 'win' ? ' selected' : ''}>Aku menang</option><option value="lose"${MSF.res === 'lose' ? ' selected' : ''}>Lawan menang</option><option value="none"${MSF.res === 'none' ? ' selected' : ''}>Belum ditandai</option></select></div>${bans}<div class="status">${n(list.length)} dari ${n(MATCHES.length)} match</div><div class="mslist">${list.length ? list.map(card).join('') : `<div class="status">${MATCHES.length ? 'Tidak ada match yang cocok.' : 'Belum ada match tersimpan. Klik ikon simpan atau tekan ' + esc(SC.savematch || 'Alt+S') + ' sebelum reset.'}</div>`}</div>`;
 }
 function adTab(t) { ADTAB = t; renderAd(); }
 function adLogDel(i) { const e = AD.log[i]; if (!e) return; adUndoEffect(e); AD.log.splice(i, 1); adSave(); renderAd(); renderGroups(); search(); }
@@ -2682,9 +2723,7 @@ function adDismiss(t) { ADS.add(t); adSave(); renderGroups(); search(); }
 function renderAd() { msTop(); if (ADMAIN === 'store') msStore(); else renderAdNow(); }
 function renderAdNow() {
   renderAd0();
-  const body = $('adBody'), html = body.innerHTML, k = html.indexOf('</button>') + 9;
-  const inf = AD.inf !== false;
-  const head = html.slice(0, k) + `<button class="irow${inf ? ' on' : ''}" onclick="adInfToggle()"><span class="ms">${inf ? 'check' : ''}</span><span><b>Kata terpakai otomatis</b><small>Tandai kata yang terpakai dari dua scan berurutan, di latar belakang.</small></span></button>`, rest = html.slice(k);
+  const body = $('adBody'), html = body.innerHTML, head = '', rest = html;
   const tabs = '<div class="atab"><button class="' + (ADTAB === 'log' ? 'on' : '') + '" onclick="adTab(\'log\')">Urutan scan</button><button class="' + (ADTAB === 'sum' ? 'on' : '') + '" onclick="adTab(\'sum\')">Ringkasan</button></div>';
   if (ADTAB === 'sum') { body.innerHTML = head + tabs + rest; return; }
   const L = AD.log || [], off = AD.off || 0;
@@ -2699,8 +2738,7 @@ function renderAd0() {
   const rows = adKeys(true).map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: Math.max(solvesLeft(t), 0), sp: false }))
     .concat([...ADS].map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: 0, sp: true })))
     .sort((a, b) => a.sp - b.sp || a.rem - b.rem || b.n - a.n || (a.t < b.t ? -1 : 1));
-  $('adBody').innerHTML = `<button class="irow${AD.on ? ' on' : ''}" onclick="adToggle()"><span class="ms">${AD.on ? 'check' : ''}</span><span><b>Aktif</b><small>Catat awalan dari scan. Trap yang hampir habis naik ke grup Adaptif.</small></span></button>` +
-    (rows.length ? `<div class="status" style="line-height:1.5">Awalan masuk grup saat solve tersisa 3, 2, 1, atau 0.</div><table class="bltab"><thead><tr><th>Awalan</th><th class="n">Muncul</th><th class="n">Solve</th><th></th></tr></thead><tbody>${rows.map(r =>
+  $('adBody').innerHTML = (rows.length ? `<div class="status" style="line-height:1.5">Awalan masuk grup saat solve tersisa 3, 2, 1, atau 0.</div><table class="bltab"><thead><tr><th>Awalan</th><th class="n">Muncul</th><th class="n">Solve</th><th></th></tr></thead><tbody>${rows.map(r =>
       `<tr style="${!r.sp && r.rem > 3 ? 'opacity:.6' : ''}"><td class="tn">${r.t}</td><td class="n">${r.n}×</td><td class="n" style="${r.sp ? 'color:var(--mute)' : r.rem <= 0 ? 'color:#ff5f7e' : r.rem === 1 ? 'color:#ffcc44' : r.rem === 2 ? 'color:#a3e635' : ''}">${r.sp ? 'Terpakai' : r.rem <= 0 ? 'Habis' : r.rem + '/' + r.tot}</td><td class="x"><button class="sm sq" onclick="adForget('${r.t}')" title="Hapus"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>
     <button onclick="adResetUi()"><span class="ms">restart_alt</span> Reset Adaptif</button>` : '<div class="status">Belum ada awalan tercatat.</div>');
 }
@@ -3760,7 +3798,12 @@ const BR_LOG = [      // b = nomor build internal Bridge (angka yang dipakai pem
   { v: '1.0', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
-  { v: '1.16', d: '2026-11-08T12:46:00+08:00', t: ['Eksplor Trap: tab dan pencarian di atas, filter lengkap jadi accordion overlay (akhiran, solve, rasio, urutan panjang)', 'Eksplor Solve Baru: ikon bohlam untuk solve, filter awalan tanpa kata lebih jelas', 'Database Kata: sorotan warna awalan pemicu per panjang, filter min-maks, accordion overlay', 'Blacklist & Valid Trap: urutan terbaru ditambahkan di atas, kolom input dan tab menempel saat scroll', 'Header memindahkan dropdown mode ke Lainnya saat terlalu penuh; sidebar jadi overlay di layar kecil', 'Adaptif: border makin tebal dan bayangan makin besar tapi lebih redup saat solve makin habis; warnanya tetap ungu', 'Warna grup jadi 10 warna yang beda jelas (tanpa ungu/pink); warna lama otomatis disesuaikan', 'Pencarian dan Database Kata: kata yang kena beberapa pemicu memakai warna huruf plus garis bawah di seluruh pemicu terpanjang; warna panjang pemicu 2-7 mengikuti warna grup', 'Database Kata: kotak panjang + Semua/Salah satu menyatu, tombol Edit/Hapus jadi titik tiga, kata panjang dipecah per suku kata dengan tanda hubung', 'Database Kata: dropdown Urutan kata: Terbaru (khusus Tambahan), Terpanjang, Terpendek, A-Z, Z-A; dropdown sumber lebih kecil tanpa jumlah; kata berbobot semi-bold', 'Kata diabaikan: filter huruf seperti Database Kata, urutan (Terbaru/Terpanjang/Terpendek/A-Z/Z-A), klik kata untuk memilih, Pilih Semua, Kosongkan Terpilih; ikon undo dipisah garis dan minta konfirmasi', 'Eksplor Trap: tombol tambah hanya ikon, panah dropdown grup mengikuti warna grup', 'Kolom isian: Tab dan Enter di daftar ban kini pindah ke kolom berikutnya walau daftar dirender ulang', 'Kata Baru: kata ditemukan di kiri dan solve sekarang di kanan; tab pil yang dibuka terisi penuh; teks jumlah di baris cari berkotak', 'Kata Baru: hasil pencarian jadi tab (Ditemukan, Sudah Ada, Baru, Tidak Lolos, Diabaikan, Dibuang); tombol aksi satu baris bila muat, kalau tidak dua baris berimbang', 'Blacklist & Valid Trap: klik kata membuka kotak kata pemicu dan solve; tiap baris bisa dipindah ke daftar lain', 'Database Kata: Urutan kata pindah ke dalam filter, dengan opsi Paling banyak/sedikit kena saat 2+ panjang dipilih dengan Salah satu (kotak urutan berkedip dua kali sebagai petunjuk); sorotan pencarian tetap tampil saat warna pemicu aktif', 'Kata Baru: kata ditemukan dikelompokkan menurut sumber (tanpa label sumber di tiap kata), solve dan kata ditemukan maksimal 3 baris dengan +N lagi yang bisa dibuka, tombol tambah dan hapus dipisah garis',  'Eksplor Trap: jawaban lawan yang bisa menjebak balik didahulukan, huruf akhirnya diwarnai menurut grup trapmu (garis bawah tipis bila kena dua grup), infonya di tooltip', 'Strategi Defensif: kategori tengah dinamai Bisa Dibalas Trap', 'Kartu trap di kolom sempit: pil jumlah, Kena, dan Dibalik dirapatkan bertahap (jarak, padding, ukuran huruf) supaya ketiganya terlihat',  'Dropdown panjang huruf (Eksplor Trap, Kata Baru, Bersihkan Trap) dan Grup di Bersihkan Trap berwarna seperti di Database Kata',  'Bersihkan Trap: klik baris membuka kotak kata pemicu dan solve di bawahnya',  'Bersihkan Trap: filter jadi accordion (tertutup bawaan, ada ringkasan Default/Aktif)',  'Match (dulu Adaptif): Simpan Match dengan nama lawan, pemenang, deskripsi, dan kode replay; tab Penyimpanan dengan pencarian, filter hasil dan ban, serta word log; popup hanya ditutup lewat tombol X; Alt+S menyimpan match (Fokus ke pencarian pindah ke Alt+F)',  'Kotak kata pemicu dan solve: +N lagi membuka daftar lengkap di tempat, klik sebuah kata membuka pencarian dengan kata itu; nama lawan di Match punya autocomplete dari match tersimpan',  'Semua tombol +N lagi membuka daftar lengkap di tempat (Eksplor Trap, Database Kata, Blacklist, Kata Baru) dengan gaya yang sama; ikon cari di judul bagian membuka pencarian; posisi scroll tetap saat klik baris',  'Panah dropdown selalu berwarna sama dengan tulisannya; Brutal & Ranked memakai merah Ranked',  'Popup punya URL sendiri: pindah ke pencarian dari popup lalu tekan Back akan membuka popup itu lagi',  'Kata Baru: pil solve dan kandidat berlatar warna rasio baris, huruf awalan hijau dan sisanya putih (kata berimbuhan: sisanya kuning), info menjebak balik di tooltip; tab hasil maksimal tiga per baris',  'Tooltip memanjang ke samping (satu baris bila bisa); fade kiri pada pil hanya muncul saat benar-benar tidak muat', 'Nama menu diperjelas: Peluang Spawn, Syarat Jadi Trap, Impor & Ekspor, Keyboard Shortcuts, Pembaruan'] },
+  { v: '1.21', d: '2026-11-08T22:50:00+08:00', t: ['Kolom isian: Tab dan Enter di daftar ban kini pindah ke kolom berikutnya walau daftar dirender ulang', 'Match (dulu Adaptif): Simpan Match dengan nama lawan, pemenang, deskripsi, dan kode replay; tab Penyimpanan dengan pencarian, filter hasil dan ban, serta word log; popup hanya ditutup lewat tombol X; Alt+S menyimpan match (Fokus ke pencarian pindah ke Alt+F)', 'Kotak kata pemicu dan solve: +N lagi membuka daftar lengkap di tempat, klik sebuah kata membuka pencarian dengan kata itu; nama lawan di Match punya autocomplete dari match tersimpan', 'Semua tombol +N lagi membuka daftar lengkap di tempat (Eksplor Trap, Database Kata, Blacklist, Kata Baru) dengan gaya yang sama; ikon cari di judul bagian membuka pencarian; posisi scroll tetap saat klik baris', 'Popup punya URL sendiri: pindah ke pencarian dari popup lalu tekan Back akan membuka popup itu lagi', 'Match: tombol simpan jadi ikon putih di sebelah ikon pengaturan; Mode Adaptif dan Eliminasi Kata Otomatis (pilihan: yang pasti saja, atau hitung awalan yang berulang) pindah ke panel pengaturan; tinggi popup menyesuaikan isi', 'Blacklist & Valid: label tambah lebih dekat ke kolom, garis abu selebar popup di bawah tab saat discroll, tooltip Tempel Hasil Bot', 'Panduan diperbarui dan dipersingkat (semua bagian tertutup saat dibuka); pil proses scan pindah ke bawah dengan gaya sama seperti toast; Google memakai kata dalam tanda kutip'] },
+  { v: '1.20', d: '2026-11-08T20:40:00+08:00', t: ['Kata diabaikan: filter huruf seperti Database Kata, urutan (Terbaru/Terpanjang/Terpendek/A-Z/Z-A), klik kata untuk memilih, Pilih Semua, Kosongkan Terpilih; ikon undo dipisah garis dan minta konfirmasi', 'Kata Baru: kata ditemukan di kiri dan solve sekarang di kanan; tab pil yang dibuka terisi penuh; teks jumlah di baris cari berkotak', 'Kata Baru: hasil pencarian jadi tab (Ditemukan, Sudah Ada, Baru, Tidak Lolos, Diabaikan, Dibuang); tombol aksi satu baris bila muat, kalau tidak dua baris berimbang', 'Kata Baru: kata ditemukan dikelompokkan menurut sumber (tanpa label sumber di tiap kata), solve dan kata ditemukan maksimal 3 baris dengan +N lagi yang bisa dibuka, tombol tambah dan hapus dipisah garis', 'Kata Baru: garis tepi pil solve dan kandidat berwarna kekuatan rasio baris (tingkatnya ada di tooltip), huruf awalan hijau dan sisanya putih (kata berimbuhan: sisanya kuning), solve yang sudah ada di kiri dan kata ditemukan di kanan, awalan yang diketik persis selalu di atas; tab hasil maksimal tiga per baris', 'Kata Baru: dua kolom dipisah garis vertikal (garis horizontal saat sempit), tab hasil satu baris selama muat, tab dan daftar kata dalam satu kotak dengan garis pemisah antarkategori'] },
+  { v: '1.19', d: '2026-11-08T18:30:00+08:00', t: ['Eksplor Trap: tombol tambah hanya ikon, panah dropdown grup mengikuti warna grup', 'Blacklist & Valid Trap: klik kata membuka kotak kata pemicu dan solve; tiap baris bisa dipindah ke daftar lain', 'Eksplor Trap: jawaban lawan yang bisa menjebak balik didahulukan, huruf akhirnya diwarnai menurut grup trapmu (garis bawah tipis bila kena dua grup), infonya di tooltip', 'Bersihkan Trap: klik baris membuka kotak kata pemicu dan solve di bawahnya', 'Bersihkan Trap: filter jadi accordion (tertutup bawaan, ada ringkasan Default/Aktif)', 'Kotak detail Eksplor Trap, Blacklist & Valid Trap, dan Bersihkan Trap: garis pemisah selebar kotak antara header dan kolom, garis vertikal antara kolom (horizontal saat sempit), kata bisa diklik untuk membuka pencarian dengan tooltip Cari di pencarian; tombol Match berwarna biru langit supaya beda dari Adaptif'] },
+  { v: '1.18', d: '2026-11-08T16:20:00+08:00', t: ['Database Kata: kotak panjang + Semua/Salah satu menyatu, tombol Edit/Hapus jadi titik tiga, kata panjang dipecah per suku kata dengan tanda hubung', 'Database Kata: dropdown Urutan kata: Terbaru (khusus Tambahan), Terpanjang, Terpendek, A-Z, Z-A; dropdown sumber lebih kecil tanpa jumlah; kata berbobot semi-bold', 'Database Kata: Urutan kata pindah ke dalam filter, dengan opsi Paling banyak/sedikit kena saat 2+ panjang dipilih dengan Salah satu (kotak urutan berkedip dua kali sebagai petunjuk); sorotan pencarian tetap tampil saat warna pemicu aktif'] },
+  { v: '1.17', d: '2026-11-08T14:10:00+08:00', t: ['Warna grup jadi 10 warna yang beda jelas (tanpa ungu/pink); warna lama otomatis disesuaikan', 'Pencarian dan Database Kata: kata yang kena beberapa pemicu memakai warna huruf plus garis bawah di seluruh pemicu terpanjang; warna panjang pemicu 2-7 mengikuti warna grup', 'Dropdown panjang huruf (Eksplor Trap, Kata Baru, Bersihkan Trap) dan Grup di Bersihkan Trap berwarna seperti di Database Kata', 'Panah dropdown selalu berwarna sama dengan tulisannya; Brutal & Ranked memakai merah Ranked', 'Tooltip memanjang ke samping (satu baris bila bisa); fade kiri pada pil hanya muncul saat benar-benar tidak muat', 'Strategi Defensif: kategori tengah dinamai Bisa Dibalas Trap', 'Kartu trap di kolom sempit: pil jumlah, Kena, dan Dibalik dirapatkan bertahap (jarak, padding, ukuran huruf) supaya ketiganya terlihat'] },
+  { v: '1.16', d: '2026-11-08T12:46:00+08:00', t: ['Eksplor Trap: tab dan pencarian di atas, filter lengkap jadi accordion overlay (akhiran, solve, rasio, urutan panjang)', 'Eksplor Solve Baru: ikon bohlam untuk solve, filter awalan tanpa kata lebih jelas', 'Database Kata: sorotan warna awalan pemicu per panjang, filter min-maks, accordion overlay', 'Blacklist & Valid Trap: urutan terbaru ditambahkan di atas, kolom input dan tab menempel saat scroll', 'Header memindahkan dropdown mode ke Lainnya saat terlalu penuh; sidebar jadi overlay di layar kecil', 'Adaptif: border makin tebal dan bayangan makin besar tapi lebih redup saat solve makin habis; warnanya tetap ungu', 'Nama menu diperjelas: Peluang Spawn, Syarat Jadi Trap, Impor & Ekspor, Keyboard Shortcuts, Pembaruan'] },
   { v: '1.15', d: '2026-11-08T04:22:41+08:00', t: ['Mode jadi Normal, Brutal (baru: tanpa ban, maks 5 huruf), dan Ranked (mode lama: ban, tingkat Normal/Legend/Mythic = 5/6/7 huruf)', 'Peluang Spawn bisa diedit terpisah untuk Normal, Brutal, dan Ranked', 'Brutal: awalan 2 huruf (yl, ii) punya batas muncul; setelah penuh tidak ditaruh di kanan lagi', 'Filter Huruf di Database Kata: dua kolom, bisa dipicu lewat N huruf, jumlah huruf min-maks', 'Blacklist Trap bisa diurutkan dan difilter menurut panjang'] },
   { v: '1.14', d: '2026-11-08T03:59:48+08:00', t: ['Bersihkan jadi Filter Trap: pilih banyak trap lewat filter (rasio jelek, akhir, solve, panjang, grup), lalu pindahkan ke satu grup atau hapus', 'Eksplor Trap bisa memilih banyak baris lalu memasukkannya ke satu grup', 'Scan tanpa hasil langsung mencari kata di internet, bertanda belum terverifikasi', 'Kata terpakai ikut disimpulkan dari beberapa scan yang kandidatnya sama', 'Prediksi ban membuang awalan dengan solve 1 dan lebih mengutamakan akhiran banyak'] },
   { v: '1.13', d: '2026-11-08T03:59:48+08:00', t: ['Panjang awalan 5, 6, atau 7 huruf lewat dropdown; Alt+5, Alt+6, Alt+7 untuk ganti', 'Trap 5 sampai 7 huruf bisa campur dalam satu grup; yang lebih panjang dari pilihan redup', 'Peluang Spawn punya Batas Maksimal 6 dan 7 huruf', 'Admin bisa menyimpan Batas Maksimal dan Penuh di ronde sebagai default semua akun'] },
@@ -3851,7 +3894,7 @@ function blDetail(t, cols) {      // kata yang memicu trap (berakhiran t) dan ka
   for (let i = lo; i < WORDS.length && WORDS[i].startsWith(t); i++) { const w = WORDS[i]; if (w === t || used.has(w)) continue; ns++; if (sol.length < 1500) sol.push(w); }
   const n = x => x.toLocaleString('id-ID');
   const sec = (ttl, list, tot, m, chip) => { const key = t + '|' + m, op = BLEXP.has(key), lst = op ? list : list.slice(0, 80), rest = Math.max(tot - lst.length, 0); return `<section><div class="blh"><h5>${ttl} <span>(${n(tot)})</span></h5><button type="button" class="blsrch" onclick="blGoSearch('${t}','${m}')" title="Buka di pencarian"><span class="ms">search</span></button></div><div class="blch"${op ? '' : ` data-total="${tot}"`}>${lst.length ? lst.map(chip).join('') + (op ? `<button type="button" class="blmore" onclick="blCollapse('${key}')">Lebih sedikit</button>` : (tot > lst.length || list.length > 0 ? `<button type="button" class="blmore" onclick="blExpand('${key}')">+${n(rest)} lagi</button>` : '')) : '<span class="blno">Tidak ada</span>'}</div></section>`; };
-  return `<tr class="bldet"><td colspan="${cols}"><div class="bldg">${sec('Kata yang memicu', trig, nt, 'end', w => `<span class="bw" onclick="blWord('${w}')">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol, ns, 'start', w => `<span class="bw" onclick="blWord('${w}')"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
+  return `<tr class="bldet"><td colspan="${cols}"><div class="bldg">${sec('Kata yang memicu', trig, nt, 'end', w => `<span class="bw" onclick="blWord('${w}')" data-tip="Cari di pencarian">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol, ns, 'start', w => `<span class="bw" onclick="blWord('${w}')" data-tip="Cari di pencarian"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
 }
 function blFitDet() {
   document.querySelectorAll('#blList .blch[data-total],#clnList .blch[data-total]').forEach(c => {
@@ -4339,10 +4382,10 @@ function discDetail(d) {
   ends.sort((a, b) => a.length - b.length || a.localeCompare(b)); starts.sort();
   const SMd = getSM(), mcn = new Map(starts.map(w => [w, used.has(w) ? 0 : allMatches(w, SMd).length]));
   starts.sort((a, b) => (mcn.get(b) - mcn.get(a)) || (a < b ? -1 : 1));      // jawaban yang bisa menjebak balik dulu, baru yang lain
-  const chip = (w, u) => `<span class="dw${u ? ' u' : ''}">${w}</span>`, CAP = 90;
+  const chip = (w, u) => `<span class="dw dwc${u ? ' u' : ''}" onclick="discOpen('${w}')">${w}</span>`, CAP = 90;
   const ans = (w, u) => {
     const ms = u ? [] : allMatches(w, SMd), nw = w.length;
-    if (!ms.length) return `<span class="dw${u ? ' u' : ''}" data-tip="${u ? 'Sudah terpakai' : 'Tidak menjebakmu balik'}">${w}</span>`;
+    if (!ms.length) return `<span class="dw dwc${u ? ' u' : ''}" onclick="discOpen('${w}')" data-tip="${u ? 'Sudah terpakai' : 'Tidak menjebakmu balik'}">${w}</span>`;
     const byLen = {}; ms.forEach(m => { byLen[m.suf.length] = m; });
     const Ls = Object.keys(byLen).map(Number).sort((x, y) => x - y), maxL = Ls[Ls.length - 1];
     let out = '', run = '', cur = '', curU = '';
@@ -4350,7 +4393,7 @@ function discDetail(d) {
     for (let i = 0; i < nw; i++) { const d = nw - i, L = Ls.find(x => x >= d), c = L ? gcolor(byLen[L].gi) : '', ul = L && Ls.length > 1 ? gcolor(byLen[maxL].gi) : ''; if (c !== cur || ul !== curU) { flush(); cur = c; curU = ul; } run += w[i]; }
     flush();
     const tip = 'Menjebakmu balik: ' + ms.map(m => `${m.suf} (${m.gi < 0 ? 'Adaptif' : '#' + (m.gi + 1)})`).join(' · ');
-    return `<span class="dw" data-tip="${esc(tip)}">${out}</span>`;
+    return `<span class="dw dwc" onclick="discOpen('${w}')" data-tip="${esc(tip)}">${out}</span>`;
   };
   const st = (k, v, c) => `<div class="dst"><small>${k}</small><b${c ? ` style="color:${c}"` : ''}>${v}</b></div>`;
   return `<tr class="drow"><td colspan="7"><div class="dbox">
@@ -4947,7 +4990,7 @@ function kbEmptyWhy() {          // daftar kosong: tunjukkan filter mana yang ke
   return `<div class="kbempty"><b>Tidak ada awalan yang cocok.</b><ul class="kbwhy">${li.map(x => x[2]).join('')}${note}</ul></div>`;
 }
 function kbDetail(r) {
-  const n = x => x.toLocaleString('id-ID'), rc = SIG4[cls4(tier(endCount(r.s), Math.max(solvesLeft(r.s), 0)))];
+  const n = x => x.toLocaleString('id-ID'), rc = SIG4[cls4(tier(endCount(r.s), Math.max(solvesLeft(r.s), 0)))], rtip = stTip(endCount(r.s), Math.max(solvesLeft(r.s), 0), r.tot);
   const cs = kbCands(r.s), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad), o = KBO[r.s], loading = !!(o && o.state === 'load');
   const solveWords = []; for (const w of WORDS) { if (w !== r.s && w.startsWith(r.s)) solveWords.push(w); }
   const SMk = getSM(), mcw = new Map(solveWords.map(w => [w, used.has(w) ? 0 : allMatches(w, SMk).length]));
@@ -4959,8 +5002,9 @@ function kbDetail(r) {
   const exWords = [...found].filter(w => WSET.has(w)).sort(), ignWords = [...found].filter(w => !WSET.has(w) && KBIGN.has(w)).sort();
   const tab = ['all', 'ex', 'new', 'rej', 'ign', 'drop'].includes(KB.tab) ? KB.tab : 'all';
   const pre = w => `<span class="kbw"><b>${w.slice(0, r.s.length)}</b>${w.slice(r.s.length)}</span>`;
-  const chip = c => `<span class="kbc${c.aff ? ' aff' : ''}${c.bad ? ' rej' : ''}${c.plant ? ' pl' : ''}" title="${esc(c.src.join(', '))}${c.info ? ' · ' + (c.info.id == null ? 'catatan Indonesia belum dicek' : c.info.id.toLocaleString('id-ID') + ' catatan di Indonesia') : ''}${c.bad ? ' · tidak lolos: ' + c.bad : ''}"><span class="kbgo" onclick="kbGoogle('${c.w}')" data-tip="${c.aff ? 'Kata berimbuhan. Klik untuk cari arti di Google' : 'Cari arti di Google'}">${pre(c.w)}</span>${c.bad ? (() => { const v = c.src.filter(x => x !== 'GBIF'), n0 = v.length ? v : ['GBIF']; return `<i class="kbs">${esc(kbShort(n0[0]))}${n0.length > 1 ? '+' + (n0.length - 1) : ''}</i>`; })() : ''}<button class="kba" onclick="kbAdd('${c.w}')" data-tip="Tambahkan ke kata tambahan"><span class="ms">add</span></button><button class="kbx" onclick="kbIgnore('${c.w}')" data-tip="Jangan rekomendasikan lagi"><span class="ms">close</span></button></span>`;
-  const exChip = w => `<span class="kbc ex" style="cursor:pointer" onclick="discOpen('${w}')" title="Klik untuk cari di pencarian"><span class="ms">check</span>${pre(w)}</span>`;
+  const ctip = c => esc(rtip + (c.bad ? '\nTidak lolos: ' + c.bad : c.aff ? '\n• Kata berimbuhan\n• Cari arti di Google' : '\nCari arti di Google'));
+  const chip = c => `<span class="kbc${c.aff ? ' aff' : ''}${c.bad ? ' rej' : ''}${c.plant ? ' pl' : ''}" data-tip="${ctip(c)}"><span class="kbgo" onclick="kbGoogle('${c.w}')">${pre(c.w)}</span>${c.bad ? (() => { const v = c.src.filter(x => x !== 'GBIF'), n0 = v.length ? v : ['GBIF']; return `<i class="kbs">${esc(kbShort(n0[0]))}${n0.length > 1 ? '+' + (n0.length - 1) : ''}</i>`; })() : ''}<button class="kba" onclick="kbAdd('${c.w}')" data-tip="Tambahkan ke kata tambahan"><span class="ms">add</span></button><button class="kbx" onclick="kbIgnore('${c.w}')" data-tip="Jangan rekomendasikan lagi"><span class="ms">close</span></button></span>`;
+  const exChip = w => `<span class="kbc ex" style="cursor:pointer" onclick="discOpen('${w}')" data-tip="${esc(rtip + '\nKlik untuk cari di pencarian')}"><span class="ms">check</span>${pre(w)}</span>`;
   const ignChip = w => `<span class="kbc rej" style="cursor:pointer" onclick="kbUnign('${w}')" title="Diabaikan. Klik untuk memulihkan"><span class="kbw">${pre(w).replace(/^<span class="kbw">|<\/span>$/g, '')}</span><button class="kba" data-tip="Pulihkan"><span class="ms">undo</span></button></span>`;
   const isOpen = k => KBEXP.has(r.s + '|' + k);
   const lst = (arr, f, k) => { const op = isOpen(k), list = op ? arr : arr.slice(0, 150); return `<div class="kbws kbclamp${op ? ' open' : ''}" data-total="${arr.length}" data-key="${esc(k)}">${list.map(f).join('')}${op ? '' : `<button type="button" class="kbmoreb" onclick="kbExp('${esc(k).replace(/'/g, '')}')">+0 lagi</button>`}</div>`; };
@@ -4987,20 +5031,18 @@ function kbDetail(r) {
   const have = KB.src.length || o;
   const empty = `<div class="kbno"><span class="ms">${have ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
   const cp = ok.concat(rej).map(c => c.w), cpT = Math.ceil(cp.length / 15), cpI = cpT ? (KBCP[r.s] || 0) % cpT : 0;   // "Salin untuk bot": maks 15 kata per salinan
-  const solves = solveWords.length ? solveWords.slice(0, KBEXP.has(r.s + '|solve') ? 2000 : 150).map(w => solveChip(w, SMk, r.s)).join('') : '<span class="kbmute">Belum ada solve di kamus.</span>';
+  const solves = solveWords.length ? solveWords.slice(0, KBEXP.has(r.s + '|solve') ? 2000 : 150).map(w => solveChip(w, SMk, r.s, rtip)).join('') : '<span class="kbmute">Belum ada solve di kamus.</span>';
   const rejBar = '';
   const content = views[tab] ? `<div class="kbgl">${views[tab]}</div>` : (found.size ? '<div class="kbmute">Tidak ada.</div>' : empty);
   return `<div class="kbdet" style="--rc:${rc}">
     <section class="kbsec">
-      <div class="kbsh"><h4>Solve sekarang <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? 'Sudah dicek, klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span> Dicek</button><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Lihat di pencarian"><span class="ms">search</span> Pencarian</button></div></div>
+      <div class="kbsh"><h4>Solve yang sudah ada <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? 'Sudah dicek, klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span> Dicek</button><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Lihat di pencarian"><span class="ms">search</span> Pencarian</button></div></div>
       <div class="dws kbclamp${KBEXP.has(r.s + '|solve') ? ' open' : ''}" data-total="${solveWords.length}" data-key="solve">${solves}${solveWords.length && !KBEXP.has(r.s + '|solve') ? `<button type="button" class="kbmoreb" onclick="kbExp('solve')">+0 lagi</button>` : ''}</div>
     </section>
     <section class="kbsec">
       <div class="kbsh"><h4>Kata ditemukan</h4>
         <div class="kbacts"><button class="kbbtn pri" onclick="kbFind('${r.s}')"${loading ? ' disabled' : ''}><span class="ms">travel_explore</span> Cari online</button><button class="kbbtn" onclick="kbCopyBot('${r.s}')"${cp.length ? '' : ' disabled'} data-tip="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin untuk bot${cpT > 1 ? ' (' + (cpI + 1) + '/' + cpT + ')' : ''}</button><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
-      ${pills ? `<div class="kbstat">${pills}</div>` : ''}
-      ${rejBar}
-      ${content}
+      <div class="kbbox">${pills ? `<div class="kbstat">${pills}</div>` : ''}${rejBar}${content}</div>
     </section>
   </div>`;
 }
@@ -5015,12 +5057,12 @@ function trapChip(w, SM) {     // kata dengan huruf akhir diwarnai menurut grup 
   flush();
   return `<span class="dw kbpick" onclick="discOpen('${w}')" data-tip="${esc('Menjebakmu balik: ' + ms.map(m => `${m.suf} (${m.gi < 0 ? 'Adaptif' : '#' + (m.gi + 1)})`).join(' · '))}">${out}</span>`;
 }
-function solveChip(w, SM, pre) {      // solve: huruf awalan hijau, sisanya putih; info menjebak balik hanya di tooltip; klik membuka pencarian
+function solveChip(w, SM, pre, rt) {      // solve: huruf awalan hijau, sisanya putih; info menjebak balik hanya di tooltip; klik membuka pencarian
   const ms = used.has(w) ? [] : allMatches(w, SM);
   const tip = used.has(w) ? 'Sudah terpakai' : ms.length ? 'Menjebakmu balik: ' + ms.map(m => `${m.suf} (${m.gi < 0 ? 'Adaptif' : '#' + (m.gi + 1)})`).join(' · ') : 'Tidak menjebakmu balik';
-  return `<span class="dw kbpick${used.has(w) ? ' u' : ''}" onclick="discOpen('${w}')" data-tip="${esc(tip)}"><b>${w.slice(0, pre.length)}</b>${w.slice(pre.length)}</span>`;
+  return `<span class="dw kbpick${used.has(w) ? ' u' : ''}" onclick="discOpen('${w}')" data-tip="${esc((rt ? rt + '\n' : '') + tip)}"><b>${w.slice(0, pre.length)}</b>${w.slice(pre.length)}</span>`;
 }
-function kbGoogle(w) { window.open('https://www.google.com/search?q=' + encodeURIComponent('arti kata ' + w), '_blank', 'noopener'); }
+function kbGoogle(w) { window.open('https://www.google.com/search?q=' + encodeURIComponent('"' + w + '"'), '_blank', 'noopener'); }
 function kbTab(t) { KB.tab = t; KB.expand = ''; kbRender(true); }
 const KBEXP = new Set();
 function kbExp(k) { KBEXP.add(KB.open + '|' + k); kbRender(true); }
@@ -5060,6 +5102,7 @@ function kbRender(keep, focusId) {
   if (!frozen) {
     rows.sort((a, b) => (sorters[KBCFG.sort] || sorters.s)(a, b) || a.s.localeCompare(b.s));
     if (KBCFG.chk === 'show') rows = [...rows.filter(r => !KBCHK.has(r.s)), ...rows.filter(r => KBCHK.has(r.s))];   // yang sudah dicek di paling bawah
+    { const q0 = KB.q.trim().toLowerCase(); if (q0) rows = [...rows.filter(r => r.s === q0), ...rows.filter(r => r.s !== q0)]; }      // awalan yang diketik persis selalu di paling atas
     KB.order = rows.map(r => r.s);
   }
   const shown = rows.slice(0, KB.show);
@@ -5745,7 +5788,7 @@ function dbRender() {
   else if (DB.sort === 'most') so = 'trig'; else if (DB.sort === 'least') so = 'trigs';
   const { vis, total } = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
-  { const sel = $('dbSrc'), n = a => a.length.toLocaleString('id-ID'); if (sel) { sel.innerHTML = `<option value="custom">Tambahan</option><option value="base">Dasar</option><option value="all">Semua</option>`; sel.value = DB.tab; } }
+  { const sel = $('dbSrc'), n = a => a.length.toLocaleString('id-ID'); if (sel) { sel.innerHTML = `<option value="custom">Tambahan</option><option value="base">Default</option><option value="all">Semua</option>`; sel.value = DB.tab; } }
   $('dbAddIn').placeholder = custom ? 'Ketik satu kata atau banyak sekaligus, dipisah spasi, koma, atau baris baru.' : 'Ketik satu kata atau banyak sekaligus untuk kamus dasar, dipisah spasi, koma, atau baris baru.';
   if (DB.tab === 'all') $('dbAddIn').placeholder = 'Kata baru masuk ke kata tambahan. Pisahkan dengan spasi, koma, atau baris baru.';
   $('dbCount').textContent = `${total.toLocaleString('id-ID')} kata${total > DB_CAP ? ` · ${DB_CAP} teratas` : ''}`;
@@ -6171,7 +6214,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); isUndo ? undoUsed() : redoUsed();
 });
 
-function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.opacity = 0, 2000); }
+function toast(t) { try { scanPill(null); } catch (_) { } const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.opacity = 0, 2000); }
 
 // ---------- bridge ----------
 let ws;
@@ -6288,6 +6331,14 @@ function infSolve() {
     done.forEach(c => { c.words.forEach(w => { if (!used.has(w)) { used.add(w); hits.push(w); } }); INF.ev = INF.ev.filter(e => !c.comp.includes(e)); });
   }
   return hits;
+}
+function infCountRun(v) {      // awalan v sudah spawn n kali = n kata berbeda berawalan v sudah dimainkan; kalau sisa kandidat tidak lebih dari n, semuanya terpakai
+  if (AD.inf === false || AD.im !== 'count') return;
+  const n = AD.seen[v] || 0; if (n < 2) return;
+  const C = []; for (const w of WORDS) { if (w !== v && w.startsWith(v) && !used.has(w)) { C.push(w); if (C.length > n) return; } }
+  if (!C.length) return;
+  C.forEach(w => used.add(w)); USED_UNDO.push({ add: C }); USED_REDO.length = 0; usedChanged();
+  toast(`Terpakai otomatis (${n}× spawn): ${C.slice(0, 3).join(', ')}${C.length > 3 ? ' +' + (C.length - 3) : ''}`);
 }
 function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAd(); }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
@@ -6460,6 +6511,7 @@ document.addEventListener('keydown', e => {
   if (s && s.tagName === 'SELECT' && !s.disabled && !s.multiple && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); selOpen(s); }
 }, true);
 addEventListener('resize', selClose); addEventListener('scroll', e => { if (SELM && !(e.target.closest && e.target.closest('.selmenu'))) selClose(); }, true);
+(function () { const box = document.querySelector('#blModal > div'), st = document.querySelector('#blModal .blstk'); if (box && st) box.addEventListener('scroll', () => st.classList.toggle('stuck', box.scrollTop > 2), { passive: true }); })();
 const viewFromHash = () => hashView() === '#eksplor' ? 'disc' : hashView() === '#database' ? 'db' : hashView() === '#kata-baru' ? 'kb' : 'search';
 addEventListener('popstate', () => setView(viewFromHash()));
 if (['#eksplor', '#database', '#kata-baru'].includes(hashView())) setView(viewFromHash());
