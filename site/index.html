@@ -832,11 +832,11 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
   </div>
 </div>
 <div id="ruleModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeRules()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:400px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Syarat Jadi Trap</b><button class="sm sq" onclick="closeRules();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="cfgg">
       <label class="w2">Mode<select class="num" id="cfgModeSel" onchange="setRM(this.value)"><option value="normal">Normal</option><option value="brutal">Brutal &amp; Ranked</option></select></label>
-      <label class="w2">Panjang Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" id="cfgMin" min="1" max="5" placeholder="1" onchange="saveCfg()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="cfgMax" min="1" max="5" placeholder="5" onchange="saveCfg()"></span></span></label>
+      <label>Panjang Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" id="cfgMin" min="1" max="5" placeholder="1" onchange="saveCfg()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="cfgMax" min="1" max="5" placeholder="5" onchange="saveCfg()"></span></span></label>
       <label>Min. Kata Akhir<input class="num" type="number" id="cfgEnd" min="1" onchange="saveCfg()"></label>
       <label title="Akhiran dianggap trap kalau rasionya segini atau lebih">Rasio Minimal<input class="num" type="number" id="cfgTrap" min="1" step="0.5" onchange="saveCfg()"></label>
       <label title="Di atas ini bukan trap">Solve Maksimal<input class="num" type="number" id="cfgSolve" min="1" onchange="saveCfg()"></label>
@@ -1138,6 +1138,21 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8094' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:13px!important;padding-right:28px!important;text-overflow:ellipsis;white-space:nowrap}
+select.gsel{padding-right:20px!important;background-position:right 5px center!important;background-size:11px!important}
+.selmenu{position:fixed;z-index:80;display:flex;flex-direction:column;gap:2px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 12px 32px rgba(0,0,0,.7)}
+.selmenu button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;font-size:13px;color:var(--text);cursor:pointer;white-space:nowrap}
+.selmenu button .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.selmenu button .ck{margin:0;width:16px;font-size:16px;color:var(--ok);flex:none}
+.selmenu button[style*="--oc"] .t{color:var(--oc);font-weight:600}
+.selmenu button:hover,.selmenu button.kb{background:var(--line)}
+.selmenu button.on{background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.selmenu button.dis{opacity:.4;cursor:default}
+:root{--mpt:18px}
+main{padding-top:var(--mpt)}
+#disc .dsticky,#kb .dsticky{top:calc(var(--mpt) * -1)}
+#disc .dtable thead th{top:calc(var(--sh,96px) - var(--mpt))}#disc .dtable thead th.sel{top:calc(var(--sh,96px) - var(--mpt) - 1px)}
+#disc .dsticky.stuck,#kb .dsticky.stuck{border-radius:0;box-shadow:0 -14px 22px -10px rgba(0,0,0,.85)}
 .dbd{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:13px;padding:0 14px;border-color:#ff5f7e;color:#ff8da3}.dbd .ms{font-size:18px;margin:0}
 @media (max-width:560px){.dbd{flex:1 1 0}}
 #cleanModal .cfoot{flex-wrap:nowrap!important}
@@ -1520,7 +1535,7 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .dtable th.sel,.dtable td.sel{position:relative;width:42px;padding:0;border-right:1px solid var(--line)}
 .dtable thead th.sel{position:sticky;top:calc(var(--sh,96px) - 1px)}
 .dtable th.rn .ar{order:-1}
-.blstk{position:sticky;top:0;z-index:6;background:var(--card);display:flex;flex-direction:column;gap:12px;padding:8px 0 12px;margin:-8px 0 -12px}
+.blstk{position:sticky;top:0;z-index:6;background:var(--card);display:flex;flex-direction:column;gap:12px;padding:12px 0 12px;margin:-8px 0 -12px}
 .dtable th[aria-sort] .ar{display:inline-block;opacity:1;color:var(--ok)}
 .dfoot{display:flex;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card);border-radius:0 0 12px 12px;z-index:4}
 .dfoot input[type=search]{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;outline:none}
@@ -1536,7 +1551,8 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .trapsel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .trapsel label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--mute);min-width:0}
 .trapsel select.num{width:100%;box-sizing:border-box;height:36px;font-size:13px;padding:0 10px}
-.cfgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cfgg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cfgg .rng .rf{padding:0 8px;gap:6px}
 .cfgg label{min-width:0}.cfgg .num{min-width:0}
 .cfgg label.w2{grid-column:1/-1}
 .cfgg select.num{height:36px;padding:0 10px}
@@ -4076,7 +4092,7 @@ function renderDisc(focusId) {
   const fAct = (DISC.len ? 1 : 0) + (DISC.lsort ? 1 : 0) + (DISC.minE !== CFG.minEnd || isFinite(DISC.maxE) ? 1 : 0) + (DISC.minS > 0 || DISC.maxS !== 5 ? 1 : 0) + (DISC.rmin > 0 || isFinite(DISC.rmax) ? 1 : 0) + (DISC.one ? 1 : 0) + (DISC.hideUnv ? 1 : 0) + (DISC.derived ? 1 : 0);
   const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? `<b>${fAct} diubah</b>` : 'bawaan'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
   DISC.sel = DISC.sel || new Set(); DISC.shownKeys = shown.map(d => d.s);
-  const bulk = DISC.sel.size ? `<div class="dbar"><label class="dbg"><span>Masukkan ke</span><select id="dbulkG" class="num" style="--gc:${DISC.bulkG === 'new' ? 'var(--text)' : gcolor(+DISC.bulkG || 0)}" onchange="dbulkCol(this)">${GROUPS.map((x, k) => `<option value="${k}" data-c="${gcolor(k)}"${String(k) === String(DISC.bulkG || 0) ? ' selected' : ''}>#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new" data-c="var(--text)"${DISC.bulkG === 'new' ? ' selected' : ''}>＋ Grup baru</option></select></label><div class="dbb"><button class="dbp" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan (${DISC.sel.size.toLocaleString('id-ID')})</button>${(() => { const n = [...DISC.sel].filter(s => GROUPS.some(g => g.suffixes.includes(s))).length; return n ? `<button class="dbd" onclick="discBulkDel()"><span class="ms">delete</span>Hapus (${n.toLocaleString('id-ID')})</button>` : ''; })()}<button class="dbx" onclick="discSelClear()">Batal</button></div></div>` : '';
+  const bulk = DISC.sel.size ? `<div class="dbar"><label class="dbg"><span>Masukkan ke (${DISC.sel.size.toLocaleString('id-ID')})</span><select id="dbulkG" class="num" style="--gc:${DISC.bulkG === 'new' ? 'var(--text)' : gcolor(+DISC.bulkG || 0)}" onchange="dbulkCol(this)">${GROUPS.map((x, k) => `<option value="${k}" data-c="${gcolor(k)}"${String(k) === String(DISC.bulkG || 0) ? ' selected' : ''}>#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new" data-c="var(--text)"${DISC.bulkG === 'new' ? ' selected' : ''}>＋ Grup baru</option></select></label><div class="dbb"><button class="dbp" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan</button>${(() => { const n = [...DISC.sel].filter(s => GROUPS.some(g => g.suffixes.includes(s))).length; return n ? `<button class="dbd" onclick="discBulkDel()"><span class="ms">delete</span>Hapus</button>` : ''; })()}<button class="dbx" onclick="discSelClear()">Batal</button></div></div>` : '';
   const mainEl = document.querySelector('main'), keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
   el.innerHTML = `
     <div class="dhead"><h2 class="dtitle">Eksplor Trap</h2>
@@ -5829,6 +5845,47 @@ let RETSET = false;
   const sp = document.createElement('span'); sp.style.flex = '1'; head.appendChild(sp);
   const x = document.createElement('button'); x.className = 'sm sq'; x.title = 'Tutup'; x.innerHTML = '<span class="ms">close</span>'; x.onclick = () => { window[fn](); if (id === 'scModal' && RETSET) openSettings(); }; head.appendChild(x);
 });
+// ---- dropdown seragam: <select> tetap jadi sumber nilai, tapi daftar pilihannya digambar sendiri (bukan pop-up bawaan Windows)
+let SELM = null;
+function selClose() { if (SELM) { SELM.el.remove(); SELM = null; } }
+function selPick(i) {
+  if (!SELM) return; const o = SELM.opts[i], sel = SELM.sel; if (!o || o.disabled) return;
+  const ch = sel.value !== o.value; sel.value = o.value; selClose();
+  if (ch) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  sel.focus({ preventScroll: true });
+}
+function selMark(i) { if (!SELM) return; SELM.idx = i; [...SELM.el.children].forEach((b, k) => b.classList.toggle('kb', k === i)); const b = SELM.el.children[i]; if (b) b.scrollIntoView({ block: 'nearest' }); }
+function selOpen(sel) {
+  if (sel.disabled || sel.multiple) return; const same = SELM && SELM.sel === sel; selClose(); if (same) return;
+  const opts = [...sel.options].filter(o => !o.hidden), el = document.createElement('div'); el.className = 'selmenu';
+  el.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.selected ? 'on' : ''}${o.disabled ? ' dis' : ''}"${o.disabled ? ' disabled' : ''}${o.dataset.c ? ` style="--oc:${o.dataset.c}"` : ''}><span class="t">${esc(o.textContent)}</span><span class="ms ck">${o.selected ? 'check' : ''}</span></button>`).join('');
+  document.body.appendChild(el);
+  const r = sel.getBoundingClientRect(), w = Math.max(r.width, 150); el.style.minWidth = w + 'px';
+  const h = el.offsetHeight, below = innerHeight - r.bottom - 12, above = r.top - 12, up = h > below && above > below, mh = Math.max(120, up ? above : below);
+  el.style.maxHeight = mh + 'px'; const hh = Math.min(h, mh);
+  el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left)) + 'px'; el.style.top = (up ? r.top - hh - 4 : r.bottom + 4) + 'px';
+  SELM = { sel, el, opts, idx: Math.max(0, opts.findIndex(o => o.selected)) }; selMark(SELM.idx);
+}
+document.addEventListener('mousedown', e => {
+  const s = e.target.closest && e.target.closest('select');
+  if (s && !s.disabled && !s.multiple) { e.preventDefault(); selOpen(s); s.focus({ preventScroll: true }); return; }
+  const b = e.target.closest && e.target.closest('.selmenu button'); if (b) { e.preventDefault(); selPick(+b.dataset.i); return; }
+  if (SELM && !(e.target.closest && e.target.closest('.selmenu'))) selClose();
+}, true);
+document.addEventListener('keydown', e => {
+  if (SELM) {
+    const n = SELM.opts.length; let i = SELM.idx;
+    if (e.key === 'Escape') { selClose(); e.preventDefault(); e.stopPropagation(); }
+    else if (e.key === 'ArrowDown') { do { i = (i + 1) % n; } while (SELM.opts[i].disabled && i !== SELM.idx); selMark(i); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { do { i = (i - 1 + n) % n; } while (SELM.opts[i].disabled && i !== SELM.idx); selMark(i); e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ') { selPick(SELM.idx); e.preventDefault(); }
+    else if (e.key === 'Tab') selClose();
+    return;
+  }
+  const s = document.activeElement;
+  if (s && s.tagName === 'SELECT' && !s.disabled && !s.multiple && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); selOpen(s); }
+}, true);
+addEventListener('resize', selClose); addEventListener('scroll', e => { if (SELM && !(e.target.closest && e.target.closest('.selmenu'))) selClose(); }, true);
 const viewFromHash = () => location.hash === '#eksplor' ? 'disc' : location.hash === '#database' ? 'db' : location.hash === '#kata-baru' ? 'kb' : 'search';
 addEventListener('popstate', () => setView(viewFromHash()));
 if (location.hash === '#eksplor' || location.hash === '#database' || location.hash === '#kata-baru') setView(viewFromHash());
