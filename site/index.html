@@ -4336,9 +4336,9 @@ const DTIERS = [
 const dTier = r => DTIERS.find(t => r >= t.min) || DTIERS[4];
 const fmtR = r => r === Infinity ? '∞' : r >= 100 ? Math.round(r).toLocaleString('id-ID') : r.toLocaleString('id-ID', { maximumFractionDigits: 1 });
 function refreshDisc() { const c = document.body.classList; if (c.contains('v-kb')) kbRefresh(); else if (c.contains('v-disc') && !c.contains('v-db')) renderDisc(); }
-function setView(v) {
+function setView(v, quiet) {
   const d = v === 'disc', b = v === 'db', k = v === 'kb', page = d || b || k, want = d ? '#eksplor' : b ? '#database' : k ? '#kata-baru' : '';
-  if (want !== hashView()) {
+  if (!quiet && (want !== hashView() || (history.state && history.state.modal))) {
     const url = want || location.pathname + location.search;
     history.pushState(null, '', url);       // entri popup (kalau ada) tetap di riwayat, jadi Back kembali ke popup itu
     if (window.modalReplaced) modalReplaced();
@@ -6431,7 +6431,7 @@ addEventListener('resize', discFade);
 // ---- tombol Back browser menutup popup (satu lapis), bukan pindah halaman; dari popup yang dibuka lewat Pengaturan kembali ke Pengaturan ----
 let RETSET = false;
 const MOD_OPEN = { bl: () => openBl(), clean: () => openClean(), ad: () => openAd(), ban: () => openBan(), kbign: () => kbIgnOpen(), set: () => openSettings(), sc: () => openShortcuts(), dict: () => openDict(), rule: () => openRules() };
-const hashView = () => location.hash.split('+')[0], hashMod = () => location.hash.split('+')[1] || '';
+const hashView = () => { const v = location.hash.split('+')[0]; return v === '#' ? '' : v; }, hashMod = () => location.hash.split('+')[1] || '';
 (function () {
   const mods = [...document.querySelectorAll('[id$="Modal"]')], ORDER = []; let flag = false, ign = 0;
   const vis = m => m.style.display !== 'none' && m.style.display !== '';
@@ -6439,7 +6439,7 @@ const hashView = () => location.hash.split('+')[0], hashMod = () => location.has
   const sync = () => {
     mods.forEach(m => { const i = ORDER.indexOf(m); if (vis(m)) { if (i < 0) ORDER.push(m); } else if (i >= 0) ORDER.splice(i, 1); });
     if (vis($('setModal'))) RETSET = false;
-    if (ORDER.length && !flag) { history.pushState({ modal: 1 }, '', hashView() + '+' + nameOf(ORDER[ORDER.length - 1])); flag = true; }
+    if (ORDER.length && !flag) { history.pushState({ modal: 1 }, '', (hashView() || '#') + '+' + nameOf(ORDER[ORDER.length - 1])); flag = true; }
     else if (!ORDER.length && flag) { flag = false; RETSET = false; if (history.state && history.state.modal) { ign++; history.back(); } }
   };
   window.modalReplaced = () => { flag = false; };
@@ -6513,8 +6513,8 @@ document.addEventListener('keydown', e => {
 addEventListener('resize', selClose); addEventListener('scroll', e => { if (SELM && !(e.target.closest && e.target.closest('.selmenu'))) selClose(); }, true);
 (function () { const box = document.querySelector('#blModal > div'), st = document.querySelector('#blModal .blstk'); if (box && st) box.addEventListener('scroll', () => st.classList.toggle('stuck', box.scrollTop > 2), { passive: true }); })();
 const viewFromHash = () => hashView() === '#eksplor' ? 'disc' : hashView() === '#database' ? 'db' : hashView() === '#kata-baru' ? 'kb' : 'search';
-addEventListener('popstate', () => setView(viewFromHash()));
-if (['#eksplor', '#database', '#kata-baru'].includes(hashView())) setView(viewFromHash());
+addEventListener('popstate', () => setView(viewFromHash(), true));
+if (['#eksplor', '#database', '#kata-baru'].includes(hashView())) setView(viewFromHash(), true);
 { const m0 = hashMod(); if (m0 && MOD_OPEN[m0]) { history.replaceState({ modal: 1 }, '', location.href); modalSetFlag(true); setTimeout(() => { try { MOD_OPEN[m0](); } catch (e) { } }, 900); } }
 </script>
 </body>
