@@ -1139,6 +1139,18 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+.dtable td.act{padding-left:18px}
+.dtable td.act button.sm.acc{border:none;background:transparent;color:var(--gc)}
+.dtable td.act button.sm.acc:hover{background:color-mix(in srgb,var(--gc) 16%,transparent)}
+.dtable td.act button.sm.acc .ms{font-size:20px}
+button,[onclick],[role=button],select,summary,label.mrow,label.opt,.dbt,.kpill,.mck,.irow{cursor:pointer}
+button *,[onclick] .ms,summary *{cursor:inherit}
+button:disabled,[disabled],.gbtn:disabled,.kbbtn:disabled{cursor:default}
+.kpill.split{display:inline-flex;align-items:stretch;padding:0;overflow:hidden}
+.kpill.split>button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 9px;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit}
+.kpill.split>button.tr{padding:2px 8px;border-left:1px solid color-mix(in srgb,#ff5f7e 55%,transparent)}
+.kpill.split>button:hover{background:color-mix(in srgb,#ff5f7e 18%,transparent)}
+.kpill.split .ms{font-size:14px;margin:0;width:auto}
 .kbstat:empty,.status:empty{display:none}
 @container (min-width: 1000px){#disc .dfwrap .dfilters,#kb .dfwrap .dfilters{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #disc .dtools .seg{flex:1 1 100%;display:flex}#disc .dtools .dbt{flex:1 1 0;justify-content:center;white-space:nowrap}
@@ -4461,7 +4473,7 @@ function kbDetail(r) {
   const dropChip = w => `<span class="kbc rej" title="Entri bahasa lain di Wiktionary (dibuang)">${pre(w)}</span>`;
   const views = { all: grp(ok, chip) + grp(rej, chip) + grp(exWords, exChip) + grp(ignWords, ignChip), new: grp(ok, chip), rej: grp(rej, chip), ex: grp(exWords, exChip), ign: grp(ignWords, ignChip), drop: grp(dropWords, dropChip) };
   const counts = { all: found.size, ex: exWords.length, new: ok.length, rej: rej.length, ign: ignWords.length, drop: dropWords.length };
-  const tabBtn = (t, label, cls, tip) => (counts[t] || t === 'all' || t === 'new') ? `<button class="kpill ${cls || ''}${tab === t ? ' on' : ''}" onclick="kbTab('${t}')" title="${tip}">${n(counts[t])} ${label}</button>` : '';
+  const tabBtn = (t, label, cls, tip) => (counts[t] || t === 'all' || t === 'new') ? (t === 'rej' && tab === 'rej' ? `<span class="kpill r on split"><button onclick="kbTab('rej')" title="${tip}">${n(counts[t])} ${label}</button><button class="tr" onclick="kbIgnoreAll('${r.s}','rej')" title="Hapus semua yang tidak lolos (jangan direkomendasikan lagi)"><span class="ms">delete</span></button></span>` : `<button class="kpill ${cls || ''}${tab === t ? ' on' : ''}" onclick="kbTab('${t}')" title="${tip}">${n(counts[t])} ${label}</button>`) : '';
   let pills = '';
   if (loading) pills = '<span class="kbspin"></span><span>Mencari…</span>' + (o.gbifTotal ? `<span class="kpill" title="Mengecek catatan Indonesia di GBIF">${o.gbifChecked}/${o.gbifTotal}</span>` : '');
   else if (found.size || o) pills = tabBtn('all', 'ditemukan', '', 'Semua nama yang ditemukan')
@@ -4474,7 +4486,7 @@ function kbDetail(r) {
   const empty = `<div class="kbno"><span class="ms">${have ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Coba cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
   const cp = ok.concat(rej).map(c => c.w), cpT = Math.ceil(cp.length / 15), cpI = cpT ? (KBCP[r.s] || 0) % cpT : 0;   // "Salin untuk bot": maks 15 kata per salinan
   const solves = solveWords.length ? solveWords.map(w => `<span class="dw">${w}</span>`).join('') : '<span class="kbmute">Belum ada solve di kamus.</span>';
-  const rejBar = tab === 'rej' && rej.length ? `<div class="kbacts"><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','rej')" data-tip="Jangan rekomendasikan semua yang tidak lolos ini lagi"><span class="ms">delete_sweep</span> Hapus semua (${n(rej.length)})</button></div>` : '';
+  const rejBar = '';
   const content = views[tab] ? `<div class="kbws">${views[tab]}</div>` : (found.size ? '<div class="kbmute">Tidak ada.</div>' : empty);
   return `<div class="kbdet">
     <section class="kbsec">
