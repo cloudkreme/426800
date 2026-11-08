@@ -1134,11 +1134,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+.tg.ul{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:3px;text-underline-offset:4px}
 .dbds.dim{opacity:.38}
 .dbdt .dbpill{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 11px;border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:13px;font-weight:400;background:var(--bg)}
 .dbdt .dbpill:hover{border-color:var(--mute)}.dbdt .dbpill .ms{font-size:16px;margin:0;color:var(--mute)}
 #dbDelSel:disabled{opacity:.4;cursor:default}
-#dbSrc{flex:none;width:auto;min-width:124px;height:36px;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);color:var(--text);padding-left:12px}
+#dbSrc{flex:none;width:auto;min-width:176px;height:36px;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);color:var(--text);padding-left:12px}
 .selmenu .hn{color:var(--mute);font-size:11px;margin-left:14px;white-space:nowrap;flex:none}
 .azs select{transition:opacity .25s,border-color .25s}.azs{transition:opacity .25s}
 .azfil .azs:has(select:disabled){opacity:.5}
@@ -5243,9 +5244,10 @@ function dbQuery() {                                              // hasil: pred
 const TRC = { 2: '#34d399', 3: '#f87171', 4: '#60a5fa', 5: '#fbbf24', 6: '#c084fc', 7: '#f472b6' };      // warna tiap panjang awalan pemicu
 function dbTrHl(w) {      // mode Awalan: huruf 1..L; mode Akhiran: huruf terakhir sampai L dari belakang; diwarnai sesuai panjang terpendek yang memuatnya
   const ak = DB.pm === 'akhiran', n = w.length, Ls = [...DB.tr].filter(L => dbTrHit(w, L)).sort((x, y) => x - y); if (!Ls.length) return '';
-  let out = '', run = '', cur = '';
-  const flush = () => { if (!run) return; out += cur ? `<span class="tg" style="color:${cur}">${run}</span>` : run; run = ''; };
-  for (let i = 0; i < n; i++) { const d = ak ? n - i : i + 1, L = Ls.find(x => x >= d), c = L ? (TRC[L] || '#999') : ''; if (c !== cur) { flush(); cur = c; } run += w[i]; }
+  let out = '', run = '', cur = '', curU = '';
+  const maxL = Ls[Ls.length - 1];
+  const flush = () => { if (!run) return; out += cur ? `<span class="${curU ? 'tg ul' : 'tg'}" style="color:${cur}${curU ? ';--uc:' + curU : ''}">${run}</span>` : run; run = ''; };
+  for (let i = 0; i < n; i++) { const d = ak ? n - i : i + 1, L = Ls.find(x => x >= d), c = L ? (TRC[L] || '#999') : '', u = L && L < maxL ? (TRC[maxL] || '#999') : ''; if (c !== cur || u !== curU) { flush(); cur = c; curU = u; } run += w[i]; }
   flush(); return out;
 }
 function dbHl(w, Q) {
@@ -5331,7 +5333,7 @@ function dbRender() {
   if (DB.tr.size && DB.ts && DB.tm !== 'and') so = DB.ts === 'long' ? 'trig' : 'trigs';      // urutan pemicu dipilih di filter
   const { vis, total } = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
-  { const sel = $('dbSrc'), n = a => a.length.toLocaleString('id-ID'); if (sel) { sel.innerHTML = `<option value="custom" data-hint="${n(CUSTOM)}">Tambahan</option><option value="base" data-hint="${n(BASE)}">Dasar</option><option value="all" data-hint="${n(dbAll())}">Semua</option>`; sel.value = DB.tab; } }
+  { const sel = $('dbSrc'), n = a => a.length.toLocaleString('id-ID'); if (sel) { sel.innerHTML = `<option value="custom" data-full="Tambahan" data-hint="${n(CUSTOM)}">Tambahan&nbsp;&nbsp;${n(CUSTOM)}</option><option value="base" data-full="Dasar" data-hint="${n(BASE)}">Dasar&nbsp;&nbsp;${n(BASE)}</option><option value="all" data-full="Semua" data-hint="${n(dbAll())}">Semua&nbsp;&nbsp;${n(dbAll())}</option>`; sel.value = DB.tab; } }
   $('dbAddIn').placeholder = custom ? 'Ketik satu kata atau banyak sekaligus, dipisah spasi, koma, atau baris baru.' : 'Ketik satu kata atau banyak sekaligus untuk kamus dasar, dipisah spasi, koma, atau baris baru.';
   if (DB.tab === 'all') $('dbAddIn').placeholder = 'Kata baru masuk ke kata tambahan. Pisahkan dengan spasi, koma, atau baris baru.';
   $('dbCount').textContent = `${total.toLocaleString('id-ID')} kata${total > DB_CAP ? ` · ${DB_CAP} teratas` : ''}`;
@@ -5587,7 +5589,7 @@ function render(res, a, b) {
     const extCol = gcolor(p.gi);
     // akhiran terpanjang (grup lebih penting) diwarnai penuh; akhiran bersarang di grup lain digarisbawahi dengan warna grupnya
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
-    const sfxHtml = nest ? `<span class="sfx" style="color:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span class="ul" style="--uc:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
+    const sfxHtml = nest ? `<span class="sfx" style="color:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span class="ul" style="color:${gcolor(sh.gi)};--uc:${gcolor(lo.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
     const tk = tier(endCount(p.suf), rem), totS = startCount(p.suf);
     right += `<div class="w g${rem <= 0 ? ' live' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}" style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')"><span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
   });
