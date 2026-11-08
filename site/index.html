@@ -1140,7 +1140,7 @@ select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mrow.here{border-color:#fff}
 .msplit{gap:0!important;column-gap:0!important}
 #toast{width:max-content;max-width:calc(100vw - 24px);text-align:center;line-height:1.35;box-sizing:border-box}
-.azfil{grid-template-columns:repeat(2,minmax(0,1fr))!important}.azfil .rng .rf{padding:0 8px;gap:6px}
+.azfil{grid-template-columns:repeat(2,minmax(0,1fr))!important}.azfil label.azs,.azfil label.azm{grid-column:auto}.azfil label select{width:100%}.azfil .rng .rf{padding:0 8px;gap:6px}
 #gmDrop.bru,#gmSet.bru{border-color:var(--gmc,#ff5f7e);color:var(--gmc,#ff5f7e);background:color-mix(in srgb,var(--gmc,#ff5f7e) 10%,transparent)}
 #cleanModal .chead,#cleanModal .crow{grid-template-columns:34px minmax(54px,1fr) 58px 56px 44px minmax(96px,1.1fr);column-gap:12px}
 #cleanModal .crow select.cgs{width:100%;min-width:0;height:26px;font-size:11px;font-weight:600;padding-left:7px;border-radius:6px}
@@ -5115,7 +5115,7 @@ function dictApply(m) {
 }
 
 // ---------- database kata: kata tambahan (custom_words.txt) dipisah dari kamus dasar (words.txt) ----------
-const DB = { azOpen: !!lsGet('wh_dbaz', false), sort: 'new', qm: 'start', tab: 'custom', sel: new Set(), recent: new Set(), editing: null, vis: [], fa: new Set(), fz: new Set(), tr: new Set(), lmin: '', lmax: '', umin: '', umax: '' };
+const DB = { azOpen: !!lsGet('wh_dbaz', false), sort: 'new', qm: 'start', tab: 'custom', sel: new Set(), recent: new Set(), editing: null, vis: [], fa: new Set(), fz: new Set(), tr: new Set(), ts: '', tm: 'or', lmin: '', lmax: '', umin: '', umax: '' };
 const fmtK = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 10000 ? Math.round(n / 1000) + 'K' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
 function dbAz(k, c) { const S = k === 'a' ? DB.fa : DB.fz, was = S.has(c); S.clear(); if (!was) S.add(c); DB.sel = new Set(); dbRender(); }   // satu pilihan per kategori: klik lagi untuk melepas
 // filter tambahan: kata bisa dipicu lewat awalan N huruf kalau ada kata lain yang berakhiran N huruf pertamanya; panjang kata dan jumlah huruf unik min-maks
@@ -5124,7 +5124,7 @@ function dbExOk(w) {
   const n = w.length;
   if (DB.lmin !== '' && n < +DB.lmin) return false; if (DB.lmax !== '' && n > +DB.lmax) return false;
   if (DB.umin !== '' || DB.umax !== '') { const u = new Set(w).size; if (DB.umin !== '' && u < +DB.umin) return false; if (DB.umax !== '' && u > +DB.umax) return false; }
-  if (DB.tr.size) { let ok = false; for (const L of DB.tr) { if (n > L && endCount(w.slice(0, L)) > 0) { ok = true; break; } } if (!ok) return false; }
+  if (DB.tr.size) { const hit = L => n > L && endCount(w.slice(0, L)) > 0; if (DB.tm === 'and' ? ![...DB.tr].every(hit) : ![...DB.tr].some(hit)) return false; }
   return true;
 }
 function dbTrMenu(ev) {      // dropdown pilihan ganda: tetap terbuka saat memilih
@@ -5134,9 +5134,11 @@ function dbTrMenu(ev) {      // dropdown pilihan ganda: tetap terbuka saat memil
   m.style.width = r.width + 'px'; m.style.maxWidth = 'none'; m.style.display = 'grid'; m.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
   m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, r.left)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + 'px';
 }
+function dbTm(v) { DB.tm = v; DB.sel = new Set(); dbRender(); }
+function dbTs(v) { DB.ts = v; DB.sel = new Set(); dbRender(); }
 function dbTr(L) { DB.tr.has(L) ? DB.tr.delete(L) : DB.tr.add(L); DB.sel = new Set(); dbRender(); }
 function dbEx(k, v) { DB[k] = (v === '' || !isFinite(+v)) ? '' : String(Math.max(0, Math.round(+v))); DB.sel = new Set(); dbRender(); }
-function dbExClear() { DB.tr.clear(); DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); dbRender(); }
+function dbExClear() { DB.tr.clear(); DB.ts = ''; DB.tm = 'or'; DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); dbRender(); }
 function dbAzClear(k) { (k === 'a' ? DB.fa : DB.fz).clear(); DB.sel = new Set(); dbRender(); }
 let DBAZC = { src: null, n: -1, A: {}, Z: {} };
 function dbAzToggle() { DB.azOpen = !DB.azOpen; lsSet('wh_dbaz', DB.azOpen); dbAzRender(DB.tab === 'custom' ? CUSTOM : BASE); }
@@ -5159,7 +5161,7 @@ function dbAzRender(src) {
     const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), AR = azRows(L), row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azgx">${AR.map(rw => `<div class="azr" style="grid-template-columns:repeat(${AR.n},minmax(0,1fr))">${rw.map((c, ci) => `<button${ci === 0 && rw.length < AR.n ? ` style="grid-column-start:${1 + (AR.n - rw.length) / 2}"` : ''} class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div>`).join('')}</div></div>`;
     const num = (k, ph) => `<input type="number" min="0" placeholder="${ph}" value="${DB[k]}" onchange="dbEx('${k}',this.value)">`;
     const trl = DB.tr.size ? [...DB.tr].sort((x, y) => x - y).join(', ') + ' huruf' : 'Semua';
-    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label>Bisa dipicu lewat awalan<button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button></label><label>Panjang kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label></div></div>`;
+    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label>Bisa dipicu lewat awalan<button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button></label><label>Panjang kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label class="azm">Cara mencocokkan<select class="num"${DB.tr.size ? '' : ' disabled'} onchange="dbTm(this.value)"><option value="or"${DB.tm === 'and' ? '' : ' selected'}>Salah satu panjang</option><option value="and"${DB.tm === 'and' ? ' selected' : ''}>Semua panjang</option></select></label><label class="azs">Urutan pemicu<select class="num"${DB.tr.size ? '' : ' disabled'} onchange="dbTs(this.value)"><option value=""${DB.ts ? '' : ' selected'}>Urutan biasa</option><option value="long"${DB.ts === 'long' ? ' selected' : ''}>Terpanjang dulu</option><option value="short"${DB.ts === 'short' ? ' selected' : ''}>Terpendek dulu</option></select></label></div></div>`;
     body = `<div class="azbody">${row('a', A, DB.fa, 'Awalan')}${row('z', Z, DB.fz, 'Akhiran')}${ex}</div>`;
   }
   $('dbAZ').innerHTML = `<button class="azacc${DB.azOpen ? ' open' : ''}" onclick="dbAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>${body}`;
@@ -5206,15 +5208,10 @@ function dbQuery() {                                              // hasil: pred
   return { pred: w => w.includes(q1), p: '', s: '', m: q1 };
 }
 const TRC = { 2: '#34d399', 3: '#f87171', 4: '#60a5fa', 5: '#fbbf24', 6: '#c084fc', 7: '#f472b6' };      // warna tiap panjang awalan pemicu
-function dbTrHl(w) {      // sorot awalan yang bisa dipicu: tiap panjang punya warna; kalau beberapa terpilih dan tumpang tindih, warnanya bertumpuk
-  const Ls = [...DB.tr].filter(L => w.length > L && endCount(w.slice(0, L)) > 0).sort((a, b) => a - b); if (!Ls.length) return '';
-  let out = '', prev = 0;
-  Ls.forEach((L, k) => {
-    const cs = Ls.slice(k).map(x => TRC[x] || '#999'), n = cs.length;
-    const st = n === 1 ? `color:${cs[0]}` : `background:linear-gradient(90deg,${cs.join(',')});-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent`;
-    out += `<span class="tg" style="${st}">${w.slice(prev, L)}</span>`; prev = L;
-  });
-  return out + w.slice(prev);
+function dbTrHl(w) {      // tiap huruf di posisi L diwarnai sesuai panjang awalan pemicu L (hanya untuk L yang dipilih dan cocok untuk kata ini)
+  const Ls = new Set([...DB.tr].filter(L => w.length > L && endCount(w.slice(0, L)) > 0)); if (!Ls.size) return '';
+  let out = ''; for (let i = 0; i < w.length; i++) out += Ls.has(i + 1) ? `<span class="tg" style="color:${TRC[i + 1] || '#999'}">${w[i]}</span>` : w[i];
+  return out;
 }
 function dbHl(w, Q) {
   if (DB.tr.size) { const h = dbTrHl(w); if (h) return h; }                                             // awalan hijau tebal, akhiran kuning (sama seperti pencarian utama)
@@ -5240,15 +5237,15 @@ function dbPick(custom, src, pred, none, so) {
   const cap = DB_CAP, vis = []; let total = 0;
   if (custom) {                                                   // kata tambahan: sedikit, cara sederhana
     const m = src.filter(pred); total = m.length;
-    if (so === 'trig') m.sort((x, y) => dbTrLevel(y) - dbTrLevel(x) || (x < y ? -1 : 1));
+    if (so === 'trig' || so === 'trigs') m.sort((x, y) => (so === 'trig' ? dbTrLevel(y) - dbTrLevel(x) : dbTrLevel(x) - dbTrLevel(y)) || (x < y ? -1 : 1));
     else if (so === 'az') m.sort(); else if (so === 'za') m.sort().reverse();
     else if (so === 'short' || so === 'long') m.sort((a, b) => (so === 'short' ? a.length - b.length : b.length - a.length) || (a < b ? -1 : 1));
     return { vis: m.slice(0, cap), total };
   }
   const X = dbBaseIdx(), a = X.az;
-  if (so === 'trig') {
+  if (so === 'trig' || so === 'trigs') {
     const bk = {}; for (let i = 0; i < a.length; i++) { const w = a[i]; if (none || pred(w)) { total++; const lv = dbTrLevel(w); (bk[lv] || (bk[lv] = [])).push(w); } }
-    const ks = Object.keys(bk).map(Number).sort((x, y) => y - x);
+    const ks = Object.keys(bk).map(Number).sort((x, y) => so === 'trig' ? y - x : x - y);
     outer2: for (const k of ks) for (const w of bk[k]) { vis.push(w); if (vis.length >= cap) break outer2; }
     return { vis, total };
   }
@@ -5264,13 +5261,13 @@ function dbPick(custom, src, pred, none, so) {
   return { vis, total };
 }
 function dbSortMenu(ev) {
-  let cur = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort; if (DB.sort === 'new' && DB.tr.size > 1) cur = 'trig';
+  const cur = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort;
   const it = (k, t) => ({ t: `<span class="ms">${cur === k ? 'check' : ''}</span> ${t}`, fn: `dbSetSort('${k}')` });
-  showMenu(ev, [...(DB.tr.size ? [it('trig', 'Pemicu terpanjang dulu')] : []), ...(DB.tab === 'custom' ? [it('new', 'Terbaru')] : []), it('az', 'A → Z'), it('za', 'Z → A'), it('short', 'Terpendek'), it('long', 'Terpanjang')], { left: true, gap: 6 });
+  showMenu(ev, [...(DB.tab === 'custom' ? [it('new', 'Terbaru')] : []), it('az', 'A → Z'), it('za', 'Z → A'), it('short', 'Terpendek'), it('long', 'Terpanjang')], { left: true, gap: 6 });
 }
 function dbSetSort(k) { DB.sort = k; DB.sel = new Set(); dbRender(); }
 function dbScan(v) {                                              // scan OCR saat di halaman database: langsung cari kata yang cocok
-  DB.fa.clear(); DB.fz.clear(); DB.tr.clear(); DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); $('dbSearch2').value = '';
+  DB.fa.clear(); DB.fz.clear(); DB.tr.clear(); DB.ts = ''; DB.tm = 'or'; DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); $('dbSearch2').value = '';
   const m = mode === 'end' ? 'end' : 'start'; $('dbSearch').value = v; dbSetMode(m);
 }
 function dbModeMenu(ev) {
@@ -5291,14 +5288,14 @@ function dbRender() {
   dbAzRender(src);
   const fa = DB.fa, fz = DB.fz, ex = dbExOn(), pred = w => (!fa.size || fa.has(w[0])) && (!fz.size || fz.has(w[w.length - 1])) && pred0(w) && (!ex || dbExOk(w));
   let none = Q.none && !fa.size && !fz.size && !ex, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
-  if (DB.sort === 'new' && DB.tr.size > 1) so = 'trig';      // pilih 2+ panjang pemicu: yang terpanjang tampil lebih dulu, kecuali kamu memilih urutan lain
+  if (DB.tr.size && DB.ts) so = DB.ts === 'long' ? 'trig' : 'trigs';      // urutan pemicu dipilih di filter
   const { vis, total } = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
   $('dbNC').textContent = CUSTOM.length.toLocaleString('id-ID'); $('dbNB').textContent = BASE.length.toLocaleString('id-ID');
   $('dbTabC').classList.toggle('active', custom); $('dbTabB').classList.toggle('active', !custom);
   $('dbAddIn').placeholder = custom ? 'Ketik satu kata atau banyak sekaligus, dipisah spasi, koma, atau baris baru.' : 'Ketik satu kata atau banyak sekaligus untuk kamus dasar, dipisah spasi, koma, atau baris baru.';
   $('dbCount').textContent = `${total.toLocaleString('id-ID')} kata${total > DB_CAP ? ` · ${DB_CAP} teratas` : ''}`;
-  const key = [DB.tab, DB.sort, DB.qm, $('dbSearch').value, $('dbSearch2').value, [...fa], [...fz], [...DB.tr], DB.lmin, DB.lmax, DB.umin, DB.umax, src.length].join('|'), sc = $('dbList').scrollTop;
+  const key = [DB.tab, DB.sort, DB.qm, $('dbSearch').value, $('dbSearch2').value, [...fa], [...fz], [...DB.tr], DB.ts, DB.tm, DB.lmin, DB.lmax, DB.umin, DB.umax, src.length].join('|'), sc = $('dbList').scrollTop;
   if (key !== DB.key) { DB.key = key; DB.shown = DB_CHUNK; }                                            // kueri baru: mulai dari bagian pertama; edit/hapus: pertahankan posisi
   DB.Q = Q; DB.custom = custom; DB.shown = Math.min(Math.max(DB.shown, DB_CHUNK), vis.length);
   $('dbList').innerHTML = vis.length ? vis.slice(0, DB.shown).map(w => dbRowHtml(w)).join('') : `<div class="more">${custom && !CUSTOM.length ? 'Belum ada kata tambahan. Tambahkan lewat panel Tambah Kata.' : 'Tidak ada kata yang cocok.'}</div>`;
