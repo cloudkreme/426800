@@ -348,11 +348,23 @@ function msdSides(m) {      // giliran tiap scan: dari giliran pertama bila diis
   const last = m.res === 'win' ? 'opp' : 'me', n = m.log.length;
   return m.log.map((_, i) => ((n - 1 - i) % 2 === 0) ? last : (last === 'opp' ? 'me' : 'opp'));
 }
-function msdAssign(m) {      // kata terpakai dicocokkan ke tiap scan (awalan yang sama); yang ambigu jadi daftar prediksi
-  const pool = (m.used || []).slice(), res = m.log.map(() => null);
-  m.log.forEach((e, i) => { if (e.w) { const k = pool.indexOf(e.w); if (k >= 0) pool.splice(k, 1); res[i] = { w: e.w, c: [], ex: true }; } });
-  m.log.forEach((e, i) => { if (!res[i]) res[i] = { w: '', c: pool.filter(w => e.t && w.startsWith(e.t)), ex: false }; });
+const MSDD = new Map();
+function msdDict(prev, t) {      // tebakan dari kamus: kata yang berawalan awalan ronde sebelumnya dan berakhiran awalan ronde ini
+  if (!t) return []; const k = prev + '|' + t; if (MSDD.has(k)) return MSDD.get(k);
+  const out = [], ok = x => x.endsWith(t) && x.length >= Math.max(t.length, prev.length);
+  if (prev) { let lo = 0, hi = WORDS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < prev) lo = mid + 1; else hi = mid; } for (let q = lo; q < WORDS.length && WORDS[q].startsWith(prev) && out.length < 40; q++) if (ok(WORDS[q])) out.push(WORDS[q]); }
+  else for (let q = 0; q < WORDS.length && out.length < 40; q++) if (ok(WORDS[q])) out.push(WORDS[q]);
+  MSDD.set(k, out); return out;
+}
+function msdAssign(m) {      // kata tiap ronde: dari daftar kata terpakai yang cocok; kalau tidak ada, ditebak dari kamus
+  const log = m.log, pool = (m.used || []).slice(), res = log.map(() => null);
+  const prevT = q => (q > 0 && log[q - 1] && log[q - 1].t) || '';
+  const fits = (w, q) => { const t = log[q].t, p = prevT(q); return !!t && w.endsWith(t) && w.length >= Math.max(t.length, p.length) && (!p || w.startsWith(p)); };
+  log.forEach((e, q) => { if (e.w) { const k = pool.indexOf(e.w); if (k >= 0) pool.splice(k, 1); res[q] = { w: e.w, c: [], p: [], ex: true }; } });
+  log.forEach((e, q) => { if (!res[q]) res[q] = { w: '', c: pool.filter(w => fits(w, q)), p: [], ex: false }; });
   for (let ch = true; ch;) { ch = false; res.forEach(r => { if (r.w) return; r.c = r.c.filter(w => pool.includes(w)); if (r.c.length === 1) { r.w = r.c[0]; pool.splice(pool.indexOf(r.w), 1); ch = true; } }); }
+  const taken = new Set(res.map(x => x.w).filter(Boolean));
+  res.forEach((r, q) => { if (!r.w && log[q].t) r.p = msdDict(prevT(q), log[q].t).filter(w => !taken.has(w) && !r.c.includes(w)); });
   return res;
 }
 function msdRender() {
@@ -365,16 +377,20 @@ function msdRender() {
     return { e, i, bad, tot, rem, kill, side: sides ? sides[i] : '', a: as[i] };
   });
   const killers = []; rows.forEach(r => { if (r.kill && !killers.includes(r.e.t)) killers.push(r.e.t); }); const kshow = killers.slice(-3);      // asumsi: awalan yang solve-nya habis; tampilkan 3 terakhir
-  const cell = r => {      // teks biasa yang bisa diklik (awalan = rincian di bawah baris, kata = popup kata); kotak isian hanya muncul saat baris diedit
-    const e = r.e, w = r.a.w, c = r.a.c, ed = MSDE.has(r.i);
-    const info = r.bad && e.t ? `<span class="unc">Unchecked (${r.rem}/${r.tot})</span><button class="sm sq msix unc" onclick="msdValid(${r.i})" title="Tandai valid"><span class="ms">edit</span></button>` : (e.t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">${r.rem}/${r.tot}</small>` : '');
-    const t = ed ? `<input class="msin t" value="${esc(e.t)}" placeholder="awalan" spellcheck="false" autocomplete="off" onchange="msdSetT(${r.i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">` : `<b class="msp t${MSDO.has(r.i) ? ' open' : ''}" onclick="msdToggleT(${r.i})">${e.t ? esc(e.t) : '—'}</b>`;
-    const wd = ed ? `<input class="msin w" value="${esc(w)}" placeholder="${c.length > 1 ? c.length + ' prediksi kata' : 'kata'}" spellcheck="false" autocomplete="off" onchange="msdSetW(${r.i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">${c.length > 1 ? `<button class="sm sq msix" onclick="msdPred(event,${r.i})" title="Prediksi kata"><span class="ms">expand_more</span></button>` : ''}` : (w ? `<span class="msp w" onclick="wdOpen('${w}')">${esc(w)}</span>` : `<span class="msp w none">${c.length > 1 ? c.length + ' prediksi kata' : 'Belum Diisi'}</span>`);
-    return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}">${t}${info}${wd}</div>`;
+  const cell = r => {      // satu teks: kata dengan akhirannya (awalan ronde ini) berwarna hijau; kotak isian hanya muncul saat baris diedit
+    const e = r.e, w = r.a.w, ed = MSDE.has(r.i), t = e.t || '', L = t.length, cand = r.a.c.concat(r.a.p.filter(x => !r.a.c.includes(x)));
+    const info = r.bad && t ? `<span class="unc">Unchecked (${r.rem}/${r.tot})</span><button class="sm sq msix unc" onclick="msdValid(${r.i})" title="Tandai valid"><span class="ms">edit</span></button>` : (t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">${r.rem}/${r.tot}</small>` : '');
+    const tl = t ? `<b class="dgr msp tl${MSDO.has(r.i) ? ' open' : ''}" onclick="msdToggleT(${r.i})" title="Lihat pemicu dan solve">${esc(t)}</b>` : '<span class="msp w none">—</span>';
+    let main;
+    if (ed) main = `<input class="msin w" value="${esc(w || t)}" placeholder="kata atau akhiran" spellcheck="false" autocomplete="off" onchange="msdSetCell(${r.i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;
+    else if (w && t && w.endsWith(t) && w.length > L) main = `<span class="msp w" onclick="wdOpen('${w}')">${esc(w.slice(0, w.length - L))}</span>${tl}`;
+    else if (w) main = `<span class="msp w" onclick="wdOpen('${w}')">${esc(w)}</span>`;
+    else main = `${cand.length ? `<span class="mspd" onclick="msdPred(event,${r.i})">${cand.length >= 40 ? '40+' : cand.length} prediksi<span class="ms">expand_more</span></span>` : ''}<span class="msp w none">…</span>${tl}`;
+    return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}">${main}${info}</div>`;
   };
   const head = sides ? '<th class="g"></th><th class="n">#</th><th>Aku</th><th class="r">Lawan</th><th class="x"></th><th class="x"></th>' : '<th class="g"></th><th class="n">#</th><th>Scan</th><th class="x"></th><th class="x"></th>';
   const NC = sides ? 6 : 5;
-  const trs = rows.map(r => `<tr data-i="${r.i}" class="${r.kill ? 'mskill' : ''}${MSDE.has(r.i) ? ' editing' : ''}"><td class="g"><span class="msdrag" title="Seret untuk memindah" onmousedown="this.closest('tr').draggable=true"><span class="ms">drag_indicator</span></span></td><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed${MSDE.has(r.i) ? ' on' : ''}" onclick="msdEditRow(${r.i})" title="${MSDE.has(r.i) ? 'Selesai edit' : 'Edit awalan dan kata'}"><span class="ms">${MSDE.has(r.i) ? 'check' : 'edit'}</span></button></td><td class="x"><button type="button" class="msx2 del" onclick="msdDel(${r.i})" title="Hapus ronde"><span class="ms">close</span></button></td></tr>${MSDO.has(r.i) && r.e.t && !MSDE.has(r.i) ? blDetail(r.e.t, NC) : ''}`).join('');
+  const trs = rows.map(r => `<tr data-i="${r.i}" class="${r.kill ? 'mskill' : ''}${MSDE.has(r.i) ? ' editing' : ''}"><td class="g"><span class="msdrag" title="Seret untuk memindah" onmousedown="this.closest('tr').draggable=true"><span class="ms">drag_indicator</span></span></td><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed${MSDE.has(r.i) ? ' on' : ''}" onclick="msdEditRow(${r.i})" title="${MSDE.has(r.i) ? 'Selesai edit' : 'Edit awalan dan kata'}"><span class="ms">${MSDE.has(r.i) ? 'check' : 'edit'}</span></button></td><td class="x">${MSDE.has(r.i) ? `<button type="button" class="msx2 cancel" onclick="msdCancelRow(${r.i})" title="Batal (kembalikan perubahan)"><span class="ms">undo</span></button>` : `<button type="button" class="msx2 del" onclick="msdDel(${r.i})" title="Hapus ronde"><span class="ms">close</span></button>`}</td></tr>${MSDO.has(r.i) && r.e.t && !MSDE.has(r.i) ? blDetail(r.e.t, NC) : ''}`).join('');
   const bo = (m.bans && m.bans.opp) || [], bm = (m.bans && m.bans.me) || [], BN = Math.max(bo.length, bm.length);
   const GRAD = 'linear-gradient(90deg,#4ade80,#ff5f7e)';
   const kind = t => {      // defensif = awalan yang diban itu sendiri trap menurut pengaturan; ofensif = diban supaya awalan x+t (mis. ella dari lla) bisa dipakai menyerang; Mixed = keduanya
@@ -388,7 +404,7 @@ function msdRender() {
   const banRows = BN ? Array.from({ length: BN }, (_, i) => `<tr><td>${bcell('me', bm[i])}</td><td class="r">${bcell('opp', bo[i])}</td></tr>${bm[i] && MSBO.has('me|' + bm[i]) ? blDetail(bm[i], 2) : ''}${bo[i] && MSBO.has('opp|' + bo[i]) ? blDetail(bo[i], 2) : ''}`).join('') : '<tr><td colspan="2"><em>Tidak ada</em></td></tr>';
   const res = m.res === 'win' ? '<span class="msr g">Menang</span>' : m.res === 'lose' ? '<span class="msr r">Kalah</span>' : '<span class="msr">Unknown</span>';
   $('msdTitle').innerHTML = `<button type="button" class="msopp" onclick="msprOpen('${esc(m.opp || '')}')" title="Lihat profil lawan">${esc(m.opp || 'Lawan')}</button>${res}`;
-  const fl = m.first === 'me' || m.first === 'opp' ? (m.first === 'me' ? 'Aku' : 'Lawan') + (m.firstAuto ? ' <span class="unc">prediksi</span>' : '') : '<button type="button" class="msplk" onclick="msdPredictFirst()">Belum Diisi. Prediksi?</button>';
+  const fl = m.first === 'me' || m.first === 'opp' ? (m.firstAuto ? '<span class="unc">(Prediksi)</span> ' : '') + (m.first === 'me' ? 'Aku' : 'Lawan') : '<button type="button" class="msplk" onclick="msdPredictFirst()">Belum Diisi. Prediksi?</button>';
   const unf = '<span class="unc">Belum Diisi</span>', gml = { normal: 'Normal', brutal: 'Brutal', ranked: 'Ranked' }[m.gm] || (m.gm ? m.gm[0].toUpperCase() + m.gm.slice(1) : '—');
   $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n">${esc(gml)}</td></tr><tr><td>Giliran Pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode Replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde Scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata Terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-Rata Panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? kshow.map(t => '<b>' + t + '</b>').join(', ') + (killers.length > 3 ? ` <small class="bnr">+${killers.length - 3}</small>` : '') : '—'}</td></tr></tbody></table>
     <table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu</th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>
@@ -404,7 +420,7 @@ function msdRender() {
   document.addEventListener('drop', e => {
     if (from < 0) return; const tr = e.target.closest && e.target.closest('#msdTbl tr[data-i]'); if (!tr) { from = -1; return; } e.preventDefault();
     const m = MATCHES.find(x => x.id === MSD), to = +tr.dataset.i, b = tr.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2, f = from; from = -1; if (!m || f === to) { msdRender(); return; }
-    MSDO.clear(); MSDE.clear(); const it = m.log.splice(f, 1)[0]; let at = to + (after ? 1 : 0); if (f < at) at--; m.log.splice(Math.max(0, at), 0, it); msdSaveRender();
+    MSDO.clear(); MSDE.clear(); Object.keys(MSDSNAP).forEach(k => delete MSDSNAP[k]); const it = m.log.splice(f, 1)[0]; let at = to + (after ? 1 : 0); if (f < at) at--; m.log.splice(Math.max(0, at), 0, it); msdSaveRender();
   });
   document.addEventListener('dragend', () => { from = -1; document.querySelectorAll('#msdTbl tr').forEach(x => { x.classList.remove('drag', 'dropb', 'dropa'); x.draggable = false; }); });
 })();
@@ -418,7 +434,31 @@ function msdPredictFirst() {      // giliran pertama diprediksi dari pemenang ya
   m.first = (ki % 2 === 0) ? loser : (loser === 'opp' ? 'me' : 'opp'); m.firstAuto = true;
   msdSaveRender(); toast(`Giliran pertama: ${m.first === 'me' ? 'Aku' : 'Lawan'} (prediksi)`);
 }
-function msdEditRow(i) { MSDE.has(i) ? MSDE.delete(i) : (MSDE.add(i), MSDO.delete(i)); const b = document.getElementById('msdBody'), y = b.scrollTop; msdRender(); b.scrollTop = y; }
+const MSDSNAP = {};
+function msdCancelRow(i) {      // batalkan edit: kembalikan baris dan daftar kata terpakai seperti sebelum diedit (baris baru yang kosong dihapus)
+  const m = MATCHES.find(x => x.id === MSD), s = MSDSNAP[i]; if (m && s) { if (s.isNew) m.log.splice(i, 1); else m.log[i] = s.e; m.used = s.used; msPersist(); }
+  MSDE.clear(); Object.keys(MSDSNAP).forEach(k => delete MSDSNAP[k]); msdSaveRender();
+}
+function msdDetectTail(w) {      // akhiran kata yang dianggap awalan berikutnya: trap terpanjang, atau akhiran terpanjang yang punya solve
+  const M = Math.min(MAXLEN[GM], w.length - 1); let tt = []; try { tt = trapTailsOf(w); } catch (x) { }
+  tt = tt.filter(x => x.length <= M).sort((p, q) => q.length - p.length); if (tt.length) return tt[0];
+  for (let L = M; L >= 1; L--) { const t = w.slice(w.length - L); if (startCount(t) >= 2) return t; }
+  return w.slice(-Math.max(1, Math.min(2, M)));
+}
+function msdSetCell(i, v) {      // satu kolom: kata (akhirannya terdeteksi otomatis) atau akhiran saja
+  const m = MATCHES.find(x => x.id === MSD), e = m && m.log[i]; if (!e) return; v = clean(v || ''); m.used = m.used || [];
+  const drop = () => { if (e.w && !m.log.some((x, k) => k !== i && x.w === e.w)) m.used = m.used.filter(x => x !== e.w); delete e.w; };
+  const mark = () => { e.c = !e.t || startCount(e.t) < 2 ? 'skip' : 'seen'; delete e.alts; };
+  if (!v || (e.t && v === e.t)) { drop(); }
+  else if (e.t && v.endsWith(e.t) && v.length > e.t.length) { drop(); e.w = v; if (!m.used.includes(v)) m.used.push(v); }
+  else if (v.length > MAXLEN[GM]) { drop(); e.t = msdDetectTail(v); e.w = v; if (!m.used.includes(v)) m.used.push(v); mark(); }
+  else { drop(); e.t = v; mark(); }
+  msPersist();
+}
+function msdEditRow(i) {
+  const m = MATCHES.find(x => x.id === MSD);
+  if (MSDE.has(i)) { MSDE.delete(i); delete MSDSNAP[i]; } else { MSDE.add(i); MSDO.delete(i); if (m && m.log[i] && !MSDSNAP[i]) MSDSNAP[i] = { e: JSON.parse(JSON.stringify(m.log[i])), used: (m.used || []).slice() }; }
+  const b = document.getElementById('msdBody'), y = b.scrollTop; msdRender(); b.scrollTop = y; }
 function msdBanTog(k) { MSBO.has(k) ? MSBO.delete(k) : MSBO.add(k); const b = document.getElementById('msdBody'), y = b.scrollTop; msdRender(); b.scrollTop = y; }
 function msdToggleT(i) { if (MSDO.has(i)) MSDO.delete(i); else MSDO.add(i); const b = document.getElementById('msdBody'), y = b.scrollTop; msdRender(); b.scrollTop = y; }
 function msdClickT(el, i) { if (!el.readOnly) return; if (MSDO.has(i)) MSDO.delete(i); else MSDO.add(i); const y = document.getElementById('msdBody').scrollTop; msdRender(); document.getElementById('msdBody').scrollTop = y; }
@@ -434,12 +474,13 @@ function msdSetW(i, v) {
   msdCommit();
 }
 function msdPred(ev, i) {
-  ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return; const a = msdAssign(m)[i];
-  showMenu(ev, a.c.slice(0, 12).map(w => ({ t: w, fn: `msdPick(${i},'${w}')` })), { left: true, compact: true });
+  ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return; const r = msdAssign(m)[i], t = (m.log[i] && m.log[i].t) || '';
+  const list = r.c.concat(r.p.filter(x => !r.c.includes(x))).slice(0, 14);
+  showMenu(ev, list.map(w => ({ t: w.endsWith(t) && w.length > t.length ? `${esc(w.slice(0, w.length - t.length))}<b style="color:var(--ok)">${esc(t)}</b>` : esc(w), fn: `msdPick(${i},'${w}')` })), { left: true, gap: 4, compact: true });
 }
 function msdPick(i, w) { msdSetW(i, w); msdRender(); }
-function msdAddRow() { const m = MATCHES.find(x => x.id === MSD); if (!m) return; (m.log = m.log || []).push({ t: '', c: 'skip' }); MSDE.add(m.log.length - 1); msdSaveRender(); setTimeout(() => { const r = [...document.querySelectorAll('#msdTbl .msin.t')].pop(); if (r) { r.focus(); r.scrollIntoView({ block: 'nearest' }); } }, 30); }
-function msdDel(i) { MSDO.clear(); MSDE.clear(); const m = MATCHES.find(x => x.id === MSD); if (!m || !m.log[i]) return; const e = m.log[i]; m.log.splice(i, 1); if (e.w && !m.log.some(x => x.w === e.w)) m.used = (m.used || []).filter(x => x !== e.w); msdSaveRender(); }
+function msdAddRow() { const m = MATCHES.find(x => x.id === MSD); if (!m) return; (m.log = m.log || []).push({ t: '', c: 'skip' }); MSDE.add(m.log.length - 1); MSDSNAP[m.log.length - 1] = { e: { t: '', c: 'skip' }, used: (m.used || []).slice(), isNew: true }; msdSaveRender(); setTimeout(() => { const r = [...document.querySelectorAll('#msdTbl .msin.t')].pop(); if (r) { r.focus(); r.scrollIntoView({ block: 'nearest' }); } }, 30); }
+function msdDel(i) { MSDO.clear(); MSDE.clear(); Object.keys(MSDSNAP).forEach(k => delete MSDSNAP[k]); const m = MATCHES.find(x => x.id === MSD); if (!m || !m.log[i]) return; const e = m.log[i]; m.log.splice(i, 1); if (e.w && !m.log.some(x => x.w === e.w)) m.used = (m.used || []).filter(x => x !== e.w); msdSaveRender(); }
 function msdValid(i) { const m = MATCHES.find(x => x.id === MSD), e = m && m.log[i]; if (!e) return; VALIDM.add(e.t); lsSet('wh_valid_v1', [...VALIDM]); e.c = 'seen'; msdSaveRender(); toast(`“${e.t}” ditandai valid`); }
 function msdBanGo(side, w) {      // kembali ke daftar match dengan ban itu langsung difilter
   const S = side === 'me' ? MSF.banMe : MSF.banOpp; S.add(w); MSF.banOpenAcc = true; MSF.open = ''; msdClose(); ADMAIN = 'store'; if ($('adModal').style.display !== 'flex') openAd(); renderAd();
@@ -1674,6 +1715,12 @@ const BR_LOG = [      // b = nomor build internal Bridge (angka yang dipakai pem
   { v: '1.0', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
+  { v: '1.26', d: '2026-11-09T03:30:00+08:00', t: [
+    'Ban: Set to Default berupa tulisan sejajar dengan judul kolom; tombol Salin di tab Default dan penjelasan di atas menu dihapus; tabel Eksperimen hanya berpemisah setelah kolom Awalan dan sebelum kolom tambah; Pakai dan Batal di kotak pilihan berupa sel penuh',
+    'Peluang Spawn: tiap bagian dipisah garis selebar popup; Dari match tersimpan jadi akordion berisi tabel semua panjang 1 sampai 7 huruf (termasuk 0%), penjelasan bahwa hasilnya mengisi Batas Maksimal, dan saklar Simpan sebagai default untuk admin',
+    'Match: bilah hapus massal berupa kotak melayang dengan jumlah terpilih dan tombol Hapus selebar sel',
+    'Match: tooltip ban memakai judul Mixed bergradien dengan penjelasan lebih singkat, dan status trap mengikuti pengaturan trap (akhiran minimal, solve maksimal, rasio, panjang)',
+    'Match: awalan dan kata di tabel urutan scan berupa teks biasa, kotak isian baru muncul saat baris diedit; ada heading # dan garis setelah nomor; kata yang belum diketahui tertulis Belum Diisi'] },
   { v: '1.25', d: '2026-11-09T02:10:00+08:00', t: [
     'Peluang: kotak Dari match tersimpan menghitung peluang tiap panjang awalan dari semua scan di match tersimpan mode itu; Pakai angka ini mengisinya untuk akunmu, atau jadi default semua akun bila admin menyalakan saklar default',
     'Impor dan Ekspor: baris Match tersimpan, ekspor JSON atau CSV ringkasan, impor menggabungkan match baru tanpa menimpa yang sudah ada',
@@ -1963,9 +2010,9 @@ function banLabHtml() {
   const S = L.slice().sort((p, q) => (k === 't' ? (p.t < q.t ? -1 : p.t > q.t ? 1 : 0) : val(p) - val(q)) * dir || (p.t < q.t ? -1 : 1));
   const sg = v => { const i = v <= 0 ? -1 : v < 0.25 ? 0 : v < 0.5 ? 1 : v < 0.75 ? 2 : 3; return `<span class="sg" style="color:${i < 0 ? 'var(--mute)' : SIG4[i]}" title="${Math.round(v * 100)}%">${sigSvg(i + 1)}</span>`; };
   const th = (c, t, cl) => `<th class="${cl || ''}"><button type="button" class="msth${k === c ? ' on' : ''}" onclick="banLabSort('${c}')">${t}${k === c ? `<span class="ms">${dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
-  const rows = S.map(x => { const on = BLP.includes(x.t); return `<tr class="blr${BLO.has(x.t) ? ' open' : ''}" onclick="banLabTog('${x.t}')"><td class="tn">${x.t}</td><td class="r">${sg(x.o)}</td><td class="r">${sg(x.d)}</td><td class="r">${sg(x.m)}</td><td class="x" onclick="event.stopPropagation()"><button type="button" class="msx2 pick${on ? ' on' : ''}" onclick="banLabPick('${x.t}')" title="${on ? 'Batal pilih' : 'Pilih'}"><span class="ms">${on ? 'check' : 'add'}</span></button></td></tr>${BLO.has(x.t) ? blDetail(x.t, 5) : ''}`; }).join('');
+  const rows = S.map(x => { const on = BLP.includes(x.t); return `<tr class="blr${BLO.has(x.t) ? ' open' : ''}" onclick="banLabTog('${x.t}')"><td class="tn">${x.t}</td><td class="c">${sg(x.o)}</td><td class="c">${sg(x.d)}</td><td class="c">${sg(x.m)}</td><td class="x" onclick="event.stopPropagation()"><button type="button" class="msx2 pick${on ? ' on' : ''}" onclick="banLabPick('${x.t}')" title="${on ? 'Batal pilih' : 'Pilih'}"><span class="ms">${on ? 'check' : 'add'}</span></button></td></tr>${BLO.has(x.t) ? blDetail(x.t, 5) : ''}`; }).join('');
   const tray = BLP.length ? `<div class="labtray"><div class="labtc">${BLP.map(t => `<span class="labp">${t}<button type="button" onclick="banLabPick('${t}')" title="Hapus">×</button></span>`).join('')}</div><button type="button" class="labcell use" onclick="banLabUse()">Pakai (${BLP.length})</button><button type="button" class="labcell" onclick="banLabClear()">Batal</button></div>` : '';
-  return `<div class="lab"><table class="bltab mst labt"><colgroup><col style="width:30%"><col><col><col><col style="width:46px"></colgroup><thead><tr>${th('t', 'Awalan')}${th('o', 'Offense', 'r')}${th('d', 'Defense', 'r')}${th('m', 'Mixed', 'r')}<th class="x"></th></tr></thead><tbody>${rows || '<tr><td colspan="5"><em>Tidak ada rekomendasi</em></td></tr>'}</tbody></table>${tray}</div>`;
+  return `<div class="lab"><table class="bltab mst labt"><colgroup><col style="width:30%"><col><col><col><col style="width:46px"></colgroup><thead><tr>${th('t', 'Awalan')}${th('o', 'Off', 'c')}${th('d', 'Def', 'c')}${th('m', 'Mix', 'c')}<th class="x"></th></tr></thead><tbody>${rows || '<tr><td colspan="5"><em>Tidak ada rekomendasi</em></td></tr>'}</tbody></table>${tray}</div>`;
 }
 function banLabSort(c) { if ((BANLAB.k || 'm') === c) BANLAB.d = -(BANLAB.d || -1); else { BANLAB.k = c; BANLAB.d = c === 't' ? 1 : -1; } lsSet('wh_banlab_v1', BANLAB); banRender(); }
 function banLabPick(t) { const i = BLP.indexOf(t); if (i < 0 && BLP.length >= BAN_SLOTS) { toast(`Maksimal ${BAN_SLOTS} ban`); return; } if (i >= 0) BLP.splice(i, 1); else BLP.push(t); const b = $('banBody'), y = b ? b.scrollTop : 0; banRender(); if (b) b.scrollTop = y; }

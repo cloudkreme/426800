@@ -1506,3 +1506,14 @@ details.nr .w{margin-top:6px}
 #msdTbl td.n,#msdTbl th.n{border-right:1px solid var(--line);text-align:center;padding:0 4px}
 #msdTbl th.n{font-size:11px;font-weight:700;color:var(--mute)}
 .msp{cursor:pointer;font-size:13px}.msp.t{font-weight:700}.msp.t:hover,.msp.w:hover{text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}.msp.t.open{color:var(--ok)}.msp.w.none{color:var(--mute);font-size:12px;opacity:.7;cursor:default}.msp.w.none:hover{text-decoration:none}
+
+/* Ban Lab: kolom Off, Def, Mix rata tengah dan dipisah garis */
+.labt td.c,.labt th.c{text-align:center}.labt td.c .sg{justify-content:center}.labt th.c .msth{justify-content:center}
+.labt td+td,.labt th+th{border-left:1px solid var(--line)}
+
+/* ===== tabel urutan scan v5: satu teks, baris mode edit abu-abu, baris lebih rapat ===== */
+#msdTbl td{padding-top:8px;padding-bottom:8px}.msx2{min-height:42px!important}
+#msdTbl tr.editing td{background:color-mix(in srgb,var(--text) 6%,transparent)}#msdTbl tr.editing .msin{border-color:var(--line)}
+.msx2.cancel:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.msp.tl{font-weight:700}.mspd{cursor:pointer;color:var(--mute);font-size:12px;display:inline-flex;align-items:center;margin-right:6px;white-space:nowrap}.mspd:hover{color:var(--text)}.mspd .ms{font-size:16px}
+.msp.w.none{color:var(--mute);opacity:.7;cursor:default}
