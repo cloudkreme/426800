@@ -203,9 +203,10 @@ function adUndoEffect(e) {
 function adSeen(v) {
   if (!v) return;
   const now = Date.now(); if (AD_LAST.v === v && now - AD_LAST.t < 1500) return; AD_LAST = { v, t: now };   // scan ganda di giliran yang sama
+  const prevE = AD.log[AD.log.length - 1];      // scan sebelumnya: jawabannya baru dimainkan sekarang, jadi baru ia yang dihitung
   const c = AD.on ? adApply(v) : 'off';
   AD.log.push({ t: v, c }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
-  if (c === 'seen' && AD.inf !== false && AD.im === 'count') setTimeout(() => infCountRun(v), 350);
+  if (AD.inf !== false && AD.im === 'count' && prevE && prevE.c === 'seen' && prevE.t) setTimeout(() => infCountRun(prevE.t), 350);      // eliminasi awalan berulang ditunda satu scan: awalan yang baru discan belum dijawab
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
 }
 function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.off = 0; INF.prev = ''; adSave(); }
@@ -379,7 +380,7 @@ function msdRender() {
   const killers = []; rows.forEach(r => { if (r.kill && !killers.includes(r.e.t)) killers.push(r.e.t); }); const kshow = killers.slice(-3);      // asumsi: awalan yang solve-nya habis; tampilkan 3 terakhir
   const cell = r => {      // teks biasa: awalan hijau + sisa kata, lalu (sisa/total solve); kotak isian hanya saat baris diedit
     const e = r.e, w = r.a.w, ed = MSDE.has(r.i), t = e.t || '', L = t.length, cand = r.a.c.concat(r.a.p.filter(x => !r.a.c.includes(x)));
-    const sol = r.bad && t ? `<span class="unc">Unchecked (${r.rem}/${r.tot})</span><button class="sm sq msix unc" onclick="msdValid(${r.i})" title="Tandai valid"><span class="ms">edit</span></button>` : (t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">(${r.rem}/${r.tot})</small>` : '');
+    const sol = r.bad && t ? `<span class="unk">Unchecked (${r.rem}/${r.tot})</span><button type="button" class="mspen" onclick="msdValid(${r.i})" title="Tandai valid"><span class="ms">edit</span></button>` : (t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">(${r.rem}/${r.tot})</small>` : '');
     const gb = `<b class="dgr msp tl${MSDO.has(r.i) ? ' open' : ''}" onclick="event.stopPropagation();msdToggleT(${r.i})" title="Lihat pemicu dan solve">${esc(t)}</b>`;
     const hl = x => !t ? esc(x) : x.startsWith(t) ? gb + esc(x.slice(L)) : x.endsWith(t) && x.length > L ? esc(x.slice(0, x.length - L)) + gb : esc(x);
     let main;
@@ -476,7 +477,7 @@ function msdSetW(i, v) {
 function msdPred(ev, i) {
   ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return; const r = msdAssign(m)[i], t = (m.log[i] && m.log[i].t) || '';
   const list = r.c.concat(r.p.filter(x => !r.c.includes(x))).slice(0, 40);
-  showMenu(ev, list.map(w => ({ t: w.startsWith(t) ? `<b style="color:var(--ok)">${esc(t)}</b>${esc(w.slice(t.length))}` : esc(w), fn: `msdPick(${i},'${w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
+  showMenu(ev, list.map(w => ({ t: w.startsWith(t) ? `<span><b style="color:var(--ok)">${esc(t)}</b>${esc(w.slice(t.length))}</span>` : `<span>${esc(w)}</span>`, fn: `msdPick(${i},'${w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
 }
 function msdPick(i, w) { msdSetW(i, w); msdRender(); }
 function msdAddRow() { const m = MATCHES.find(x => x.id === MSD); if (!m) return; (m.log = m.log || []).push({ t: '', c: 'skip' }); MSDE.add(m.log.length - 1); MSDSNAP[m.log.length - 1] = { e: { t: '', c: 'skip' }, used: (m.used || []).slice(), isNew: true }; msdSaveRender(); setTimeout(() => { const r = [...document.querySelectorAll('#msdTbl .msin.t')].pop(); if (r) { r.focus(); r.scrollIntoView({ block: 'nearest' }); } }, 30); }
@@ -508,7 +509,7 @@ function msprRender() {
     return `<section class="msps"><table class="bltab mst msp2"><colgroup><col style="width:33.34%"><col style="width:33.33%"><col style="width:33.33%"></colgroup><thead><tr><th colspan="2">${title}</th><th class="r"><button type="button" class="msth on" onclick="msprSort('${k}')">Jumlah<span class="ms">${dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span></button></th></tr></thead><tbody>${trs || '<tr><td colspan="3"><em>Belum ada data</em></td></tr>'}</tbody></table>${!open && arr.length > 9 ? `<button type="button" class="msbmore" onclick="msprMore('${k}')">+${arr.length - 9}</button>` : ''}</section>`;
   };
   $('msprTitle').textContent = opp || 'Lawan';
-  $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total Match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Menang / Kalah</td><td class="r"><span style="color:var(--ok)">${w}</span> / <span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
+  $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total Match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Menang / Kalah</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
     ${tbl('bo', 'Ban Dia', top(m => (m.bans && m.bans.opp) || []))}${tbl('bm', 'Ban Kamu', top(m => (m.bans && m.bans.me) || []))}${tbl('tr', 'Trap Andalan', top(m => (m.log || []).filter(e => e.c !== 'skip' && e.t).map(e => e.t)))}
     <section class="msps">${mslTable(ms, true)}</section>`;
   blFitDet();
@@ -618,7 +619,7 @@ function renderAdNow() {
   const L = AD.log || [], off = AD.off || 0;
   const rows = L.map((e, i) => {
     const bad = e.c === 'skip' && !VALIDM.has(e.t), tot = startCount(e.t), rem = Math.max(solvesLeft(e.t), 0);
-    return `<tr><td class="n">${off + i + 1}</td><td class="tn"><input class="msin t" value="${esc(e.t)}" spellcheck="false" autocomplete="off" onchange="adLogSet(${i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">${bad ? ' <small class="unc">Unchecked (' + rem + '/' + tot + ')</small><button class="sm sq unc" style="width:22px;height:22px;margin-left:6px;vertical-align:middle" onclick="adLogValid(' + i + ')" title="Tandai valid"><span class="ms" style="font-size:14px">edit</span></button>' : ''}${e.w ? '<div style="color:var(--mute);text-transform:none;font-weight:500;font-size:11px;margin-top:2px">↑ ' + e.w + '</div>' : ''}</td><td class="n" style="color:var(--mute)">${rem}/${tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>`;
+    return `<tr><td class="n">${off + i + 1}</td><td class="tn"><input class="msin t" value="${esc(e.t)}" spellcheck="false" autocomplete="off" onchange="adLogSet(${i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">${bad ? ' <small class="unk">Unchecked (' + rem + '/' + tot + ')</small><button type="button" class="mspen" onclick="adLogValid(' + i + ')" title="Tandai valid"><span class="ms">edit</span></button>' : ''}${e.w ? '<div style="color:var(--mute);text-transform:none;font-weight:500;font-size:11px;margin-top:2px">↑ ' + e.w + '</div>' : ''}</td><td class="n" style="color:var(--mute)">${rem}/${tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>`;
   }).join('');
   body.innerHTML = head + tabs + (L.length ? '<div class="status" style="line-height:1.5">Urutan hasil scan OCR tiap ronde sejak reset, untuk dicocokkan dengan riwayat di game. Klik awalan untuk mengoreksi bacaan yang salah.</div><table class="bltab adt"><colgroup><col style="width:52px"><col><col style="width:116px"><col style="width:48px"></colgroup><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th class="x"></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="status">Belum ada scan. Setiap scan OCR tercatat di sini per ronde.</div>');
   body.scrollTop = body.scrollHeight;
@@ -720,10 +721,10 @@ function rndFullSet(v) {
 }
 function rndRender() {
   $('rndTog').className = 'irow' + (RND.on ? ' on' : '');
-  $('rndTog').innerHTML = `<span class="ms">${RND.on ? 'check' : ''}</span><span><b>Aktif</b><small>Awal game didominasi 2 huruf, lalu 3 sampai 7 huruf naik pelan sampai batas.</small></span>`;
+  $('rndTog').innerHTML = `<span class="ms">${RND.on ? 'check' : ''}</span><span><b>Aktif</b><small>Awalan panjang makin sering muncul seiring ronde.</small></span>`;
   $('rndBox').style.display = RND.on ? 'flex' : 'none';
-  $('rndBox').innerHTML = `<div class="kbox"><div><b>Ronde Sekarang</b><small>Naik tiap scan, kembali 0 saat Reset.</small></div><div class="kin step"><button onclick="rndStep(-1)">−</button><input class="num" id="rndN" type="number" min="0" value="${RND.n}" onchange="rndSet(this.value)"><button onclick="rndStep(1)">+</button></div></div>
-    <div class="kbox"><div><b>Penuh Di Ronde</b><small>Ronde saat peluang mencapai batas.</small></div><div class="kin step one"><input class="num" id="rndFull" type="number" min="8" value="${RND.full}" onchange="rndFullSet(this.value)"></div></div>`;
+  $('rndBox').innerHTML = `<div class="kbox"><div><b>Ronde Sekarang</b><small>Naik tiap scan.</small></div><div class="kin step"><button onclick="rndStep(-1)">−</button><input class="num" id="rndN" type="number" min="0" value="${RND.n}" onchange="rndSet(this.value)"><button onclick="rndStep(1)">+</button></div></div>
+    <div class="kbox"><div><b>Penuh Di Ronde</b><small>Ronde saat peluang penuh.</small></div><div class="kin step one"><input class="num" id="rndFull" type="number" min="8" value="${RND.full}" onchange="rndFullSet(this.value)"></div></div>`;
   oddsBar(L => ODDS[om()][L]);
 }
 const pc = p => Math.round(p * 100) + '%';
@@ -4680,7 +4681,7 @@ function fixModalHeaders() {
     hd.classList.add('mhd');
     hd.style.margin = `${-pt}px ${-pr}px 0 ${-pl}px`;
     hd.style.top = `${-pt}px`;      // sticky dihitung dari tepi isi kartu (di luar padding), jadi geser naik setinggi padding atas
-    hd.style.padding = `${pt + px(hs.paddingTop)}px ${pr + px(hs.paddingRight)}px ${px(hs.paddingBottom) + 12}px ${pl + px(hs.paddingLeft)}px`;
+    hd.style.padding = `${pt + px(hs.paddingTop)}px ${pr + px(hs.paddingRight)}px 12px ${pl + px(hs.paddingLeft)}px`;
   });
 }
 fixModalHeaders();

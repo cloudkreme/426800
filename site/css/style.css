@@ -1560,3 +1560,10 @@ details.nr .w{margin-top:6px}
 
 /* "Aktif" di judul filter: klik untuk kembali ke default */
 .azsum b.azreset{cursor:pointer}.azsum b.azreset:hover{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+
+.mhd+.osec{border-top:0}
+
+/* Unchecked berwarna kuning (beda dari Prediksi yang abu-abu), pensil berupa ikon saja */
+.unk{color:#fbbf24;font-size:11px}.mspen{all:unset;cursor:pointer;display:inline-flex;align-items:center;color:#fbbf24;margin-left:2px}.mspen .ms{font-size:16px}.mspen:hover{color:#fde68a}
+/* Prediksi rata ke tepi sel seperti kata lain */
+.mscell .mspd{margin-right:0}.mscell .mspd .ms{margin-right:-3px}
