@@ -964,7 +964,7 @@ main{min-width:0}
 #side .tb .lb{display:none;margin:0}
 #side .tb button{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:32px;height:32px;padding:0;box-sizing:border-box}   /* sidebar kiri: kotak persegi, hanya ikon */
 #side .tb button .ms{margin:0}
-#btnAd.on{border-color:color-mix(in srgb,#f1f5f9 70%,var(--line));color:#f1f5f9}
+#btnAd.on{border-color:color-mix(in srgb,#e879f9 70%,var(--line));color:#e879f9}
 @media (max-width:820px){#side .tb .lb{display:inline}#side .tb button{width:auto;padding:0 8px}}
 #side #grpList .grp .sr.pinned{outline:1.5px solid var(--gc);outline-offset:-1px}
 .pinb{font-style:normal;font-size:10px;font-weight:700;color:var(--gc);background:color-mix(in srgb,var(--gc) 16%,transparent);border-radius:8px;padding:1px 6px;margin-left:8px;vertical-align:middle}
@@ -1134,7 +1134,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
-.tg.ul{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:3px;text-underline-offset:4px}
+.tg.ul{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:4px;text-underline-offset:6px;text-decoration-skip-ink:none}
 .dbds.dim{opacity:.38}
 .dbdt .dbpill{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 11px;border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:13px;font-weight:400;background:var(--bg)}
 .dbdt .dbpill:hover{border-color:var(--mute)}.dbdt .dbpill .ms{font-size:16px;margin:0;color:var(--mute)}
@@ -1488,7 +1488,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w.mixed{opacity:.85}
 .tp .ms{font-size:14px;margin-right:3px;vertical-align:-.2em}
 .w .bk .ms{font-size:15px;vertical-align:-.25em}
-.w .ul{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:3.5px;text-underline-offset:4px}
+.w .ul{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:4px;text-underline-offset:6px;text-decoration-skip-ink:none}
 #blQ{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;outline:none;font-family:inherit}
 #blQ:focus{border-color:var(--ok)}
 #blQ::placeholder{color:var(--mute)}
@@ -2267,8 +2267,8 @@ function rebuild() {
 // ---------- statistik trap (akhir ÷ awal) ----------
 const STATL = 7;
 let ENDC = new Map(), STARTC = new Map(), scan_cache = {};
-const PALETTE = ['#22c55e', '#ff4d4d', '#ffe033', '#3b6cff', '#a35bff', '#ff7a1a', '#22d3ee', '#b8e61a', '#ff4fa3', '#94a3b8'];
-const PAL_OLD = { '#3dffb0': '#22c55e', '#ff5f7e': '#ff4d4d', '#ffcc44': '#ffe033', '#5b9fff': '#3b6cff', '#c084fc': '#a35bff', '#fb923c': '#ff7a1a', '#a3e635': '#b8e61a', '#e8438a': '#ff4fa3', '#8fa2bc': '#94a3b8' };   // warna lama grup -> warna baru yang lebih beda
+const PALETTE = ['#22c55e', '#ff4d4d', '#ffe033', '#3b6cff', '#c08a5a', '#ff7a1a', '#22d3ee', '#b8e61a', '#f1f5f9', '#7c8aa5'];
+const PAL_OLD = { '#3dffb0': '#22c55e', '#ff5f7e': '#ff4d4d', '#ffcc44': '#ffe033', '#5b9fff': '#3b6cff', '#c084fc': '#c08a5a', '#fb923c': '#ff7a1a', '#a3e635': '#b8e61a', '#e8438a': '#f1f5f9', '#8fa2bc': '#7c8aa5' };   // warna lama grup -> warna baru yang lebih beda
 const palFix = c => PAL_OLD[String(c).toLowerCase()] || c;
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -2375,7 +2375,7 @@ const ignoredPrefix = t => startCount(t) === 1;
 // ---- MODE ADAPTIF: tiap awalan hasil scan OCR dicatat. Setiap kemunculan = 1 solve awalan itu terpakai di game.
 // Awalan yang solve-nya sisa <= 1 masuk grup "Adaptif" (paling atas, warna khusus). Kalau awalan muncul lagi padahal solve sudah 0,
 // berarti ada yang mati karena trap itu: trap itu tidak akan muncul lagi, jadi dikeluarkan (ADS = trap yang sudah terpakai).
-const ADC = '#f1f5f9';
+const ADC = '#e879f9';
 const AD = Object.assign({ on: true, seen: {}, spent: [], log: [], off: 0, inf: true }, lsGet('wh_adapt_v1', {}) || {});
 const INF = { prev: '', ev: [] };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
 if (!Array.isArray(AD.log)) AD.log = [];
