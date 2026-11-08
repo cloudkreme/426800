@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0,0&display=block" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0e0f14; --card:#181a22; --line:#2a2d3a; --text:#eceef5; --mute:#7b8094; --ok:#3dffb0; --warn:#ffcc44; }
+  :root { --bg:#000000; --card:#0d0e13; --line:#22242e; --text:#eceef5; --mute:#7b8094; --ok:#3dffb0; --warn:#ffcc44; }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; height:100vh; display:flex; flex-direction:column; }
   button, input, select { font-family:inherit; }
@@ -237,7 +237,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 .kbsec{display:flex;flex-direction:column;gap:13px}
 .kbsh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .kbsh h4{margin:0;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:8px}
-.kbn{font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--text);letter-spacing:0}
+.kbn{font:inherit;letter-spacing:inherit;color:inherit;padding:0;border:none;border-radius:0}
 .kbn.g{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
 .kbacts{display:flex;gap:8px;flex-wrap:wrap}
 .kbbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600}
@@ -828,6 +828,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
     <div class="blt"><label>Urutkan<select class="num" id="blSort" onchange="blSortSel(this.value)"><option value="def">Terbaru ditambahkan</option><option value="longest">Terpanjang</option><option value="shortest">Terpendek</option><option value="az">A–Z</option><option value="za">Z–A</option><option value="col" disabled hidden>Sesuai kolom</option></select></label><label>Jumlah huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label></div>
     <input id="blQ" type="search" placeholder="Cari awalan…" autocomplete="off" spellcheck="false" oninput="BLQ=this.value;renderBl()" style="display:none;font-size:14px">
     <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div id="blBar"></div>
   </div>
 </div>
 <div id="ruleModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeRules()">
@@ -844,17 +845,15 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 </div>
 <div id="cleanModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeClean()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:640px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
-    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Filter Trap</b><button class="sm sq" onclick="closeClean()" title="Tutup"><span class="ms">close</span></button></div>
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Filter Trap</b><button class="sm" style="width:auto;padding:0 12px;height:32px;font-size:12px;font-weight:600" onclick="cleanDropEmpty()" title="Hapus semua grup yang tidak punya trap">Hapus Grup Kosong</button><button class="sm sq" onclick="closeClean()" title="Tutup"><span class="ms">close</span></button></div>
     <div id="clnFilters" class="cfil"></div>
     <div class="status" id="clnStats"></div>
     <div class="ctable">
-      <div class="chead"><input type="checkbox" id="clnAll" onchange="cleanAll(this.checked)"><label for="clnAll" style="cursor:pointer">Pilih Semua <span id="clnSelN" style="font-weight:400"></span></label><span id="clnCols" style="display:contents"></span></div>
+      <div class="chead"><input type="checkbox" id="clnAll" onchange="cleanAll(this.checked)"><button class="cth" id="clnTrapTh" style="justify-content:flex-start;text-align:left" onclick="cleanSort('w')">Trap</button><span id="clnSelN" style="display:none"></span><span id="clnCols" style="display:contents"></span></div>
       <div id="clnList"></div>
     </div>
     <div class="row cfoot" style="align-items:center;flex-wrap:wrap;gap:8px">
       <button onclick="undoUsed()" title="Urungkan (Ctrl+Z)"><span class="ms">undo</span></button>
-      <label class="ctog"><input type="checkbox" id="clnEmpty" checked><span>Hapus Grup Kosong</span></label>
-      <span style="flex:1"></span>
       <div class="msplit"><select id="clnMoveG" class="num"></select><button id="clnMove" onclick="cleanMove()"><span class="ms">drive_file_move</span></button></div>
       <button id="clnApply" onclick="cleanApply()" style="border-color:#ff5f7e;color:#ff5f7e"><span class="ms">delete</span></button>
     </div>
@@ -1071,7 +1070,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .dbtools #dbMode .ms{font-size:18px;margin:0}
 .dbrow .dbw .end{color:var(--warn);font-weight:700}.dbrow .dbw b{color:var(--ok);font-weight:700}
 .dbtools .count{color:var(--mute);font-size:12px;white-space:nowrap}
-.dbselbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#1a1c28;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);flex:none}
+.dbselbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#14151c;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);flex:none}
 .dbselbar label{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600}.dbselbar button{padding:5px 10px;font-size:12px}
 .dbgridlist{flex:1;min-height:0;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(max(200px,calc((100% - 24px) / 5)),1fr));gap:6px;align-content:start}
 .dbgridlist .more{grid-column:1/-1}
@@ -1139,6 +1138,24 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+.dbd{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:13px;padding:0 14px;border-color:#ff5f7e;color:#ff8da3}.dbd .ms{font-size:18px;margin:0}
+@media (max-width:560px){.dbd{flex:1 1 0}}
+#cleanModal .cfoot{flex-wrap:nowrap!important}
+#cleanModal .cfoot .msplit{flex:1 1 auto;min-width:0}#cleanModal .cfoot .msplit select{flex:1;min-width:0;width:100%}
+#cleanModal .ctog{flex:none;height:32px;font-size:12px;padding:0 10px;display:inline-flex;align-items:center;gap:6px}
+#clnStats{display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.2}#clnStats button{height:28px;display:inline-flex;align-items:center;line-height:1;padding:0 12px;text-transform:none}
+.chead label{white-space:nowrap}
+.bltab th.sel,.bltab td.sel{position:relative;width:42px;padding:0;border-right:1px solid var(--line)}
+.bltab th.sel input,.bltab td.sel input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;border:none;border-radius:0;background:transparent;cursor:pointer}
+.bltab th.sel input:checked,.bltab td.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.bltab th.sel input:checked::after,.bltab td.sel input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
+#blBar{position:sticky;bottom:0;z-index:7}#blBar:empty{display:none}
+#blBar .dbar{position:static;margin:0 -16px -16px;border-radius:0 0 14px 14px}#blBar .dbb{flex:1 1 100%}#blBar .dbp,#blBar .dbx{flex:1 1 0}
+body.v-disc header .row.top{border-bottom:none;padding-bottom:0;margin-bottom:0}
+.dsticky.stuck{border-radius:0;box-shadow:0 -14px 22px -10px rgba(0,0,0,.85)}
+.dbselbar button,#dbDelSel{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1}.dbselbar button .ms,#dbDelSel .ms{margin:0;font-size:17px}
+.kbstat .kpill.split .ms,.kpill.split>button.tr .ms{color:#ff8da3;margin:0}
+.otile{padding:8px 4px 6px;gap:3px}.otile b{font-size:17px}.otile input{font-size:17px}.otile em{font-size:9px}
 .dtable td.act{padding-left:18px}
 .dtable td.act button.sm.acc{border:none;background:transparent;color:var(--gc)}
 .dtable td.act button.sm.acc:hover{background:color-mix(in srgb,var(--gc) 16%,transparent)}
@@ -1156,11 +1173,12 @@ button:disabled,[disabled],.gbtn:disabled,.kbbtn:disabled{cursor:default}
 #disc .dtools .seg{flex:1 1 100%;display:flex}#disc .dtools .dbt{flex:1 1 0;justify-content:center;white-space:nowrap}
 #disc .dtools .dsrch{flex:1 1 100%}
 @container (min-width:560px){}
-.dbar{position:sticky;bottom:calc(var(--sidebh,0px) + 14px);z-index:11;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;background:var(--card);border-top:1px solid color-mix(in srgb,var(--ok) 60%,var(--line));border-bottom:1px solid color-mix(in srgb,var(--ok) 60%,var(--line));box-shadow:0 -12px 26px -12px rgba(0,0,0,.65),0 12px 26px -12px rgba(0,0,0,.65)}
-.dbi{display:flex;align-items:center;gap:6px}.dbi .ms{color:var(--ok);font-size:20px;margin:0}.dbi b{font-size:16px}.dbi small{color:var(--mute);font-size:12px}
-.dbg{flex:1 1 200px;min-width:0;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;white-space:nowrap}.dbg select{flex:1;min-width:0;height:34px;color:var(--text)}
-.dbp,.dbx{height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:13px;padding:0 12px}.dbp{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.dbp .ms,.dbx .ms{font-size:18px;margin:0}
-@media (max-width:560px){.dbi{flex:1 1 100%}.dbg{flex:1 1 100%}.dbp,.dbx{flex:1 1 0}}
+.dbar{position:sticky;bottom:calc(var(--sidebh,0px) + 14px);z-index:11;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:12px;margin-top:8px;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);box-shadow:0 14px 22px -10px rgba(0,0,0,.85)}
+.dbg{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--mute)}
+.dbg select{width:100%;min-width:0;height:36px;box-sizing:border-box;font-size:13px;font-weight:600;padding:0 10px;color:var(--gc);border:1px solid var(--gc);border-radius:8px;background:color-mix(in srgb,var(--gc) 14%,transparent)}
+.dbb{display:flex;gap:8px;flex:0 1 auto}
+.dbp,.dbx{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:13px;padding:0 14px}.dbp{border-color:var(--text);color:var(--text)}.dbp .ms,.dbx .ms{font-size:18px;margin:0}
+@media (max-width:560px){.dbb{flex:1 1 100%}.dbp,.dbx{flex:1 1 0}}
 .kbc b,.kbsol .dw b,.dw b{font-weight:inherit}.kbc{font-weight:500}
 .tsw{position:relative;flex:none;display:inline-block;width:42px;height:24px;cursor:pointer}
 .tsw input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -1187,8 +1205,8 @@ header .top>#btnAddWord,header .top>#btnAddTrap{display:inline-flex;align-items:
 .dsrch input[type=search]:focus{border-color:var(--ok)}.dsrch .count{color:var(--mute);font-size:12px;white-space:nowrap;flex:none}
 .dfwrap{container-type:inline-size;border-bottom:1px solid var(--line)}
 .dfwrap .dfilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 12px 14px;border-bottom:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
-.dfwrap .dfilters label{min-width:0;width:auto;align-items:stretch}.dfwrap .dfilters .num{width:100%;box-sizing:border-box}.dfwrap .dfilters label.lr{grid-column:span 2}
-@container (min-width: 640px){.dfwrap .dfilters{grid-template-columns:repeat(4,minmax(0,1fr))}.dfwrap .dfilters label.lw{grid-column:span 2}}
+.dfwrap .dfilters label{min-width:0;width:auto;align-items:stretch}.dfwrap .dfilters .num{width:100%;box-sizing:border-box}.dfwrap .dfilters label.lr{grid-column:span 1}.dfwrap .rng .rf{padding:0 8px;gap:6px}
+@container (min-width: 640px){.dfwrap .dfilters{grid-template-columns:repeat(4,minmax(0,1fr))}.dfwrap .dfilters label.lw,.dfwrap .dfilters label.lr{grid-column:span 2}.dfwrap .rng .rf{padding:0 10px;gap:8px}}
 @media (max-width:900px){.dtable thead th:nth-child(2),.dtable td.pw{width:36%}.dtable td{padding-left:4px;padding-right:4px}}.mck{min-width:0}.mck .mdot{width:10px;height:10px;border-radius:50%;flex:none}
 .tg{border-radius:3px;padding:1px 0}.mck input{accent-color:var(--ok);margin:0}
 .azt{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 0;border-radius:6px;line-height:1.15}.azt b{font-size:13px}.azt small{font-size:10px;color:var(--mute)}
@@ -1225,7 +1243,7 @@ body.v-disc main{display:block;overflow-y:auto}
 .dfilters label{flex:none;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .dfilters select.num{width:auto;min-width:104px}.dfilters .num{width:104px;font-size:13px;padding:5px 8px}
 select{color-scheme:dark}
-select option{background:#1a1c28;color:#e6e8f0}
+select option{background:#14151c;color:#e6e8f0}
 .dtable select.gsel{width:auto;max-width:170px;background:var(--bg);color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px;font-weight:600}
 .dtable select.gsel.on{color:var(--gc);border-color:var(--gc);background:color-mix(in srgb,var(--gc) 14%,transparent)}
 .dtable select.gsel{text-overflow:ellipsis}
@@ -1241,7 +1259,7 @@ select option{background:#1a1c28;color:#e6e8f0}
 .dtable .vfy{font-size:14px;margin-left:6px;color:#3dffb0;vertical-align:-.15em}
 .dtable .from{display:block;margin:2px 0 0;color:var(--mute);font-weight:500;font-size:11px}
 .dtable td.act button.acc{border-color:var(--gc);background:color-mix(in srgb,var(--gc) 16%,transparent);color:var(--gc)}
-.dtable tr.drow>td{padding:0;white-space:normal;background:#13151f}
+.dtable tr.drow>td{padding:0;white-space:normal;background:#08090c}
 .dbox{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .dbh{display:flex;align-items:center;justify-content:space-between}.dtier{font-weight:700;font-size:13px}.dbh button{width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}.dcols{display:grid;grid-template-columns:3fr 7fr;gap:20px;align-items:start;margin-top:10px}.dcols .dlab{margin-top:0}.dws{position:relative}.dmore{color:var(--mute);font-size:12px;cursor:pointer;padding:2px 4px}.dmore:hover{color:var(--ok);text-decoration:underline}.dcols>div{min-width:0}@media (max-width:700px){.dcols{grid-template-columns:1fr}}
 .dstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
@@ -1252,7 +1270,7 @@ select option{background:#1a1c28;color:#e6e8f0}
 .dw{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:12px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-all;line-height:1.4}.dw.u{opacity:.4;text-decoration:line-through}
 .dscroll{overflow:visible}
 .dtable{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
-.dtable thead th{position:sticky;top:var(--sh,96px);background:#1a1c28;z-index:2;text-align:left;padding:0;border-bottom:1px solid var(--line)}
+.dtable thead th{position:sticky;top:var(--sh,96px);background:#14151c;z-index:2;text-align:left;padding:0;border-bottom:1px solid var(--line)}
 .dtable th button{all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;width:100%;box-sizing:border-box;padding:8px 8px;font-weight:600;font-size:12px;color:var(--mute)}
 .dtable th.rn button{justify-content:flex-end}
 .dtable th[aria-sort] button{color:var(--text)}
@@ -1365,7 +1383,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .cfil .chips button{padding:4px 10px;font-size:12px;border-radius:14px;height:auto}
 .ctable{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;flex:1;min-height:120px}.chead .cr,.crow .cr{text-align:right}
 .cth{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:2px;text-align:right}.cth:hover,.cth.on{color:var(--text)}.cth .ms{font-size:14px}
-.chead{display:grid;grid-template-columns:20px minmax(0,1fr) 44px 60px 56px 150px;gap:10px;align-items:center;padding:8px 10px;background:#1a1c28;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);font-weight:600;cursor:pointer;flex:none}#clnList{overflow-y:auto;flex:1;min-height:0}#clnList .crow{border-bottom:1px solid var(--line);border-radius:0}#clnList .crow:last-child{border-bottom:none}#clnList .more{padding:14px;text-align:center}
+.chead{display:grid;grid-template-columns:20px minmax(0,1fr) 44px 60px 56px 150px;gap:10px;align-items:center;padding:8px 10px;background:#14151c;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);font-weight:600;cursor:pointer;flex:none}#clnList{overflow-y:auto;flex:1;min-height:0}#clnList .crow{border-bottom:1px solid var(--line);border-radius:0}#clnList .crow:last-child{border-bottom:none}#clnList .more{padding:14px;text-align:center}
 #cleanModal>div>*{flex-shrink:0}#cleanModal .ctable{flex-shrink:1}
 .cfoot>*{height:38px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .ctog{padding:0 12px;border:1px solid var(--line);border-radius:8px;color:var(--mute);font-size:13px;cursor:pointer;background:var(--card);user-select:none}
@@ -2574,7 +2592,7 @@ function blSortSel(v) {
   renderBl();
 }
 const blth = (k, t, cls) => `<th class="${cls}"><button class="bth${BLF.sort === k ? ' on' : ''}" onclick="blSortBy('${k}')">${t}${BLF.sort === k ? `<span class="ms">${BLF.dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
-function blTab(t) { BLT = t; renderBl(); }
+function blTab(t) { BLT = t; BLSEL.clear(); renderBl(); }
 function trapTailsOf(x) {                     // semua awalan trap yang akan diterima pemain berikutnya kalau x dijawab (versi daftar dari sendsTrap)
   const n = x.length, M = Math.min(MAXLEN[GM], n - 1), c = CFG[GM], O = effOdds(), SM = getSM(), isUsed = used.has(x), out = [];
   for (let L = M; L >= 1; L--) {
@@ -3458,6 +3476,21 @@ function blAdd(raw) {
   v.forEach(x => { BL.delete(x); BL.add(x); VALIDM.delete(x); }); if (raw === undefined) el.value = ''; validSave();
   blRefresh(); toast(v.length === 1 ? `“${v[0]}” Masuk Blacklist` : `${v.length} Trap Masuk Blacklist`);
 }
+const BLSEL = new Set(); let BL_VIS = [];      // trap yang dicentang, dan daftar trap yang tampil di tabel sekarang
+function blSelTog(t, c) { c ? BLSEL.add(t) : BLSEL.delete(t); blBarRender(); const h = document.querySelector('#blList th.sel input'); if (h) h.checked = BL_VIS.length > 0 && BL_VIS.every(x => BLSEL.has(x)); }
+function blSelAll(c) { BL_VIS.forEach(t => c ? BLSEL.add(t) : BLSEL.delete(t)); renderBl(); }
+function blSelClear() { BLSEL.clear(); renderBl(); }
+const blPicked = () => BL_VIS.filter(t => BLSEL.has(t));
+function blBulkDel() { const l = blPicked(); l.forEach(t => BL.delete(t)); BLSEL.clear(); blRefresh(); toast(`${l.length} Trap Dihapus Dari Blacklist`); }
+function blBulkAdd() { const l = blPicked(); l.forEach(t => { BL.delete(t); BL.add(t); VALIDM.delete(t); }); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} Trap Masuk Blacklist`); }
+function blBulkOut() { const l = blPicked().filter(t => VALIDM.has(t)); l.forEach(t => VALIDM.delete(t)); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} Trap Dikeluarkan Dari Valid`); }
+function blBarRender() {
+  const el = $('blBar'); if (!el) return; const sel = blPicked(); if (!sel.length) { el.innerHTML = ''; return; }
+  const n = sel.length.toLocaleString('id-ID');
+  const acts = BLT === 'bl' ? `<button class="dbp" onclick="blBulkDel()"><span class="ms">delete</span>Hapus (${n})</button>`
+    : `<button class="dbp" onclick="blBulkAdd()"><span class="ms">block</span>Blacklist (${n})</button>` + (BLT === 'seen' && sel.some(t => VALIDM.has(t)) ? `<button class="dbx" onclick="blBulkOut()"><span class="ms">remove_done</span>Keluarkan</button>` : '');
+  el.innerHTML = `<div class="dbar"><div class="dbb">${acts}<button class="dbx" onclick="blSelClear()">Batal</button></div></div>`;
+}
 function blDel(t) { BL.delete(t); blRefresh(); }
 function blClear() { BL.clear(); blRefresh(); }
 function blMenu(ev, t) { ev.preventDefault(); ev.stopPropagation(); showMenu(ev, [{ t: `<span class="ms">block</span> Blacklist “${t}”`, fn: `blAdd('${t}')` }]); }
@@ -3474,19 +3507,22 @@ function renderBl() {
   $('blNote').textContent = BLT === 'bl' ? 'Trap di sini diabaikan sistem, untuk strategi defensif maupun ofensif. Trap di grupmu tidak terpengaruh.'
     : BLT === 'new' ? 'Unchecked: tebakan sistem yang belum pernah terlihat di scan. Banyak yang mungkin tidak ada di game.' : 'Valid: trap yang sudah pernah muncul di game, jadi kemungkinan besar nyata. Ketik awalan di atas lalu Tambah untuk memasukkannya ke Valid.';
   if (BLT === 'bl') {
-    $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr>${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('cnt', 'Counter', 'n')}${blth('n', 'Muncul', 'n')}<th></th></tr></thead><tbody>${a.map(t => {
+    BL_VIS = a.slice();
+    $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('cnt', 'Counter', 'n')}${blth('n', 'Muncul', 'n')}<th></th></tr></thead><tbody>${a.map(t => {
       const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), c = trapSolves(t).n, n = CONF[t] || 0;
-      return `<tr><td class="tn">${t}</td><td class="n" title="Sisa Solve/Total Kata Berawalan Ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n" title="Jawaban Lawan Yang Bisa Menjebak Balik">${c}${c >= CFG.K ? '+' : ''}</td><td class="n" title="Berapa Kali Muncul Di Scan">${n ? n + '×' : '—'}</td><td class="x"><button class="sm sq" onclick="blDel('${t}')" title="Hapus"><span class="ms">close</span></button></td></tr>`;
+      return `<tr>${blSelTd(t)}<td class="tn">${t}</td><td class="n" title="Sisa Solve/Total Kata Berawalan Ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n" title="Jawaban Lawan Yang Bisa Menjebak Balik">${c}${c >= CFG.K ? '+' : ''}</td><td class="n" title="Berapa Kali Muncul Di Scan">${n ? n + '×' : '—'}</td><td class="x"><button class="sm sq" onclick="blDel('${t}')" title="Hapus"><span class="ms">close</span></button></td></tr>`;
     }).join('')}</tbody></table>` : '<div class="status">Belum ada trap di blacklist.</div>';
   } else {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = 150;
-    const showN = BLT === 'seen';
-    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('r', 'Rasio', 'n')}${showN ? blth('n', 'Muncul', 'n') : ''}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr><td class="tn">${x.t}</td><td class="n" title="Sisa Solve/Total Kata Berawalan Ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" title="${x.e.toLocaleString('id-ID')} Kata Berakhiran Ini">${fmtR(x.r)}</td>${showN ? `<td class="n">${x.n ? x.n + '×' : '—'}</td>` : ''}<td class="x"><button class="sm sq" onclick="blAdd('${x.t}')" title="Masukkan Ke Blacklist"><span class="ms">block</span></button></td></tr>`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')} lagi, persempit pencarian.</div>` : ''}`
+    const showN = BLT === 'seen'; BL_VIS = list.slice(0, CAPN).map(x => x.t);
+    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('r', 'Rasio', 'n')}${showN ? blth('n', 'Muncul', 'n') : ''}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
+      `<tr>${blSelTd(x.t)}<td class="tn">${x.t}</td><td class="n" title="Sisa Solve/Total Kata Berawalan Ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" title="${x.e.toLocaleString('id-ID')} Kata Berakhiran Ini">${fmtR(x.r)}</td>${showN ? `<td class="n">${x.n ? x.n + '×' : '—'}</td>` : ''}<td class="x"><button class="sm sq" onclick="blAdd('${x.t}')" title="Masukkan Ke Blacklist"><span class="ms">block</span></button></td></tr>`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')} lagi, persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
-  $('blCount').textContent = '';
+  $('blCount').textContent = ''; blBarRender();
 }
+const blSelTh = () => `<th class="sel"><input type="checkbox" onclick="blSelAll(this.checked)" title="Pilih semua yang tampil"${BL_VIS.length && BL_VIS.every(t => BLSEL.has(t)) ? ' checked' : ''}></th>`;
+const blSelTd = t => `<td class="sel"><input type="checkbox" onchange="blSelTog('${t}',this.checked)"${BLSEL.has(t) ? ' checked' : ''}></td>`;
 // ---- ban awalan ----
 const banClean = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
 let OPP_PRED = { sig: '', list: [] }, BP_T = 0;
@@ -3766,7 +3802,7 @@ function cleanVis() {
   const rmin = cleanN(CLN.rmin), rmax = cleanN(CLN.rmax), emin = cleanN(CLN.emin), emax = cleanN(CLN.emax), smin = cleanN(CLN.smin), smax = cleanN(CLN.smax), q = CLN.q.trim().toLowerCase();
   const vis = cleanRows().filter(r => (CLN.cat < 0 || r.cat === CLN.cat) && (CLN.grp < 0 || r.gi === CLN.grp) && (!CLN.len || r.s.length === CLN.len) && (!q || r.s.includes(q))
     && (rmin === null || r.r >= rmin) && (rmax === null || r.r < rmax) && (emin === null || r.e >= emin) && (emax === null || r.e <= emax) && (smin === null || r.tot >= smin) && (smax === null || r.tot <= smax));
-  const val = r => CLN.sk === 'g' ? r.gi : CLN.sk === 'e' ? r.e : CLN.sk === 's' ? r.tot : r.r;       // bawaan: rasio paling jelek di atas
+  const val = r => CLN.sk === 'w' ? r.s : CLN.sk === 'g' ? r.gi : CLN.sk === 'e' ? r.e : CLN.sk === 's' ? r.tot : r.r;       // bawaan: rasio paling jelek di atas
   vis.sort((a, b) => { const x = val(a), y = val(b), c = x === y ? 0 : x < y ? -1 : 1; return c * CLN.sd || a.gi - b.gi || (a.s < b.s ? -1 : 1); });
   return vis;
 }
@@ -3775,7 +3811,7 @@ function openClean() {
   cleanFiltUi(); cleanRender(); $('cleanModal').style.display = 'flex';
 }
 function closeClean() { $('cleanModal').style.display = 'none'; }
-function cleanSort(k) { if (CLN.sk === k) CLN.sd = -CLN.sd; else { CLN.sk = k; CLN.sd = (k === 'g' || k === 'r') ? 1 : -1; } cleanRender(); }
+function cleanSort(k) { if (CLN.sk === k) CLN.sd = -CLN.sd; else { CLN.sk = k; CLN.sd = (k === 'g' || k === 'r' || k === 'w') ? 1 : -1; } cleanRender(); }
 function cleanSet(k, v) { CLN[k] = (k === 'cat' || k === 'grp' || k === 'len') ? +v : v; CLN.off = new Set(); cleanRender(); }
 function cleanPreset(p) {
   if (p === 'reset') Object.assign(CLN, { cat: -1, grp: -1, len: 0, q: '', rmin: '', rmax: '', emin: '', emax: '', smin: '', smax: '' });
@@ -3799,8 +3835,9 @@ function cleanRender() {
   const vis = cleanVis(), sel = vis.filter(r => !CLN.off.has(r.s)), tone = ['#ff5f7e', '#ffcc44', '#22c55e', '#7b8094'];
   const mlog = Math.log(1 + Math.max(1, ...vis.filter(r => r.r !== Infinity).map(r => r.r)));
   $('clnWhere').textContent = '';
+  { const th = $('clnTrapTh'); if (th) { th.classList.toggle('on', CLN.sk === 'w'); th.innerHTML = 'Trap' + (CLN.sk === 'w' ? `<span class="ms">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''); } }
   $('clnCols').innerHTML = [['g', 'Grup'], ['e', 'Akhir'], ['s', 'Solve'], ['r', 'Rasio']].map(([k, t]) => `<button class="cth cr${CLN.sk === k ? ' on' : ''}" onclick="cleanSort('${k}')">${t}${CLN.sk === k ? `<span class="ms">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button>`).join('');
-  $('clnStats').innerHTML = `<span>${vis.length} trap cocok, ${sel.length} dipilih</span><button class="sm" style="width:auto;padding:0 10px" onclick="cleanPreset('reset')">Reset filter</button>`;
+  $('clnStats').innerHTML = `<span>${vis.length} trap cocok, ${sel.length} dipilih</span><button class="sm" style="width:auto;padding:0 10px" onclick="cleanPreset('reset')">Reset Filter</button>`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<label class="crow"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)">
       <b>${r.s}</b><span class="cg cr" style="color:${gcolor(r.gi)}">#${r.gi + 1}</span><span class="bd cr">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw"><span class="rbar"><b style="width:${r.r === Infinity ? 100 : Math.max(3, Math.log(1 + r.r) / mlog * 100)}%;background:${dTier(r.r).c}"></b></span><span class="rv">${fmtR(r.r)}</span></span></label>`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
@@ -3822,11 +3859,17 @@ function removeSuffixes(rm, dropEmpty) {
   USED_UNDO.push({ cleanup: { mode: GM, pid: PRE[GM].active, before, after: JSON.parse(JSON.stringify(GROUPS)) } }); USED_REDO.length = 0;
   changed(); cleanRender();
 }
+function cleanDropEmpty() {      // hapus semua grup yang kosong, bisa diurungkan (Ctrl+Z)
+  const n = GROUPS.filter(g => !g.suffixes.length).length; if (!n) { toast('Tidak ada grup kosong'); return; }
+  const before = JSON.parse(JSON.stringify(GROUPS)); setGroups(GROUPS.filter(g => g.suffixes.length));
+  USED_UNDO.push({ cleanup: { mode: GM, pid: PRE[GM].active, before, after: JSON.parse(JSON.stringify(GROUPS)) } }); USED_REDO.length = 0;
+  changed(); CLN.off = new Set(); cleanFiltUi(); cleanRender(); toast(`${n} grup kosong dihapus`);
+}
 function cleanApply() {
   const rm = cleanVis().filter(r => !CLN.off.has(r.s)).map(r => r.s);
   if (!rm.length) return;
   if (!confirm(`Hapus ${rm.length} akhiran dari preset “${activePreset(GM).name}”?\n(Bisa diurungkan dengan Ctrl+Z)`)) return;
-  removeSuffixes(rm, $('clnEmpty').checked); CLN.off = new Set(); cleanFiltUi(); cleanRender(); toast(`${rm.length} akhiran dihapus`);
+  removeSuffixes(rm, false); CLN.off = new Set(); cleanFiltUi(); cleanRender(); toast(`${rm.length} akhiran dihapus`);
 }
 function cleanMove() {          // pindahkan semua trap yang dipilih ke satu grup (satu akhiran hanya di satu grup)
   const mv = cleanVis().filter(r => !CLN.off.has(r.s)).map(r => r.s), v = $('clnMoveG').value; if (!mv.length || v === '') return;
@@ -3835,7 +3878,6 @@ function cleanMove() {          // pindahkan semua trap yang dipilih ke satu gru
   if (!tg) return;
   GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => !set.has(x)));
   tg.suffixes.push(...mv);
-  if ($('clnEmpty').checked) setGroups(GROUPS.filter(g => g.suffixes.length));
   USED_UNDO.push({ cleanup: { mode: GM, pid: PRE[GM].active, before, after: JSON.parse(JSON.stringify(GROUPS)) } }); USED_REDO.length = 0;
   changed(); CLN.off = new Set(); cleanFiltUi(); cleanRender(); toast(`${mv.length} trap dipindah`);
 }
@@ -3934,11 +3976,17 @@ function discFit() {
 }
 addEventListener('resize', () => discFit());
 function discOpen(s) { setView('search'); setMode('start'); $('a').value = s; $('b').value = ''; search(); }
+function stuckSync() {      // tandai header lengket yang sedang menempel supaya sudutnya jadi kotak
+  const m = document.querySelector('main'); if (!m) return; const top = m.getBoundingClientRect().top;
+  document.querySelectorAll('.dsticky').forEach(s => s.classList.toggle('stuck', m.scrollTop > 2 && s.getBoundingClientRect().top <= top + 1.5));
+}
+(function () { const m = document.querySelector('main'); if (m) m.addEventListener('scroll', stuckSync, { passive: true }); addEventListener('resize', stuckSync); })();
 function fitSh(el) {      // tinggi header lengket selalu terukur ulang (tab/pencarian bisa membungkus), supaya header tabel tidak menyisakan celah
   const stk = el.querySelector('.dsticky'); if (!stk) return;
-  const set = () => el.style.setProperty('--sh', stk.offsetHeight + 'px'); set();
+  const set = () => { el.style.setProperty('--sh', stk.offsetHeight + 'px'); stuckSync(); }; set();
   if (window.ResizeObserver) new ResizeObserver(set).observe(stk);
 }
+function dbulkCol(sel) { DISC.bulkG = sel.value; sel.style.setProperty('--gc', sel.selectedOptions[0].dataset.c || 'var(--text)'); }
 function discFTog() { DISC.fOpen = !DISC.fOpen; lsSet('wh_discf', DISC.fOpen); renderDisc(); }
 function discSet(k, v) { DISC[k] = v; DISC.show = 120; renderDisc(); }
 function discRg(k, v, d) { v = String(v).trim(); DISC[k] = v === '' || !isFinite(+v) ? d : Math.max(0, +v); DISC.show = 120; renderDisc(); }
@@ -3948,6 +3996,12 @@ function discSort(k) { DISC.lsort = ''; if (DISC.key === k) DISC.dir = -DISC.dir
 function discSelTog(s, on) { DISC.sel = DISC.sel || new Set(); on ? DISC.sel.add(s) : DISC.sel.delete(s); renderDisc(); }
 function discSelAll(on) { DISC.sel = DISC.sel || new Set(); (DISC.shownKeys || []).forEach(s => on ? DISC.sel.add(s) : DISC.sel.delete(s)); renderDisc(); }
 function discSelClear() { DISC.sel = new Set(); renderDisc(); }
+function discBulkDel() {      // hapus semua trap terpilih dari grupnya
+  if (!DISC.sel || !DISC.sel.size) return; const set = new Set(DISC.sel), had = [...set].filter(s => GROUPS.some(g => g.suffixes.includes(s))).length;
+  if (!had) { toast('Tidak ada yang ada di grup'); return; }
+  if (!confirm(`Yakin hapus ${had} trap dari grupnya?`)) return;
+  GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => !set.has(x))); DISC.sel = new Set(); changed(); toast(`${had} trap dihapus dari grup`);
+}
 function discBulkAdd() {         // semua trap yang dipilih masuk ke satu grup pilihan (satu akhiran hanya di satu grup)
   const v = $('dbulkG') ? $('dbulkG').value : ''; if (v === '' || !DISC.sel || !DISC.sel.size) { toast('Pilih grup tujuan dulu'); return; }
   const list = [...DISC.sel], set = new Set(list);
@@ -4022,7 +4076,7 @@ function renderDisc(focusId) {
   const fAct = (DISC.len ? 1 : 0) + (DISC.lsort ? 1 : 0) + (DISC.minE !== CFG.minEnd || isFinite(DISC.maxE) ? 1 : 0) + (DISC.minS > 0 || DISC.maxS !== 5 ? 1 : 0) + (DISC.rmin > 0 || isFinite(DISC.rmax) ? 1 : 0) + (DISC.one ? 1 : 0) + (DISC.hideUnv ? 1 : 0) + (DISC.derived ? 1 : 0);
   const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? `<b>${fAct} diubah</b>` : 'bawaan'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
   DISC.sel = DISC.sel || new Set(); DISC.shownKeys = shown.map(d => d.s);
-  const bulk = DISC.sel.size ? `<div class="dbar"><div class="dbi"><span class="ms">task_alt</span><b>${DISC.sel.size.toLocaleString('id-ID')}</b><small>dipilih</small></div><label class="dbg"><span>Masukkan ke</span><select id="dbulkG" class="num">${GROUPS.map((x, k) => `<option value="${k}">#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new">＋ Grup baru</option></select></label><button class="dbp" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan</button><button class="dbx" onclick="discSelClear()"><span class="ms">close</span>Batal pilih</button></div>` : '';
+  const bulk = DISC.sel.size ? `<div class="dbar"><label class="dbg"><span>Masukkan ke</span><select id="dbulkG" class="num" style="--gc:${DISC.bulkG === 'new' ? 'var(--text)' : gcolor(+DISC.bulkG || 0)}" onchange="dbulkCol(this)">${GROUPS.map((x, k) => `<option value="${k}" data-c="${gcolor(k)}"${String(k) === String(DISC.bulkG || 0) ? ' selected' : ''}>#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new" data-c="var(--text)"${DISC.bulkG === 'new' ? ' selected' : ''}>＋ Grup baru</option></select></label><div class="dbb"><button class="dbp" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan (${DISC.sel.size.toLocaleString('id-ID')})</button>${(() => { const n = [...DISC.sel].filter(s => GROUPS.some(g => g.suffixes.includes(s))).length; return n ? `<button class="dbd" onclick="discBulkDel()"><span class="ms">delete</span>Hapus (${n.toLocaleString('id-ID')})</button>` : ''; })()}<button class="dbx" onclick="discSelClear()">Batal</button></div></div>` : '';
   const mainEl = document.querySelector('main'), keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
   el.innerHTML = `
     <div class="dhead"><h2 class="dtitle">Eksplor Trap</h2>
@@ -4483,14 +4537,14 @@ function kbDetail(r) {
     + (o && o.langErr ? '<span class="kpill o" title="Bahasa entri Wiktionary tidak bisa dicek">bahasa ?</span>' : '')
     + (o && o.err.length ? `<span class="kpill o" title="Sumber gagal dihubungi">gagal: ${o.err.join(', ')}</span>` : '');
   const have = KB.src.length || o;
-  const empty = `<div class="kbno"><span class="ms">${have ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Coba cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
+  const empty = `<div class="kbno"><span class="ms">${have ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
   const cp = ok.concat(rej).map(c => c.w), cpT = Math.ceil(cp.length / 15), cpI = cpT ? (KBCP[r.s] || 0) % cpT : 0;   // "Salin untuk bot": maks 15 kata per salinan
   const solves = solveWords.length ? solveWords.map(w => `<span class="dw">${w}</span>`).join('') : '<span class="kbmute">Belum ada solve di kamus.</span>';
   const rejBar = '';
   const content = views[tab] ? `<div class="kbws">${views[tab]}</div>` : (found.size ? '<div class="kbmute">Tidak ada.</div>' : empty);
   return `<div class="kbdet">
     <section class="kbsec">
-      <div class="kbsh"><h4>Solve sekarang <span class="kbn">${n(r.tot)}</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? 'Sudah dicek, klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span> Dicek</button><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Lihat di pencarian"><span class="ms">search</span> Pencarian</button></div></div>
+      <div class="kbsh"><h4>Solve sekarang <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? 'Sudah dicek, klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span> Dicek</button><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Lihat di pencarian"><span class="ms">search</span> Pencarian</button></div></div>
       <div class="dws">${solves}</div>
     </section>
     <section class="kbsec">
