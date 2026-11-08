@@ -1461,3 +1461,20 @@ details.nr .w{margin-top:6px}
 #oddsObs .kbox button{align-self:flex-start}
 
 #msFirst .dbt.u{color:var(--mute)}#msFirst .dbt.u.active{border-color:var(--mute)}#msFirst .dbt.active:not(.u){color:var(--text)}
+
+.adt td.x,.adt th.x{padding:0;width:48px;border-left:1px solid var(--line);text-align:center}.adt .msx2{min-height:46px}
+
+/* ===== tabel urutan scan v4: lebar tetap, kolom saling makan ruang ===== */
+#msdTbl{table-layout:fixed;width:100%}#msdTbl col.cg{width:52px}#msdTbl col.cn{width:38px}#msdTbl col.ce,#msdTbl col.cx{width:52px}
+#msdTbl td.g,#msdTbl th.g{width:52px}#msdTbl td.x,#msdTbl th.x{width:52px}#msdTbl td{overflow:hidden}
+.mscell{min-width:0;overflow:hidden}.mscell .msin.w{flex:1 1 0;min-width:0;width:0}.mscell .msin.t{flex:none}
+#msdTbl tr.editing td{background:color-mix(in srgb,#fbbf24 8%,transparent)}
+.msplk{all:unset;cursor:pointer;color:var(--mute);font-size:12px;text-decoration:underline dotted}.msplk:hover{color:var(--text)}
+
+.msbulk{position:sticky;bottom:0;z-index:6;margin:12px -16px 0;padding:10px 16px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 24px rgba(0,0,0,.5)}
+.msbulk button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;color:#ff5f7e;border-color:#ff5f7e}
+
+.adb small.adws{text-overflow:clip}
+
+#wdBody>*,#msdBody>*,#msprBody>*,#adsBody>*,#banPlBody>*{flex:none}
+.wdbox{flex:none}
