@@ -6,11 +6,11 @@ Semua langkah gratis. Total sekitar 30–40 menit.
 
 | Isi | Fungsi |
 |---|---|
-| `site\` | Halaman web yang di-host (`index.html`, `config.js`, `vercel.json`). **Folder inilah yang dipublikasikan Vercel (Root Directory = `site`).** |
+| `site\` | Halaman web yang di-host (`index.html`, folder `css\` dan `js\`, `config.js`, `vercel.json`). **Folder inilah yang dipublikasikan Vercel (Root Directory = `site`).** |
 | `bridge\` | Program scan layar untuk teman (tanpa kamus, tanpa halaman). Kodenya ada di GitHub; zip-nya dibagikan lewat Supabase. |
 | `supabase\setup.sql` | Skema database + aturan keamanan (dijalankan sekali di Supabase). |
 | `docs\` | Panduan ini. |
-| `tools\` | Alat bantu: `buat_zip.bat` (membuat `426800-Bridge.zip`), `update_site.bat` (menyalin `wordhelper\index.html` ke `site\`), `sign_update.py` (update otomatis Bridge), `powo_to_words.py` (daftar kata POWO, opsional). |
+| `tools\` | Alat bantu: `buat_zip.bat` (membuat `426800-Bridge.zip`), `update_site.bat` (menyalin `wordhelper\index.html` beserta folder `css\` dan `js\` ke `site\`), `sign_update.py` (update otomatis Bridge), `powo_to_words.py` (daftar kata POWO, opsional). |
 
 Folder `wordhelper\`, `WordHelper_Package\`, `models_cadangan\`, file `update.json` dan zip hanya ada di komputermu (diblokir `.gitignore`, tidak masuk GitHub).
 
@@ -60,7 +60,7 @@ Di Supabase: **Project Settings → API Keys**. Catat:
 
 1. Pasang <https://desktop.github.com>, lalu masuk dengan akun GitHub-mu.
 2. **File → Add local repository…** → pilih folder utama repo (yang berisi `site`, `bridge`, `supabase`, `docs`, `tools`). Kalau muncul peringatan "does not appear to be a Git repository" → klik **create a repository**, nama `426800`.
-3. Di panel kiri periksa daftar file. Harus ada `site/index.html`, `site/config.js`, `site/vercel.json`, `supabase/setup.sql`, dan dokumen. **Tidak boleh** ada `.zip`, `.pth`, `words.txt`, folder `wordhelper` atau `update_private.key` (sudah diblokir `.gitignore`).
+3. Di panel kiri periksa daftar file. Harus ada `site/index.html`, `site/css/style.css`, `site/js/app.js`, `site/js/gate.js`, `site/config.js`, `site/vercel.json`, `supabase/setup.sql`, dan dokumen. **Tidak boleh** ada `.zip`, `.pth`, `words.txt`, folder `wordhelper` atau `update_private.key` (sudah diblokir `.gitignore`).
 4. Kolom Summary isi `Versi pertama` → **Commit to main**.
 5. Klik **Publish repository** di bar atas. **Centang "Keep this code private"** (file SQL memuat emailmu) → **Publish repository**.
 
@@ -146,7 +146,7 @@ Bridge teman memeriksa pembaruan setiap kali tersambung ke situs. Yang dikirim h
 
 ## 11. Memperbarui
 
-Ubah `wordhelper\index.html` → klik `update_site.bat` (menyalinnya ke `site\`) → di GitHub Desktop tulis ringkasan, **Commit to main**, lalu **Push origin**. Vercel memperbarui situs sendiri dalam ±30 detik. Teman mendapat versi baru saat memuat ulang halaman; data mereka tidak terpengaruh. Mengubah `site\config.js` juga lewat cara yang sama.
+Ubah `wordhelper\index.html`, `wordhelper\css\` atau `wordhelper\js\` → klik `update_site.bat` (menyalinnya ke `site\`) → di GitHub Desktop tulis ringkasan, **Commit to main**, lalu **Push origin**. Vercel memperbarui situs sendiri dalam ±30 detik. Teman mendapat versi baru saat memuat ulang halaman; data mereka tidak terpengaruh. Mengubah `site\config.js` juga lewat cara yang sama.
 
 Jika `bridge.py` berubah, jalankan `buat_zip.bat` lagi dan kirim zip baru ke teman.
 

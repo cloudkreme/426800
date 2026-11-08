@@ -1,0 +1,555 @@
+/* ===== 426800: pintu masuk web (daftar / login / izin perangkat / sinkron data) =====
+   Mode lokal  : dibuka dari 127.0.0.1 / localhost  -> langsung jalan seperti biasa (tanpa login).
+   Mode cloud  : dibuka dari situs yang di-host     -> wajib login + akun disetujui + perangkat diizinkan.
+   Uji lokal mode cloud: http://127.0.0.1:8000/?cloud=1  (tambah &mock=1 untuk klien tiruan saat pengujian). */
+(function () {
+  'use strict';
+  const CFG = window.WH_CONFIG || {};
+  const QS = new URLSearchParams(location.search);
+  const LOCALH = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(location.hostname);
+  const FORCE = LOCALH && QS.get('cloud') === '1';
+  const MOCK = LOCALH && QS.get('mock') === '1';
+  const g = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const toast = t => { try { if (typeof window.toast === 'function') window.toast(t); } catch (e) {} };
+
+  // kunci localStorage yang ikut tersimpan di akun (pengaturan per-perangkat seperti ukuran sidebar & shortcut TIDAK ikut)
+  const SYNC_KEYS = ['wh_gm', 'wh_len', 'wh_ranked', 'wh_presets_v3', 'wh_cfg_v2', 'wh_adapt_v1', 'wh_bans_v1', 'wh_conf_v1', 'wh_odds_v1',
+    'wh_round_v1', 'wh_bl_v1', 'wh_info_v2', 'wh_rshow_v1', 'wh_opac_v2', 'wh_hideunv', 'wh_custom_v1', 'wh_baseov_v1', 'wh_kbcfg_v1', 'wh_kbign_v1', 'wh_kbchk_v1', 'wh_valid_v1', 'wh_rsec_v1', 'wh_odds_own_v1', 'wh_rfull_own_v1', 'wh_matches_v1'];
+  const SYNC_SET = new Set(SYNC_KEYS);
+  const META_KEY = 'wh_sync_meta';
+  const rawSet = Storage.prototype.setItem;
+
+  // ---------- panduan (selalu tersedia, juga di mode lokal) ----------
+  window.openGuide = function () { g('guideModal').style.display = 'flex'; const q = g('guideQ'); if (q) { q.value = ''; window.guideFilter(''); } };
+  window.closeGuide = function () { g('guideModal').style.display = 'none'; };
+  window.guideFilter = function (q) {
+    q = (q || '').trim().toLowerCase();
+    let hit = 0;
+    document.querySelectorAll('#guideBody details.gd').forEach(d => {
+      const ok = !q || d.textContent.toLowerCase().includes(q);
+      d.style.display = ok ? '' : 'none';
+      if (q && ok) { d.open = true; hit++; } else if (!q) d.open = d.hasAttribute('data-open');
+    });
+    const n = g('guideNone'); if (n) n.style.display = q && !hit ? '' : 'none';
+  };
+
+  function startApp() {                       // skrip aplikasi baru ada di bawah gerbang ini, jadi tunggu dokumen selesai dibaca
+    const run = () => {                       // kode aplikasi diambil dari js/app.js dan dijalankan setelah gerbang lolos (sama seperti sebelumnya, hanya sekarang file terpisah)
+      fetch('js/app.js', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => {
+        const s = document.createElement('script');
+        s.textContent = t;
+        document.body.appendChild(s);
+      }).catch(e => { const m = document.createElement('div'); m.style.cssText = 'padding:24px;color:#ff5f7e;font:14px Inter,sans-serif'; m.textContent = 'Gagal memuat aplikasi (js/app.js): ' + e.message; document.body.appendChild(m); });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  }
+
+  if (LOCALH && !FORCE) { startApp(); return; }
+
+  // ---------- mode cloud ----------
+  let sb = null, SESSION = null, PROFILE = null, DEVICE = null, started = false, pollT = null, hbT = null, adT = null;
+  const state = { sync: 'ok', syncAt: null, syncErr: '' };
+
+  function show(html) { g('gate').style.display = 'flex'; g('gateBox').innerHTML = html; }
+  function hide() { g('gate').style.display = 'none'; }
+  function loading(t) { show('<div class="gspin"></div><div class="gtxt">' + esc(t) + '</div>'); }
+  function errorScr(msg) {
+    show('<div class="gh">Terjadi masalah</div><div class="gmsg gerr" style="display:block">' + esc(msg) + '</div>' +
+      '<div class="grow"><button class="gbtn" onclick="location.reload()">Coba lagi</button></div>');
+  }
+  const SB_KEY = CFG.supabasePublishableKey || CFG.supabaseKey || CFG.supabaseAnonKey;      // kunci publik (publishable); nama lama supabaseAnonKey tetap diterima
+  if (!CFG.supabaseUrl || !SB_KEY) {
+    errorScr('Situs ini belum dikonfigurasi. Isi supabaseUrl dan supabasePublishableKey di config.js, lalu unggah ulang.');
+    return;
+  }
+  loading('Memeriksa akun…');
+
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = src;
+      s.onload = res; s.onerror = () => rej(new Error('Gagal memuat pustaka. Cek koneksi internetmu.'));
+      document.head.appendChild(s);
+    });
+  }
+  const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+
+  function deviceId() {
+    let id = null;
+    try { id = localStorage.getItem('wh_device_id'); } catch (e) {}
+    if (!id || id.length < 16) {
+      const a = new Uint8Array(16); crypto.getRandomValues(a);
+      id = 'd_' + Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+      try { rawSet.call(localStorage, 'wh_device_id', id); } catch (e) {}
+    }
+    return id;
+  }
+  function deviceLabel() {
+    const ua = navigator.userAgent;
+    const os = /Windows/i.test(ua) ? 'Windows' : /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Perangkat';
+    const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    return os + ' · ' + br;
+  }
+  async function getGeo() {                 // hanya provinsi & negara; IP tidak disimpan di sistem ini
+    if (MOCK) return { region: 'Jawa Barat', country: 'ID' };
+    const tryFetch = async (url, pick) => {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+      try { const r = await fetch(url, { signal: c.signal }); return pick(await r.json()); } catch (e) { return null; } finally { clearTimeout(t); }
+    };
+    let r = await tryFetch('https://ipwho.is/', j => j && j.success !== false && (j.region || j.country_code) ? { region: j.region || null, country: j.country_code || null } : null);
+    if (!r) r = await tryFetch('https://ipapi.co/json/', j => j && (j.region || j.country_code) ? { region: j.region || null, country: j.country_code || null } : null);
+    return r || { region: null, country: null };
+  }
+  const ago = ts => {
+    if (!ts) return '—';
+    const s = Math.max(0, (Date.now() - Date.parse(ts)) / 1000);
+    if (s < 90) return 'baru saja';
+    if (s < 3600) return Math.round(s / 60) + ' mnt lalu';
+    if (s < 86400) return Math.round(s / 3600) + ' jam lalu';
+    return Math.round(s / 86400) + ' hari lalu';
+  };
+  function authErr(e) {
+    const m = ((e && e.message) || '').toLowerCase();
+    if (m.includes('invalid login')) return 'Email atau password salah.';
+    if (m.includes('already registered') || m.includes('already been registered')) return 'Email ini sudah terdaftar. Silakan masuk.';
+    if (m.includes('rate limit') || m.includes('too many')) return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
+    if (m.includes('not confirmed')) return 'Email belum dikonfirmasi.';
+    if (m.includes('password')) return 'Password tidak valid atau terlalu lemah.';
+    return (e && e.message) || 'Terjadi kesalahan.';
+  }
+
+  // ---------- layar masuk / daftar ----------
+  function authScreen(tab, msg) {
+    const su = tab === 'signup';
+    show(
+      '<div class="gtabs"><button class="' + (su ? '' : 'on') + '" onclick="WHG.tab(\'login\')">Masuk</button><button class="' + (su ? 'on' : '') + '" onclick="WHG.tab(\'signup\')">Daftar</button></div>' +
+      '<form class="gform" onsubmit="event.preventDefault();WHG.' + (su ? 'signup' : 'login') + '()">' +
+      (su ? '<label class="gl"><span>Username Roblox</span><input id="gUser" type="text" autocomplete="username" maxlength="20" required></label>' : '') +
+      '<label class="gl"><span>Email</span><input id="gEmail" type="email" autocomplete="email" required></label>' +
+      '<label class="gl"><span>Password' + (su ? ' (min. 8 karakter)' : '') + '</span><input id="gPass" type="password" autocomplete="' + (su ? 'new-password' : 'current-password') + '" required></label>' +
+      (su ? '<label class="gl"><span>Ulangi password</span><input id="gPass2" type="password" autocomplete="new-password" required></label>' : '') +
+      '<div class="gmsg ' + (msg && msg.ok ? 'gok' : 'gerr') + '" id="gMsg" style="display:' + (msg ? 'block' : 'none') + '">' + esc(msg ? msg.t : '') + '</div>' +
+      '<button class="gbtn pri" id="gGo" type="submit">' + (su ? 'Kirim pendaftaran' : 'Masuk') + '</button></form>' +
+      (su ? '<div class="gnote">Pendaftaran harus disetujui admin. Admin akan melihat emailmu, jenis perangkat, dan perkiraan provinsi. Setelah disetujui, kamu hanya bisa masuk dari perangkat ini.</div>'
+          : ''));
+    const e = g(su ? 'gUser' : 'gEmail'); if (e) e.focus();
+  }
+  const val = id => (g(id) ? g(id).value : '');
+  function msg(t, ok) { const m = g('gMsg'); if (m) { m.textContent = t; m.className = 'gmsg ' + (ok ? 'gok' : 'gerr'); m.style.display = 'block'; } }
+  function busy(on) { const b = g('gGo'); if (b) b.disabled = on; }
+
+  async function login() {
+    const email = val('gEmail').trim(), pw = val('gPass');
+    if (!email || !pw) return msg('Isi email dan password.');
+    busy(true);
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) { busy(false); return msg(authErr(error)); }
+    SESSION = data.session; afterLogin();
+  }
+  async function signup() {
+    const email = val('gEmail').trim(), user = val('gUser').trim(), p1 = val('gPass'), p2 = val('gPass2');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Email tidak valid.');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(user)) return msg('Username Roblox: 3–20 karakter, hanya huruf, angka, atau _.');
+    if (p1.length < 8) return msg('Password minimal 8 karakter.');
+    if (p1 !== p2) return msg('Kedua password tidak sama.');
+    busy(true);
+    const { data, error } = await sb.auth.signUp({ email, password: p1, options: { data: { roblox_username: user } } });
+    if (error) { busy(false); return msg(authErr(error)); }
+    if (!data || !data.session) return authScreen('login', { ok: true, t: 'Pendaftaran dibuat. Cek emailmu untuk konfirmasi, lalu masuk.' });
+    SESSION = data.session; afterLogin();
+  }
+
+  // ---------- pendaftaran perangkat & izin ----------
+  async function afterLogin() {
+    loading('Memeriksa izin perangkat…');
+    let prof = null;
+    for (let i = 0; i < 3 && !prof; i++) {
+      try { const p = await sb.from('profiles').select('email,roblox_username,status,is_admin').eq('id', SESSION.user.id).maybeSingle(); prof = p.data; } catch (e) {}
+      if (!prof) await sleep(700);
+    }
+    if (!prof) return errorScr('Profil akun tidak ditemukan. Pastikan skema SQL di Supabase sudah dijalankan.');
+    PROFILE = prof;
+    let known = false;
+    try { known = localStorage.getItem('wh_dev_reg') === SESSION.user.id; } catch (e) {}
+    const geo = known ? { region: null, country: null } : await getGeo();
+    const r = await sb.rpc('register_device', { p_device_id: deviceId(), p_label: deviceLabel(), p_region: geo.region, p_country: geo.country });
+    if (r.error) return errorScr('Gagal mendaftarkan perangkat: ' + r.error.message);
+    const row = Array.isArray(r.data) ? r.data[0] : r.data;
+    DEVICE = { status: row.out_status, note: row.out_note, profile: row.out_profile };
+    try { rawSet.call(localStorage, 'wh_dev_reg', SESSION.user.id); } catch (e) {}
+    route();
+  }
+  function route() {
+    clearInterval(pollT);
+    if (DEVICE.status === 'rejected' || DEVICE.profile === 'rejected') return blockedScr('rejected');
+    if (DEVICE.status === 'denied' || DEVICE.status === 'revoked') return blockedScr(DEVICE.status);
+    if (DEVICE.status === 'approved' && DEVICE.profile === 'approved') return enter();
+    pendingScr();
+  }
+  function pendingScr() {
+    const reg = DEVICE.profile === 'pending';
+    show('<div class="gico"><span class="ms">hourglass_top</span></div>' +
+      '<div class="gh">' + (reg ? 'Pendaftaran terkirim' : 'Perangkat baru perlu izin') + '</div>' +
+      '<div class="gtxt">' + (reg
+        ? 'Admin sudah menerima pendaftaranmu dan akan memeriksanya. Halaman ini otomatis terbuka begitu kamu disetujui; kamu boleh menutup dan kembali lagi nanti.'
+        : 'Akun ini hanya boleh dipakai di perangkat yang sudah disetujui. Permintaan izin untuk <b>' + esc(deviceLabel()) + '</b> sudah dikirim ke admin. Halaman ini otomatis terbuka begitu disetujui.') + '</div>' +
+      '<div class="gnote">Masuk sebagai ' + esc(PROFILE.email) + '</div>' +
+      '<div class="grow"><button class="gbtn" onclick="WHG.logout()">Keluar</button></div>');
+    pollT = setInterval(async () => {
+      let r; try { r = await sb.rpc('device_heartbeat'); } catch (e) { return; }
+      if (!r || r.error) return;
+      const s = r.data;
+      if (s === 'approved' || s === 'unknown') { clearInterval(pollT); afterLogin(); }
+      else if (s === 'rejected' || s === 'denied' || s === 'revoked') { clearInterval(pollT); blockedScr(s); }
+    }, 4000);
+  }
+  function blockedScr(kind) {
+    const T = {
+      rejected: ['Pendaftaran ditolak', 'Admin menolak pendaftaran akun ini.'],
+      denied: ['Izin perangkat ditolak', 'Admin menolak izin untuk perangkat ini. Hubungi admin bila ini keliru.'],
+      revoked: ['Izin perangkat dicabut', 'Izin untuk perangkat ini sudah dicabut oleh admin.']
+    }[kind] || ['Akses ditolak', 'Hubungi admin.'];
+    show('<div class="gico bad"><span class="ms">block</span></div><div class="gh">' + T[0] + '</div><div class="gtxt">' + T[1] + '</div>' +
+      '<div class="grow"><button class="gbtn" onclick="WHG.logout()">Keluar</button></div>');
+  }
+
+  // ---------- data akun ----------
+  const metaGet = () => { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } };
+  const metaSet = m => { try { rawSet.call(localStorage, META_KEY, JSON.stringify(m)); } catch (e) {} };
+  const toRemote = raw => { try { return JSON.parse(raw); } catch (e) { return { __raw: raw }; } };
+  const toLocal = v => (v && typeof v === 'object' && v.__raw !== undefined) ? String(v.__raw) : JSON.stringify(v);
+
+  function wipeLocal() {
+    try { SYNC_KEYS.concat([META_KEY, 'wh_uid', 'wh_dev_reg']).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    idbDel('dict');
+    try { indexedDB.deleteDatabase('wh_kb'); } catch (e) {}
+    try { indexedDB.deleteDatabase('wh_pd'); } catch (e) {}
+  }
+  async function pullData() {
+    const { data, error } = await sb.from('user_data').select('k,v,updated_at');
+    if (error) throw error;
+    const meta = metaGet(), remote = {}, up = [];
+    (data || []).forEach(r => { remote[r.k] = r; });
+    for (const k of SYNC_KEYS) {
+      const r = remote[k]; let loc = null;
+      try { loc = localStorage.getItem(k); } catch (e) {}
+      if (r) {
+        const rt = Date.parse(r.updated_at), lt = meta[k] ? Date.parse(meta[k]) : 0;
+        if (loc === null || rt >= lt) { rawSet.call(localStorage, k, toLocal(r.v)); meta[k] = r.updated_at; } else up.push(k);
+      } else if (loc !== null) up.push(k);
+    }
+    metaSet(meta);
+    if (up.length) await pushKeys(up);
+  }
+  async function pushKeys(keys) {
+    const meta = metaGet(), rows = [];
+    for (const k of keys) {
+      let raw = null; try { raw = localStorage.getItem(k); } catch (e) {}
+      if (raw === null) continue;
+      if (!meta[k]) meta[k] = new Date().toISOString();
+      rows.push({ user_id: SESSION.user.id, k, v: toRemote(raw), updated_at: meta[k] });
+    }
+    if (!rows.length) return;
+    const { error } = await sb.from('user_data').upsert(rows, { onConflict: 'user_id,k' });
+    if (error) throw error;
+    metaSet(meta);
+  }
+  const dirty = new Set(); let flushT = null, retryT = null;
+  async function flush() {
+    clearTimeout(flushT);
+    if (!dirty.size) return;
+    const keys = [...dirty]; dirty.clear();
+    try { await pushKeys(keys); state.sync = 'ok'; state.syncAt = new Date().toISOString(); state.syncErr = ''; }
+    catch (e) {
+      keys.forEach(k => dirty.add(k)); state.sync = 'err'; state.syncErr = (e && e.message) || String(e);
+      clearTimeout(retryT); retryT = setTimeout(flush, 15000);
+      if (!flush.warned) { flush.warned = true; toast('Belum tersimpan ke akun, dicoba lagi'); }
+    }
+  }
+  function installSyncHook() {
+    Storage.prototype.setItem = function (k, v) {
+      rawSet.call(this, k, v);
+      if (this === localStorage && SYNC_SET.has(k)) {
+        const m = metaGet(); m[k] = new Date().toISOString(); metaSet(m);
+        dirty.add(k); clearTimeout(flushT); flushT = setTimeout(flush, 2500);
+      }
+    };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+    addEventListener('pagehide', flush);
+  }
+
+  // ---------- kamus bersama (di-cache di IndexedDB per versi) ----------
+  const idbOpen = () => new Promise((res, rej) => { const q = indexedDB.open('wh_dict', 1); q.onupgradeneeded = () => q.result.createObjectStore('d'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  async function idbGet(k) { try { const db = await idbOpen(); return await new Promise(res => { const r = db.transaction('d').objectStore('d').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); }); } catch (e) { return undefined; } }
+  async function idbSet(k, v) { try { const db = await idbOpen(); await new Promise(res => { const t = db.transaction('d', 'readwrite'); t.objectStore('d').put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
+  async function idbDel(k) { try { const db = await idbOpen(); await new Promise(res => { const t = db.transaction('d', 'readwrite'); t.objectStore('d').delete(k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
+
+  let dictVer = 0;
+  async function loadDict() {
+    const m = await sb.from('dict_meta').select('current_ver,word_count').eq('id', 1).maybeSingle();
+    if (m.error) throw m.error;
+    const ver = m.data ? m.data.current_ver : 0;
+    dictVer = ver;
+    if (!ver) return [];
+    const cached = await idbGet('dict');
+    if (cached && cached.ver === ver && Array.isArray(cached.words)) return cached.words;
+    const r = await sb.from('dict_chunks').select('idx,words').eq('ver', ver).order('idx');
+    if (r.error) throw r.error;
+    const words = [];
+    (r.data || []).forEach(c => c.words.split('\n').forEach(w => { w = w.trim().toLowerCase(); if (/^[a-z]{2,}$/.test(w)) words.push(w); }));
+    await idbSet('dict', { ver, words });
+    return words;
+  }
+  async function publishDict(words, mode, current, onProgress) {
+    let list = mode === 'merge' ? [...current, ...words] : words;
+    list = [...new Set(list)].sort();
+    if (!list.length) throw new Error('Tidak ada kata valid');
+    const m = await sb.from('dict_meta').select('current_ver,backup_ver').eq('id', 1).maybeSingle();
+    if (m.error) throw m.error;
+    const ver = Math.max(m.data ? m.data.current_ver : 0, (m.data && m.data.backup_ver) || 0) + 1;
+    await sb.from('dict_chunks').delete().eq('ver', ver);          // sisa unggahan gagal sebelumnya
+    const CH = 12000, total = Math.ceil(list.length / CH);
+    for (let i = 0, idx = 0; i < list.length; i += CH, idx++) {
+      const r = await sb.from('dict_chunks').insert([{ ver, idx, words: list.slice(i, i + CH).join('\n') }]);
+      if (r.error) throw r.error;
+      if (onProgress) onProgress(idx + 1, total);
+    }
+    const p = await sb.rpc('admin_publish_dict', { p_ver: ver, p_count: list.length });
+    if (p.error) throw p.error;
+    await idbDel('dict');
+    return list.length;
+  }
+  async function restoreDict() {
+    const r = await sb.rpc('admin_restore_dict');
+    if (r.error) throw r.error;
+    await idbDel('dict');
+    return r.data;
+  }
+
+  // ---------- masuk ke aplikasi ----------
+  async function enter() {
+    loading('Menyinkronkan data…');
+    try {
+      const last = localStorage.getItem('wh_uid');
+      if (last && last !== SESSION.user.id) wipeLocal();
+      rawSet.call(localStorage, 'wh_uid', SESSION.user.id);
+      rawSet.call(localStorage, 'wh_dev_reg', SESSION.user.id);
+    } catch (e) {}
+    try { await pullData(); } catch (e) { return errorScr('Gagal menyinkronkan data: ' + ((e && e.message) || e)); }
+    const loadDefaults = async () => { const { data, error } = await sb.from('app_defaults').select('k,v'); if (error) throw error; const o = {}; (data || []).forEach(r => { o[r.k] = r.v; }); return o; };
+    const saveDefault = async (k, v) => { const { error } = await sb.from('app_defaults').upsert({ k, v, updated_at: new Date().toISOString() }, { onConflict: 'k' }); if (error) throw error; };
+    window.WH_CLOUD = {
+      on: true, isAdmin: !!PROFILE.is_admin, email: PROFILE.email, username: PROFILE.roblox_username, bridgeOk: false,
+      loadDict, publishDict, restoreDict, state, saveDefault,
+      emptyDictMsg: () => PROFILE.is_admin ? 'Kamus default belum diunggah. Buka Lainnya → Admin → Kamus.' : 'Kamus default belum disiapkan. Kamu bisa memakai kamus sendiri lewat Lainnya → Impor & Ekspor → Kamus.'
+    };
+    try { window.WH_DEF = await loadDefaults(); } catch (e) { window.WH_DEF = null; }        // default dari admin (tabel belum ada = abaikan)
+    try { await loadSettings(); } catch (e) {}
+    installSyncHook();
+    hbT = setInterval(heartbeat, 45000);
+    started = true;
+    hide();
+    startApp();
+    postStart();
+  }
+  async function heartbeat() {
+    let r; try { r = await sb.rpc('device_heartbeat'); } catch (e) { return; }
+    if (!r || r.error) return;
+    if (r.data !== 'approved') location.reload();
+  }
+  const BRIDGE_FILE = '426800-Bridge.zip';
+  async function loadSettings() {                 // ada tidaknya file Bridge di bucket 'bridge' (bucket belum ada / belum diunggah -> tombol tersembunyi)
+    const r = await sb.storage.from('bridge').list('', { limit: 100 });
+    window.WH_CLOUD.bridgeOk = !r.error && (r.data || []).some(x => x.name === BRIDGE_FILE);
+    window.WH_CLOUD.fetchBridgeUpdate = async () => {      // paket pembaruan Bridge bertanda tangan (update.json); Bridge sendiri yang memeriksa tanda tangannya
+      const d = await sb.storage.from('bridge').download('update.json');
+      if (d.error || !d.data) return null;
+      try { const j = JSON.parse(await d.data.text()); return (j && j.version && j.code && j.sig) ? j : null; } catch (e) { return null; }
+    };
+  }
+  async function bridgeDl() {                     // tautan sementara (2 menit), dibuat hanya bila sesi sah
+    const r = await sb.storage.from('bridge').createSignedUrl(BRIDGE_FILE, 120, { download: BRIDGE_FILE });
+    if (r.error || !r.data) return toast('Gagal membuat tautan unduh: ' + ((r.error && r.error.message) || ''));
+    const a = document.createElement('a'); a.href = r.data.signedUrl; a.download = BRIDGE_FILE; document.body.appendChild(a); a.click(); a.remove();
+  }
+  window.bridgeDl = bridgeDl;
+  function bridgeUi() {                           // tombol di menu Lainnya + di Panduan; hanya ada bila file sudah diunggah admin
+    const ok = !!(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
+    const row = g('bridgeRow'); if (row) row.style.display = ok ? '' : 'none';
+    const slot = g('guideBridge'); if (slot) slot.innerHTML = ok ? '<a href="#" onclick="bridgeDl();return false" style="color:var(--ok);text-decoration:underline;cursor:pointer">tautan ini</a>' : '<span style="color:var(--mute)">tautan ini (belum tersedia)</span>';
+  }
+  function postStart() {
+    bridgeUi();
+    const row = g('acctRow'); if (row) row.style.display = '';
+    if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; const gh = g('guideHelp'); if (gh) gh.style.display = ''; const gr = g('guideRow'); if (gr) gr.style.display = 'none'; }   // admin: Panduan jadi ikon ? di samping judul
+    if (PROFILE.is_admin) { adminPoll(); adT = setInterval(adminPoll, 12000); }
+  }
+  let lastPend = -1;
+  async function adminPoll() {
+    let d; try { d = await sb.from('devices').select('id,user_id,status').eq('status', 'pending'); } catch (e) { return; }
+    if (!d || d.error) return;
+    const n = (d.data || []).filter(x => x.user_id !== SESSION.user.id).length;
+    const b = g('acctBadge'), mb = g('moreBtn');
+    if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; }
+    if (mb) mb.classList.toggle('has-badge', n > 0);
+    if (lastPend >= 0 && n > lastPend) toast('Ada permintaan baru menunggu');
+    if (n !== lastPend && g('adminModal') && g('adminModal').style.display === 'flex') adminRender();
+    lastPend = n;
+  }
+  async function logout() {
+    if (dirty.size && !confirm('Ada perubahan yang belum tersimpan ke akun. Keluar tetap?')) return;
+    try { await flush(); } catch (e) {}
+    try { await sb.rpc('device_logout'); } catch (e) {}
+    clearInterval(hbT); clearInterval(adT); clearInterval(pollT);
+    wipeLocal();
+    try { await sb.auth.signOut(); } catch (e) {}
+    location.reload();
+  }
+
+  // ---------- panel Akun & Perangkat (+ admin) ----------
+  const STAT = { pending: ['Menunggu', 'w'], approved: ['Diizinkan', 'ok'], denied: ['Ditolak', 'bad'], revoked: ['Dicabut', 'bad'], rejected: ['Ditolak', 'bad'] };
+  const chip = s => '<span class="gchip ' + (STAT[s] ? STAT[s][1] : '') + '">' + (STAT[s] ? STAT[s][0] : esc(s)) + '</span>';
+  const where = d => esc(d.label || 'Perangkat') + ' · ' + (d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : 'provinsi tidak diketahui');
+  window.openAcct = function () { g('acctModal').style.display = 'flex'; acctRender(); };
+  window.closeAcct = function () { g('acctModal').style.display = 'none'; };
+  const dtf = x => { if (!x) return '—'; const d = new Date(x), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + '.' + p(d.getMinutes()); };
+  const locf = d => d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : '—';
+  window.fpName = inp => { const t = inp.parentNode.querySelector('span'); t.textContent = inp.files[0] ? inp.files[0].name : 'Pilih file'; };
+  const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th' + (x === 'Aksi' ? ' class="stk"' : '') + '>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
+  async function acctRender() {
+    const body = g('acctBody'); if (!body || !SESSION) return;
+    const uid = SESSION.user.id, myDev = deviceId();
+    let devs = [];
+    try { const dv = await sb.from('devices').select('*').order('requested_at', { ascending: false }); devs = dv.data || []; } catch (e) {}
+    const mine = devs.filter(x => x.user_id === uid);
+    let h = '<div class="asec"><div class="at">Akun</div>' +
+      '<div class="akv"><span>Email</span><b>' + esc(PROFILE.email) + '</b></div>' +
+      '<div class="akv"><span>Username Roblox</span><b>' + esc(PROFILE.roblox_username || '—') + '</b></div>' +
+      '<div class="akv"><span>Peran</span><b>' + (PROFILE.is_admin ? 'Admin' : 'Anggota') + '</b></div>' +
+      '<div class="akv"><span>Data tersimpan</span><b>' + (state.sync === 'err' ? '<span style="color:#ff5f7e">gagal, akan dicoba lagi</span>' : state.syncAt ? 'tersinkron ' + ago(state.syncAt) : 'tersinkron') + '</b></div></div>';
+    h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir aktif', 'Status'], mine.map(d =>
+      '<tr><td>' + esc(d.label || 'Perangkat') + (d.device_id === myDev ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
+    h += '<div class="asec"><div class="at">Ganti password</div><div class="arow pwr"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
+    h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Log out</button></div>';
+    body.innerHTML = h;
+  }
+  const ADM = { tab: 'user' };
+  window.openAdmin = function () { g('adminModal').style.display = 'flex'; adminRender(); };
+  window.closeAdmin = function () { g('adminModal').style.display = 'none'; };
+  window.admTab = function (t) { ADM.tab = t; adminRender(); };
+  async function adminRender() {
+    const body = g('adminBody'); if (!body || !SESSION || !PROFILE.is_admin) return;
+    const tab0 = ADM.tab;
+    g('adminTabs').innerHTML = [['user', 'Pengguna'], ['bridge', 'Bridge'], ['dict', 'Kamus']].map(([k, l]) => '<button class="' + (ADM.tab === k ? 'on' : '') + '" onclick="admTab(\'' + k + '\')">' + l + (k === 'user' && lastPend > 0 ? ' <span class="gchip w">' + lastPend + '</span>' : '') + '</button>').join('');
+    let h = '';
+    if (ADM.tab === 'user') {
+      const uid = SESSION.user.id;
+      let devs = [], members = [];
+      try {
+        const [dv, mem] = await Promise.all([sb.from('devices').select('*').order('requested_at', { ascending: false }), sb.rpc('admin_list_members')]);
+        devs = dv.data || []; members = mem.data || [];
+      } catch (e) {}
+      const byUser = {}; devs.forEach(d => { (byUser[d.user_id] = byUser[d.user_id] || []).push(d); });
+      const emailOf = id => ((members.find(m => m.m_id === id) || {}).m_email) || '—';
+      const newReg = members.filter(m => m.m_status === 'pending' && m.m_id !== uid);
+      const pendDev = devs.filter(d => d.status === 'pending' && d.user_id !== uid && (members.find(m => m.m_id === d.user_id) || {}).m_status === 'approved');
+      const others = members.filter(m => m.m_id !== uid && m.m_status !== 'pending');
+      const btn = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '">' + t + '</button>';
+      const ibtn = (cls, fn, icon, tip) => '<button class="gbtn ' + cls + '" onclick="' + fn + '" data-tip="' + tip + '" style="padding:4px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
+      const acts = (a, b) => '<td class="stk"><div class="arow" style="flex-wrap:nowrap;gap:6px">' + a + b + '</div></td>';
+      h += '<div class="asec"><div class="at">Pendaftaran baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Mendaftar', 'Aksi'], newReg.map(m => {
+        const d = (byUser[m.m_id] || [])[0];
+        return '<tr><td>' + esc(m.m_email) + '</td><td>' + esc(m.m_roblox || '—') + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td>' + acts(ibtn('ok', "WHA.approve('" + m.m_id + "')", 'check', 'Setujui'), ibtn('bad', "WHA.reject('" + m.m_id + "')", 'close', 'Tolak')) + '</tr>';
+      }), 'Tidak ada.') + '</div>';
+      h += '<div class="asec"><div class="at">Menunggu izin <span class="gchip w">' + pendDev.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Diminta', 'Catatan', 'Aksi'], pendDev.map(d =>
+        '<tr><td>' + esc(emailOf(d.user_id)) + '</td><td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + (d.note ? esc(d.note) : '—') + '</td>' + acts(ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan'), ibtn('bad', "WHA.dev('" + d.id + "','denied')", 'close', 'Tolak')) + '</tr>'), 'Tidak ada.') + '</div>';
+      const rows = [];
+      const small = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '" style="padding:3px 9px;font-size:11px">' + t + '</button>';
+      others.forEach(m => {
+        const ds = byUser[m.m_id] || [], del = ibtn('bad', "WHA.delUser('" + m.m_id + "')", 'delete', 'Hapus akun beserta semua datanya (permanen)');
+        const sico = m.m_status === 'approved' ? '<span class="ms" data-tip="Diizinkan" style="color:var(--ok);font-size:17px;margin:0">check_circle</span>' : m.m_status === 'rejected' ? '<span class="ms" data-tip="Ditolak" style="color:#ff5f7e;font-size:17px;margin:0">cancel</span>' : chip(m.m_status);
+        const who = '<span style="display:inline-flex;align-items:center;gap:6px">' + esc(m.m_email) + sico + '</span>';
+        if (!ds.length) { rows.push('<tr><td>' + who + '</td><td>' + esc(m.m_roblox || '—') + '</td><td colspan="4" class="ate">Belum ada perangkat</td>' + acts('', del) + '</tr>'); return; }
+        ds.forEach((d, i) => rows.push('<tr>' + (i === 0 ? '<td>' + who + '</td><td>' + esc(m.m_roblox || '—') + '</td>' : '<td style="opacity:.5">' + who + '</td><td style="opacity:.5">' + esc(m.m_roblox || '—') + '</td>') +
+          '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td>' +
+          acts(d.status === 'approved' ? ibtn('warn', "WHA.dev('" + d.id + "','revoked')", 'block', 'Cabut izin: perangkat ini tidak bisa masuk sampai diizinkan lagi') : ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan perangkat ini'), del) + '</tr>'));
+      });
+      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Cabut izin</b> (ikon blokir kuning): perangkat tidak bisa masuk sampai diizinkan lagi (ikon centang). <b>Hapus akun</b> (ikon sampah merah): akun dan semua datanya dihapus permanen, termasuk semua perangkatnya.</div></div>';
+    } else if (ADM.tab === 'bridge') {
+      h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
+        '<div class="asec"><div class="at">Update otomatis</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna yang tersambung memperbarui dirinya sendiri.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
+    } else {
+      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan untuk semua akun. Impor Kamus di Impor & Ekspor hanya mengubah kamus pribadi, bukan ini.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
+    }
+    if (tab0 === ADM.tab) body.innerHTML = h;      // abaikan hasil yang terlambat bila tab sudah berpindah
+  }
+  const rpcDo = async (name, args, ok) => {
+    const r = await sb.rpc(name, args);
+    if (r.error) { toast('Gagal: ' + r.error.message); return; }
+    if (ok) toast(ok);
+    await Promise.all([acctRender(), adminRender()]); adminPoll();
+  };
+  window.WHA = {
+    approve: id => rpcDo('admin_approve_user', { p_uid: id }, 'Pendaftaran disetujui'),
+    reject: id => { if (confirm('Tolak pendaftaran ini?')) rpcDo('admin_reject_user', { p_uid: id }, 'Pendaftaran ditolak'); },
+    delUser: id => { if (confirm('Hapus akun ini beserta semua datanya? Tidak bisa dibatalkan.')) rpcDo('admin_delete_user', { p_uid: id }, 'Akun dihapus'); },
+    dev: (id, st) => rpcDo('admin_set_device', { p_id: id, p_status: st }, st === 'approved' ? 'Perangkat diizinkan' : st === 'denied' ? 'Perangkat ditolak' : 'Izin perangkat dicabut'),
+    delDev: id => { if (confirm('Hapus perangkat ini dari daftar?')) rpcDo('admin_delete_device', { p_id: id }, 'Perangkat dihapus'); },
+    pw: async () => {
+      const p = val('acctPw');
+      if (p.length < 8) return toast('Password minimal 8 karakter');
+      const { error } = await sb.auth.updateUser({ password: p });
+      if (error) return toast('Gagal: ' + authErr(error));
+      g('acctPw').value = ''; toast('Password diganti');
+    },
+    bridge: async () => {
+      const f = g('acctBridgeFile') && g('acctBridgeFile').files[0];
+      if (!f) return toast('Pilih file zip dulu');
+      toast('Mengunggah…');
+      const r = await sb.storage.from('bridge').upload(BRIDGE_FILE, f, { upsert: true, contentType: 'application/zip' });
+      if (r.error) return toast('Gagal: ' + r.error.message);
+      await loadSettings(); bridgeUi(); toast('Bridge diunggah'); adminRender();
+    },
+    defDict: async () => {
+      const f = g('acctDefFile') && g('acctDefFile').files[0];
+      if (!f) return toast('Pilih file kamus dulu');
+      let words; try { words = extractWords(await f.text(), f.name); } catch (e) { return toast('File tidak valid: ' + e.message); }
+      if (!words.length) return toast('Tidak ada kata valid');
+      if (!confirm('Ganti KAMUS DEFAULT untuk SEMUA anggota dengan ' + words.length.toLocaleString('id-ID') + ' kata? Kamus lama dicadangkan.')) return;
+      try { const n = await publishDict(words, 'replace', [], (i, t) => toast('Mengunggah ' + i + '/' + t + '…')); toast(n.toLocaleString('id-ID') + ' kata tersimpan sebagai default'); loadBase(); } catch (e) { toast('Gagal: ' + ((e && e.message) || e)); }
+    },
+    defDictRestore: async () => {
+      if (!confirm('Kembalikan kamus default ke versi sebelumnya?')) return;
+      try { await restoreDict(); toast('Kamus default dipulihkan'); loadBase(); } catch (e) { toast('Gagal: ' + ((e && e.message) || e)); }
+    },
+    bridgeUpd: async () => {
+      const f = g('acctUpdFile') && g('acctUpdFile').files[0];
+      if (!f) return toast('Pilih update.json dulu');
+      let j; try { j = JSON.parse(await f.text()); } catch (e) {}
+      if (!j || !j.version || !j.code || !j.sig) return toast('Bukan file update.json yang valid');
+      const r = await sb.storage.from('bridge').upload('update.json', f, { upsert: true, contentType: 'application/json' });
+      toast(r.error ? 'Gagal: ' + r.error.message : 'Update versi ' + j.version + ' diunggah');
+    },
+    bridgeDel: async () => {
+      if (!confirm('Hapus file Bridge dari penyimpanan?')) return;
+      const r = await sb.storage.from('bridge').remove([BRIDGE_FILE]);
+      if (r.error) return toast('Gagal: ' + r.error.message);
+      await loadSettings(); bridgeUi(); toast('File Bridge dihapus'); adminRender();
+    }
+  };
+  window.WHG = { tab: authScreen, login, signup, logout };
+
+  // ---------- mulai ----------
+  (async function init() {
+    try {
+      if (MOCK) { await loadScript('mock_sb.js'); sb = window.__WH_SB_FACTORY(CFG.supabaseUrl, SB_KEY); }
+      else { await loadScript(SB_SRC); sb = window.supabase.createClient((() => { try { return new URL(String(CFG.supabaseUrl).trim()).origin; } catch (e) { return CFG.supabaseUrl; } })(), SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'wh-auth' } }); }
+    } catch (e) { return errorScr(e.message); }
+    sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && started) location.reload(); });
+    let s = null;
+    try { s = (await sb.auth.getSession()).data.session; } catch (e) {}
+    if (!s) return authScreen('login');
+    SESSION = s; afterLogin();
+  })();
+})();
