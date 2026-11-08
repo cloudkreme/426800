@@ -1604,3 +1604,6 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .brreset{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px}
 
 #lsSub{margin-left:5px}
+
+.msdd{all:unset;box-sizing:border-box;width:100%;height:36px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px 0 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text)}.msdd:hover{border-color:var(--mute)}.msdd .ms{font-size:18px;color:var(--mute)}
+.msban .msfil3{padding:12px 14px 0}
