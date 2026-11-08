@@ -622,10 +622,10 @@ function msStore() {
         ${m.desc ? `<div class="msdesc">${esc(m.desc)}</div>` : ''}
         ${m.replay ? `<div class="msrp"><span>Kode replay</span><code>${esc(m.replay)}</code><button type="button" class="sm" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button></div>` : ''}
         <div class="msstat"><span><b>${n(lg.length)}</b> ronde scan</span><span><b>${n(ws.length)}</b> kata terpakai</span><span><b>${n(tl)}</b> huruf</span><span><b>${ws.length ? (tl / ws.length).toFixed(2) : '0'}</b> rata-rata panjang</span><span>mode <b>${esc(m.gm || '')}</b></span></div>
-        <div class="msbl"><span>Ban kamu</span><div class="blch2">${((m.bans && m.bans.me) || []).map(w => `<span class="msbp">${w}</span>`).join('') || '<em>tidak ada</em>'}</div></div>
-        <div class="msbl"><span>Ban lawan</span><div class="blch2">${((m.bans && m.bans.opp) || []).map(w => `<span class="msbp">${w}</span>`).join('') || '<em>tidak ada</em>'}</div></div>
-        <div class="msbl"><span>Urutan scan (${n(lg.length)})</span><div class="blch2">${(lg.length ? (allS ? sl : sl.slice(0, 80)).join('') + (!allS && sl.length > 80 ? `<button type="button" class="blmore" onclick="msMore('scans','${m.id}')">+${n(sl.length - 80)}</button>` : '') : '<em>tidak ada</em>')}</div></div>
-        <div class="msbl"><span>Word log (${n(ws.length)})</span><div class="blch2">${wl || '<em>tidak ada</em>'}</div></div>
+        <div class="msbl"><span>Ban kamu</span><div class="blch2">${((m.bans && m.bans.me) || []).map(w => `<span class="msbp">${w}</span>`).join('') || '<span class="status" style="padding:0">Tidak ada</span>'}</div></div>
+        <div class="msbl"><span>Ban lawan</span><div class="blch2">${((m.bans && m.bans.opp) || []).map(w => `<span class="msbp">${w}</span>`).join('') || '<span class="status" style="padding:0">Tidak ada</span>'}</div></div>
+        <div class="msbl"><span>Urutan scan (${n(lg.length)})</span><div class="blch2">${(lg.length ? (allS ? sl : sl.slice(0, 80)).join('') + (!allS && sl.length > 80 ? `<button type="button" class="blmore" onclick="msMore('scans','${m.id}')">+${n(sl.length - 80)}</button>` : '') : '<span class="status" style="padding:0">Tidak ada</span>')}</div></div>
+        <div class="msbl"><span>Word log (${n(ws.length)})</span><div class="blch2">${wl || '<span class="status" style="padding:0">Tidak ada</span>'}</div></div>
         <div class="row" style="gap:6px"><button type="button" onclick="msOpenSave('${m.id}')"><span class="ms">edit</span> Ubah</button><button type="button" onclick="msDel('${m.id}')" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e"><span class="ms">delete</span> Hapus</button></div>
       </div>`;
     }
@@ -637,10 +637,10 @@ function msStore() {
     const all = [...cnt].filter(([w]) => !bq || w.includes(bq)).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
     const picked = [...S], rest = all.filter(([w]) => !S.has(w)).slice(0, 400), op = !!(MSF.bx && MSF.bx[side]), total = picked.length + rest.length;
     const pill = ([w, c], on) => `<button type="button" class="msbp${on ? ' on' : ''}" onclick="msBan('${side}','${w}')">${w}<small>${c}</small></button>`;
-    return `<div class="msbc"><input type="search" class="num" placeholder="${title}…" autocomplete="off" spellcheck="false" value="${esc(MSF['q_' + side] || '')}" oninput="MSF['q_${side}']=this.value;msStore();var e=document.getElementById('msq_${side}');e.focus();e.setSelectionRange(e.value.length,e.value.length)" id="msq_${side}"><div class="blch2 msbl2" data-side="${side}"${op ? '' : ` data-total="${total}"`}>${picked.map(w => pill([w, cnt.get(w) || 0], true)).join('')}${rest.map(x => pill(x, false)).join('') || (picked.length ? '' : '<em>tidak ada</em>')}${total ? `<button type="button" class="msbmore" onclick="msbExp('${side}')">${op ? 'Sembunyikan' : '+0'}</button>` : ''}</div></div>`;
+    return `<div class="msbc"><input type="search" class="num" placeholder="${title}…" autocomplete="off" spellcheck="false" value="${esc(MSF['q_' + side] || '')}" oninput="MSF['q_${side}']=this.value;msStore();var e=document.getElementById('msq_${side}');e.focus();e.setSelectionRange(e.value.length,e.value.length)" id="msq_${side}"><div class="blch2 msbl2" data-side="${side}"${op ? '' : ` data-total="${total}"`}>${picked.map(w => pill([w, cnt.get(w) || 0], true)).join('')}${rest.map(x => pill(x, false)).join('') || (picked.length ? '' : '<span class="status" style="padding:0">Tidak ada</span>')}${total ? `<button type="button" class="msbmore" onclick="msbExp('${side}')">${op ? 'Sembunyikan' : '+0'}</button>` : ''}</div></div>`;
   };
   const bans = `<details class="msban"${MSF.banOpenAcc || MSF.banMe.size || MSF.banOpp.size || MSF.res || MSF.mode ? ' open' : ''} ontoggle="MSF.banOpenAcc=this.open"><summary><span class="ms">filter_list</span> Filter${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0) ? ` <b>${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0)}</b>` : ''}${MSF.banMe.size + MSF.banOpp.size || (MSF.q_opp || MSF.q_me) ? '<button type="button" class="sm msrst" onclick="event.preventDefault();event.stopPropagation();msbReset()">Reset Filter</button>' : ''}<span class="ms ch">expand_more</span></summary><div class="msfil3">${msDD('res','ms')}${msDD('mode','ms')}</div><div class="msbg"><div><span class="msbt">Ban Lawan</span>${bcol('opp', MSF.banOpp, 'Cari ban lawan')}</div><div><span class="msbt">Ban Kamu</span>${bcol('me', MSF.banMe, 'Cari ban kamu')}</div></div></details>`;
-  body.innerHTML = `<div class="msfil"><input type="search" id="msQ" placeholder="Cari lawan, deskripsi, atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSF.q)}" oninput="MSF.q=this.value;MSF.open='';msStore();var e=document.getElementById('msQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>${bans}<div class="status">${n(list.length)} dari ${n(MATCHES.length)} match</div><div class="mslist">${list.length ? mslTable(list) : `<div class="status">${MATCHES.length ? 'Tidak ada match yang cocok.' : 'Belum ada match tersimpan. Klik ikon simpan atau tekan ' + esc(SC.savematch || 'Alt+S') + ' sebelum reset.'}</div>`}</div>`;
+  body.innerHTML = `<div class="msfil"><input type="search" id="msQ" placeholder="Cari lawan, deskripsi, atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSF.q)}" oninput="MSF.q=this.value;MSF.open='';msStore();var e=document.getElementById('msQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>${bans}<div class="status">${n(list.length)} dari ${n(MATCHES.length)} match</div><div class="mslist">${list.length ? mslTable(list) : `<div class="status">${MATCHES.length ? 'Tidak ada match yang cocok.' : 'Belum ada match. Simpan dengan ' + esc(SC.savematch || 'Alt+S') + '.'}</div>`}</div>`;
   body.querySelectorAll('select.gcol').forEach(gcolSync); msbFit();
 }
 function adTab(t) { ADTAB = t; renderAd(); }
@@ -1771,15 +1771,17 @@ function renderView() {
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
-const BR_LOG = [      // b = nomor build internal Bridge (angka yang dipakai pembaruan otomatis)
-  { v: '1.7', d: '2026-11-08T00:10:39+08:00', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar sendiri kalau huruf di tepi terpotong', 'Awalan berhuruf depan J (“jo”, “ja”) terbaca utuh; hasil ragu dibaca ulang'] },
-  { v: '1.6', d: '2026-11-07T20:57:10+08:00', t: ['Tulisan “NO BANS” di panel ban tidak lagi terbaca sebagai awalan'] },
-  { v: '1.5', d: '2026-11-07T16:29:44+08:00', t: ['Area scan dan shortcut tersimpan di folder pengguna, tidak hilang saat Bridge diperbarui', 'Penyimpanan pengaturan lebih aman'] },
-  { v: '1.4', d: '2026-11-07T16:15:43+08:00', t: ['Scan ban jauh lebih cepat dan akurat (potong per kata, baca ulang tiap kata)', 'Judul panel ban disaring lebih rapi', 'Bacaan ragu dibaca ulang diam-diam di latar belakang'] },
-  { v: '1.3', d: '2026-11-07T15:29:07+08:00', t: ['Mengeklik jendela konsol tidak lagi membekukan Bridge'] },
-  { v: '1.2', d: '2026-11-07T15:17:41+08:00', t: ['Scan awalan memberi beberapa kemungkinan bacaan', 'Jalur cepat (2 bacaan), baca ulang teliti hanya saat ragu', 'Ban dibaca per sisi (kamu dan lawan)'] },
-  { v: '1.1', d: '2026-11-07T14:33:47+08:00', t: ['Konsol berwarna dengan banner 426800', 'Peringatan teknis disembunyikan'] },
-  { v: '1.0', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
+const BR_LOG = [
+  { v: '18', d: '2026-11-09T02:43:00+08:00', t: ['Area ban menyimpan gambar terakhir yang dibaca, jadi klik area ban di peta membuka Last Scanned', 'Area awalan dan ban bisa diatur lewat angka dimensi dari web (kiri, atas, lebar, tinggi)'] },
+  { v: '17', d: '2026-11-09T01:30:00+08:00', t: ['Popup status Bridge menampilkan peta area yang dipilih di layar, dengan gambar scan terakhir'] },      // v = nomor versi Bridge (sama dengan yang tampil di konsol dan dipakai pembaruan otomatis)
+  { v: '16', d: '2026-11-08T00:10:39+08:00', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar sendiri kalau huruf di tepi terpotong', 'Awalan berhuruf depan J (“jo”, “ja”) terbaca utuh; hasil ragu dibaca ulang'] },
+  { v: '15', d: '2026-11-07T20:57:10+08:00', t: ['Tulisan “NO BANS” di panel ban tidak lagi terbaca sebagai awalan'] },
+  { v: '14', d: '2026-11-07T16:29:44+08:00', t: ['Area scan dan shortcut tersimpan di folder pengguna, tidak hilang saat Bridge diperbarui', 'Penyimpanan pengaturan lebih aman'] },
+  { v: '13', d: '2026-11-07T16:15:43+08:00', t: ['Scan ban jauh lebih cepat dan akurat (potong per kata, baca ulang tiap kata)', 'Judul panel ban disaring lebih rapi', 'Bacaan ragu dibaca ulang diam-diam di latar belakang'] },
+  { v: '12', d: '2026-11-07T15:29:07+08:00', t: ['Mengeklik jendela konsol tidak lagi membekukan Bridge'] },
+  { v: '11', d: '2026-11-07T15:17:41+08:00', t: ['Scan awalan memberi beberapa kemungkinan bacaan', 'Jalur cepat (2 bacaan), baca ulang teliti hanya saat ragu', 'Ban dibaca per sisi (kamu dan lawan)'] },
+  { v: '10', d: '2026-11-07T14:33:47+08:00', t: ['Konsol berwarna dengan banner 426800', 'Peringatan teknis disembunyikan'] },
+  { v: '9', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
   { v: '1.26', d: '2026-11-09T03:30:00+08:00', t: [
@@ -4623,7 +4625,7 @@ function pickOcr(m) {
   if (BL.has(first)) { toast(`“${first}” ada di blacklist, scan lagi`); return ''; }
   return first;
 }
-const BRIDGE_LATEST = 16;
+const BRIDGE_LATEST = 18;
 let SCANP_T = 0;
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang
   let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; document.body.appendChild(el); }
