@@ -1138,6 +1138,18 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .mck{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;font-size:13px;cursor:pointer;min-width:120px}
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
+.mrow.here{border-color:#fff}
+.kbstat:empty,.status:empty{display:none}
+@container (min-width: 1000px){#disc .dfwrap .dfilters,#kb .dfwrap .dfilters{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#disc .dtools .seg{flex:1 1 100%;display:flex}#disc .dtools .dbt{flex:1 1 0;justify-content:center;white-space:nowrap}
+#disc .dtools .dsrch{flex:1 1 100%}
+@container (min-width:560px){}
+.dbar{position:sticky;bottom:calc(var(--sidebh,0px) + 14px);z-index:11;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;background:var(--card);border-top:1px solid color-mix(in srgb,var(--ok) 60%,var(--line));border-bottom:1px solid color-mix(in srgb,var(--ok) 60%,var(--line));box-shadow:0 -12px 26px -12px rgba(0,0,0,.65),0 12px 26px -12px rgba(0,0,0,.65)}
+.dbi{display:flex;align-items:center;gap:6px}.dbi .ms{color:var(--ok);font-size:20px;margin:0}.dbi b{font-size:16px}.dbi small{color:var(--mute);font-size:12px}
+.dbg{flex:1 1 200px;min-width:0;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;white-space:nowrap}.dbg select{flex:1;min-width:0;height:34px;color:var(--text)}
+.dbp,.dbx{height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:13px;padding:0 12px}.dbp{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.dbp .ms,.dbx .ms{font-size:18px;margin:0}
+@media (max-width:560px){.dbi{flex:1 1 100%}.dbg{flex:1 1 100%}.dbp,.dbx{flex:1 1 0}}
+.kbc b,.kbsol .dw b,.dw b{font-weight:inherit}.kbc{font-weight:500}
 .tsw{position:relative;flex:none;display:inline-block;width:42px;height:24px;cursor:pointer}
 .tsw input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .tsw i{position:absolute;inset:0;border-radius:12px;background:var(--bg);border:1px solid var(--line);transition:background .15s,border-color .15s}
@@ -1164,7 +1176,7 @@ header .top>#btnAddWord,header .top>#btnAddTrap{display:inline-flex;align-items:
 .dfwrap{container-type:inline-size;border-bottom:1px solid var(--line)}
 .dfwrap .dfilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 12px 14px;border-bottom:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
 .dfwrap .dfilters label{min-width:0;width:auto;align-items:stretch}.dfwrap .dfilters .num{width:100%;box-sizing:border-box}.dfwrap .dfilters label.lr{grid-column:span 2}
-@container (min-width: 640px){.dfwrap .dfilters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (min-width: 640px){.dfwrap .dfilters{grid-template-columns:repeat(4,minmax(0,1fr))}.dfwrap .dfilters label.lw{grid-column:span 2}}
 @media (max-width:900px){.dtable thead th:nth-child(2),.dtable td.pw{width:36%}.dtable td{padding-left:4px;padding-right:4px}}.mck{min-width:0}.mck .mdot{width:10px;height:10px;border-radius:50%;flex:none}
 .tg{border-radius:3px;padding:1px 0}.mck input{accent-color:var(--ok);margin:0}
 .azt{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 0;border-radius:6px;line-height:1.15}.azt b{font-size:13px}.azt small{font-size:10px;color:var(--mute)}
@@ -1216,7 +1228,7 @@ select option{background:#1a1c28;color:#e6e8f0}
 .dtable tr.drt{cursor:pointer}.dtable tr.drt:hover td{background:rgba(255,255,255,.03)}.dtable tr.open td{background:rgba(255,255,255,.04)}
 .dtable .vfy{font-size:14px;margin-left:6px;color:#3dffb0;vertical-align:-.15em}
 .dtable .from{display:block;margin:2px 0 0;color:var(--mute);font-weight:500;font-size:11px}
-.dtable td.act button.acc{border-color:var(--ok);background:var(--ok);color:#06110c}
+.dtable td.act button.acc{border-color:var(--gc);background:color-mix(in srgb,var(--gc) 16%,transparent);color:var(--gc)}
 .dtable tr.drow>td{padding:0;white-space:normal;background:#13151f}
 .dbox{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .dbh{display:flex;align-items:center;justify-content:space-between}.dtier{font-weight:700;font-size:13px}.dbh button{width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}.dcols{display:grid;grid-template-columns:3fr 7fr;gap:20px;align-items:start;margin-top:10px}.dcols .dlab{margin-top:0}.dws{position:relative}.dmore{color:var(--mute);font-size:12px;cursor:pointer;padding:2px 4px}.dmore:hover{color:var(--ok);text-decoration:underline}.dcols>div{min-width:0}@media (max-width:700px){.dcols{grid-template-columns:1fr}}
@@ -2696,7 +2708,7 @@ function oddsAdmRender() {
   if (!(window.WH_CLOUD && window.WH_CLOUD.on)) { el.innerHTML = ''; return; }
   if (window.WH_CLOUD.isAdmin) {
     const on = !!lsGet('wh_adm_save_def', false);
-    el.innerHTML = `<div class="kbox"><div><b>Simpan sebagai default semua akun</b>${on ? '<small>Jadi default semua akun</small>' : ''}</div><label class="tsw" title="Simpan sebagai default semua akun"><input type="checkbox" ${on ? 'checked' : ''} onchange="admSaveSet(this.checked)"><i></i></label></div>`;
+    el.innerHTML = `<div class="kbox"><div><b>Simpan sebagai default semua akun</b></div><label class="tsw" title="Simpan sebagai default semua akun"><input type="checkbox" ${on ? 'checked' : ''} onchange="admSaveSet(this.checked)"><i></i></label></div>`;
   } else {
     const own = ODMODES.some(m => Object.keys(ODDS_OWN[m]).length) || RFULL_OWN > 0;
     el.innerHTML = (whd() ? '<div class="status" style="line-height:1.5">Angka awal dari default admin.</div>' : '') + (own ? '<button style="margin-top:6px" onclick="oddsResetOwn()"><span class="ms">restore</span> Kembalikan ke default admin</button>' : '');
@@ -3543,7 +3555,11 @@ function openBl() { renderBl(); $('blModal').style.display = 'flex'; setTimeout(
 function closeBl() { $('blModal').style.display = 'none'; }
 function openRules() { RM = GM; fillCfg(); $('ruleModal').style.display = 'flex'; }
 function closeRules() { $('ruleModal').style.display = 'none'; }
-function openSettings() { $('setModal').style.display = 'flex'; }
+function openSettings() {
+  const cls = document.body.classList, here = cls.contains('v-db') ? "openDb('base')" : cls.contains('v-kb') ? "setView('kb')" : cls.contains('v-disc') ? "setView('disc')" : '';
+  document.querySelectorAll('#setModal .mrow').forEach(r => r.classList.toggle('here', !!here && (r.getAttribute('onclick') || '').includes(here)));
+  $('setModal').style.display = 'flex';
+}
 function closeSettings() { $('setModal').style.display = 'none'; }
 function sideMenu(ev) {
   showMenu(ev, [{ t: '<span class="ms">download</span> Impor trap', fn: 'openImport()' }, { t: '<span class="ms">upload</span> Ekspor trap', fn: 'openExport()' },
@@ -3994,7 +4010,7 @@ function renderDisc(focusId) {
   const fAct = (DISC.len ? 1 : 0) + (DISC.lsort ? 1 : 0) + (DISC.minE !== CFG.minEnd || isFinite(DISC.maxE) ? 1 : 0) + (DISC.minS > 0 || DISC.maxS !== 5 ? 1 : 0) + (DISC.rmin > 0 || isFinite(DISC.rmax) ? 1 : 0) + (DISC.one ? 1 : 0) + (DISC.hideUnv ? 1 : 0) + (DISC.derived ? 1 : 0);
   const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? `<b>${fAct} diubah</b>` : 'bawaan'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
   DISC.sel = DISC.sel || new Set(); DISC.shownKeys = shown.map(d => d.s);
-  const bulk = DISC.sel.size ? `<div class="dbulk"><b>${DISC.sel.size} dipilih</b><span>Masukkan ke</span><select id="dbulkG" class="num">${GROUPS.map((x, k) => `<option value="${k}">#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new">＋ Grup baru</option></select><button class="sm acc" style="--gc:var(--ok);width:auto;padding:0 12px" onclick="discBulkAdd()">Masukkan</button><button class="sm" style="width:auto;padding:0 10px" onclick="discSelClear()">Batal pilih</button></div>` : '';
+  const bulk = DISC.sel.size ? `<div class="dbar"><div class="dbi"><span class="ms">task_alt</span><b>${DISC.sel.size.toLocaleString('id-ID')}</b><small>dipilih</small></div><label class="dbg"><span>Masukkan ke</span><select id="dbulkG" class="num">${GROUPS.map((x, k) => `<option value="${k}">#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new">＋ Grup baru</option></select></label><button class="dbp" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan</button><button class="dbx" onclick="discSelClear()"><span class="ms">close</span>Batal pilih</button></div>` : '';
   const mainEl = document.querySelector('main'), keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
   el.innerHTML = `
     <div class="dhead"><h2 class="dtitle">Eksplor Trap</h2>
@@ -4005,7 +4021,7 @@ function renderDisc(focusId) {
         <div class="dsticky"><div class="dtools">
           <div class="seg">${tabBtn('mine', 'Trap-ku', mine.length)}${tabBtn('cand', 'Kandidat', cand.length)}${tabBtn('all', 'Semua', mine.length + cand.length)}</div>
           <div class="dsrch"><input id="dq" type="search" placeholder="Cari potongan…" autocomplete="off" value="${esc(DISC.q)}" oninput="discQ(this.value)"><span class="count">${rows.length.toLocaleString('id-ID')}/${all.length.toLocaleString('id-ID')}</span></div>
-        </div>${bulk}</div>${filtersBlock}
+        </div></div>${filtersBlock}
         <div class="dscroll"><table class="dtable">
           <thead><tr><th class="sel"><input type="checkbox" onclick="discSelAll(this.checked)" title="Pilih semua yang tampil"${shown.length && shown.every(d => DISC.sel.has(d.s)) ? ' checked' : ''}></th>${th('w', 'Potongan')}${th('g', 'Grup')}${th('e', 'Akhir', 'rn')}${th('s', 'Awal', 'rn')}${th('r', 'Rasio', 'rn')}<th></th></tr></thead>
           <tbody>${shown.map(d => {
@@ -4014,9 +4030,10 @@ function renderDisc(focusId) {
               <td onclick="event.stopPropagation()"><select class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)}"` : ''} title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Tanpa grup'}" onchange="discGrp('${d.s}',this.value)"><option value="">–</option>${GROUPS.map((x, k) => `<option value="${k}"${k === d.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">＋ Grup baru</option></select></td>
               <td class="rn">${d.e.toLocaleString('id-ID')}</td><td class="rn${d.tot <= 1 ? ' bad' : ''}">${d.rem === d.tot ? d.tot : d.rem + '/' + d.tot}</td>
               <td class="rn"><div class="rcell"><div class="bar"><b style="width:${w}%;background:${t.c}"></b></div><span class="rv">${fmtR(d.r)}</span></div></td>
-              <td class="act">${g ? `<button class="sm acc" style="--gc:${gcolor(d.gi)}" onclick="event.stopPropagation();discDel('${d.s}')" data-tip="Hapus dari grup #${d.gi + 1}"><span class="ms">check</span></button>` : `<button class="sm" onclick="event.stopPropagation();discMenu(event,'${d.s}')" data-tip="Masukkan ke grup"><span class="ms">add</span></button>`}</td></tr>${DISC.open === d.s ? discDetail(d) : ''}`;
+              <td class="act">${g ? `<button class="sm acc" style="--gc:${gcolor(d.gi)}" onclick="event.stopPropagation();discDel('${d.s}')" data-tip="Hapus dari grup #${d.gi + 1}"><span class="ms">bookmark_added</span></button>` : `<button class="sm" onclick="event.stopPropagation();discMenu(event,'${d.s}')" data-tip="Masukkan ke grup"><span class="ms">add</span></button>`}</td></tr>${DISC.open === d.s ? discDetail(d) : ''}`;
           }).join('') || `<tr><td colspan="7" class="emptyrow">${DISC.tab === 'mine' ? 'Belum ada trap di grupmu. Buka tab Kandidat untuk mencari.' : 'Tidak ada yang cocok dengan filter ini.'}</td></tr>`}</tbody>
         </table></div>${rows.length > SHOW ? `<div class="more" style="cursor:pointer" onclick="DISC.show+=300;renderDisc()">+${(rows.length - SHOW).toLocaleString('id-ID')} lagi · tampilkan</div>` : ''}
+        ${bulk}
       </div>
       <aside class="dside">
         <div class="panel"><h3>Cara membaca</h3>
@@ -4036,9 +4053,9 @@ function renderDisc(focusId) {
 
 // ---------- Eksplor Solve Baru: cari kata baru untuk awalan yang solve-nya sedikit ----------
 const KBF = { open: !!lsGet('wh_kbf', false) };
-const kbFAct = () => (KBCFG.len ? 1 : 0) + (KBCFG.minS !== 0 || KBCFG.maxS !== 3 ? 1 : 0) + (KBCFG.zero !== 'seen' ? 1 : 0) + (KBCFG.minE !== CFG.minEnd ? 1 : 0) + (KBCFG.sort !== 's' ? 1 : 0) + (KBCFG.only ? 1 : 0) + (KBCFG.sf !== 'all' ? 1 : 0) + (KBCFG.chk !== 'hide' ? 1 : 0);
+const kbFAct = () => (KBCFG.len ? 1 : 0) + (KBCFG.minS !== 0 || KBCFG.maxS !== 3 ? 1 : 0) + (KBCFG.zero !== 'seen' ? 1 : 0) + (KBCFG.minE !== CFG.minEnd || KBCFG.maxE ? 1 : 0) + (KBCFG.sort !== 's' ? 1 : 0) + (KBCFG.only ? 1 : 0) + (KBCFG.sf !== 'all' ? 1 : 0) + (KBCFG.chk !== 'hide' ? 1 : 0);
 function kbFTog() { KBF.open = !KBF.open; lsSet('wh_kbf', KBF.open); kbRender(true); }
-const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
+const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
 const KBIGN = new Set(lsGet('wh_kbign_v1', []) || []);
 const KB = { q: '', open: '', show: 80, src: [], idx: null, loaded: false, cc: new Map(), rowMap: new Map(), expand: '' };
 const KBO = {};                                   // hasil pencarian online per awalan (hanya di memori)
@@ -4380,7 +4397,7 @@ function kbRows() {
     if (q && s === q) { rows.push({ s, e: endCount(s), tot: startCount(s), seen: CONF[s] > 0, c: -1 }); hasQ = true; continue; }   // awalan yang diketik persis selalu tampil, apa pun filternya
     const L = s.length; if (L < 2 || L > M || (KBCFG.len && L !== KBCFG.len) || ban.has(s)) continue;
     if (q && !s.includes(q)) continue;
-    const e = endCount(s); if (e < KBCFG.minE) continue;
+    const e = endCount(s); if (e < KBCFG.minE || (KBCFG.maxE && e > KBCFG.maxE)) continue;
     if (KBCFG.chk === 'hide' && KBCHK.has(s)) continue;            // sudah dicek: disembunyikan kecuali filter diubah
     if (KBCFG.chk === 'only' && !KBCHK.has(s)) continue;
     const tot = startCount(s), seen = CONF[s] > 0;
@@ -4403,7 +4420,7 @@ function kbEmptyWhy() {          // daftar kosong: tunjukkan filter mana yang ke
     const f = [], e = endCount(s), tot = startCount(s), seen = CONF[s] > 0;
     if (KBCFG.len && L !== KBCFG.len) f.push('len');
     if (ban.has(s)) f.push('ban');
-    if (e < KBCFG.minE) f.push('minE');
+    if (e < KBCFG.minE || (KBCFG.maxE && e > KBCFG.maxE)) f.push('minE');
     if ((KBCFG.chk === 'hide' && KBCHK.has(s)) || (KBCFG.chk === 'only' && !KBCHK.has(s))) f.push('chk');
     if (tot > KBCFG.maxS) f.push('maxS');
     if (tot < KBCFG.minS) f.push('minS');
@@ -4514,14 +4531,14 @@ function kbRender(keep, focusId) {
         </div>
         </div>
         <div class="dfwrap"><button class="azacc${KBF.open ? ' open' : ''}" onclick="kbFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${kbFAct() ? `<b>${kbFAct()} diubah</b>` : 'bawaan'}</span><span class="ms ch">expand_more</span></button>${KBF.open ? `<div class="dfilters">
+          <label>Urutkan<select class="num" onchange="kbCfg('sort',this.value)">${opt('s', 'Solve tersedikit', KBCFG.sort)}${opt('e', 'Paling sering muncul', KBCFG.sort)}${opt('c', 'Kandidat terbanyak', KBCFG.sort)}${opt('v', 'Terverifikasi dulu', KBCFG.sort)}</select></label>
           <label>Panjang<select class="num" onchange="kbCfg('len',+this.value)">${lens.map(L => opt(L, L ? L + ' huruf' : 'Semua', KBCFG.len)).join('')}</select></label>
           <label class="lr">Solve<span class="rng"><span class="rf"><b>Min</b><input type="number" min="0" placeholder="0" value="${KBCFG.minS}" onchange="kbCfg('minS',Math.max(0,+this.value||0))"></span><i></i><span class="rf"><b>Maks</b><input type="number" min="0" placeholder="∞" value="${KBCFG.maxS}" onchange="kbCfg('maxS',Math.max(0,+this.value||0))"></span></span></label>
+          <label class="lr">Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" min="1" placeholder="1" value="${KBCFG.minE}" onchange="kbCfg('minE',Math.max(1,+this.value||1))"></span><i></i><span class="rf"><b>Maks</b><input type="number" min="0" placeholder="∞" value="${KBCFG.maxE || ''}" onchange="kbCfg('maxE',Math.max(0,+this.value||0))"></span></span></label>
           <label title="Awalan yang tidak punya satu pun kata di kamusmu, jadi tidak ada jawaban untuknya">Awalan tanpa kata<select class="num" onchange="kbCfg('zero',this.value)">${opt('all', 'Tampilkan semua', KBCFG.zero)}${opt('seen', 'Hanya yang muncul di game', KBCFG.zero)}${opt('none', 'Sembunyikan semua', KBCFG.zero)}</select></label>
-          <label>Akhir minimal<input class="num" type="number" min="1" value="${KBCFG.minE}" onchange="kbCfg('minE',Math.max(1,+this.value||1))"></label>
-          <label>Urutkan<select class="num" onchange="kbCfg('sort',this.value)">${opt('s', 'Solve tersedikit', KBCFG.sort)}${opt('e', 'Paling sering muncul', KBCFG.sort)}${opt('c', 'Kandidat terbanyak', KBCFG.sort)}${opt('v', 'Terverifikasi dulu', KBCFG.sort)}</select></label>
           <label>Tampilkan<select class="num" onchange="kbCfg('only',this.value==='1')">${opt('0', 'Semua awalan', KBCFG.only ? 1 : 0)}${opt('1', 'Hanya yang ada kandidat', KBCFG.only ? 1 : 0)}</select></label>
-          <label>Muncul di game<select class="num" onchange="kbCfg('sf',this.value)">${opt('all', 'Semua', KBCFG.sf)}${opt('seen', 'Pernah terlihat', KBCFG.sf)}${opt('unseen', 'Belum pernah terlihat', KBCFG.sf)}</select></label>
-          <label class="lr">Sudah dicek<select class="num" onchange="kbCfg('chk',this.value)">${opt('hide', 'Sembunyikan', KBCFG.chk)}${opt('show', 'Tampilkan (pudar)', KBCFG.chk)}${opt('only', 'Hanya yang dicek', KBCFG.chk)}</select></label>
+          <label class="lw">Muncul di game<select class="num" onchange="kbCfg('sf',this.value)">${opt('all', 'Semua', KBCFG.sf)}${opt('seen', 'Pernah terlihat', KBCFG.sf)}${opt('unseen', 'Belum pernah terlihat', KBCFG.sf)}</select></label>
+          <label class="lw">Sudah dicek<select class="num" onchange="kbCfg('chk',this.value)">${opt('hide', 'Sembunyikan', KBCFG.chk)}${opt('show', 'Tampilkan (pudar)', KBCFG.chk)}${opt('only', 'Hanya yang dicek', KBCFG.chk)}</select></label>
         </div>` : ''}</div>
         <div class="kbl">${shown.map(r => `<div class="kbr${KB.open === r.s ? ' open' : ''}${KBCHK.has(r.s) ? ' chk' : ''}"><div class="kbh" onclick="kbToggle('${r.s}')">
             <span class="kbp">${r.s}${r.seen ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[r.s]}×)">check_circle</span>` : '<span class="ms vfy nv" title="Belum pernah terlihat di scan">visibility_off</span>'}${KBCHK.has(r.s) ? '<span class="ms kbchkic" title="Sudah dicek">done_all</span>' : ''}</span>
