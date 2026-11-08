@@ -1138,11 +1138,13 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 select,select.num,select.gsel{text-overflow:ellipsis;white-space:nowrap}
 .mck:hover{background:var(--line)}
 .mrow.here{border-color:#fff}
+.msplit{gap:0!important;column-gap:0!important}
 #toast{width:max-content;max-width:calc(100vw - 24px);text-align:center;line-height:1.35;box-sizing:border-box}
 .azfil{grid-template-columns:repeat(2,minmax(0,1fr))!important}.azfil .rng .rf{padding:0 8px;gap:6px}
 #gmDrop.bru,#gmSet.bru{border-color:var(--gmc,#ff5f7e);color:var(--gmc,#ff5f7e);background:color-mix(in srgb,var(--gmc,#ff5f7e) 10%,transparent)}
-#cleanModal .chead,#cleanModal .crow{grid-template-columns:34px minmax(54px,1fr) 46px 56px 44px minmax(96px,1.1fr);column-gap:12px}
-#cleanModal .chead>button:first-of-type,#cleanModal .crow>b{padding-left:6px}
+#cleanModal .chead,#cleanModal .crow{grid-template-columns:34px minmax(54px,1fr) 58px 56px 44px minmax(96px,1.1fr);column-gap:12px}
+#cleanModal .crow select.cgs{width:100%;min-width:0;height:26px;font-size:11px;font-weight:600;padding-left:7px;border-radius:6px}
+#cleanModal .chead>button:first-of-type,#cleanModal .crow>b{padding-left:3px}
 @media (max-width:420px){#cleanModal .chead,#cleanModal .crow{grid-template-columns:34px minmax(46px,1fr) 40px 48px 36px 84px;column-gap:8px}}
 #cleanModal .msplit select.gcol{border:none!important;border-radius:0!important}
 #cleanModal .msplit select.gcol.gcoln{background-color:color-mix(in srgb,var(--gc) 16%,transparent)}
@@ -3882,7 +3884,7 @@ function cleanRender() {
   $('clnStats').innerHTML = `<span>${vis.length} trap cocok, ${sel.length} dipilih</span><button class="sm" style="width:auto;padding:0 10px" onclick="cleanPreset('reset')">Reset Filter</button>`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<label class="crow"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)">
-      <b>${r.s}</b><span class="cg cr" style="color:${gcolor(r.gi)}">#${r.gi + 1}</span><span class="bd cr">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw"><span class="rbar"><b style="width:${r.r === Infinity ? 100 : Math.max(3, Math.log(1 + r.r) / mlog * 100)}%;background:${dTier(r.r).c}"></b></span><span class="rv">${fmtR(r.r)}</span></span></label>`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
+      <b>${r.s}</b><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup baru</option></select><span class="bd cr">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw"><span class="rbar"><b style="width:${r.r === Infinity ? 100 : Math.max(3, Math.log(1 + r.r) / mlog * 100)}%;background:${dTier(r.r).c}"></b></span><span class="rv">${fmtR(r.r)}</span></span></label>`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
   $('clnList').scrollTop = sc;
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
   $('clnSelN').textContent = `(${sel.length}/${vis.length})`;
@@ -3906,6 +3908,14 @@ function cleanDropEmpty() {      // hapus semua grup yang kosong, bisa diurungka
   const before = JSON.parse(JSON.stringify(GROUPS)); setGroups(GROUPS.filter(g => g.suffixes.length));
   USED_UNDO.push({ cleanup: { mode: GM, pid: PRE[GM].active, before, after: JSON.parse(JSON.stringify(GROUPS)) } }); USED_REDO.length = 0;
   changed(); CLN.off = new Set(); cleanFiltUi(); cleanRender(); toast(`${n} grup kosong dihapus`);
+}
+function cleanMoveOne(s, v) {      // pindahkan satu trap ke grup lain lewat dropdown di barisnya (bisa diurungkan)
+  const before = JSON.parse(JSON.stringify(GROUPS));
+  GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => x !== s));
+  let tg; if (v === 'new') { GROUPS.push({ name: '', color: PALETTE[GROUPS.length % PALETTE.length], suffixes: [] }); tg = GROUPS[GROUPS.length - 1]; } else tg = GROUPS[+v];
+  if (!tg) return; tg.suffixes.push(s);
+  USED_UNDO.push({ cleanup: { mode: GM, pid: PRE[GM].active, before, after: JSON.parse(JSON.stringify(GROUPS)) } }); USED_REDO.length = 0;
+  changed(); cleanFiltUi(); cleanRender(); toast(`“${s}” → #${GROUPS.indexOf(tg) + 1}`);
 }
 function cleanApply() {
   const rm = cleanVis().filter(r => !CLN.off.has(r.s)).map(r => r.s);
