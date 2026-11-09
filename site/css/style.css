@@ -1673,3 +1673,8 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .cmpc small{display:block;color:var(--mute);font-size:11px;font-weight:400}
 .cmpc .kin{flex:none;display:flex;align-items:center;gap:6px}
 .cmpt .kin input.num{width:48px}
+.cmpt .kin input.num{width:34px;height:auto;padding:0 2px;border:0!important;border-bottom:1px dashed transparent!important;border-radius:0;background:transparent!important;box-shadow:none!important;text-align:right;font-size:14px;-moz-appearance:textfield;appearance:textfield;cursor:text}
+.cmpt .kin input.num::-webkit-inner-spin-button,.cmpt .kin input.num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.cmpt .kin input.num:hover{border-bottom-color:var(--mute)!important}
+.cmpt .kin input.num:focus{border-bottom:1px solid var(--ok)!important;outline:none}
+.cmpt .kin span{color:var(--mute);font-size:12px}
