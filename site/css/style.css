@@ -715,7 +715,7 @@ body #blBar .dbp{flex:1 1 auto;padding:0 12px}body #blBar .dbx{flex:0 0 auto;min
 .msfil{display:flex;gap:8px}.msfil input{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;outline:none}.msfil input:focus{border-color:var(--ok)}.msfil select{flex:none;width:auto;min-width:140px;font-size:13px;font-weight:600}
 .msbl{display:flex;flex-direction:column;gap:5px}.msbl>span{font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--mute)}.msbl em{font-size:12px;color:var(--mute);font-style:normal}
 .blch2{display:flex;flex-wrap:wrap;gap:6px}
-.mssgl{display:flex;flex-direction:column;margin-top:-6px;border:1px solid var(--line);border-radius:8px;overflow:hidden}.mssgl:empty{display:none}
+.mssgl{display:flex;flex-direction:column;position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.45)}.mssgl:empty{display:none}
 .mssg{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;font-size:13px;font-weight:600;color:var(--text);border-top:1px solid var(--line)}.mssg:first-child{border-top:0}
 .mssg:hover,.mssg:focus-visible{background:color-mix(in srgb,var(--text) 8%,transparent)}.mssg small{font-size:11px;font-weight:500;color:var(--mute);white-space:nowrap}
 .msbp{all:unset;box-sizing:border-box;padding:2px 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:600;color:var(--text)}button.msbp{cursor:pointer}button.msbp:hover{border-color:var(--mute)}.msbp.on{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
@@ -1700,3 +1700,11 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 #msdTbl tr.msctx>td{color:color-mix(in srgb,var(--mute) 45%,transparent)}
 #msdTbl tr.msctx>td>*{opacity:.4}
 #msdTbl tr.msgrp>td{border-top:3px solid var(--line)!important}
+
+.msq{display:flex;align-items:center;gap:8px;margin:6px 0 8px;padding:0 6px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.msq:focus-within{border-color:var(--ok)}
+.msq>.ms{font-size:18px;color:var(--mute)}
+.msq input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:13px;padding:9px 0}
+.msq .seg{display:flex;flex:none}.msq .dbt{padding:4px 9px;font-size:12px}
+
+.mspht{position:relative}.msprf{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;padding:3px 8px}

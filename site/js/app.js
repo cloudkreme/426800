@@ -202,7 +202,7 @@ const AD_TIER = { '-1': 'Trap Habis', '-2': 'Sisa 1', '-3': 'Sisa 2', '-4': 'Sis
 // posisi tiap tingkat Adaptif di antara grupmu: nilai k = disisipkan sebelum grup ke-(k+1) (0 = paling atas); bisa diatur di pengaturan Match
 const adBanSet = () => {              // awalan yang diprediksi akan kamu serang, dibaca dari ban kamu (ban b = kamu ingin awalan "x+b" sampai ke lawan)
   if (!AD.ban || !rk() || !BAN.me.filter(Boolean).length) return new Set();
-  let l = []; try { l = oppPredict(BAN.me); } catch (e) { }
+  let l = []; try { l = oppPredict(BAN.me, 1); } catch (e) { }
   return new Set(l.map(x => x.t));
 };
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: semua tingkat Adaptif (habis, sisa 1, 2, 3) selalu di atas grup #1, berurutan -4 sampai -1
@@ -470,13 +470,18 @@ async function msdOnline(ev, i) {      // ronde tanpa tebakan: cari kata di inte
 }
 let MSDF = false;      // filter Urutan Scan: hanya ronde yang katanya belum terisi (yang bertitik tiga)
 function msdFilt() { MSDF = !MSDF; msdRender(); }
+let MSQO = false, MSQ = '', MSQM = 'all';      // cari di Urutan Scan: semua / hanya awalan / hanya kata
+function msqToggle() { MSQO = !MSQO; if (!MSQO) MSQ = ''; msdRender(); if (MSQO) { const i = $('msqIn'); if (i) i.focus(); } }
+function msqMode(m) { MSQM = m; msdRender(); const i = $('msqIn'); if (i) i.focus(); }
+function msqInput(v) { MSQ = v.trim().toLowerCase(); msdRender(); const i = $('msqIn'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }
+const msqHit = r => { if (!MSQ) return true; const t = (r.e.t || '').toLowerCase(), w = (r.a.w || '').toLowerCase(); return MSQM === 'start' ? t.includes(MSQ) : MSQM === 'word' ? w.includes(MSQ) : (t.includes(MSQ) || w.includes(MSQ)); };
 function msdRender() {
   const m = MATCHES.find(x => x.id === MSD); if (!m) { msdClose(); return; }
   if (!m.log) m.log = [];
   const n = x => x.toLocaleString('id-ID'), ws = m.used || [], tl = ws.reduce((a, w) => a + w.length, 0), sides = msdSides(m), as = msdAssign(m);
-  const cnt = {}, rows = m.log.map((e, i) => {
+  const cnt = {}, dead = new Set(), rows = m.log.map((e, i) => {
     const bad = e.c === 'skip' && !!e.t && !VALIDM.has(e.t), tot = startCount(e.t); if (!bad && e.t) cnt[e.t] = (cnt[e.t] || 0) + 1;
-    const rem = Math.max(tot - (cnt[e.t] || 0), 0), kill = !bad && !!e.t && (e.c === 'spent' || rem <= 0);
+    const rem = Math.max(tot - (cnt[e.t] || 0), 0), kill = !bad && !!e.t && (e.c === 'spent' || (cnt[e.t] || 0) > tot) && !dead.has(e.t); if (kill) dead.add(e.t);      // merah hanya sekali: saat awalan itu muncul padahal tidak ada solve tersisa (kemunculan ke-tot+1), bukan saat solve terakhir dipakai
     return { e, i, bad, tot, rem, kill, side: sides ? sides[i] : '', a: as[i] };
   });
   const killers = []; rows.forEach(r => { if (r.kill && !killers.includes(r.e.t)) killers.push(r.e.t); }); const kshow = killers.slice(-3);      // asumsi: awalan yang solve-nya habis; tampilkan 3 terakhir
@@ -495,13 +500,13 @@ function msdRender() {
   const NC = sides ? 6 : 5;
   const isU = r => !r.a.w && r.e.t, unfilled = rows.filter(isU).length, ctxI = new Set();
   if (MSDF) rows.forEach(r => { if (isU(r) && r.i + 1 < rows.length) ctxI.add(r.i + 1); });      // baris SESUDAH yang belum terisi ikut tampil sebagai konteks
-  const shown = MSDF ? rows.filter(r => isU(r) || MSDE.has(r.i) || ctxI.has(r.i)) : rows;      // yang sedang diedit tetap tampil supaya tidak hilang saat diisi
-  const trs = shown.map((r, k) => `<tr data-i="${r.i}" class="${r.kill ? 'mskill' : ''}${MSDE.has(r.i) ? ' editing' : ''}${MSDF && !isU(r) && !MSDE.has(r.i) ? ' msctx' : ''}${MSDF && k > 0 && (shown[k - 1].i !== r.i - 1 || (isU(r) && !isU(shown[k - 1]) && !MSDE.has(shown[k - 1].i))) ? ' msgrp' : ''}"><td class="g">${MSDF ? '' : `<span class="msdrag" title="Seret untuk memindah" onmousedown="this.closest('tr').draggable=true"><span class="ms">drag_indicator</span></span>`}</td><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed${MSDE.has(r.i) ? ' on' : ''}" onclick="msdEditRow(${r.i})" title="${MSDE.has(r.i) ? 'Selesai edit' : 'Edit awalan dan kata'}"><span class="ms">${MSDE.has(r.i) ? 'check' : 'edit'}</span></button></td><td class="x">${MSDE.has(r.i) ? `<button type="button" class="msx2 cancel" onclick="msdCancelRow(${r.i})" title="Batal (kembalikan perubahan)"><span class="ms">undo</span></button>` : `<button type="button" class="msx2 del" onclick="msdDel(${r.i})" title="Hapus ronde"><span class="ms">close</span></button>`}</td></tr>${MSDO.has(r.i) && r.e.t && !MSDE.has(r.i) ? blDetail(r.e.t, NC) : ''}`).join('');
+  let shown = MSDF ? rows.filter(r => isU(r) || MSDE.has(r.i) || ctxI.has(r.i)) : rows; if (MSQ) shown = shown.filter(r => MSDE.has(r.i) || msqHit(r));      // yang sedang diedit tetap tampil supaya tidak hilang saat diisi
+  const trs = shown.map((r, k) => `<tr data-i="${r.i}" class="${r.kill ? 'mskill' : ''}${MSDE.has(r.i) ? ' editing' : ''}${MSDF && !isU(r) && !MSDE.has(r.i) ? ' msctx' : ''}${MSDF && k > 0 && (shown[k - 1].i !== r.i - 1 || (isU(r) && !isU(shown[k - 1]) && !MSDE.has(shown[k - 1].i))) ? ' msgrp' : ''}"><td class="g">${MSDF || MSQ ? '' : `<span class="msdrag" title="Seret untuk memindah" onmousedown="this.closest('tr').draggable=true"><span class="ms">drag_indicator</span></span>`}</td><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed${MSDE.has(r.i) ? ' on' : ''}" onclick="msdEditRow(${r.i})" title="${MSDE.has(r.i) ? 'Selesai edit' : 'Edit awalan dan kata'}"><span class="ms">${MSDE.has(r.i) ? 'check' : 'edit'}</span></button></td><td class="x">${MSDE.has(r.i) ? `<button type="button" class="msx2 cancel" onclick="msdCancelRow(${r.i})" title="Batal (kembalikan perubahan)"><span class="ms">undo</span></button>` : `<button type="button" class="msx2 del" onclick="msdDel(${r.i})" title="Hapus ronde"><span class="ms">close</span></button>`}</td></tr>${MSDO.has(r.i) && r.e.t && !MSDE.has(r.i) ? blDetail(r.e.t, NC) : ''}`).join('');
   const bo = msBans(m).opp, bm = msBans(m).me, BN = Math.max(bo.length, bm.length);
   const GRAD = 'linear-gradient(90deg,#4ade80,#ff5f7e)';
   const kind = t => {      // defensif = awalan yang diban itu sendiri trap menurut pengaturan; ofensif = diban supaya awalan x+t (mis. ella dari lla) bisa dipakai menyerang; Mixed = keduanya
     const e = endCount(t), rem = Math.max(solvesLeft(t), 0), def = isTrapLike(t);
-    let pr = []; try { pr = oppPredict([t]); } catch (x) { }
+    let pr = []; try { pr = oppPredict([t], 1); } catch (x) { }
     const off = pr.length > 0, names = pr.slice(0, 3).map(x => x.t).join(', ');
     const dT = `Trap (${e.toLocaleString('id-ID')} akhiran, ${rem} solve): diban agar tidak menimpa yang mem-ban.`, oT = `Membuka serangan seperti ${names}.`;
     return def && off ? { c: 'both', tc: GRAD, tip: `Mixed\nTrap yang juga membuka serangan seperti ${names}.` } : def ? { c: 'def', tc: '#4ade80', tip: 'Defensif\n' + dT } : off ? { c: 'off', tc: '#ff5f7e', tip: 'Ofensif\n' + oT } : { c: '', tc: '', tip: 'Netral\nBukan trap dan tidak membuka serangan.' };
@@ -514,8 +519,9 @@ function msdRender() {
   const unf = '<span class="unc">Belum Diisi</span>', gml = msModeLbl(m);
   $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n msmd" style="color:${msModeCol(m)}">${esc(gml)}</td></tr><tr><td>Giliran Pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode Replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde Scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata Terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-Rata Panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? killers.map(t => '<b>' + t + '</b>').join(', ') : '—'}</td></tr></tbody></table>
     ${(m.gm || 'ranked') === 'ranked' ? `<table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu<button type="button" class="msbedit" onclick="msbEdit()"><span class="ms">edit</span>Edit</button></th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>` : ''}
-    <div class="msbt msurh"><span>Urutan Scan</span><span class="msurr"><button type="button" class="msfilt${MSDF ? ' on' : ''}" onclick="msdFilt()" data-tip="Tampilkan hanya yang belum terisi (…)"><span class="ms">filter_alt</span>Belum Terisi <b>${n(unfilled)}</b></button><button type="button" class="msplus" onclick="msdAddRow()" title="Tambah ronde"><span class="ms">add</span></button></span></div>
-    ${rows.length && !shown.length ? '<div class="status">Semua kata sudah terisi.</div>' : rows.length ? `<table class="bltab mst" id="msdTbl"><colgroup><col class="cg"><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : '<div class="status">Belum ada ronde. Klik + untuk menambah.</div>'}`;
+    <div class="msbt msurh"><span>Urutan Scan</span><span class="msurr"><button type="button" class="msfilt${MSQO ? ' on' : ''}" onclick="msqToggle()" data-tip="Cari awalan atau kata"><span class="ms">search</span></button><button type="button" class="msfilt${MSDF ? ' on' : ''}" onclick="msdFilt()" data-tip="Tampilkan hanya yang belum terisi (…)"><span class="ms">filter_alt</span>Belum Terisi <b>${n(unfilled)}</b></button><button type="button" class="msplus" onclick="msdAddRow()" title="Tambah ronde"><span class="ms">add</span></button></span></div>
+    ${MSQO ? `<div class="msq"><span class="ms">search</span><input id="msqIn" type="text" value="${esc(MSQ)}" placeholder="${MSQM === 'start' ? 'Cari awalan' : MSQM === 'word' ? 'Cari kata' : 'Cari awalan atau kata'}" autocomplete="off" spellcheck="false" oninput="msqInput(this.value)"><span class="seg">${[['all', 'Semua'], ['start', 'Awalan'], ['word', 'Kata']].map(([k, n2]) => `<button type="button" class="dbt${MSQM === k ? ' active' : ''}" onclick="msqMode('${k}')">${n2}</button>`).join('')}</span></div>` : ''}
+    ${rows.length && !shown.length ? `<div class="status">${MSQ ? 'Tidak ada yang cocok.' : 'Semua kata sudah terisi.'}</div>` : rows.length ? `<table class="bltab mst" id="msdTbl"><colgroup><col class="cg"><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : '<div class="status">Belum ada ronde. Klik + untuk menambah.</div>'}`;
   blFitDet();
 }
 (function () {      // setelah fokus keluar dari tabel, hitung ulang (kata cocok, solve, trap pembunuh)
@@ -576,7 +582,7 @@ function msdClickW(el) { if (el.readOnly && el.value) wdOpen(el.value); }
 function msdEditable(el) { el.readOnly = false; el.focus(); try { el.select(); } catch (e) { } }
 function msdExport() {      // ekspor satu match ke JSON supaya bisa dibagikan; formatnya sama dengan ekspor semua match, jadi bisa diimpor lewat Impor & Ekspor
   const m = MATCHES.find(x => x.id === MSD); if (!m) return;
-  const nm = (m.opp || 'lawan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'lawan', d = new Date(m.ts), day = isNaN(d) ? todayS() : d.toISOString().slice(0, 10);
+  const nm = (m.opp || 'lawan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'lawan', day = stampS();
   dlFile(`426800-match-${nm}-${day}.json`, JSON.stringify({ app: '426800', type: 'match-tersimpan', version: 1, exported: new Date().toISOString(), items: [m] }, null, 2), 'application/json');
   toast('Match diekspor (JSON)');
 }
@@ -622,10 +628,21 @@ function msprListRender() {      // daftar match di profil: mengikuti cari, Stat
   const cnt = $('msprCnt'); if (cnt) cnt.textContent = `${list.length} dari ${ms.length}`;
 }
 function msprOpen(opp) { MSPOPP = opp || ''; MSPF.q = ''; MSPF.res = ''; MSPF.mode = ''; MSPO.clear(); MSPX.clear(); msprRender(); $('msprModal').style.display = 'flex'; }
+let MSPAF = false;
+function msprAf() { MSPAF = !MSPAF; msprKeep(); }
 function msprKeep() { const b = $('msprBody'), y = b.scrollTop; msprRender(); b.scrollTop = y; }
 function msprTog(k) { MSPO.has(k) ? MSPO.delete(k) : MSPO.add(k); msprKeep(); }
 function msprMore(k) { MSPX.add(k); msprKeep(); }
 function msprLess(k) { MSPX.delete(k); msprKeep(); }
+function msKillers(m) {      // sama dengan aturan merah di Urutan Scan: kemunculan pertama yang melebihi total solve, atau ditandai Terpakai
+  const cnt = {}, out = [];
+  (m.log || []).forEach(e => {
+    if (!e || !e.t || (e.c === 'skip' && !VALIDM.has(e.t))) return;
+    cnt[e.t] = (cnt[e.t] || 0) + 1;
+    if ((e.c === 'spent' || cnt[e.t] > startCount(e.t)) && !out.includes(e.t)) out.push(e.t);
+  });
+  return out;
+}
 function msprRender() {
   const opp = MSPOPP, key = msKey(opp), ms = MATCHES.filter(m => opp === '*' || msKey(m.opp) === key), n = x => x.toLocaleString('id-ID');
   const w = ms.filter(m => m.res === 'win').length, l = ms.filter(m => m.res === 'lose').length, dec = w + l;
@@ -642,20 +659,21 @@ function msprRender() {
   };
   const trapTop = top(m => (m.log || []).filter(e => e.c !== 'skip' && e.t).map(e => e.t)), banTop = top(m => msBans(m).opp);
   const lastT = m => { const l = (m.log || []).filter(e => e && e.t && !(e.c === 'skip' && !VALIDM.has(e.t))); return l.length ? l[l.length - 1].t : ''; };
-  const loseTop = top(m => m.res === 'lose' && lastT(m) ? [lastT(m)] : []);      // awalan terakhir di match yang kalah = trap yang benar-benar membunuh
+  const killTop = top(msKillers);      // trap pembunuh di semua match (menang maupun kalah): awalan yang muncul padahal solve-nya sudah habis, atau ditandai Terpakai
   let pr = [], sg = [], ready = true; try { ready = rk(); } catch (e) { ready = false; }
   if (ready) try {
-    const oppB = banTop.slice(0, 4).map(x => x[0]); if (oppB.length) pr = oppPredict(oppB).map(x => ({ t: x.t, sc: x.score }));
+    const oppB = banTop.slice(0, 4).map(x => x[0]); if (oppB.length) pr = oppPredict(oppB, 2).map(x => ({ t: x.t, sc: x.score }));
     const M = MAXLEN[GM], mine = new Set(BAN.me.filter(Boolean)), cand = new Map(), mx = Math.max(1e-9, ...pr.map(x => x.sc)), tm = trapTop.length ? trapTop[0][1] : 1;
     pr.forEach(x => cand.set(x.t, x.sc / mx));
     trapTop.slice(0, 12).forEach(([t, c]) => { if (t.length >= 2 && t.length <= M && startCount(t) >= 2) cand.set(t, (cand.get(t) || 0) + c / tm * 0.8); });
-    sg = [...cand].filter(([t]) => !mine.has(t) && !BL.has(t)).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([t]) => ({ t }));
+    sg = [...cand].filter(([t]) => !BL.has(t)).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([t]) => ({ t }));
   } catch (e) { }
-  const pbox = (k, title, arr, col, none) => `<section class="msps"><table class="bltab mst msp2"><thead><tr><th class="mspht">${title}</th></tr></thead><tbody>${arr.length ? `<tr><td class="mspc"><div class="mspp">${arr.map(x => `<button type="button" class="pp${MSPO.has(k + '|' + x.t) ? ' on' : ''}" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" data-tip="${Math.max(solvesLeft(x.t), 0)} solve, ${endCount(x.t)} akhiran" onclick="msprTog('${k}|${x.t}')">${x.t}<small>${Math.max(solvesLeft(x.t), 0)}</small></button>`).join('')}</div></td></tr>${arr.filter(x => MSPO.has(k + '|' + x.t)).map(x => blDetail(x.t, 1)).join('')}` : `<tr><td class="mspe">${none}</td></tr>`}</tbody></table></section>`;
+  const prAll = pr, sgSet = new Set(sg.map(x => x.t)); if (MSPAF) pr = pr.filter(x => { for (let i = 0; i < x.t.length - 1; i++) if (sgSet.has(x.t.slice(i))) return false; return true; });      // setelah rekomendasi di atas dikuban: buang trap yang tertutup ban itu (trap itu sendiri atau ekornya)
+  const pbox = (k, title, arr, col, none, ex) => `<section class="msps"><table class="bltab mst msp2"><thead><tr><th class="mspht">${title}${ex || ''}</th></tr></thead><tbody>${arr.length ? `<tr><td class="mspc"><div class="mspp">${arr.map(x => `<button type="button" class="pp${MSPO.has(k + '|' + x.t) ? ' on' : ''}" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" data-tip="${Math.max(solvesLeft(x.t), 0)} solve, ${endCount(x.t)} akhiran" onclick="msprTog('${k}|${x.t}')">${x.t}<small>${Math.max(solvesLeft(x.t), 0)}</small></button>`).join('')}</div></td></tr>${arr.filter(x => MSPO.has(k + '|' + x.t)).map(x => blDetail(x.t, 1)).join('')}` : `<tr><td class="mspe">${none}</td></tr>`}</tbody></table></section>`;
   const noRk = 'Pindah ke mode Ranked untuk melihat ini.';
   $('msprTitle').textContent = opp === '*' ? 'Semua Lawan' : (opp || 'Lawan');
   $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total Match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Win / Lose</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
-    ${tbl('bo', 'Ban Dia', banTop)}${opp === '*' ? '' : pbox('sg', 'Rekomendasi yang Harus Kuban', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk) + pbox('pr', 'Prediksi Trap Berdasarkan Apa yang Dia Ban', pr, PREDC, ready ? 'Belum ada data ban dia.' : noRk)}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('ls', 'Trap Yang Mengalahkanmu', loseTop)}${tbl('tr', 'Trap Andalan', trapTop)}
+    ${tbl('bo', 'Ban Dia', banTop)}${opp === '*' ? '' : pbox('sg', 'Rekomendasi yang Harus Kuban', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk) + pbox('pr', 'Prediksi Trap Berdasarkan Apa yang Dia Ban', pr, PREDC, ready ? (MSPAF && prAll.length ? 'Semua prediksi tertutup rekomendasi di atas.' : 'Belum ada data ban dia.') : noRk, ready && prAll.length ? `<button type="button" class="msfilt msprf${MSPAF ? ' on' : ''}" onclick="msprAf()" data-tip="Tampilkan hanya trap yang masih lolos kalau semua rekomendasi di atas kamu ban">Setelah Kuban</button>` : '')}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('ls', 'Trap Pembunuh', killTop)}${tbl('tr', 'Trap Andalan', trapTop)}
     <section class="msps mspm"><div class="msbt" style="margin:0 0 10px">Riwayat Match <small id="msprCnt"></small></div><div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div><div class="msfil3" style="margin-top:8px">${msDD('res','mspr')}${msDD('mode','mspr')}</div><div id="msprList" style="margin-top:10px"></div></section>`;
   msprListRender();
   blFitDet();
@@ -1968,7 +1986,8 @@ function renderView() {
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span>${infoSample(k) ? `<span class="rsic" style="gap:4px;flex:none">${infoSample(k)}</span>` : ''}</button>`).join('');
   const names = CFG.strategy === 'off' ? ['Menjebak Kuat', 'Menjebak Sedang', 'Lemah'] : ['Aman', 'Bisa Dibalas Trap', 'Berisiko'];
   $('viewBody').innerHTML = [[0, names[0]], [1, names[1]], [2, names[2]], ['n', CFG.strategy === 'off' ? 'Percuma' : 'Dihindari']].map(([k, n]) =>
-    `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${Math.round(opacOf(k) * 100)}" oninput="setOpac('${k}',this.value)"><em id="opv${k}">${Math.round(opacOf(k) * 100)}%</em></label>`).join('');
+    `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${Math.round(opacOf(k) * 100)}" oninput="setOpac('${k}',this.value)"><em id="opv${k}">${Math.round(opacOf(k) * 100)}%</em></label>`).join('') +
+    (BNC ? `<div class="status" style="margin:8px 0 2px">Trap Balik, menurut sisa solve trapnya</div>` + [[3, 'Sisa 3'], [2, 'Sisa 2'], [1, 'Sisa 1'], [0, 'Habis']].map(([k, n]) => `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${BOP[k]}" oninput="setBop(${k},this.value)"><em id="opb${k}">${BOP[k]}%</em></label>`).join('') : '');
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
@@ -2263,25 +2282,31 @@ const blSelTd = t => `<td class="sel" onclick="event.stopPropagation()"><input t
 // ---- ban awalan ----
 const banClean = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
 let OPP_PRED = { sig: '', list: [] }, BP_T = 0;
-function oppPredict(src) {      // ban lawan b = ia ingin awalan "x+b" (satu huruf tambahan di kiri) sampai ke kamu: ban b dan ekor pendeknya menutup awalan yang lebih pendek
+const DEEP = new Map();
+function deepEnds(b, M) {      // akhiran kata yang berujung b, lebih panjang dari b dan paling panjang M
+  const key = b + '|' + M + '|' + WORDS.length; let r = DEEP.get(key); if (r) return r;
+  const s = new Set(); for (const x of WORDS) if (x.length > b.length + 1 && x.endsWith(b)) for (let L = b.length + 1; L <= M && L < x.length; L++) s.add(x.slice(x.length - L));
+  r = [...s]; if (DEEP.size > 60) DEEP.clear(); DEEP.set(key, r); return r;
+}
+function oppPredict(src, wide) {      // ban lawan b = ia ingin awalan "x+b" (satu huruf tambahan di kiri) sampai ke kamu: ban b dan ekor pendeknya menutup awalan yang lebih pendek
   const op = [...new Set((src || BAN.opp).filter(Boolean))]; if (!op.length) return [];
   const ban = banSet(), M = MAXLEN[GM], O = ODDS[oddsKey()] || {};   // peluang dasar (bukan yang diredam ronde): lawan bebas memilih
-  const sig = [GM, op.join(','), [...ban].join(','), [...BL].join(','), WORDS.length, used.size, CFG.maxSolve, JSON.stringify(O)].join('|');
+  const sig = [GM, wide ? 'w' : '', op.join(','), [...ban].join(','), [...BL].join(','), WORDS.length, used.size, CFG.maxSolve, JSON.stringify(O)].join('|');
   if (OPP_PRED.sig === sig) return OPP_PRED.list;
   const out = new Map();
   for (const b of op) {
     const cand = [];
-    for (const x of 'abcdefghijklmnopqrstuvwxyz') {
-      const T = x + b;
-      if (T.length > M || ban.has(T) || BL.has(T) || !((+O[T.length] || 0) > 0)) continue;
+    const tl = wide ? deepEnds(b, M) : [...'abcdefghijklmnopqrstuvwxyz'].map(x => x + b);      // wide: semua akhiran kata yang berujung ban itu, sampai panjang maksimum awalan di tingkat ini (mis. ae -> dae, idae, ...); wide=2 (profil lawan): ban kamu saat ini tidak menyingkirkan apa pun
+    for (const T of tl) {
+      if (T.length > M || (wide !== 2 && ban.has(T)) || BL.has(T) || !((+O[T.length] || 0) > 0)) continue;
       const tot = startCount(T), e = endCount(T); if (tot < 2 || e < 1) continue;     // awalan dengan solve cuma 1 tidak akan muncul di game
       const rem = solvesLeft(T); if (rem > Math.max(CFG.maxSolve, 12)) continue;
       let sup = 0; for (let i = 1; i < T.length; i++) if (ban.has(T.slice(i))) sup++;      // ekor lebih pendek yang diban (oleh siapa pun) menutup jalan
       cand.push({ t: T, b, rem: Math.max(rem, 0), e, score: Math.log10((rem <= 0 ? e * 2 : e / rem) + 1) * 3 + Math.log10(e + 1) * 8 + sup * 3 });   // utama: banyaknya kata berakhiran itu (lawan ingin trap yang gampang dipicu), lalu rasio mematikan (akhiran : solve), lalu ekor pendek yang ikut diban
     }
-    cand.sort((p, q) => q.score - p.score).slice(0, 3).forEach(c => { if (!out.has(c.t) || out.get(c.t).score < c.score) out.set(c.t, c); });
+    cand.sort((p, q) => q.score - p.score).slice(0, wide ? 4 : 3).forEach(c => { if (!out.has(c.t) || out.get(c.t).score < c.score) out.set(c.t, c); });
   }
-  OPP_PRED = { sig, list: [...out.values()].sort((p, q) => q.score - p.score).slice(0, 8) };
+  OPP_PRED = { sig, list: [...out.values()].sort((p, q) => q.score - p.score).slice(0, wide ? 12 : 8) };
   return OPP_PRED.list;
 }
 function banBar() {
@@ -2298,7 +2323,7 @@ function banBar() {
 function banPredRender() {      // baris Prediksi (awalan lawan, merah) dan Serang (awalan yang akan kamu pakai, hijau); membaca keadaan terbaru sehingga ikut muncul setelah kamus selesai dimuat
   const el = $('banBar'); if (!el || !el.isConnected || !rk()) return;
   const me = BAN.me.filter(Boolean), op = BAN.opp.filter(Boolean), wantMe = !!(AD.on && AD.ban && me.length);
-  let list = [], mine = []; try { if (op.length) list = oppPredict(); if (wantMe) mine = oppPredict(BAN.me); } catch (e) { }
+  let list = [], mine = []; try { if (op.length) list = oppPredict(BAN.opp, 1); if (wantMe) mine = oppPredict(BAN.me, 1); } catch (e) { }
   const row = (lbl, tip, arr, col) => `<span class="bsep2"></span><div class="bpred"><span class="pl" title="${tip}" style="color:${col}">${lbl}</span><div class="pchips">${arr.map(x => `<span class="pp" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" title="ban ${x.b}: ${x.rem} solve, ${x.e} akhiran">${x.t}<small>${x.rem}</small></span>`).join('')}</div></div>`;
   const html = (list.length ? row('Prediksi', 'Perkiraan awalan lawan, dari ban lawan', list, PREDC) : '') + (mine.length ? row('Serang', 'Perkiraan awalan yang akan kamu serang, dari banmu', mine, SERC) : '');
   if (el.dataset.pred === html) return;      // tidak berubah: jangan render ulang (tanpa kedip)
@@ -3930,7 +3955,7 @@ function expInfo() {
   }).join('<br>') + (EXP.fmt === 'samkat' || EXP.fmt === 'csv' ? `<br><span style="color:var(--mute)">Bobot dibuat otomatis dari nomor urut (paling atas = terbesar).${hasRaw && EXP.fmt === 'samkat' ? ' Preset lain dari file impor tetap utuh.' : ''}</span>` : '');
 }
 function doExport() {
-  const f = EXP.fmt, incOff = $('expOff').checked, day = todayS();
+  const f = EXP.fmt, incOff = $('expOff').checked, day = stampS();
   if (f !== 'samkat') {
     const flat = pr => pr.groups.filter(g => incOff || !g.off).flatMap(g => g.suffixes.map(s => [g, s]));
     if (f === 'native') {
@@ -3957,7 +3982,7 @@ function doExport() {
   if (!r.total) { toast('Tidak ada yang diekspor'); return; }
   const blob = new Blob([JSON.stringify(r.out, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `samkat-trap-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  a.href = URL.createObjectURL(blob); a.download = `samkat-trap-${stampS()}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   closeExport(); toast(r.total + ' akhiran diekspor');
 }
@@ -4440,7 +4465,9 @@ const BNCST = new Map();
 let BNCM = lsGet('wh_bncm_v1', 'move') === 'mark' ? 'mark' : 'move';      // move = pindahkan ke kelompok Trap Barusan/Trap Lain di bawah, mark = tetap di kategori semula, hanya diberi border
 function bncMode(v) { BNCM = v === 'mark' ? 'mark' : 'move'; lsSet('wh_bncm_v1', BNCM); renderAds(); search(); }
 function bncToggle() { BNC = !BNC; lsSet('wh_bnc_v1', BNC); renderAds(); search(); }
-const bncOpac = rem => rem >= 3 ? 0.82 : rem === 2 ? 0.62 : rem === 1 ? 0.42 : 0.26;
+const BOP = Object.assign({ 3: 100, 2: 90, 1: 80, 0: 65 }, lsGet('wh_bnop_v1', {}) || {});      // opacity baris Trap Balik menurut sisa solve trapnya (3 atau lebih, 2, 1, 0)
+const bncOpac = rem => Math.max(20, Math.min(100, +BOP[rem >= 3 ? 3 : Math.max(rem, 0)] || 100)) / 100;
+function setBop(k, v) { BOP[k] = +v; lsSet('wh_bnop_v1', BOP); $('opb' + k).textContent = v + '%'; search(); }
 function bncStarts(t) {      // balasan lawan (berakhiran t) dikelompokkan menurut awalannya: panjang -> {awalan -> kata balasan}
   const key = t + '|' + used.size + '|' + WORDS.length; let st = BNCST.get(key); if (st) return st;
   st = Array.from({ length: 8 }, () => new Map());
@@ -4472,6 +4499,7 @@ function cmpToggle() { CMP.on = !CMP.on; cmpSave(); renderAds(); search(); }
 function cmpDef(v) { CMP.def = Math.max(0, Math.round(+v || 0)); cmpSave(); renderAds(); search(); }
 function cmpLim(t, v) { if (v === '' || v == null) delete CMP.lim[t]; else CMP.lim[t] = Math.max(0, Math.round(+v || 0)); cmpSave(); search(); }
 const strongLen = ts => { let m = 0; for (const x of ts.tails) if (x.ok && x.rem <= CFG.maxSolve && !(x.back > 0) && (!m || x.L < m)) m = x.L; return m; };      // panjang ekor terpendek yang kuat: solve-nya sedikit dan tidak ada jawaban lawan yang bisa menjebak balik (mis. ds); 0 = tidak ada
+function stampS() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }      // nama file ekspor memuat waktu supaya tidak dianggap duplikat
 function render(res, a, b) {
   const out = $('out'); CURA = a;
   if (!res.length) { if (AOS && a && !b && AOS.a === a) { renderOnlineRec(a); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
@@ -4637,7 +4665,7 @@ function renderBackup() {
 function bkMatchMenu(ev) { showMenu(ev, [{ t: '<span class="ms">data_object</span> JSON (.json)', fn: "bkExportMatches('json')" }, { t: '<span class="ms">table_chart</span> CSV ringkasan (.csv)', fn: "bkExportMatches('csv')" }], { left: true, gap: 4, compact: true }); }
 function bkExportMatches(fmt) {
   if (!MATCHES.length) { toast('Belum ada match tersimpan'); return; }
-  const day = todayS();
+  const day = stampS();
   if (fmt === 'csv') {
     const q = csvQ, lines = ['waktu,lawan,hasil,mode,deskripsi,kode_replay,ronde_scan,kata_terpakai,ban_kamu,ban_lawan'];
     MATCHES.forEach(m => lines.push([m.ts, m.opp || '', m.res || 'unknown', m.gm || '', m.desc || '', m.replay || '', (m.log || []).length, (m.used || []).length, ((m.bans && m.bans.me) || []).join(' '), ((m.bans && m.bans.opp) || []).join(' ')].map(q).join(',')));
@@ -4662,7 +4690,7 @@ function bkImportMatches(file) {      // gabung ke match yang sudah ada: id yang
 function bkExportMenu(ev, k) { showMenu(ev, [{ t: '<span class="ms">description</span> Teks (.txt)', fn: `bkExport('${k}','txt')` }, { t: '<span class="ms">table_chart</span> CSV (.csv)', fn: `bkExport('${k}','csv')` }, { t: '<span class="ms">data_object</span> JSON (.json)', fn: `bkExport('${k}','json')` }], { left: true, gap: 6 }); }
 function bkExportDict(fmt) {
   if (!BASE.length) { toast('Kamus kosong'); return; }
-  const day = todayS();
+  const day = stampS();
   if (fmt === 'json') dlFile(`426800-kamus-${day}.json`, JSON.stringify(BASE), 'application/json');
   else if (fmt === 'csv') dlFile(`426800-kamus-${day}.csv`, 'kata\n' + BASE.join('\n') + '\n', 'text/csv');
   else dlFile(`426800-kamus-${day}.txt`, BASE.join('\n'), 'text/plain');
@@ -4672,7 +4700,7 @@ function openBackup() { renderBackup(); $('bkModal').style.display = 'flex'; }
 function closeBackup() { $('bkModal').style.display = 'none'; }
 function bkExport(k, fmt = 'json') {
   if (k === 'dict') { bkExportDict(fmt); return; }
-  const it = BK_ITEMS[k], items = it.get(), day = todayS();
+  const it = BK_ITEMS[k], items = it.get(), day = stampS();
   if (!items.length) { toast('Belum ada data untuk diekspor'); return; }
   if (fmt === 'txt') dlFile(`426800-${it.file}-${day}.txt`, items.join('\n') + '\n', 'text/plain');
   else if (fmt === 'csv') dlFile(`426800-${it.file}-${day}.csv`, 'item\n' + items.map(csvQ).join('\n') + '\n', 'text/csv');
