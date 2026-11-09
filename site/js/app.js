@@ -4718,7 +4718,8 @@ function infCountRun(v) {      // awalan v sudah dijawab n kali = n kata berbeda
 }
 function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAd(); }
 let OCRC = Math.min(Math.max(+lsGet('wh_ocrconf_v1', 0) || 0, 0), 1);      // batas keyakinan scan (0 = mati)
-function setOcrConf(v) { OCRC = Math.min(Math.max((+v || 0) / 100, 0), 1); lsSet('wh_ocrconf_v1', OCRC); const l = $('ocrConfV'); if (l) l.textContent = Math.round(OCRC * 100) + '%'; }
+function setOcrConf(v) { OCRC = Math.min(Math.max((+v || 0) / 100, 0), 1); lsSet('wh_ocrconf_v1', OCRC); const n = Math.round(OCRC * 100), l = $('ocrConfV'), d = $('ocrConfD'); if (l) l.textContent = n + '%';
+  if (d) d.textContent = !n ? 'Mati. Semua scan dicatat, seyakin apa pun bacaannya.' : `Scan yang keyakinannya di bawah ${n}% tidak dicatat. ` + (n <= 40 ? 'Hanya bacaan yang sangat kabur yang dibuang.' : n <= 70 ? 'Bacaan yang cukup meragukan ikut dibuang.' : n <= 90 ? 'Ketat: scan yang kurang pasti ikut dibuang.' : 'Sangat ketat: banyak scan normal pun bisa tidak dicatat.') + ' Hasilnya tetap tampil di pencarian.'; }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
 const ocrSure = (m, v) => (m.conf || 0) >= 0.95 && !!v && v === clean(m.prefix || '') && !(m.alts || []).length;   // semua bacaan Bridge sepakat dan yakin: jangan "dikoreksi" ke kata kamus lain (mis. rusan jadi nusan)
