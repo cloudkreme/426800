@@ -33,7 +33,7 @@
     <button id="modeSel" class="mt active" onclick="modeMenu(event)" title="Mode pencarian"><b id="modeGlyph">A···</b><span class="ms">expand_more</span></button>
     <input type="text" id="a" placeholder="Awalan..." autocomplete="off" spellcheck="false" oninput="search()">
     <input type="text" id="b" placeholder="Akhiran..." autocomplete="off" spellcheck="false" oninput="search()" style="display:none">
-    <span class="usw"><input type="text" id="usedIn" placeholder="Terpakai" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')addUsed(this)"><span class="ms uenter">keyboard_return</span></span>
+    <button type="button" id="idelBtn" onclick="toggleInstantDelete()" data-tip="Kosongkan kolom cari saat diklik lagi"><span class="ms">backspace</span><span class="t">Instant Delete</span></button>
     <button onclick="undoUsed()" title="Urungkan (Ctrl+Z)"><span class="ms">undo</span></button>
     <button id="btnReset" class="off" onclick="resetUsed()" title="Reset kata terpakai"><span class="ms">restart_alt</span> <span id="usedN">0</span></button>
     <span id="count" style="display:none"></span>
@@ -182,7 +182,7 @@
 <details class="gd"><summary><span class="ms">search</span> Pencarian</summary><div class="gb">
 <ul>
 <li><b>A···</b> memilih jenis pencarian: awalan, akhiran, atau keduanya. Hasil scan mengisi awalan.</li>
-<li><b>Terpakai</b>: ketik kata yang sudah dipakai lalu Enter, supaya hilang dari hasil.</li>
+<li><b>Instant Delete</b>: kalau menyala, kolom cari dikosongkan otomatis saat kamu mengkliknya lagi setelah sempat keluar, jadi bisa langsung mengetik awalan baru.</li>
 <li><b>Urungkan</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd>. <b>Reset</b> <kbd>Alt</kbd>+<kbd>R</kbd> menghapus kata terpakai, memori Adaptif, ronde, dan ban lawan. Pakai di match baru, dan simpan match dulu bila perlu.</li>
 </ul>
 </div></details>

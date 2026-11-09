@@ -4492,6 +4492,11 @@ function resetBtnState() {       // redup bila belum ada yang bisa direset; bera
 }
 setInterval(resetBtnState, 500);
 function usedChanged() { resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size; renderGroups(); search(); refreshDisc(); }
+let IDEL = !!lsGet('wh_idel_v1', false);      // Instant Delete: kolom cari dikosongkan saat diklik lagi setelah sempat ditinggalkan
+function idelRender() { const b = $('idelBtn'); if (b) { b.classList.toggle('on', IDEL); b.setAttribute('aria-pressed', IDEL ? 'true' : 'false'); } }
+function toggleInstantDelete() { IDEL = !IDEL; lsSet('wh_idel_v1', IDEL); idelRender(); toast(IDEL ? 'Instant Delete aktif' : 'Instant Delete nonaktif'); }
+['a', 'b'].forEach(id => { const el = $(id); if (!el) return; el.addEventListener('blur', () => { el._hb = !!el.value; }); el.addEventListener('focus', () => { if (IDEL && el._hb) { el._hb = false; el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); } }); });
+idelRender();
 function addUsed(el) {      // tandai kata terpakai secara manual (mis. jawaban lawan): ketik, Enter
   const ws_ = el.value.toLowerCase().split(/[\s,;]+/).map(clean).filter(w => w.length > 1 && !used.has(w));
   el.value = ''; if (!ws_.length) return;
