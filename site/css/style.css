@@ -1634,7 +1634,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .msbedit .ms{font-size:15px;margin:0}
 
 .bltab td.mspe{font-size:12px;font-style:normal;color:var(--mute);opacity:.7;padding:14px 12px!important}
-.msps.mspm{padding-top:36px!important}
+.msps.mspm{padding-top:20px!important}
 
 .bltab td.mspc{padding:12px!important}.mspc .mspp{padding:0}
 
@@ -1694,6 +1694,9 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .msfilt{border:0!important;padding:4px 2px!important;border-radius:0!important;background:none!important}
 .msfilt.on{border:0!important}
 
-#msdTbl tr.msctx>td{opacity:.4}
 .mspd:not(.off){color:#fff!important;opacity:1;font-weight:800}
 .mspd.off{color:var(--mute)!important;opacity:.5}
+
+#msdTbl tr.msctx>td{color:color-mix(in srgb,var(--mute) 45%,transparent)}
+#msdTbl tr.msctx>td>*{opacity:.4}
+#msdTbl tr.msgrp>td{border-top:3px solid var(--line)!important}
