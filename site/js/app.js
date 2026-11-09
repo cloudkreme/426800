@@ -358,6 +358,23 @@ let MSD = '';
 function msdClose() { $('msdModal').style.display = 'none'; MSD = ''; MSDO.clear(); MSBO.clear(); MSDE.clear(); }
 function msdOpen(id) { MSD = id; msdRender(); $('msdModal').style.display = 'flex'; }
 function msprClose() { $('msprModal').style.display = 'none'; }
+// ---- cari player (Alt+P): kotak pencarian dengan saran dari player yang sudah disimpan; pilih untuk membuka profilnya ----
+let PLSEL = 0;
+function plMatches() { const v = $('plQ').value.trim().toLowerCase(); return msNames().filter(e => !v || e.n.toLowerCase().includes(v)).sort((x, y) => (v ? (y.n.toLowerCase().startsWith(v) - x.n.toLowerCase().startsWith(v)) : 0) || y.c - x.c).slice(0, 8); }
+function plRender() {
+  const L = plMatches(); PLSEL = Math.min(PLSEL, Math.max(L.length - 1, 0));
+  $('plList').innerHTML = L.length ? L.map((e, i) => `<button type="button" class="mssg${i === PLSEL ? ' on' : ''}" data-n="${esc(e.n)}" onclick="plPick(this.dataset.n)" onmousemove="PLSEL=${i};plMark()"><span>${esc(e.n)}</span><small>${e.c.toLocaleString('id-ID')} match</small></button>`).join('') : `<div class="status" style="padding:10px 12px">${MATCHES.length ? 'Tidak ada player yang cocok.' : 'Belum ada match tersimpan.'}</div>`;
+}
+function plMark() { document.querySelectorAll('#plList .mssg').forEach((b, i) => b.classList.toggle('on', i === PLSEL)); }
+function plOpen() { const m = $('plModal'); if (m.style.display === 'flex') { plClose(); return; } $('plQ').value = ''; PLSEL = 0; plRender(); m.style.display = 'flex'; setTimeout(() => $('plQ').focus(), 30); }
+function plClose() { $('plModal').style.display = 'none'; }
+function plKey(e) {
+  const n = document.querySelectorAll('#plList .mssg').length;
+  if (e.key === 'Escape') { plClose(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (n) { PLSEL = (PLSEL + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; plMark(); } return; }
+  if (e.key === 'Enter') { const b = document.querySelectorAll('#plList .mssg')[PLSEL]; if (b) plPick(b.dataset.n); }
+}
+function plPick(n) { plClose(); try { if ($('msdModal').style.display === 'flex') msdClose(); } catch (e) { } msprOpen(n); }
 const msKey = o => (o || '').trim().toLowerCase();
 function isTrapLike(t) {      // sama dengan aturan trap di pengaturan: akhiran minimal, solve maksimal, rasio, dan panjang; trap di grupmu otomatis dihitung
   if (getSM().has(t)) return true; if (BL.has(t)) return false;
@@ -544,9 +561,20 @@ function msprRender() {
     }
     return `<section class="msps"><table class="bltab mst msp2"><colgroup><col style="width:33.34%"><col style="width:33.33%"><col style="width:33.33%"></colgroup><thead><tr><th colspan="2">${title}</th><th class="r"><button type="button" class="msth on" onclick="msprSort('${k}')">Jumlah<span class="ms">${dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span></button></th></tr></thead><tbody>${trs || '<tr><td colspan="3"><em>Belum ada data</em></td></tr>'}</tbody></table>${arr.length > 9 ? `<button type="button" class="msmorerow" onclick="${open ? 'msprLess' : 'msprMore'}('${k}')">${open ? 'Sembunyikan' : `Lihat ${n(arr.length - 9)} lagi`}</button>` : ''}</section>`;
   };
+  const trapTop = top(m => (m.log || []).filter(e => e.c !== 'skip' && e.t).map(e => e.t)), banTop = top(m => msBans(m).opp);
+  let pr = [], sg = [], ready = true; try { ready = rk(); } catch (e) { ready = false; }
+  if (ready) try {
+    const oppB = banTop.slice(0, 4).map(x => x[0]); if (oppB.length) pr = oppPredict(oppB).map(x => ({ t: x.t, sc: x.score }));
+    const M = MAXLEN[GM], mine = new Set(BAN.me.filter(Boolean)), cand = new Map(), mx = Math.max(1e-9, ...pr.map(x => x.sc)), tm = trapTop.length ? trapTop[0][1] : 1;
+    pr.forEach(x => cand.set(x.t, x.sc / mx));
+    trapTop.slice(0, 12).forEach(([t, c]) => { if (t.length >= 2 && t.length <= M && startCount(t) >= 2) cand.set(t, (cand.get(t) || 0) + c / tm * 0.8); });
+    sg = [...cand].filter(([t]) => !mine.has(t) && !BL.has(t)).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([t]) => ({ t }));
+  } catch (e) { }
+  const pbox = (k, title, arr, col, none) => `<section class="msps"><table class="bltab mst msp2"><thead><tr><th class="mspht">${title}</th></tr></thead></table>${arr.length ? `<div class="mspp">${arr.map(x => `<button type="button" class="pp${MSPO.has(k + '|' + x.t) ? ' on' : ''}" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" data-tip="${Math.max(solvesLeft(x.t), 0)} solve, ${endCount(x.t)} akhiran" onclick="msprTog('${k}|${x.t}')">${x.t}<small>${Math.max(solvesLeft(x.t), 0)}</small></button>`).join('')}</div>${arr.filter(x => MSPO.has(k + '|' + x.t)).map(x => `<table class="bltab mst msp2 mspdet"><tbody>${blDetail(x.t, 1)}</tbody></table>`).join('')}` : `<div class="status" style="padding:10px 0 4px">${none}</div>`}</section>`;
+  const noRk = 'Pindah ke mode Ranked untuk melihat ini.';
   $('msprTitle').textContent = opp || 'Lawan';
   $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total Match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Win / Lose</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
-    ${tbl('bo', 'Ban Dia', top(m => msBans(m).opp))}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('tr', 'Trap Andalan', top(m => (m.log || []).filter(e => e.c !== 'skip' && e.t).map(e => e.t)))}
+    ${tbl('bo', 'Ban Dia', banTop)}${pbox('sg', 'Ban yang sebaiknya kamu pakai', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk)}${pbox('pr', 'Awalan yang mungkin dia serang', pr, PREDC, ready ? 'Belum ada data ban dia.' : noRk)}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('tr', 'Trap Andalan', trapTop)}
     <section class="msps mspm"><div class="msbt" style="margin:0 0 10px">Riwayat Match <small id="msprCnt"></small></div><div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div><div class="msfil3" style="margin-top:8px">${msDD('res','mspr')}${msDD('mode','mspr')}</div><div id="msprList" style="margin-top:10px"></div></section>`;
   msprListRender();
   blFitDet();
@@ -1470,6 +1498,7 @@ const SC_DEFS = [
   { id: 'len7', label: 'Ranked Mythic (7 huruf)', def: 'Alt+7', run: () => setLen(7) },
   { id: 'reset', label: 'Reset terpakai', def: 'Alt+R', run: () => resetUsed() },
   { id: 'savematch', label: 'Simpan match', def: 'Alt+S', run: () => msOpenSave() },
+  { id: 'player', label: 'Cari player', def: 'Alt+P', run: () => plOpen() },
   { id: 'focus', label: 'Fokus ke kolom pencarian', def: 'Alt+F', run: () => { setView('search'); const el = mode === 'end' ? $('b') : $('a'); el.focus(); el.select(); } },
 ];
 const SC_FIXED = [['Urungkan', 'Ctrl+Z'], ['Ulangi', 'Ctrl+Y']];

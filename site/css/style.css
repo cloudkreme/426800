@@ -1610,3 +1610,11 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .msban .msfil3{padding:12px 14px 0}
 
 .mspd{display:inline-block;line-height:1;position:relative;top:-4px;font-weight:700;font-size:15px}
+
+.mssg.on{background:color-mix(in srgb,var(--text) 8%,transparent)}
+.mspp{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 4px}
+#msprBody .pp{all:unset;box-sizing:border-box;cursor:pointer;font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent)}
+#msprBody .pp small{color:var(--mute);font-weight:600;margin-left:3px;text-transform:none}
+#msprBody .pp:hover,#msprBody .pp.on{background:color-mix(in srgb,currentColor 14%,transparent)}
+.mspdet{margin-top:6px}
+#msprBody th.mspht{text-align:left}
