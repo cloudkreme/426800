@@ -441,17 +441,28 @@ function msdAssign(m) {      // kata tiap ronde: dari daftar kata terpakai yang 
   for (let ch = true; ch;) { ch = false; res.forEach(r => { if (r.w) return; r.c = r.c.filter(w => pool.includes(w)); if (r.c.length === 1) { r.w = r.c[0]; pool.splice(pool.indexOf(r.w), 1); ch = true; } }); }
   const taken = new Set(res.map(x => x.w).filter(Boolean));
   res.forEach((r, q) => { if (!r.w && log[q].t) r.p = msdDict(log[q].t, nextT(q)).filter(w => !taken.has(w) && !r.c.includes(w)); });
+  for (let ch = true, g = 0; ch && g < 10; g++) {      // pilihannya cuma satu kata (dari daftar terpakai atau kamus): langsung dipasang, ditandai Prediksi
+    ch = false;
+    res.forEach((r, q) => { if (r.w || !log[q].t) return; const cand = r.c.concat(r.p.filter(w => !r.c.includes(w))).filter(w => !taken.has(w)); if (cand.length === 1) { r.w = cand[0]; r.auto = true; taken.add(r.w); ch = true; } });
+    res.forEach(r => { if (!r.w) r.p = r.p.filter(w => !taken.has(w)); });
+  }
   return res;
 }
+async function kbEnsure() { if (!KB.loaded) { try { KB.src = await kbDbAll(); } catch (e) { KB.src = []; } KB.loaded = true; kbBuildIdx(); } }      // basis data unggahan (Eksplor Kata Baru) siap dipakai di mana saja
 async function msdOnline(ev, i) {      // ronde tanpa tebakan: cari kata di internet (sumber yang sama dengan pencarian saat kamus habis), lalu pilih kandidatnya
   ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return;
   const el = ev.currentTarget, t = (m.log[i] && m.log[i].t) || '', n1 = m.log[i + 1], nx = n1 && n1.t && !(n1.c === 'skip' && !VALIDM.has(n1.t)) ? n1.t : '';
   if (!t) return;
-  if (KBO[t] && KBO[t].state === 'load') { toast('Masih mencari di internet…'); return; }
-  if (!KBO[t] || KBO[t].state !== 'done') { toast(`Mencari “${t}” di internet…`); try { await kbFindQ(t); } catch (e) { toast('Gagal mencari di internet'); return; } }
-  const cs = kbCands(t).filter(c => !c.bad && (!nx || c.w.endsWith(nx))).slice(0, 40);
-  if (!cs.length) { toast(nx ? `Internet tidak menemukan kata berawalan ${t} dan berakhiran ${nx}` : `Internet tidak menemukan kata berawalan ${t}`); return; }
-  showMenu({ stopPropagation() { }, currentTarget: el }, cs.map(c => ({ t: `<span><b style="color:var(--ok)">${esc(t)}</b>${esc(c.w.slice(t.length))}</span><small style="margin-left:10px;color:#fbbf24">Unverified</small>`, cls: 'pk', fn: `msdPick(${i},'${c.w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
+  await kbEnsure();
+  const fit = () => kbCands(t).filter(c => !c.bad && (!nx || c.w.endsWith(nx))).slice(0, 40);      // basis data unggahan dan hasil online yang sudah ada
+  let cs = fit();
+  if (!cs.length) {
+    if (KBO[t] && KBO[t].state === 'load') { toast('Masih mencari di internet…'); return; }
+    if (!KBO[t] || KBO[t].state !== 'done') { toast(`Mencari “${t}” di basis data dan internet…`); try { await kbFindQ(t); } catch (e) { toast('Gagal mencari di internet'); return; } }
+    cs = fit();
+  }
+  if (!cs.length) { toast(nx ? `Tidak ada kata berawalan ${t} dan berakhiran ${nx} di basis data maupun internet` : `Tidak ada kata berawalan ${t} di basis data maupun internet`); return; }
+  showMenu({ stopPropagation() { }, currentTarget: el }, cs.map(c => ({ t: `<span><b style="color:var(--ok)">${esc(t)}</b>${esc(c.w.slice(t.length))}</span><small style="margin-left:10px;color:var(--mute)">${c.src.map(kbShort).join(' · ')}</small><small style="margin-left:6px;color:#fbbf24">Unverified</small>`, cls: 'pk', fn: `msdPick(${i},'${c.w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
 }
 let MSDF = false;      // filter Urutan Scan: hanya ronde yang katanya belum terisi (yang bertitik tiga)
 function msdFilt() { MSDF = !MSDF; msdRender(); }
@@ -472,14 +483,16 @@ function msdRender() {
     const hl = x => !t ? esc(x) : x.startsWith(t) ? gbt('start') + `<span data-tip="Sisa kata">${esc(x.slice(L))}</span>` : x.endsWith(t) && x.length > L ? `<span data-tip="Sisa kata">${esc(x.slice(0, x.length - L))}</span>` + gbt('end') : esc(x);
     let main;
     if (ed) main = `<input class="msin wd" value="${esc(w || t)}" placeholder="kata atau awalan" spellcheck="false" autocomplete="off" onchange="msdSetCell(${r.i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;
-    else if (w) main = `<span class="msp wd" onclick="wdOpen('${w}')">${hl(w)}</span>`;
+    else if (w) main = `<span class="msp wd" onclick="wdOpen('${w}')">${hl(w)}</span>${r.a.auto ? '<small class="unc" data-tip="Satu-satunya kata yang cocok, jadi dipasang otomatis">(Prediksi)</small>' : ''}`;
     else main = `${t ? gb : '<span class="msp wd none">—</span>'}${cand.length ? `<span class="mspd" data-tip="Lihat tebakan kata" onclick="msdPred(event,${r.i})">…</span>` : `<span class="mspd off" data-tip="Belum ada tebakan. Klik untuk cari online" onclick="msdOnline(event,${r.i})">…</span>`}`;
     return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}"><span class="msmain">${main}</span>${sol}</div>`;
   };
   const head = sides ? '<th class="g"></th><th class="n">#</th><th>Aku</th><th class="r">Lawan</th><th class="x"></th><th class="x"></th>' : '<th class="g"></th><th class="n">#</th><th>Scan</th><th class="x"></th><th class="x"></th>';
   const NC = sides ? 6 : 5;
-  const unfilled = rows.filter(r => !r.a.w && r.e.t).length, shown = MSDF ? rows.filter(r => (!r.a.w && r.e.t) || MSDE.has(r.i)) : rows;      // yang sedang diedit tetap tampil supaya tidak hilang saat diisi
-  const trs = shown.map(r => `<tr data-i="${r.i}" class="${r.kill ? 'mskill' : ''}${MSDE.has(r.i) ? ' editing' : ''}"><td class="g"><span class="msdrag" title="Seret untuk memindah" onmousedown="this.closest('tr').draggable=true"><span class="ms">drag_indicator</span></span></td><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed${MSDE.has(r.i) ? ' on' : ''}" onclick="msdEditRow(${r.i})" title="${MSDE.has(r.i) ? 'Selesai edit' : 'Edit awalan dan kata'}"><span class="ms">${MSDE.has(r.i) ? 'check' : 'edit'}</span></button></td><td class="x">${MSDE.has(r.i) ? `<button type="button" class="msx2 cancel" onclick="msdCancelRow(${r.i})" title="Batal (kembalikan perubahan)"><span class="ms">undo</span></button>` : `<button type="button" class="msx2 del" onclick="msdDel(${r.i})" title="Hapus ronde"><span class="ms">close</span></button>`}</td></tr>${MSDO.has(r.i) && r.e.t && !MSDE.has(r.i) ? blDetail(r.e.t, NC) : ''}`).join('');
+  const isU = r => !r.a.w && r.e.t, unfilled = rows.filter(isU).length, ctxI = new Set();
+  if (MSDF) rows.forEach(r => { if (isU(r) && r.i > 0) ctxI.add(r.i - 1); });      // baris di atas yang belum terisi ikut tampil sebagai konteks
+  const shown = MSDF ? rows.filter(r => isU(r) || MSDE.has(r.i) || ctxI.has(r.i)) : rows;      // yang sedang diedit tetap tampil supaya tidak hilang saat diisi
+  const trs = shown.map(r => `<tr data-i="${r.i}" class="${r.kill ? 'mskill' : ''}${MSDE.has(r.i) ? ' editing' : ''}${MSDF && !isU(r) && !MSDE.has(r.i) ? ' msctx' : ''}"><td class="g"><span class="msdrag" title="Seret untuk memindah" onmousedown="this.closest('tr').draggable=true"><span class="ms">drag_indicator</span></span></td><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed${MSDE.has(r.i) ? ' on' : ''}" onclick="msdEditRow(${r.i})" title="${MSDE.has(r.i) ? 'Selesai edit' : 'Edit awalan dan kata'}"><span class="ms">${MSDE.has(r.i) ? 'check' : 'edit'}</span></button></td><td class="x">${MSDE.has(r.i) ? `<button type="button" class="msx2 cancel" onclick="msdCancelRow(${r.i})" title="Batal (kembalikan perubahan)"><span class="ms">undo</span></button>` : `<button type="button" class="msx2 del" onclick="msdDel(${r.i})" title="Hapus ronde"><span class="ms">close</span></button>`}</td></tr>${MSDO.has(r.i) && r.e.t && !MSDE.has(r.i) ? blDetail(r.e.t, NC) : ''}`).join('');
   const bo = msBans(m).opp, bm = msBans(m).me, BN = Math.max(bo.length, bm.length);
   const GRAD = 'linear-gradient(90deg,#4ade80,#ff5f7e)';
   const kind = t => {      // defensif = awalan yang diban itu sendiri trap menurut pengaturan; ofensif = diban supaya awalan x+t (mis. ella dari lla) bisa dipakai menyerang; Mixed = keduanya
@@ -495,7 +508,7 @@ function msdRender() {
   $('msdTitle').innerHTML = `<button type="button" class="msopp" onclick="msprOpen('${esc(m.opp || '')}')" title="Lihat profil lawan">${esc(m.opp || 'Lawan')}</button>${res}`;
   const pf = msPredFirst(m), fl = m.first === 'me' || m.first === 'opp' ? (m.firstAuto ? '<span class="unc">(Prediksi)</span> ' : '') + (m.first === 'me' ? 'Aku' : 'Lawan') + (pf && pf !== m.first ? ' <button type="button" class="msplk" onclick="msdPredictFirst()" data-tip="Yang kalah menghadapi awalan terakhir. Dengan hasil ini, giliran pertama seharusnya ' + (pf === 'me' ? 'Aku' : 'Lawan') + '">Tidak cocok dengan hasil. Prediksi ulang?</button>' : '') : '<button type="button" class="msplk" onclick="msdPredictFirst()">Belum Diisi. Prediksi?</button>';
   const unf = '<span class="unc">Belum Diisi</span>', gml = msModeLbl(m);
-  $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n msmd" style="color:${msModeCol(m)}">${esc(gml)}</td></tr><tr><td>Giliran Pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode Replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde Scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata Terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-Rata Panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? kshow.map(t => '<b>' + t + '</b>').join(', ') + (killers.length > 3 ? ` <small class="bnr">+${killers.length - 3}</small>` : '') : '—'}</td></tr></tbody></table>
+  $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n msmd" style="color:${msModeCol(m)}">${esc(gml)}</td></tr><tr><td>Giliran Pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode Replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde Scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata Terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-Rata Panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? killers.map(t => '<b>' + t + '</b>').join(', ') : '—'}</td></tr></tbody></table>
     ${(m.gm || 'ranked') === 'ranked' ? `<table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu<button type="button" class="msbedit" onclick="msbEdit()"><span class="ms">edit</span>Edit</button></th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>` : ''}
     <div class="msbt msurh"><span>Urutan Scan</span><span class="msurr"><button type="button" class="msfilt${MSDF ? ' on' : ''}" onclick="msdFilt()" data-tip="Tampilkan hanya yang belum terisi (…)"><span class="ms">filter_alt</span>Belum Terisi <b>${n(unfilled)}</b></button><button type="button" class="msplus" onclick="msdAddRow()" title="Tambah ronde"><span class="ms">add</span></button></span></div>
     ${rows.length && !shown.length ? '<div class="status">Semua kata sudah terisi.</div>' : rows.length ? `<table class="bltab mst" id="msdTbl"><colgroup><col class="cg"><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : '<div class="status">Belum ada ronde. Klik + untuk menambah.</div>'}`;
@@ -1964,6 +1977,9 @@ const WEB_LOG = [
     'Bridge: area scan default disimpan sebagai pecahan layar dan ikut akun, jadi otomatis menyesuaikan ukuran layar baru; saat ukuran layar berubah, area di Bridge ikut disesuaikan',
     'Pengaturan batas keyakinan scan, shortcut, dan tabel eksperimen ban ikut tersimpan di akun',
     'Strategi Defensif: Peringatan Trap Balik. Jawaban yang bisa dibalas lawan dengan trap sisa solve 3 atau kurang (trap barusan atau trap adaptif lain) ditaruh di bawah daftar Dihindari dalam dua kelompok, berborder merah dan makin gelap menurut sisa solve',
+    'Rincian match, Urutan Scan: kata yang pilihannya cuma satu langsung dipasang (ditandai Prediksi), filter Belum Terisi menampilkan satu baris di atasnya sebagai konteks dengan opacity rendah, dan titik tiga yang punya tebakan berwarna putih sedangkan yang tidak punya berwarna abu pudar; awalan yang sama dua kali berturut-turut (mis. ii lalu ii) kini dideteksi sebagai ronde nyata bila ada jeda 4 detik',
+    'Rincian match: Giliran Pertama yang bertentangan dengan hasil diberi peringatan dan tombol Prediksi ulang; mengubah Status ikut memperbarui prediksi otomatisnya; Trap Pembunuh menampilkan semua awalan',
+    'Titik tiga tanpa tebakan mencari kata di basis data unggahan (Eksplor Kata Baru) dan internet lewat menu pilihan; dua scan berurutan yang tidak punya kandidat kamus kini dicocokkan dengan basis data unggahan dan internet, dan kata yang cocok dicatat terpakai',
     'Rincian match, Urutan Scan: tombol Belum Terisi menyaring ronde yang katanya belum ada (bertitik tiga); titik tiga tanpa tebakan bisa diklik untuk mencari kata di internet; kata hasil deteksi otomatis yang tersimpan di baris sesudahnya kini dikembalikan ke barisnya',
     'Toast dan pil Memindai tidak lagi saling menimpa: yang baru muncul di posisi normal, yang lama naik ke atas dengan warna lebih pudar',
     'Semua kotak rincian awalan: kata pemicu dan solve yang sudah terpakai tetap tampil di bagian akhir, dipudarkan, dengan tooltip yang menjelaskan alasannya',
@@ -4842,16 +4858,30 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat dengan hasil baca ulang 
 // Kata terpakai otomatis: scan berurutan A lalu B. Bila hanya SATU kata (yang belum terpakai) berawalan A dan berakhiran B, itu kata yang dimainkan.
 // Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
 function infScan(v) {
-  const prev = INF.prev; INF.prev = v;
-  if (prev && v && prev !== v) setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
-  if (AD.inf === false || !prev || !v || prev === v) return;
+  const prev = INF.prev, pt = INF.at || 0; INF.prev = v; INF.at = Date.now();
+  const real = !!prev && !!v && (prev !== v || Date.now() - pt >= 4000);      // awalan sama dua kali: ronde nyata kalau ada jeda (kata di antaranya berawalan dan berakhiran awalan itu, mis. ii → iii → ii), bukan scan ganda
+  if (real) setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
+  if (AD.inf === false || !real) return;
   setTimeout(() => infRun(prev, v), 300);                 // setelah halaman selesai digambar; ringan (satu lintasan daftar kata)
+}
+let INF_ONL = 0;
+async function infOnline(prev, v) {      // dua scan berurutan tanpa kandidat kamus berarti kata di luar kamus yang dimainkan: cocokkan dengan basis data unggahan, lalu internet; hanya bila tepat satu kandidat
+  try {
+    await kbEnsure();
+    const fit = () => kbCands(prev).filter(c => !c.bad && c.w.length >= Math.max(prev.length, v.length) && c.w.endsWith(v) && !used.has(c.w));
+    let cs = fit();
+    if (!cs.length && !KBO[prev] && Date.now() - INF_ONL > 1500) { INF_ONL = Date.now(); await kbFindQ(prev); cs = fit(); }      // pencarian internet dijeda supaya tidak beruntun
+    if (cs.length !== 1) return;
+    const w = cs[0].w; used.add(w); USED_UNDO.push({ add: [w] }); USED_REDO.length = 0;
+    const k = AD.log.findIndex((e, j) => j > 0 && e.t === v && AD.log[j - 1].t === prev && !e.w); if (k >= 0) { AD.log[k].w = w; adSave(); }
+    usedChanged(); toast(`Terpakai otomatis (di luar kamus): ${w}`);
+  } catch (e) { }
 }
 function infRun(prev, v) {
   if (AD.inf === false || INF.prev !== v) return;                     // sudah ada scan berikutnya: abaikan
   const C = [];
   for (const w of WORDS) { if (w !== prev && w.length > prev.length - 1 && w.startsWith(prev) && w.endsWith(v) && !used.has(w)) { C.push(w); if (C.length > 12) return; } }      // terlalu banyak kandidat: tidak menyimpulkan apa-apa
-  if (!C.length) return;
+  if (!C.length) { infOnline(prev, v); return; }      // tidak ada kata kamus yang cocok: mungkin kata dari basis data unggahan atau internet
   INF.ev.push({ p: prev, v, set: C });
   const hits = infSolve(); if (!hits.length) return;
   USED_UNDO.push({ add: hits }); USED_REDO.length = 0;

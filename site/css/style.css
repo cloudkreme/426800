@@ -1691,3 +1691,9 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .msfilt:hover{color:var(--text)}.msfilt.on{border-color:var(--ok);color:var(--ok)}.msfilt.on b{color:var(--ok)}
 
 .mspd.off{cursor:pointer}
+.msfilt{border:0!important;padding:4px 2px!important;border-radius:0!important;background:none!important}
+.msfilt.on{border:0!important}
+
+#msdTbl tr.msctx>td{opacity:.4}
+.mspd:not(.off){color:#fff!important;opacity:1;font-weight:800}
+.mspd.off{color:var(--mute)!important;opacity:.5}
