@@ -1625,7 +1625,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 #idelBtn.on{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
 @media (max-width:560px){#idelBtn .t{display:none}}
 
-.w.bncw{border-color:#ff1744!important;background:color-mix(in srgb,#ff1744 8%,var(--card))}
+.w.bncw{border-color:transparent!important;background:linear-gradient(color-mix(in srgb,#ff1744 8%,var(--card)),color-mix(in srgb,#ff1744 8%,var(--card))) padding-box,linear-gradient(90deg,#ff1744,#ff9100) border-box}
 
 .brdef .bgl{flex:none;width:24px;text-align:center;font-weight:800;font-size:14px;letter-spacing:-1px;color:var(--text)}
 
@@ -1712,3 +1712,4 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .w.bncw::before{content:'repeat';font-family:'Material Symbols Outlined';font-weight:400;font-size:17px;line-height:1;flex:none;color:#ff1744;margin-right:-2px}
 .w.bncw.bncn{border-color:transparent!important;background:linear-gradient(color-mix(in srgb,#ff1744 5%,var(--card)),color-mix(in srgb,#4ade80 5%,var(--card))) padding-box,linear-gradient(90deg,#ff1744,#4ade80) border-box}
 .w.bncw.bncn::before{background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent}
+.w.bncw:not(.bncn)::before{background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent}
