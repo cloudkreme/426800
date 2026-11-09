@@ -1986,8 +1986,7 @@ function renderView() {
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span>${infoSample(k) ? `<span class="rsic" style="gap:4px;flex:none">${infoSample(k)}</span>` : ''}</button>`).join('');
   const names = CFG.strategy === 'off' ? ['Menjebak Kuat', 'Menjebak Sedang', 'Lemah'] : ['Aman', 'Bisa Dibalas Trap', 'Berisiko'];
   $('viewBody').innerHTML = [[0, names[0]], [1, names[1]], [2, names[2]], ['n', CFG.strategy === 'off' ? 'Percuma' : 'Dihindari']].map(([k, n]) =>
-    `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${Math.round(opacOf(k) * 100)}" oninput="setOpac('${k}',this.value)"><em id="opv${k}">${Math.round(opacOf(k) * 100)}%</em></label>`).join('') +
-    (BNC ? `<div class="status" style="margin:8px 0 2px">Trap Balik, menurut sisa solve trapnya</div>` + [[3, 'Sisa 3'], [2, 'Sisa 2'], [1, 'Sisa 1'], [0, 'Habis']].map(([k, n]) => `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${BOP[k]}" oninput="setBop(${k},this.value)"><em id="opb${k}">${BOP[k]}%</em></label>`).join('') : '');
+    `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${Math.round(opacOf(k) * 100)}" oninput="setOpac('${k}',this.value)"><em id="opv${k}">${Math.round(opacOf(k) * 100)}%</em></label>`).join('');
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
@@ -2021,7 +2020,7 @@ const WEB_LOG = [
     'Peluang Spawn: tombol Uji akurasi prediksi di Dari match tersimpan. Menguji ronde yang katanya diketahui dari data match lain, membandingkan tanpa dan dengan pengali bukti, dan menyarankan pengali terbaik',
     'Awalan yang pernah benar-benar muncul di scan (atau ditandai valid) boleh melewati Min. Kata Akhir, asalkan Rasio Minimal tetap terpenuhi, jadi trap valid dengan akhiran sedikit seperti lidae tetap masuk Adaptif dan dikenali sebagai trap tanpa membuat semua awalan jadi trap',
     'Serangan Dari Ban: trap yang sisa solve-nya 3 atau kurang (mis. lidae saat idae diban) masuk blok Trap Habis atau Sisa 1/2/3 sesuai urutan di Posisi, bukan blok Serangan Dari Ban',
-    'Pengaturan Match, Peringatan Trap Balik (bukan lagi di Strategi, berlaku di Defensif maupun Ofensif, dengan pilihan memindahkan jawaban ke kelompok di bawah atau hanya memberi border): jawaban yang bisa dibalas lawan dengan trap sisa solve 3 atau kurang (trap barusan atau trap adaptif lain) ditaruh di bawah daftar Dihindari dalam dua kelompok, berborder merah dan makin gelap menurut sisa solve',
+    'Pengaturan Match, Peringatan Trap Balik (bukan lagi di Strategi, berlaku di Defensif maupun Ofensif, dengan pilihan memindahkan jawaban ke kelompok di bawah atau hanya memberi border): jawaban yang bisa dibalas lawan dengan trap sisa solve 3 atau kurang (trap barusan atau trap adaptif lain) ditaruh di bawah daftar Dihindari dalam dua kelompok, berborder merah yang makin tebal dan menyala menurut sisa solve',
     'Kolom kiri: kata dengan ekor kuat (solve awalannya sedikit dan tidak ada jawaban lawan yang bisa menjebak balik, mis. ds) dikelompokkan dan selalu paling atas, 2 huruf dulu, lalu 3, 4, dan seterusnya, di semua mode dan strategi',
     'Pencarian awalan satu huruf (hasil sangat banyak): Mode Compact otomatis aktif, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semua trap kebagian, kata lain dihitung 100 per tahap dimulai dari yang risiko dibalasnya paling kecil (urutan kasar dari ekor 2 huruf), daftar Percuma/Dihindari disembunyikan sampai dibuka, dan ada batas waktu agar tampilan pertama cepat. Mode Compact tidak lagi membuat grup yang di bawah kehabisan jatah',
     'Pengaturan Match: Mode Compact membatasi jumlah kata yang tampil di tiap grup dan blok Adaptif di kolom kanan (batas bawaan dan batas per blok), sisanya lewat tombol Lihat +N'] },
@@ -4465,9 +4464,7 @@ const BNCST = new Map();
 let BNCM = lsGet('wh_bncm_v1', 'move') === 'mark' ? 'mark' : 'move';      // move = pindahkan ke kelompok Trap Barusan/Trap Lain di bawah, mark = tetap di kategori semula, hanya diberi border
 function bncMode(v) { BNCM = v === 'mark' ? 'mark' : 'move'; lsSet('wh_bncm_v1', BNCM); renderAds(); search(); }
 function bncToggle() { BNC = !BNC; lsSet('wh_bnc_v1', BNC); renderAds(); search(); }
-const BOP = Object.assign({ 3: 100, 2: 90, 1: 80, 0: 65 }, lsGet('wh_bnop_v1', {}) || {});      // opacity baris Trap Balik menurut sisa solve trapnya (3 atau lebih, 2, 1, 0)
-const bncOpac = rem => Math.max(20, Math.min(100, +BOP[rem >= 3 ? 3 : Math.max(rem, 0)] || 100)) / 100;
-function setBop(k, v) { BOP[k] = +v; lsSet('wh_bnop_v1', BOP); $('opb' + k).textContent = v + '%'; search(); }
+const bncOpac = rem => `1;box-shadow:${rem >= 3 ? 'none' : rem === 2 ? 'inset 0 0 0 1px #ff1744' : rem === 1 ? 'inset 0 0 0 1px #ff1744,0 0 12px 2px rgba(255,23,68,.2)' : 'inset 0 0 0 2px #ff1744,0 0 30px 5px rgba(255,23,68,.26)'}`;      // opacity tetap; makin sedikit sisa solve, makin tebal dan menyala border merahnya (tingkat habis sama dengan Trap Habis di Adaptif)
 function bncStarts(t) {      // balasan lawan (berakhiran t) dikelompokkan menurut awalannya: panjang -> {awalan -> kata balasan}
   const key = t + '|' + used.size + '|' + WORDS.length; let st = BNCST.get(key); if (st) return st;
   st = Array.from({ length: 8 }, () => new Map());
