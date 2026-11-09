@@ -197,7 +197,7 @@ function confSeen(v) {
 }
 const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' });
 let ADB = new Set();      // awalan hasil tebakan dari ban kamu (diisi tiap adList dihitung): selalu masuk blok Serangan Dari Ban, berapa pun sisa solve-nya
-const adGi = t => { if (ADB.has(t)) return -5; const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : r === 3 ? -4 : -5; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3, -5 prediksi dari ban kamu (solve masih banyak)
+const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : r === 3 ? -4 : -5; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3, -5 prediksi dari ban kamu (solve masih banyak); sisa solve selalu menang atas tebakan ban, lalu urutannya mengikuti pengaturan Posisi
 const AD_TIER = { '-1': 'Trap Habis', '-2': 'Sisa 1', '-3': 'Sisa 2', '-4': 'Sisa 3', '-5': 'Serangan Dari Ban' };
 // posisi tiap tingkat Adaptif di antara grupmu: nilai k = disisipkan sebelum grup ke-(k+1) (0 = paling atas); bisa diatur di pengaturan Match
 const adBanSet = () => {              // awalan yang diprediksi akan kamu serang, dibaca dari ban kamu (ban b = kamu ingin awalan "x+b" sampai ke lawan)
@@ -321,7 +321,7 @@ function renderAds() {
       <div class="adsub">${head('Serangan Dari Ban', 'Tebak serangan dari banmu. Trap yang cocok pindah ke blok ini.', ban, 'adBanTog()', bc)}</div></div>` : ''}</section>
     <section class="adsx adsx2">${head('Eliminasi Kata Otomatis', 'Tandai kata yang terpakai dari scan berurutan, di latar belakang.', inf, 'adInfToggle()', 'var(--ok)')}
     ${inf ? `<div class="adopts">${rad(im === 'sure', "adIm('sure')", 'Yang pasti saja', 'Hanya kata yang pasti terpakai dari dua scan berurutan.', 'var(--ok)')}${rad(im === 'count', "adIm('count')", 'Hitung awalan yang berulang', 'Eliminasi kata sebanyak awalan itu muncul.', 'var(--ok)')}</div>` : ''}</section>
-    <section class="adsx adsx2">${head('Peringatan Trap Balik', 'Border merah untuk jawaban yang bisa dibalas lawan dengan trap sisa 3 atau kurang.', BNC, 'bncToggle()', '#ff1744')}
+    <section class="adsx adsx2">${head('Peringatan Trap Balik', 'Border merah untuk jawaban yang bisa dibalas trap hampir habis.', BNC, 'bncToggle()', '#ff1744')}
     ${BNC ? `<div class="adopts">${rad(BNCM !== 'mark', "bncMode('move')", 'Pindahkan ke bawah', 'Taruh di kelompok Trap Barusan atau Trap Lain.', '#ff1744')}${rad(BNCM === 'mark', "bncMode('mark')", 'Beri border saja', 'Tetap di kategori semula, hanya berborder merah.', '#ff1744')}</div>` : ''}</section>
     <section class="adsx adsx2">${head('Mode Compact', 'Batasi kata yang tampil per grup dan blok Adaptif.', CMP.on, 'cmpToggle()', 'var(--ok)')}
     ${CMP.on ? `<div class="adopts">${cmpTable()}</div>` : ''}</section>
@@ -1987,32 +1987,35 @@ const BR_LOG = [
   { v: '9', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
-  { v: '1.28', d: '2026-11-09T05:23:00+08:00', t: [
-    'Data kekuatan prediksi awalan kini tersimpan di akun (Supabase), ikut pindah antar perangkat',
+  { v: '1.30', d: '2026-11-09T21:19:00+08:00', t: [
     'Bridge: pilihan Batas keyakinan scan (Tidak Ada, Normal, Ekstrem) di popup Bridge; scan yang ragu dibaca ulang, dan bila tetap ragu tidak dicatat ke kemunculan, prediksi, atau match',
     'Bridge: Pilih Area membuka dialog Crop di Layar atau Tulis Dimensi tanpa mengubah default; bagian Edit Default Area memakai logo A··· untuk awalan',
-    'Match: profil Semua Lawan (Alt+P, baris teratas) dan tabel Trap Yang Mengalahkanmu, dari awalan terakhir di match yang kalah',
-    'Peluang Spawn: tombol Uji akurasi prediksi di Dari match tersimpan. Menguji ronde yang katanya diketahui dari data match lain, membandingkan tanpa dan dengan pengali bukti, dan menyarankan pengali terbaik',
     'Bridge: area scan default disimpan sebagai pecahan layar dan ikut akun, jadi otomatis menyesuaikan ukuran layar baru; saat ukuran layar berubah, area di Bridge ikut disesuaikan',
     'Pengaturan batas keyakinan scan, shortcut, dan tabel eksperimen ban ikut tersimpan di akun',
-    'Awalan yang pernah benar-benar muncul di scan (atau ditandai valid) boleh melewati Min. Kata Akhir, asalkan Rasio Minimal tetap terpenuhi, jadi trap valid dengan akhiran sedikit seperti lidae tetap masuk Adaptif dan dikenali sebagai trap tanpa membuat semua awalan jadi trap',
-    'Pengaturan Match, Peringatan Trap Balik (bukan lagi di Strategi, berlaku di Defensif maupun Ofensif, dengan pilihan memindahkan jawaban ke kelompok di bawah atau hanya memberi border): jawaban yang bisa dibalas lawan dengan trap sisa solve 3 atau kurang (trap barusan atau trap adaptif lain) ditaruh di bawah daftar Dihindari dalam dua kelompok, berborder merah dan makin gelap menurut sisa solve',
-    'Rincian match, Urutan Scan: kata yang pilihannya cuma satu langsung dipasang (ditandai Prediksi), filter Belum Terisi menampilkan baris sesudahnya sebagai konteks (isinya dipudarkan), dikelompokkan dengan garis pemisah yang lebih tebal, dan seret pindah dimatikan, dan titik tiga yang punya tebakan berwarna putih sedangkan yang tidak punya berwarna abu pudar; awalan yang sama dua kali berturut-turut (mis. ii lalu ii) kini dideteksi sebagai ronde nyata bila hanya satu kata yang cocok (mis. iii), berapa pun jedanya',
     'Scan ban: peringatan "Area ban mungkin terpotong" kalau ban yang terbaca kurang dari jumlah slot (Legend 7 ban, Mythic 8 ban)',
-    'Kolom kiri: kata dengan ekor kuat (solve awalannya sedikit dan tidak ada jawaban lawan yang bisa menjebak balik, mis. ds) dikelompokkan dan selalu paling atas, 2 huruf dulu, lalu 3, 4, dan seterusnya, di semua mode dan strategi',
-    'Pencarian awalan satu huruf (hasil sangat banyak): Mode Compact otomatis aktif, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semua trap kebagian, kata lain dihitung 100 per tahap dimulai dari yang risiko dibalasnya paling kecil (urutan kasar dari ekor 2 huruf), daftar Percuma/Dihindari disembunyikan sampai dibuka, dan ada batas waktu agar tampilan pertama cepat. Mode Compact tidak lagi membuat grup yang di bawah kehabisan jatah',
-    'Rincian match: Giliran Pertama yang bertentangan dengan hasil diberi peringatan dan tombol Prediksi ulang; mengubah Status ikut memperbarui prediksi otomatisnya; Trap Pembunuh menampilkan semua awalan',
-    'Titik tiga tanpa tebakan mencari kata di basis data unggahan (Eksplor Kata Baru) dan internet lewat menu pilihan; dua scan berurutan yang tidak punya kandidat kamus kini dicocokkan dengan basis data unggahan dan internet, dan kata yang cocok dicatat terpakai',
-    'Rincian match, Urutan Scan: tombol Belum Terisi menyaring ronde yang katanya belum ada (bertitik tiga); titik tiga tanpa tebakan bisa diklik untuk mencari kata di internet; kata hasil deteksi otomatis yang tersimpan di baris sesudahnya kini dikembalikan ke barisnya',
     'Toast dan pil Memindai tidak lagi saling menimpa: yang baru muncul di posisi normal, yang lama naik ke atas dengan warna lebih pudar',
-    'Semua kotak rincian awalan: kata pemicu dan solve yang sudah terpakai tetap tampil di bagian akhir, dipudarkan, dengan tooltip yang menjelaskan alasannya',
-    'Mode Adaptif, tab Ringkasan: kolom Kekuatan (pil Lemah sampai Ganas dihitung dari total solve awal, bukan sisa, jadi trap yang solve-nya habis tidak otomatis terbaca Ganas) dan klik awalan membuka rincian kata pemicu dan solve',
-    'Match: label Pemenang jadi Status; tabel ban di rincian match punya tombol edit di tengah header untuk mengubah Ban Kamu dan Ban Lawan; Batas keyakinan scan berupa dropdown',
-    'Pengaturan Match: Mode Compact membatasi jumlah kata yang tampil di tiap grup dan blok Adaptif di kolom kanan (batas bawaan dan batas per blok), sisanya lewat tombol Lihat +N',
-    'Mode Adaptif, tab Ringkasan: awalan yang belum masuk grup Adaptif kini diberi alasannya (misalnya akhiran kurang dari minimal atau di luar Cakupan Trap)',
     'Pintasan baru: Alt+B membuka Blacklist Trap, Alt+V membuka daftar Valid untuk menambah trap valid; Tambah kata pindah dari Alt+W ke Alt+K',
     'Kotak Terpakai diganti tombol Instant Delete: kalau menyala, kolom cari dikosongkan otomatis saat diklik lagi; statusnya ikut tersimpan di akun',
     'Situs diedit langsung di folder site; update_site.bat tidak lagi menyalin atau menghapus apa pun'] },
+  { v: '1.29', d: '2026-11-09T13:00:00+08:00', t: [
+    'Data kekuatan prediksi awalan kini tersimpan di akun (Supabase), ikut pindah antar perangkat',
+    'Peluang Spawn: tombol Uji akurasi prediksi di Dari match tersimpan. Menguji ronde yang katanya diketahui dari data match lain, membandingkan tanpa dan dengan pengali bukti, dan menyarankan pengali terbaik',
+    'Awalan yang pernah benar-benar muncul di scan (atau ditandai valid) boleh melewati Min. Kata Akhir, asalkan Rasio Minimal tetap terpenuhi, jadi trap valid dengan akhiran sedikit seperti lidae tetap masuk Adaptif dan dikenali sebagai trap tanpa membuat semua awalan jadi trap',
+    'Serangan Dari Ban: trap yang sisa solve-nya 3 atau kurang (mis. lidae saat idae diban) masuk blok Trap Habis atau Sisa 1/2/3 sesuai urutan di Posisi, bukan blok Serangan Dari Ban',
+    'Pengaturan Match, Peringatan Trap Balik (bukan lagi di Strategi, berlaku di Defensif maupun Ofensif, dengan pilihan memindahkan jawaban ke kelompok di bawah atau hanya memberi border): jawaban yang bisa dibalas lawan dengan trap sisa solve 3 atau kurang (trap barusan atau trap adaptif lain) ditaruh di bawah daftar Dihindari dalam dua kelompok, berborder merah dan makin gelap menurut sisa solve',
+    'Kolom kiri: kata dengan ekor kuat (solve awalannya sedikit dan tidak ada jawaban lawan yang bisa menjebak balik, mis. ds) dikelompokkan dan selalu paling atas, 2 huruf dulu, lalu 3, 4, dan seterusnya, di semua mode dan strategi',
+    'Pencarian awalan satu huruf (hasil sangat banyak): Mode Compact otomatis aktif, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semua trap kebagian, kata lain dihitung 100 per tahap dimulai dari yang risiko dibalasnya paling kecil (urutan kasar dari ekor 2 huruf), daftar Percuma/Dihindari disembunyikan sampai dibuka, dan ada batas waktu agar tampilan pertama cepat. Mode Compact tidak lagi membuat grup yang di bawah kehabisan jatah',
+    'Pengaturan Match: Mode Compact membatasi jumlah kata yang tampil di tiap grup dan blok Adaptif di kolom kanan (batas bawaan dan batas per blok), sisanya lewat tombol Lihat +N'] },
+  { v: '1.28', d: '2026-11-09T05:23:00+08:00', t: [
+    'Match: profil Semua Lawan (Alt+P, baris teratas) dan tabel Trap Yang Mengalahkanmu, dari awalan terakhir di match yang kalah',
+    'Rincian match, Urutan Scan: kata yang pilihannya cuma satu langsung dipasang (ditandai Prediksi), filter Belum Terisi menampilkan baris sesudahnya sebagai konteks (isinya dipudarkan), dikelompokkan dengan garis pemisah yang lebih tebal, dan seret pindah dimatikan, dan titik tiga yang punya tebakan berwarna putih sedangkan yang tidak punya berwarna abu pudar; awalan yang sama dua kali berturut-turut (mis. ii lalu ii) kini dideteksi sebagai ronde nyata bila hanya satu kata yang cocok (mis. iii), berapa pun jedanya',
+    'Rincian match: Giliran Pertama yang bertentangan dengan hasil diberi peringatan dan tombol Prediksi ulang; mengubah Status ikut memperbarui prediksi otomatisnya; Trap Pembunuh menampilkan semua awalan',
+    'Titik tiga tanpa tebakan mencari kata di basis data unggahan (Eksplor Kata Baru) dan internet lewat menu pilihan; dua scan berurutan yang tidak punya kandidat kamus kini dicocokkan dengan basis data unggahan dan internet, dan kata yang cocok dicatat terpakai',
+    'Rincian match, Urutan Scan: tombol Belum Terisi menyaring ronde yang katanya belum ada (bertitik tiga); titik tiga tanpa tebakan bisa diklik untuk mencari kata di internet; kata hasil deteksi otomatis yang tersimpan di baris sesudahnya kini dikembalikan ke barisnya',
+    'Semua kotak rincian awalan: kata pemicu dan solve yang sudah terpakai tetap tampil di bagian akhir, dipudarkan, dengan tooltip yang menjelaskan alasannya',
+    'Mode Adaptif, tab Ringkasan: kolom Kekuatan (pil Lemah sampai Ganas dihitung dari total solve awal, bukan sisa, jadi trap yang solve-nya habis tidak otomatis terbaca Ganas) dan klik awalan membuka rincian kata pemicu dan solve',
+    'Match: label Pemenang jadi Status; tabel ban di rincian match punya tombol edit di tengah header untuk mengubah Ban Kamu dan Ban Lawan; Batas keyakinan scan berupa dropdown',
+    'Mode Adaptif, tab Ringkasan: awalan yang belum masuk grup Adaptif kini diberi alasannya (misalnya akhiran kurang dari minimal atau di luar Cakupan Trap)'] },
   { v: '1.27', d: '2026-11-09T02:20:00+08:00', t: [
     'Match: Alt+P membuka kotak Search Player dengan saran nama dari match tersimpan; pilih untuk membuka profilnya',
     'Match: profil lawan punya tabel Rekomendasi yang Harus Kuban dan Prediksi Trap Berdasarkan Apa yang Dia Ban (pil seperti sidebar, klik awalan membuka rinciannya); Trap Andalan dipindah ke bawah',
