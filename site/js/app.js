@@ -158,6 +158,9 @@ function banSave() { BANSET = null; lsSet('wh_bans_v1', BAN); }
 const CONF = Object.assign({}, lsGet('wh_conf_v1', {}) || {});
 for (const t in AD.seen) CONF[t] = Math.max(CONF[t] || 0, AD.seen[t]);
 const confSave = () => lsSet('wh_conf_v1', CONF);
+const MISS = Object.assign({}, lsGet('wh_miss_v1', {}) || {});      // berapa kali awalan diprediksi muncul (pil Prediksi) tapi scan berikutnya ternyata lain
+let LASTPRED = [];
+function missScan(v) { if (!v || !LASTPRED.length) return; let ch = false; LASTPRED.forEach(t => { if (t !== v) { MISS[t] = (MISS[t] || 0) + 1; ch = true; } }); if (ch) lsSet('wh_miss_v1', MISS); }
 let CONF_LAST = { v: '', t: 0 };
 function confSeen(v) {
   if (!v || v.length > 7) return;
@@ -209,6 +212,7 @@ function adUndoEffect(e) {
 function adSeen(v) {
   if (!v) return;
   const now = Date.now(); if (AD_LAST.v === v && now - AD_LAST.t < 1500) return; AD_LAST = { v, t: now };   // scan ganda di giliran yang sama
+  try { missScan(v); } catch (e) { }
   const prevE = AD.log[AD.log.length - 1];      // scan sebelumnya: jawabannya baru dimainkan sekarang, jadi baru ia yang dihitung
   const c = AD.on ? adApply(v) : 'off';
   AD.log.push({ t: v, c }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
@@ -872,6 +876,7 @@ function blVal(x, k) {
   if (k === 'cnt') return trapSolves(t).n;
   if (k === 'r') { if (o) return x.r; const rem = Math.max(solvesLeft(t), 0); return rem <= 0 ? Infinity : endCount(t) / rem; }
   if (k === 'n') return o ? (x.n || 0) : (CONF[t] || 0);
+  if (k === 'miss') return MISS[t] || 0;
   return 0;
 }
 function blOrder(arr) {
@@ -2022,7 +2027,8 @@ function renderBl() {
   const cand = autoTraps(), have = new Set(cand.map(x => x.t));
   const man = [...VALIDM].filter(t => !have.has(t) && !BL.has(t)).map(t => { const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), e = endCount(t); return { t, e, tot, rem, r: rem <= 0 ? Infinity : e / rem, n: CONF[t] || 0 }; });
   const seen = blOrderV(cand.filter(x => x.n > 0 || VALIDM.has(x.t)).concat(man).filter(x => f(x.t)).sort((x, y) => (y.r === x.r ? y.e - x.e : y.r - x.r) || (x.t < y.t ? -1 : 1)));
-  const unseen = blOrder(cand.filter(x => !x.n && !VALIDM.has(x.t) && f(x.t)));
+  let unseen = blOrder(cand.filter(x => !x.n && !VALIDM.has(x.t) && f(x.t)));
+  if (BLF.sort === 'def') unseen = unseen.map((x, i) => [x, i]).sort((p, q) => (MISS[q[0].t] || 0) - (MISS[p[0].t] || 0) || p[1] - q[1]).map(x => x[0]);      // urutan awal: yang paling sering salah diprediksi di atas
   const tabs = [['bl', 'Blacklist', a.length], ['new', 'Unchecked', unseen.length], ['seen', 'Valid', seen.length]];
   $('blTabs').innerHTML = tabs.map(([k, n, c]) => `<button class="dbt${BLT === k ? ' active' : ''}" onclick="blTab('${k}')">${n} <b>${c.toLocaleString('id-ID')}</b></button>`).join('');
   $('blQ').style.display = BLT === 'bl' ? 'none' : '';
@@ -2038,8 +2044,8 @@ function renderBl() {
   } else {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = 150;
     const showN = BLT === 'seen'; BL_VIS = list.slice(0, CAPN).map(x => x.t);
-    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('r', 'Rasio', 'n')}${showN ? blth('n', 'Muncul', 'n') : ''}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}</td>${showN ? `<td class="n">${x.n ? x.n + '×' : '—'}</td>` : ''}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, BLT === 'seen' ? 6 : 5) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')}, persempit pencarian.</div>` : ''}`
+    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('r', 'Rasio', 'n')}${blth('n', 'Muncul', 'n')}${showN ? '' : blth('miss', 'Salah', 'n')}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini"${showN ? '' : ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"`}>${fmtR(x.r)}${showN ? '' : sigSvg(cls4(tier(x.e, x.rem)) + 1)}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? '' : `<td class="n" title="Berapa kali awalan ini diprediksi muncul tapi ternyata tidak">${MISS[x.t] || 0}</td>`}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, BLT === 'seen' ? 6 : 7) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')}, persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
@@ -2085,6 +2091,7 @@ function banPredRender() {      // baris Prediksi (awalan lawan, merah) dan Sera
   const el = $('banBar'); if (!el || !el.isConnected || !rk()) return;
   const me = BAN.me.filter(Boolean), op = BAN.opp.filter(Boolean), wantMe = !!(AD.on && AD.ban && me.length);
   let list = [], mine = []; try { if (op.length) list = oppPredict(); if (wantMe) mine = oppPredict(BAN.me); } catch (e) { }
+  LASTPRED = list.map(x => x.t);
   const row = (lbl, tip, arr, col) => `<span class="bsep2"></span><div class="bpred"><span class="pl" title="${tip}" style="color:${col}">${lbl}</span><div class="pchips">${arr.map(x => `<span class="pp" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" title="ban ${x.b}: ${x.rem} solve, ${x.e} akhiran">${x.t}<small>${x.rem}</small></span>`).join('')}</div></div>`;
   const html = (list.length ? row('Prediksi', 'Perkiraan awalan lawan, dari ban lawan', list, PREDC) : '') + (mine.length ? row('Serang', 'Perkiraan awalan yang akan kamu serang, dari banmu', mine, SERC) : '');
   if (el.dataset.pred === html) return;      // tidak berubah: jangan render ulang (tanpa kedip)
