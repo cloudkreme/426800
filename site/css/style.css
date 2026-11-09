@@ -1678,3 +1678,16 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .cmpt .kin input.num:hover{border-bottom-color:var(--mute)!important}
 .cmpt .kin input.num:focus{border-bottom:1px solid var(--ok)!important;outline:none}
 .cmpt .kin span{color:var(--mute);font-size:12px}
+
+#toast #scanPill{position:static;left:auto;bottom:auto;transform:none;z-index:auto;display:none;align-items:center;gap:8px}
+#toast #scanPill.on{display:flex}
+
+.adt td.tn .msin.t{width:auto;field-sizing:content;max-width:100%;vertical-align:baseline}
+.adt td.tn .unk{margin-left:6px}
+
+.msurr{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.msfilt{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--mute);padding:4px 8px;border:1px solid var(--line);border-radius:8px;text-transform:none;letter-spacing:0}
+.msfilt .ms{font-size:14px;margin:0}.msfilt b{color:var(--text);font-weight:700}
+.msfilt:hover{color:var(--text)}.msfilt.on{border-color:var(--ok);color:var(--ok)}.msfilt.on b{color:var(--ok)}
+
+.mspd.off{cursor:pointer}
