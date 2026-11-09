@@ -72,7 +72,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 19
+BRIDGE_VERSION = 20
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -549,6 +549,29 @@ def ocr_ban(shot):
     return _ocr_ban_detector(shot)
 
 
+def _grab_ban(sct):
+    """Tangkap area ban. Kalau teks putih menyentuh tepi atas atau bawah (baris ban terpotong, mis. game 7 slot dengan area yang digambar di game 6 slot), lebarkan ke arah itu sampai dua kali."""
+    r = dict(ban_region)
+    mon = sct.monitors[0]
+    shot = np.array(sct.grab(r))[:, :, :3]
+    for _ in range(2):
+        m = cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY) > 200
+        up, dn = int(m[0, :].sum()) >= 3, int(m[-1, :].sum()) >= 3
+        if not (up or dn):
+            break
+        dy = max(int(r["height"] * 0.25), 12)
+        top, bot = r["top"], r["top"] + r["height"]
+        if up:
+            top = max(top - dy, mon["top"])
+        if dn:
+            bot = min(bot + dy, mon["top"] + mon["height"])
+        if top == r["top"] and bot == r["top"] + r["height"]:
+            break
+        r = {"left": r["left"], "top": top, "width": r["width"], "height": bot - top}
+        shot = np.array(sct.grab(r))[:, :, :3]
+    return shot
+
+
 def do_scan_ban():
     broadcast({"type": "scanning", "what": "ban"})
     if not ban_region:
@@ -556,7 +579,7 @@ def do_scan_ban():
         return
     try:
         with mss.mss() as sct:
-            shot = np.array(sct.grab(ban_region))[:, :, :3]
+            shot = _grab_ban(sct)
         try:
             cv2.imwrite(str(HERE / "last_ban.png"), shot)  # potongan area ban yang dibaca, untuk ditampilkan di popup status
         except Exception:
@@ -652,7 +675,9 @@ def crop_box2(gray, minfrac=0.15):
     x, y, w, h = (int(v) for v in st[i, :4])
     if w < 12 or h < 12 or w * h < minfrac * gray.shape[0] * gray.shape[1]:
         return gray, False
-    touch = x <= 1 or x + w >= gray.shape[1] - 1
+    # terpotong = menyentuh tepi kiri/kanan, atau tepi atas/bawah dengan sisi datar selebar kotak (kotak utuh punya sudut membulat, jadi baris terluarnya lebih sempit)
+    cut_v = (y <= 1 and int((m[y, x:x + w] > 0).sum()) >= 0.9 * w) or (y + h >= gray.shape[0] - 1 and int((m[y + h - 1, x:x + w] > 0).sum()) >= 0.9 * w)
+    touch = x <= 1 or x + w >= gray.shape[1] - 1 or cut_v
     pad = max(1, h // 40)
     return gray[y + pad:y + h - pad, x + pad:x + w - pad], touch
 
@@ -665,7 +690,7 @@ def find_prompt(sct):
         return gray
     for ex in (0.6, 1.5):
         g2, t2 = crop_box2(cv2.cvtColor(_grab_expanded(sct, ex), cv2.COLOR_BGR2GRAY), 0.03)
-        if not t2 and g2.shape[1] > gray.shape[1] and g2.shape[0] < gray.shape[0] * 1.6:
+        if not t2 and (g2.shape[1] > gray.shape[1] or g2.shape[0] > gray.shape[0]) and g2.shape[0] < gray.shape[0] * 1.6:
             return g2
     return gray
 
@@ -674,8 +699,9 @@ def _grab_expanded(sct, ex):
     mon = sct.monitors[0]
     l = max(int(region["left"] - region["width"] * ex), mon["left"])
     r = min(int(region["left"] + region["width"] * (1 + ex)), mon["left"] + mon["width"])
-    tp = max(int(region["top"] - region["height"] * 0.15), mon["top"])
-    b = min(int(region["top"] + region["height"] * 1.15), mon["top"] + mon["height"])
+    vm = 0.15 if ex < 1 else 0.4      # margin atas/bawah ikut melebar di langkah kedua
+    tp = max(int(region["top"] - region["height"] * vm), mon["top"])
+    b = min(int(region["top"] + region["height"] * (1 + vm)), mon["top"] + mon["height"])
     return np.array(sct.grab({"left": l, "top": tp, "width": max(r - l, 1), "height": max(b - tp, 1)}))[:, :, :3]
 
 
