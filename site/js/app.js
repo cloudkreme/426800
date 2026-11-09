@@ -5071,12 +5071,17 @@ function onBridgeMsg(m) {
       window.BRV = +m.version || 0;
       { const bx = $('bridgeBox'); if (bx) { bx.setAttribute('data-tip', 'Status Bridge OCR · v' + BRV); bx.removeAttribute('title'); } }
       if (BRV < BRIDGE_LATEST && !window.__brOld) { window.__brOld = 1; toast(`Bridge v${BRV} usang, jalankan ulang start.bat`); }
+      const need = BRV < BRIDGE_LATEST, why = t => { try { console.warn('[Bridge update]', t); } catch (e) { } if (need) toast('Pembaruan Bridge gagal: ' + t); };      // kalau Bridge usang tapi pembaruan tidak jalan, alasannya ditampilkan (tidak diam-diam)
+      if (need && !m.updatable) why('Bridge ini tidak bisa diperbarui otomatis (folder berisi index.html, atau versinya terlalu lama). Unduh ulang paketnya.');
       if (m.updatable) {      // pengecekan pembaruan Bridge; ditunda sampai koneksi cloud siap (tab baru dari start.bat sering tersambung sebelum login selesai)
         let tries = 0; const tryUpd = () => {
-          if (!(window.WH_CLOUD && WH_CLOUD.fetchBridgeUpdate)) { if (++tries < 40) setTimeout(tryUpd, 1500); return; }
+          if (!(window.WH_CLOUD && WH_CLOUD.fetchBridgeUpdate)) { if (++tries < 40) setTimeout(tryUpd, 1500); else why('koneksi akun belum siap, muat ulang situs'); return; }
           WH_CLOUD.fetchBridgeUpdate().then(u => {
-            if (u && +u.version > +m.version && ws && ws.readyState === 1) { toast('Memperbarui Bridge ke versi ' + u.version + '…'); ws.send(JSON.stringify({ type: 'update', version: +u.version, code: u.code, sig: u.sig })); }
-          }).catch(() => {});
+            if (!u) return why('update.json tidak terbaca dari akun (belum diunggah, atau tidak bisa diakses)');
+            if (+u.version <= +m.version) return why('update.json di akun masih v' + u.version + ', Bridge sudah v' + m.version);
+            if (!(ws && ws.readyState === 1)) return why('koneksi ke Bridge terputus');
+            toast('Memperbarui Bridge ke versi ' + u.version + '…'); ws.send(JSON.stringify({ type: 'update', version: +u.version, code: u.code, sig: u.sig }));
+          }).catch(e => why((e && e.message) || 'gagal mengunduh update.json'));
         }; tryUpd();
       }
       return;
