@@ -195,8 +195,10 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => lsSet('wh_adapt_v1', { on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' });
+const adSave = () => lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' });
 let ADB = new Set();      // awalan hasil tebakan dari ban kamu (diisi tiap adList dihitung): selalu masuk blok Serangan Dari Ban, berapa pun sisa solve-nya
+const adMerged = t => AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : t !== 'a-5';      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya, kecuali Serangan Dari Ban)
+function adMergeTog(t) { AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
 const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : r === 3 ? -4 : -5; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3, -5 prediksi dari ban kamu (solve masih banyak); sisa solve selalu menang atas tebakan ban, lalu urutannya mengikuti pengaturan Posisi
 const AD_TIER = { '-1': 'Trap Habis', '-2': 'Sisa 1', '-3': 'Sisa 2', '-4': 'Sisa 3', '-5': 'Serangan Dari Ban' };
 // posisi tiap tingkat Adaptif di antara grupmu: nilai k = disisipkan sebelum grup ke-(k+1) (0 = paling atas); bisa diatur di pengaturan Match
@@ -314,7 +316,7 @@ function renderAds() {
   const blocks = lay.map((t, i) => {
     if (t[0] === 'g') { const g = GROUPS[+t.slice(1)], k = +t.slice(1); return `<div class="adb fix" style="--c:${gcolor(k)}" title="Grup tidak bisa dipindah"><span class="adnum">#${k + 1}</span><div><b style="color:${gcolor(k)}">${g.name ? esc(g.name) : 'Tanpa nama'}</b><small class="adws" data-w="${esc(g.suffixes.join('|'))}">${g.suffixes.slice(0, 12).map(esc).join(', ') || 'kosong'}</small></div></div>`; }
     const c = t === 'a-5' ? bc : ADC, on = t !== 'a-5' || ban;
-    return `<div class="adb ab${t.slice(2)}${on ? '' : ' off'}" draggable="true" data-t="${t}" style="--c:${c}"><span class="ms">drag_indicator</span><div><b>${AD_NAME[t]}${on ? '' : ' (Mati)'}</b><small>${AD_DESC[t]}</small></div><span class="adud"><button type="button" onclick="adMove('${t}',-1)" title="Naik"${i === 0 ? ' disabled' : ''}><span class="ms">keyboard_arrow_up</span></button><button type="button" onclick="adMove('${t}',1)" title="Turun"${i === lay.length - 1 ? ' disabled' : ''}><span class="ms">keyboard_arrow_down</span></button></span></div>`;
+    return `<div class="adb ab${t.slice(2)}${on ? '' : ' off'}" draggable="true" data-t="${t}" style="--c:${c}"><span class="ms">drag_indicator</span><div><b>${AD_NAME[t]}${on ? '' : ' (Mati)'}<button type="button" class="adpill${adMerged(t) ? ' on' : ''}" onclick="event.stopPropagation();adMergeTog('${t}')" data-tip="${adMerged(t) ? 'Di sidebar, blok ini ikut kotak Adaptif paling atas. Klik untuk memisahkannya sesuai Posisi.' : 'Di sidebar, blok ini jadi kotak sendiri sesuai Posisi. Klik untuk menggabungkannya ke kotak Adaptif paling atas.'} Di pencarian, blok tetap mengikuti Posisi.">Gabung</button></b><small>${AD_DESC[t]}</small></div><span class="adud"><button type="button" onclick="adMove('${t}',-1)" title="Naik"${i === 0 ? ' disabled' : ''}><span class="ms">keyboard_arrow_up</span></button><button type="button" onclick="adMove('${t}',1)" title="Turun"${i === lay.length - 1 ? ' disabled' : ''}><span class="ms">keyboard_arrow_down</span></button></span></div>`;
   }).join('');
   b.innerHTML = `<section class="adsx">${head('Mode Adaptif', 'Catat awalan dari scan. Trap yang hampir habis naik ke grup Adaptif.', AD.on, 'adToggle()', 'var(--ok)')}
     ${AD.on ? `<div class="adopts"><div class="adolab">Cakupan Trap</div>${rad(sc === 'mine', "adSc('mine')", 'Hanya trap di grupku', 'Pertimbangkan hanya trap yang sudah ada di grupku.', 'var(--ok)')}${rad(sc === 'valid', "adSc('valid')", 'Plus trap valid di luar grupku', 'Termasuk trap valid yang belum kumasukkan ke grup.', 'var(--ok)')}${rad(sc === 'all', "adSc('all')", 'Semua trap di luar grupku', 'Valid maupun belum valid, yang belum kumasukkan ke grup.', 'var(--ok)')}
@@ -322,7 +324,7 @@ function renderAds() {
     <section class="adsx adsx2">${head('Eliminasi Kata Otomatis', 'Tandai kata yang terpakai dari scan berurutan, di latar belakang.', inf, 'adInfToggle()', 'var(--ok)')}
     ${inf ? `<div class="adopts">${rad(im === 'sure', "adIm('sure')", 'Yang pasti saja', 'Hanya kata yang pasti terpakai dari dua scan berurutan.', 'var(--ok)')}${rad(im === 'count', "adIm('count')", 'Hitung awalan yang berulang', 'Eliminasi kata sebanyak awalan itu muncul.', 'var(--ok)')}</div>` : ''}</section>
     <section class="adsx adsx2">${head('Peringatan Trap Balik', 'Border gradien untuk jawaban yang bisa dibalas trap hampir habis. Makin sedikit sisa solve, makin tebal.', BNC, 'bncToggle()', '#ff1744')}
-    ${BNC ? `<div class="adopts">${rad(BNCM !== 'mark', "bncMode('move')", 'Pindahkan ke bawah', 'Taruh di kelompok Trap Barusan atau Trap Lain.', '#ff1744')}${rad(BNCM === 'mark', "bncMode('mark')", 'Beri border saja', 'Tetap di kategori semula, hanya berborder merah.', '#ff1744')}</div><div class="adopts" style="gap:6px"><div class="status" style="line-height:1.5"><b style="background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-hijau</b>: trap dari awalan yang sedang kamu jawab. Bagus kalau kamu yang menjebak, bahaya kalau kamu yang kena.</div><div class="status" style="line-height:1.5"><b style="background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-oranye</b>: trap lain yang bisa muncul lewat balasan lawan.</div><div class="status" style="line-height:1.5">Tebal border menurut sisa solve trapnya: sisa 4 atau lebih 1px, sisa 3 2px, sisa 2 3px, sisa 1 3px dengan cahaya tipis, habis 4px dengan cahaya lebar.</div></div>` : ''}</section>
+    ${BNC ? `<div class="adopts">${rad(BNCM !== 'mark', "bncMode('move')", 'Pindahkan ke bawah', 'Taruh di kelompok Trap Barusan atau Trap Lain.', '#ff1744')}${rad(BNCM === 'mark', "bncMode('mark')", 'Beri border saja', 'Tetap di kategori semula, hanya berborder merah.', '#ff1744')}</div><div class="adopts" style="gap:6px"><div class="status" style="line-height:1.5"><b style="background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-hijau</b>: trap dari awalan yang sedang kamu jawab. Bagus kalau kamu yang menjebak, bahaya kalau kamu yang kena.</div><div class="status" style="line-height:1.5"><b style="background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-oranye</b>: trap lain yang bisa muncul lewat balasan lawan.</div><div class="status" style="line-height:1.5">Border bertingkat menurut sisa solve trapnya, mulai sisa 3 (2px) lalu makin tebal sampai habis (cahaya lebar). Border normal kotak, termasuk warna grup, tetap ada. Angka di ikon balik = sisa solve trapnya.</div><div class="kbox"><div><b>Abaikan trap dua huruf</b><small>Setelah ronde ini, dua huruf tidak dipantau selama tiga huruf ke atas masih bisa spawn. 0 = selalu pantau.</small></div><div class="kin"><input class="num" type="number" min="0" value="${BNCR}" onchange="bncRound(this.value)"><span>ronde</span></div></div></div>` : ''}</section>
     <section class="adsx adsx2">${head('Mode Compact', 'Batasi kata yang tampil per grup dan blok Adaptif.', CMP.on, 'cmpToggle()', 'var(--ok)')}
     ${CMP.on ? `<div class="adopts">${cmpTable()}</div>` : ''}</section>
     ${AD.on ? `<section class="adsx adsx2"><div class="adsh2"><div><b>Posisi</b><small>Seret blok Adaptif ke mana saja di antara grupmu. Grup tidak bisa dipindah.</small></div></div><div class="adlay" id="adLay">${blocks}</div></section>` : ''}`;
@@ -2486,9 +2488,10 @@ function renderGroups() {
       }).join('') : '<span class="status">kosong</span>'}</div>
       <div class="add"><input id="gi-${i}" placeholder="+ akhiran (Enter)" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')addSuffixes(${i})"></div>
     </div>`;
-  { const lay = adLayout(); let html = '', run = [], first = true;      // urutan kartu mengikuti pengaturan posisi Adaptif
+  { const lay = adLayout(); let html = '', run = [], first = true;      // blok yang digabung selalu di kotak Adaptif paling atas (sidebar); sisanya mengikuti pengaturan posisi
+    const mtoks = lay.filter(t => t[0] !== 'g' && adMerged(t)); if (mtoks.length) { html += adCard(mtoks, true); first = false; }
     const flush = () => { if (run.length) { html += adCard(run, first); first = false; run = []; } };
-    lay.forEach(t => { if (t[0] === 'g') { flush(); const k = +t.slice(1); if (GROUPS[k]) html += grpHtml(GROUPS[k], k); } else if (t === 'a-5') { flush(); html += adCard(['a-5'], false); } else run.push(t); });
+    lay.forEach(t => { if (t[0] === 'g') { flush(); const k = +t.slice(1); if (GROUPS[k]) html += grpHtml(GROUPS[k], k); } else if (adMerged(t)) { } else if (t === 'a-5') { flush(); html += adCard(['a-5'], false); } else run.push(t); });
     flush();
     L.innerHTML = html + (GROUPS.length ? '' : '<div class="status" style="padding:14px;text-align:center">Belum ada grup. Buat lewat menu Setting.</div>'); }
   clearTimeout(window.BP2); window.BP2 = setTimeout(banPredRender, 150);
@@ -4458,6 +4461,13 @@ const TSM = new Map();
 // ---- peringatan trap balik: jawaban yang bisa dibalas lawan dengan trap sisa solve sedikit ditaruh di bawah daftar tidak direkomendasikan, dua kelompok:
 //      Trap Barusan = awalan yang sedang kamu jawab (esmus -> esmussar -> sardodesmus -> esmus), Trap Lain = trap adaptif lain (sisa 3 atau kurang) yang bisa muncul lewat balasan lawan, tidak langsung.
 //      Makin sedikit sisa solve trapnya, makin gelap barisnya; semuanya diberi border merah. ----
+let BNCR = Math.max(0, +lsGet('wh_bncr_v1', 20) || 0);      // setelah ronde ke-berapa trap dua huruf tidak lagi dipantau (0 = selalu), kecuali tiga huruf ke atas hampir tidak bisa spawn
+function bncRound(v) { BNCR = Math.max(0, Math.round(+v || 0)); lsSet('wh_bncr_v1', BNCR); renderAds(); search(); }
+function bncShortOff() {
+  if (!BNCR || used.size < BNCR) return false;
+  const O = ODDS[oddsKey()] || {}, M = MAXLEN[GM]; let hi = 0, all = 0; for (let L = 2; L <= M; L++) { const p = +O[L] || 0; all += p; if (L >= 3) hi += p; }
+  return all > 0 && hi / all >= 0.25;      // tiga huruf ke atas masih punya peluang spawn cukup besar: dua huruf diabaikan
+}
 let BNC = !!lsGet('wh_bnc_v1', false); const BNC_MAX = 3;
 let BNCTR = [];      // trap yang dipantau untuk pencarian sekarang
 const BNCST = new Map();
@@ -4465,10 +4475,11 @@ let BNCM = lsGet('wh_bncm_v1', 'move') === 'mark' ? 'mark' : 'move';      // mov
 function bncMode(v) { BNCM = v === 'mark' ? 'mark' : 'move'; lsSet('wh_bncm_v1', BNCM); renderAds(); search(); }
 function bncToggle() { BNC = !BNC; lsSet('wh_bnc_v1', BNC); renderAds(); search(); }
 const bncCls = bn => bn.now ? ' bncw bncn' : ' bncw';      // Trap Barusan: border gradien merah-hijau tipis (bisa jadi bagus kalau kamu yang menjebak, mati kalau kamu yang kena); Trap Lain: merah bertingkat menurut sisa solve
-const bncOpac = bn => {      // opacity tetap; border bertingkat menurut sisa solve, mulai dari sisa 3 (sudah 2px): makin sedikit makin tebal dan menyala; di atas sisa 3 tetap tipis (1px). Tebal lewat border-width supaya gradiennya utuh
-  const rem = Math.max(bn.rem, 0), lv = rem >= 4 ? 0 : rem === 3 ? 1 : rem === 2 ? 2 : rem === 1 ? 3 : 4, gl = ['', '', '', '0 0 12px 2px rgba(255,23,68,.2)', '0 0 30px 5px rgba(255,23,68,.26)'][lv];
-  return `1;border-width:${[1, 2, 3, 3, 4][lv]}px${gl ? ';box-shadow:' + gl : ''}`;
+const bncOpac = bn => {      // lebar cincin peringatan (--bw) dan cahaya menurut sisa solve: mulai sisa 3 (cincin 1px + border normal = 2px), makin sedikit makin tebal; opacity dan border normal kotak tidak disentuh
+  const rem = Math.max(bn.rem, 0), lv = rem >= 4 ? 0 : rem === 3 ? 1 : rem === 2 ? 2 : rem === 1 ? 3 : 4;
+  return `--bw:${[0, 1, 2, 2, 3][lv]}px${lv === 3 ? ';filter:drop-shadow(0 0 5px rgba(255,23,68,.35))' : lv === 4 ? ';filter:drop-shadow(0 0 10px rgba(255,23,68,.55))' : ''}`;
 };
+const bncIc = bn => `<i class="bnci${bn.now ? ' n' : ''}"><span class="ms">repeat</span>${Math.max(bn.rem, 0)}</i>`;      // ikon balik + sisa solve trapnya
 function bncStarts(t) {      // balasan lawan (berakhiran t) dikelompokkan menurut awalannya: panjang -> {awalan -> kata balasan}
   const key = t + '|' + used.size + '|' + WORDS.length; let st = BNCST.get(key); if (st) return st;
   st = Array.from({ length: 8 }, () => new Map());
@@ -4477,7 +4488,7 @@ function bncStarts(t) {      // balasan lawan (berakhiran t) dikelompokkan menur
 }
 function bncTraps(a, b) {
   if (!BNC || !a || b) return [];
-  const out = [], seen = new Set(), add = (t, now) => { if (seen.has(t)) return; seen.add(t); out.push({ t, now, rem: Math.max(solvesLeft(t), 0), st: bncStarts(t) }); };
+  const out = [], seen = new Set(), sOff = bncShortOff(), add = (t, now) => { if (seen.has(t) || (sOff && t.length < 3)) return; seen.add(t); out.push({ t, now, rem: Math.max(solvesLeft(t), 0), st: bncStarts(t) }); };
   { const r = Math.max(solvesLeft(a), 0); if (r >= 1 && r <= BNC_MAX && endOk(a, endCount(a), r)) add(a, true); }
   adList().forEach(t => { if (t !== a && Math.max(solvesLeft(t), 0) <= BNC_MAX) add(t, false); });
   return out;
@@ -4582,23 +4593,23 @@ function render(res, a, b) {
                    : [['Aman', '#3dffb0', 'grn'], ['Bisa Dibalas Trap', '#ffcc44', 'amb'], ['Berisiko', '#ff5f7e', 'red']];
   const catN = [0, 0, 0]; safe.forEach(x => catN[catOf(x.ts)]++);
   let left = '', lastC = -1;
-  const rowL = ({ w, ts, bn }, c) => `<div class="w lw dl${c === 2 ? ' mixed' : ''}${bn ? bncCls(bn) : ''}" style="opacity:${bn ? bncOpac(bn) : opacOf(c)}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')"><span>${(infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${w.slice(a.length, w.length - b.length)}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`}</span>${sideInfo(ts)}</div>`;
+  const rowL = ({ w, ts, bn }, c) => `<div class="w lw dl${c === 2 ? ' mixed' : ''}${bn ? bncCls(bn) : ''}" style="opacity:${opacOf(c)}${bn ? ';' + bncOpac(bn) : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${(infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${w.slice(a.length, w.length - b.length)}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`}</span>${sideInfo(ts)}</div>`;
   Object.keys(strongL).map(Number).sort((p, q) => p - q).forEach(L => { const l = strongL[L].sort((x, y) => y.sc - x.sc || y.ts.pNew - x.ts.pNew || (x.w < y.w ? -1 : 1)); left += `<div class="gh" style="--gc:#4ade80" data-tip="Ekor ${L} huruf yang solve-nya sedikit dan tidak bisa dibalas dengan trap">${L} Huruf Kuat <span>(${l.length.toLocaleString('id-ID')})</span></div>` + l.slice(0, CAP).map(x => rowL(x, 0)).join('') + (l.length > CAP ? `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(l.length - CAP).toLocaleString('id-ID')} · tampilkan</div>` : ''); });
   safe.slice(0, CAP).forEach(({ w, ts, bn }) => {
     const c = catOf(ts), cls = CATS[c][2];
     if (c !== lastC) { lastC = c; left += `<div class="gh" style="--gc:${CATS[c][1]}">${CATS[c][0]} <span>(${catN[c].toLocaleString('id-ID')})</span></div>`; }
     const mid = w.slice(a.length, w.length - b.length);
-    left += `<div class="w lw dl${c === 2 ? ' mixed' : ''}${bn ? bncCls(bn) : ''}" style="opacity:${bn ? bncOpac(bn) : opacOf(c)}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')"><span>${(infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${mid}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`}</span>${sideInfo(ts)}</div>`;
+    left += `<div class="w lw dl${c === 2 ? ' mixed' : ''}${bn ? bncCls(bn) : ''}" style="opacity:${opacOf(c)}${bn ? ';' + bncOpac(bn) : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${(infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${mid}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`}</span>${sideInfo(ts)}</div>`;
   });
   if (safe.length > CAP) left += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(safe.length - CAP).toLocaleString('id-ID')} · tampilkan</div>`;
   // tidak direkomendasikan: bagian terakhir di kolom kiri, gayanya sama dengan kategori lain; saat hasil dipotong, disembunyikan dulu
   if (nr.length && cut && !NRSHOW) left += `<div class="more" style="cursor:pointer" onclick="NRSHOW=true;search()">${off ? 'Percuma' : 'Dihindari'} (${nr.length.toLocaleString('id-ID')}) · tampilkan</div>`;
   if (nr.length && (!cut || NRSHOW)) {
     left += `<div class="gh" style="--gc:#7b8094">${off ? 'Percuma' : 'Dihindari'} <span>(${nr.length.toLocaleString('id-ID')})</span></div>` +
-      nr.slice(0, 150).map(x => `<div class="w lw dl${x.bn ? bncCls(x.bn) : ''}" style="opacity:${x.bn ? bncOpac(x.bn) : opacOf('n')}"${x.bn ? ` data-tip="${bncTip(x.bn)}"` : ''} onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}><span>${x.w}</span>${x.ts ? sideInfo(x.ts) : ''}</div>`).join('') +
+      nr.slice(0, 150).map(x => `<div class="w lw dl${x.bn ? bncCls(x.bn) : ''}" style="opacity:${opacOf('n')}${x.bn ? ';' + bncOpac(x.bn) : ''}"${x.bn ? ` data-tip="${bncTip(x.bn)}"` : ''} onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${x.bn ? bncIc(x.bn) : ''}<span>${x.w}</span>${x.ts ? sideInfo(x.ts) : ''}</div>`).join('') +
       (nr.length > 150 ? `<div class="more">+${nr.length - 150}</div>` : '');
   }
-  const bncRow = ({ w, ts, bn }) => `<div class="w lw dl${bncCls(bn)}" style="opacity:${bncOpac(bn)}" data-tip="${bncTip(bn)}" onclick="pick('${w}')"><span><b>${w.slice(0, a.length)}</b>${w.slice(a.length)}</span>${sideInfo(ts)}</div>`;
+  const bncRow = ({ w, ts, bn }) => `<div class="w lw dl${bncCls(bn)}" style="opacity:${opacOf('n')};${bncOpac(bn)}" data-tip="${bncTip(bn)}" onclick="pick('${w}')">${bncIc(bn)}<span><b>${w.slice(0, a.length)}</b>${w.slice(a.length)}</span>${sideInfo(ts)}</div>`;
   [[bncN, 'Trap Barusan'], [bncA, 'Trap Lain']].forEach(([l, ttl]) => { if (l.length) left += `<div class="gh" style="--gc:#ff1744">${ttl} <span>(${l.length.toLocaleString('id-ID')})</span></div>` + l.slice(0, 150).map(bncRow).join('') + (l.length > 150 ? `<div class="more">+${l.length - 150}</div>` : ''); });
   if (cut) left += `<div class="more" style="cursor:pointer" onclick="RBUD+=RSTEP;search()">+${cut.toLocaleString('id-ID')} kata belum dihitung · muat ${Math.min(cut, RSTEP).toLocaleString('id-ID')} lagi</div>`;
   const nrHtml = '';
@@ -4608,7 +4619,7 @@ function render(res, a, b) {
   if (live.length) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
     live.slice(0, 120).forEach(({ w, t, ec, p, bn }) => {
-      right += `<div class="w g live${bn ? bncCls(bn) : ''}" style="--gc:#e5e7eb${bn ? `;opacity:${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')"><span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio tak terhingga · solve habis">Buntu${sigSvg(4)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p), p)])}</div>`;
+      right += `<div class="w g live${bn ? bncCls(bn) : ''}" style="--gc:#e5e7eb${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio tak terhingga · solve habis">Buntu${sigSvg(4)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p), p)])}</div>`;
     });
   }
   const per = {}; trap.forEach(t => per[t.p.gi] = (per[t.p.gi] || 0) + 1);
@@ -4630,7 +4641,7 @@ function render(res, a, b) {
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
     const sfxHtml = nest ? `<span class="sfx ul" style="color:${gcolor(lo.gi)};--uc:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span style="color:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
     const tk = tier(endCount(p.suf), rem), totS = startCount(p.suf);
-    right += `<div class="w g${bn ? bncCls(bn) : ''}${rem <= 0 ? ' live' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}" style="--gc:${gcolor(p.gi)}${bn ? `;opacity:${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')"><span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
+    right += `<div class="w g${bn ? bncCls(bn) : ''}${rem <= 0 ? ' live' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}" style="--gc:${gcolor(p.gi)}${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
   });
   if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
   if (!(CMP.on || CMPF) && trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} · tampilkan</div>`;

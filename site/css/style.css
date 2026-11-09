@@ -316,7 +316,7 @@ main{min-width:0}
   #side.sized{height:var(--sideh)}
   main{flex:1;min-height:0}
 }
-.w > span:first-child{min-width:0;overflow-wrap:anywhere}
+.w > span:first-of-type{min-width:0;overflow-wrap:anywhere}
 .gmt.active{border-color:var(--warn);color:var(--warn)}
 #side .grp .sr{grid-template-columns:40px minmax(0,1fr) auto auto auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px}
 #side .grp .sr>.rkb{grid-row:1/span 2;align-self:center}
@@ -366,7 +366,7 @@ main{min-width:0}
 #side .tb .pri{border-color:var(--ok);color:var(--ok);flex:1 1 auto}
 /* kartu trap: kalau badge tidak muat, turun ke baris bawah (jangan memeras kata jadi satu huruf per baris) */
 .w.g{flex-wrap:wrap;row-gap:4px}
-.w.g > span:first-child{flex:1 1 auto;min-width:0}
+.w.g > span:first-of-type{flex:1 1 auto;min-width:0}
 .w.g > .bd{flex:0 1 auto;min-width:0;margin-left:auto;text-align:right;display:inline-flex;align-items:center;gap:5px;opacity:1}
 .w.g .rp{font-style:normal;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;line-height:1;padding:1px 7px 0;border-radius:10px;font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%));white-space:nowrap}
 #side #grpList .grp{padding:8px;gap:6px}
@@ -1308,7 +1308,7 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .irow.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--bg))}
 .tc small{font-size:10px;font-weight:500;opacity:.75;margin-left:4px}
 .w.lw.dl{padding:8px 12px;row-gap:4px;flex-wrap:wrap}
-.w.lw.dl>span:first-child{flex:1 1 auto;min-width:0}
+.w.lw.dl>span:first-of-type{flex:1 1 auto;min-width:0}
 .w .tails .tp,.w .tails .rp{flex:none;white-space:nowrap}
 .w.g .rp.dim{background:var(--card);border-color:color-mix(in srgb,var(--mute) 20%,transparent);color:color-mix(in srgb,var(--mute) 50%,transparent)}   /* solve masih banyak: pil menyatu dengan kotak, hampir tak terlihat */
 .w.g .rp.hot{box-shadow:0 0 8px color-mix(in srgb,var(--gc) 45%,transparent)}
@@ -1625,7 +1625,6 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 #idelBtn.on{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
 @media (max-width:560px){#idelBtn .t{display:none}}
 
-.w.bncw{border-color:transparent!important;background:linear-gradient(color-mix(in srgb,#ff1744 8%,var(--card)),color-mix(in srgb,#ff1744 8%,var(--card))) padding-box,linear-gradient(90deg,#ff1744,#ff9100) border-box}
 
 .brdef .bgl{flex:none;width:24px;text-align:center;font-weight:800;font-size:14px;letter-spacing:-1px;color:var(--text)}
 
@@ -1709,7 +1708,15 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 
 .mspht{position:relative}.msprf{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;padding:3px 8px}
 
-.w.bncw::before{content:'repeat';font-family:'Material Symbols Outlined';font-weight:400;font-size:17px;line-height:1;flex:none;color:#ff1744;margin-right:-2px}
-.w.bncw.bncn{border-color:transparent!important;background:linear-gradient(color-mix(in srgb,#ff1744 5%,var(--card)),color-mix(in srgb,#4ade80 5%,var(--card))) padding-box,linear-gradient(90deg,#ff1744,#4ade80) border-box}
-.w.bncw.bncn::before{background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent}
-.w.bncw:not(.bncn)::before{background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.w.bncw{position:relative}
+.w.bncw::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:var(--bw,0);background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
+.w.bncw.bncn::before{background:linear-gradient(90deg,#ff1744,#4ade80)}
+.bnci{font-style:normal;flex:none;display:inline-flex;align-items:center;gap:1px;font-size:12px;font-weight:700;margin-right:-2px;background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bnci.n{background-image:linear-gradient(90deg,#ff1744,#4ade80)}
+.bnci .ms{font-size:16px;margin:0;color:transparent}
+.adpill{all:unset;cursor:pointer;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--line)}
+.adpill.on{color:var(--text);border-color:color-mix(in srgb,var(--text) 45%,transparent);background:color-mix(in srgb,var(--text) 10%,transparent)}
+.w.bncw>span:first-of-type{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.w.bncw>.bnci{align-self:flex-start;margin-top:.15em}
+#plList.mssgl{position:static;margin-top:0;box-shadow:none;border-radius:8px;background:transparent;z-index:auto}
