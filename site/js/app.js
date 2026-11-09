@@ -159,8 +159,10 @@ const CONF = Object.assign({}, lsGet('wh_conf_v1', {}) || {});
 for (const t in AD.seen) CONF[t] = Math.max(CONF[t] || 0, AD.seen[t]);
 const confSave = () => lsSet('wh_conf_v1', CONF);
 const MISS = Object.assign({}, lsGet('wh_miss_v1', {}) || {});      // berapa kali awalan diprediksi muncul (pil Prediksi) tapi scan berikutnya ternyata lain
+const PH = Object.assign({}, lsGet('wh_predhit_v1', {}) || {});      // PH[t] = [berapa kali diprediksi, berapa kali benar muncul saat diprediksi]
 let LASTPRED = [];
-function missScan(v) { if (!v || !LASTPRED.length) return; let ch = false; LASTPRED.forEach(t => { if (t !== v) { MISS[t] = (MISS[t] || 0) + 1; ch = true; } }); if (ch) lsSet('wh_miss_v1', MISS); }
+function missScan(v) { if (!v || !LASTPRED.length) return; LASTPRED.forEach(t => { const e = PH[t] || (PH[t] = [0, 0]); e[0]++; if (t === v) e[1]++; else MISS[t] = (MISS[t] || 0) + 1; }); lsSet('wh_miss_v1', MISS); lsSet('wh_predhit_v1', PH); }
+const phRate = t => { const e = PH[t]; return e && e[0] ? e[1] / e[0] : -1; };
 let CONF_LAST = { v: '', t: 0 };
 function confSeen(v) {
   if (!v || v.length > 7) return;
@@ -877,6 +879,7 @@ function blVal(x, k) {
   if (k === 'r') { if (o) return x.r; const rem = Math.max(solvesLeft(t), 0); return rem <= 0 ? Infinity : endCount(t) / rem; }
   if (k === 'n') return o ? (x.n || 0) : (CONF[t] || 0);
   if (k === 'miss') return MISS[t] || 0;
+  if (k === 'pr') return phRate(t);
   return 0;
 }
 function blOrder(arr) {
@@ -2044,8 +2047,8 @@ function renderBl() {
   } else {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = 150;
     const showN = BLT === 'seen'; BL_VIS = list.slice(0, CAPN).map(x => x.t);
-    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('n', 'Kemunculan', 'n')}${blth('r', showN ? 'Rasio' : 'Salah', 'n')}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td><td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini${showN ? '' : `. Salah diprediksi ${MISS[x.t] || 0}×`}">${fmtR(x.r)}${showN ? '' : ` (${MISS[x.t] || 0})`}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td><td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')}, persempit pencarian.</div>` : ''}`
+    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('n', 'Muncul', 'n')}${blth(showN ? 'r' : 'pr', 'Rasio', 'n')}${showN ? '' : blth('miss', 'Salah', 'n')}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (ph => { const e = PH[x.t] || [0, 0], r = phRate(x.t), c = r < 0 ? '' : SIG4[r === 0 ? 0 : r < 0.34 ? 1 : r < 0.67 ? 2 : 3]; return `<td class="n rsg" title="${e[0] ? `Diprediksi ${e[0]}×, benar muncul ${e[1]}×` : 'Belum pernah diprediksi'}">${e[0] ? `${e[1]}/${e[0]}` : '—'}${c ? `<span style="color:${c}">${sigSvg((r === 0 ? 0 : r < 0.34 ? 1 : r < 0.67 ? 2 : 3) + 1)}</span>` : ''}</td>`; })()}${showN ? '' : `<td class="n" title="Berapa kali awalan ini diprediksi muncul tapi ternyata tidak">${MISS[x.t] || 0}</td>`}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, BLT === 'seen' ? 6 : 7) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')}, persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
