@@ -1708,3 +1708,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .msq .seg{display:flex;flex:none}.msq .dbt{padding:4px 9px;font-size:12px}
 
 .mspht{position:relative}.msprf{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;padding:3px 8px}
+
+.w.bncw::before{content:'repeat';font-family:'Material Symbols Outlined';font-weight:400;font-size:17px;line-height:1;flex:none;color:#ff1744;margin-right:-2px}
+.w.bncw.bncn{border-color:transparent!important;background:linear-gradient(color-mix(in srgb,#ff1744 5%,var(--card)),color-mix(in srgb,#4ade80 5%,var(--card))) padding-box,linear-gradient(90deg,#ff1744,#4ade80) border-box}
+.w.bncw.bncn::before{background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent}
