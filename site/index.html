@@ -348,7 +348,7 @@
       <div class="status" id="brOnTxt" style="line-height:1.6;font-size:13px"></div>
       <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="arPick()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
     </div>
-    <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><b>Batas keyakinan scan</b><div class="seg" id="ocrConfSeg"></div><small id="ocrConfD" style="color:var(--mute);line-height:1.5"></small></div>
+    <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><b>Batas keyakinan scan</b><button type="button" class="msdd" id="ocrConfBtn" onclick="ocrConfMenu(event)"></button><small id="ocrConfD" style="color:var(--mute);line-height:1.5"></small></div>
     <div id="brAreas"></div>
     <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
     <div class="status" style="line-height:1.6;font-size:13px">Bridge adalah program kecil di komputermu yang membaca layar (OCR) dan menangkap shortcut. Tanpa Bridge, pencarian kata tetap bisa dipakai, hanya Scan dan shortcut yang tidak jalan.</div>
@@ -538,13 +538,22 @@
     <div class="mssgl" id="plList" style="margin-top:0"></div>
   </div>
 </div>
+<div id="msbModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:33" onclick="if(event.target===this)msbClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Edit Ban</b><button class="sm sq" onclick="msbClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <label class="msf">Ban Kamu<input id="msbMe" type="text" placeholder="contoh: ng ana ria" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msbSave()"></label>
+    <label class="msf">Ban Lawan<input id="msbOpp" type="text" placeholder="contoh: ing lah" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msbSave()"></label>
+    <div class="status" style="line-height:1.5">Pisahkan dengan spasi atau koma. Hanya huruf a sampai z, maksimal 8 ban per sisi.</div>
+    <div style="display:flex;gap:8px"><button onclick="msbSave()" style="flex:1"><span class="ms">check</span> Simpan</button><button onclick="msbClose()">Batal</button></div>
+  </div>
+</div>
 <div id="msModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1" id="msTitle">Simpan match</b><button class="sm sq" onclick="msTryClose()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="status" id="msInfo" style="line-height:1.5"></div>
     <div style="display:flex;gap:8px;align-items:flex-end"><label class="msf" style="flex:1;min-width:0">Lawan<input id="msOpp" type="text" placeholder="Username lawan" autocomplete="off" spellcheck="false" oninput="msOppInput(event)" onkeydown="msOppKey(event)"></label><div class="msf" style="flex:none;width:150px"><span>Mode</span><button type="button" class="msdd" id="msModeBtn" style="height:40px" onclick="msModeMenu(event)"></button></div></div>
     <div id="msSug" class="mssgl"></div>
-    <div class="msf"><span>Pemenang</span><div class="seg" id="msRes" style="display:flex"></div></div>
+    <div class="msf"><span>Status</span><div class="seg" id="msRes" style="display:flex"></div></div>
     <div class="msf"><span>Giliran pertama</span><div class="seg" id="msFirst" style="display:flex"></div></div>
     <label class="msf">Deskripsi (opsional)<textarea id="msDesc" rows="3" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
     <label class="msf">Kode replay (opsional)<input id="msReplay" type="text" placeholder="Tempel kode replay dari game" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msSubmit()"></label>

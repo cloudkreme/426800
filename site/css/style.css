@@ -1628,3 +1628,20 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .w.bncw{border-color:#ff1744!important;background:color-mix(in srgb,#ff1744 8%,var(--card))}
 
 .brdef .bgl{flex:none;width:24px;text-align:center;font-weight:800;font-size:14px;letter-spacing:-1px;color:#3dffb0}
+
+.msbt2 thead th:first-child{position:relative}
+.msbedit{position:absolute;right:0;top:50%;transform:translate(50%,-50%);width:24px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
+.msbedit .ms{font-size:15px;margin:0}
+
+.bltab td.mspe{font-size:12px;font-style:normal;color:var(--mute);opacity:.7;padding:14px 12px!important}
+.msps.mspm{padding-top:36px!important}
+
+.bltab td.mspc{padding:12px!important}.mspc .mspp{padding:0}
+
+.mspen .ms{font-size:12px}.mscell .mspen{margin:0 -6px}
+
+.bldg .bw.used{opacity:.4}
+
+#toast{opacity:1!important;transform:translateX(-50%)!important;background:none;border:0;padding:0;border-radius:0;transition:none;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 24px)}
+#toast .tst{background:var(--card);border:1px solid var(--ok);padding:8px 16px;border-radius:20px;font-size:12px;text-align:center;line-height:1.35;box-sizing:border-box;width:max-content;max-width:100%;opacity:0;transition:opacity .15s ease-out;animation:tstIn .15s ease-out}
+@keyframes tstIn{from{transform:translateY(6px)}to{transform:none}}

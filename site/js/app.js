@@ -476,7 +476,7 @@ function msdRender() {
   const fl = m.first === 'me' || m.first === 'opp' ? (m.firstAuto ? '<span class="unc">(Prediksi)</span> ' : '') + (m.first === 'me' ? 'Aku' : 'Lawan') : '<button type="button" class="msplk" onclick="msdPredictFirst()">Belum Diisi. Prediksi?</button>';
   const unf = '<span class="unc">Belum Diisi</span>', gml = msModeLbl(m);
   $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n msmd" style="color:${msModeCol(m)}">${esc(gml)}</td></tr><tr><td>Giliran Pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode Replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde Scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata Terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-Rata Panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? kshow.map(t => '<b>' + t + '</b>').join(', ') + (killers.length > 3 ? ` <small class="bnr">+${killers.length - 3}</small>` : '') : '—'}</td></tr></tbody></table>
-    ${(m.gm || 'ranked') === 'ranked' ? `<table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu</th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>` : ''}
+    ${(m.gm || 'ranked') === 'ranked' ? `<table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu<button type="button" class="msbedit" onclick="msbEdit()" data-tip="Edit ban"><span class="ms">edit</span></button></th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>` : ''}
     <div class="msbt msurh"><span>Urutan Scan</span><button type="button" class="msplus" onclick="msdAddRow()" title="Tambah ronde"><span class="ms">add</span></button></div>
     ${rows.length ? `<table class="bltab mst" id="msdTbl"><colgroup><col class="cg"><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : '<div class="status">Belum ada ronde. Klik + untuk menambah.</div>'}`;
   blFitDet();
@@ -539,6 +539,14 @@ function msdExport() {      // ekspor satu match ke JSON supaya bisa dibagikan; 
   dlFile(`426800-match-${nm}-${day}.json`, JSON.stringify({ app: '426800', type: 'match-tersimpan', version: 1, exported: new Date().toISOString(), items: [m] }, null, 2), 'application/json');
   toast('Match diekspor (JSON)');
 }
+let MSBM = '';
+function msbEdit() { const m = MATCHES.find(x => x.id === MSD); if (!m) return; MSBM = m.id; const b = msBans(m); $('msbMe').value = b.me.join(' '); $('msbOpp').value = b.opp.join(' '); $('msbModal').style.display = 'flex'; setTimeout(() => $('msbMe').focus(), 30); }
+function msbClose() { $('msbModal').style.display = 'none'; }
+function msbSave() {
+  const m = MATCHES.find(x => x.id === MSBM); if (!m) { msbClose(); return; }
+  const clean = v => [...new Set(String(v || '').toLowerCase().split(/[^a-z]+/).map(x => x.slice(0, 8)).filter(Boolean))].slice(0, BAN_SLOTS);
+  m.bans = { me: clean($('msbMe').value), opp: clean($('msbOpp').value) }; msbClose(); msdSaveRender(); toast('Ban disimpan');
+}
 function msdSaveRender() { msPersist(); msdRender(); if ($('adModal').style.display === 'flex' && ADMAIN === 'store') msStore(); }
 function msdCommit() { msPersist(); }
 function msdSetT(i, v) { const m = MATCHES.find(x => x.id === MSD), e = m && m.log[i]; if (!e) return; const t = clean(v || ''); e.t = t; e.c = !t || startCount(t) < 2 ? 'skip' : 'seen'; delete e.alts; msdCommit(); }
@@ -589,7 +597,7 @@ function msprRender() {
       const g = [list[q], list[q + 1], list[q + 2]];
       trs += `<tr>${g.map(x => `<td>${x ? cell(x) : ''}</td>`).join('')}</tr>${g.map(x => x && MSPO.has(k + '|' + x[0]) ? blDetail(x[0], 3) : '').join('')}`;
     }
-    return `<section class="msps"><table class="bltab mst msp2"><colgroup><col style="width:33.34%"><col style="width:33.33%"><col style="width:33.33%"></colgroup><thead><tr><th colspan="2">${title}</th><th class="r"><button type="button" class="msth on" onclick="msprSort('${k}')">Jumlah<span class="ms">${dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span></button></th></tr></thead><tbody>${trs || '<tr><td colspan="3"><em>Belum ada data</em></td></tr>'}</tbody></table>${arr.length > 9 ? `<button type="button" class="msmorerow" onclick="${open ? 'msprLess' : 'msprMore'}('${k}')">${open ? 'Sembunyikan' : `Lihat ${n(arr.length - 9)} lagi`}</button>` : ''}</section>`;
+    return `<section class="msps"><table class="bltab mst msp2"><colgroup><col style="width:33.34%"><col style="width:33.33%"><col style="width:33.33%"></colgroup><thead><tr><th colspan="2">${title}</th><th class="r"><button type="button" class="msth on" onclick="msprSort('${k}')">Jumlah<span class="ms">${dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span></button></th></tr></thead><tbody>${trs || '<tr><td colspan="3" class="mspe">Belum ada data</td></tr>'}</tbody></table>${arr.length > 9 ? `<button type="button" class="msmorerow" onclick="${open ? 'msprLess' : 'msprMore'}('${k}')">${open ? 'Sembunyikan' : `Lihat ${n(arr.length - 9)} lagi`}</button>` : ''}</section>`;
   };
   const trapTop = top(m => (m.log || []).filter(e => e.c !== 'skip' && e.t).map(e => e.t)), banTop = top(m => msBans(m).opp);
   const lastT = m => { const l = (m.log || []).filter(e => e && e.t && !(e.c === 'skip' && !VALIDM.has(e.t))); return l.length ? l[l.length - 1].t : ''; };
@@ -602,11 +610,11 @@ function msprRender() {
     trapTop.slice(0, 12).forEach(([t, c]) => { if (t.length >= 2 && t.length <= M && startCount(t) >= 2) cand.set(t, (cand.get(t) || 0) + c / tm * 0.8); });
     sg = [...cand].filter(([t]) => !mine.has(t) && !BL.has(t)).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([t]) => ({ t }));
   } catch (e) { }
-  const pbox = (k, title, arr, col, none) => `<section class="msps"><table class="bltab mst msp2"><thead><tr><th class="mspht">${title}</th></tr></thead></table>${arr.length ? `<div class="mspp">${arr.map(x => `<button type="button" class="pp${MSPO.has(k + '|' + x.t) ? ' on' : ''}" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" data-tip="${Math.max(solvesLeft(x.t), 0)} solve, ${endCount(x.t)} akhiran" onclick="msprTog('${k}|${x.t}')">${x.t}<small>${Math.max(solvesLeft(x.t), 0)}</small></button>`).join('')}</div>${arr.filter(x => MSPO.has(k + '|' + x.t)).map(x => `<table class="bltab mst msp2 mspdet"><tbody>${blDetail(x.t, 1)}</tbody></table>`).join('')}` : `<div class="status" style="padding:10px 0 4px">${none}</div>`}</section>`;
+  const pbox = (k, title, arr, col, none) => `<section class="msps"><table class="bltab mst msp2"><thead><tr><th class="mspht">${title}</th></tr></thead><tbody>${arr.length ? `<tr><td class="mspc"><div class="mspp">${arr.map(x => `<button type="button" class="pp${MSPO.has(k + '|' + x.t) ? ' on' : ''}" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" data-tip="${Math.max(solvesLeft(x.t), 0)} solve, ${endCount(x.t)} akhiran" onclick="msprTog('${k}|${x.t}')">${x.t}<small>${Math.max(solvesLeft(x.t), 0)}</small></button>`).join('')}</div></td></tr>${arr.filter(x => MSPO.has(k + '|' + x.t)).map(x => blDetail(x.t, 1)).join('')}` : `<tr><td class="mspe">${none}</td></tr>`}</tbody></table></section>`;
   const noRk = 'Pindah ke mode Ranked untuk melihat ini.';
   $('msprTitle').textContent = opp === '*' ? 'Semua Lawan' : (opp || 'Lawan');
   $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total Match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Win / Lose</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
-    ${tbl('bo', 'Ban Dia', banTop)}${opp === '*' ? '' : pbox('sg', 'Ban yang sebaiknya kamu pakai', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk) + pbox('pr', 'Awalan yang mungkin dia serang', pr, PREDC, ready ? 'Belum ada data ban dia.' : noRk)}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('ls', 'Trap Yang Mengalahkanmu', loseTop)}${tbl('tr', 'Trap Andalan', trapTop)}
+    ${tbl('bo', 'Ban Dia', banTop)}${opp === '*' ? '' : pbox('sg', 'Rekomendasi yang Harus Kuban', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk) + pbox('pr', 'Prediksi Trap Berdasarkan Apa yang Dia Ban', pr, PREDC, ready ? 'Belum ada data ban dia.' : noRk)}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('ls', 'Trap Yang Mengalahkanmu', loseTop)}${tbl('tr', 'Trap Andalan', trapTop)}
     <section class="msps mspm"><div class="msbt" style="margin:0 0 10px">Riwayat Match <small id="msprCnt"></small></div><div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div><div class="msfil3" style="margin-top:8px">${msDD('res','mspr')}${msDD('mode','mspr')}</div><div id="msprList" style="margin-top:10px"></div></section>`;
   msprListRender();
   blFitDet();
@@ -739,12 +747,14 @@ function renderAdNow() {
 let ADLO = new Set(), ADKEEPY = null;
 function adLogKeep() { ADKEEPY = $('adBody').scrollTop; renderAdNow(); }
 function adLogTog(i, ev) { if (ev && ev.target.closest('input,button')) return; ADLO.has(i) ? ADLO.delete(i) : ADLO.add(i); adLogKeep(); }
+let ADSO = new Set();      // awalan di tab Ringkasan yang rinciannya sedang dibuka
+function adSumTog(t, ev) { if (ev && ev.target.closest('button,input')) return; ADSO.has(t) ? ADSO.delete(t) : ADSO.add(t); renderAd(); blFitDet(); }
 function renderAd0() {
   const rows = adKeys(true).map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: Math.max(solvesLeft(t), 0), sp: false }))
     .concat([...ADS].map(t => ({ t, n: AD.seen[t] || 0, tot: startCount(t), rem: 0, sp: true })))
     .sort((a, b) => a.sp - b.sp || a.rem - b.rem || b.n - a.n || (a.t < b.t ? -1 : 1));
-  $('adBody').innerHTML = (rows.length ? `<div class="status" style="line-height:1.5">Awalan masuk grup saat solve tersisa 3, 2, 1, atau 0.</div><table class="bltab adsm"><thead><tr><th>Awalan</th><th class="n">Muncul</th><th class="n">Solve</th><th class="x"></th></tr></thead><tbody>${rows.map(r =>
-      `<tr style="${!r.sp && r.rem > 3 ? 'opacity:.6' : ''}"><td class="tn">${r.t}</td><td class="n">${r.n}×</td><td class="n" style="${r.sp ? 'color:var(--mute)' : r.rem <= 0 ? 'color:#ff5f7e' : r.rem === 1 ? 'color:#ffcc44' : r.rem === 2 ? 'color:#a3e635' : ''}">${r.sp ? 'Terpakai' : r.rem <= 0 ? 'Habis' : r.rem + '/' + r.tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adForget('${r.t}')" title="Hapus"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>
+  $('adBody').innerHTML = (rows.length ? `<div class="status" style="line-height:1.5">Awalan masuk grup saat solve tersisa 3, 2, 1, atau 0.</div><table class="bltab adsm"><thead><tr><th>Awalan</th><th class="n">Muncul</th><th class="n">Kekuatan</th><th class="n">Solve</th><th class="x"></th></tr></thead><tbody>${rows.map(r => { const tk = r.tot > 0 ? tier(endCount(r.t), r.tot) : -1;      // kekuatan awal: akhiran dibagi total solve, bukan sisa (sisa 0 selalu terbaca Ganas)
+      return `<tr class="blr${ADSO.has(r.t) ? ' open' : ''}" style="${!r.sp && r.rem > 3 ? 'opacity:.6' : ''}" onclick="adSumTog('${r.t}',event)"><td class="tn">${r.t}</td><td class="n">${r.n}×</td><td class="n rsg">${tk < 0 ? '—' : `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" data-tip="Kekuatan awal: ${endCount(r.t).toLocaleString('id-ID')} kata berakhiran ÷ ${r.tot} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`}</td><td class="n" style="${r.sp ? 'color:var(--mute)' : r.rem <= 0 ? 'color:#ff5f7e' : r.rem === 1 ? 'color:#ffcc44' : r.rem === 2 ? 'color:#a3e635' : ''}">${r.sp ? 'Terpakai' : r.rem <= 0 ? 'Habis' : r.rem + '/' + r.tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adForget('${r.t}')" title="Hapus"><span class="ms">close</span></button></td></tr>${ADSO.has(r.t) ? blDetail(r.t, 5) : ''}`; }).join('')}</tbody></table>
     <button onclick="adResetUi()"><span class="ms">restart_alt</span> Reset Adaptif</button>` : '<div class="status">Belum ada awalan tercatat.</div>');
 }
 function adForget(t) { delete AD.seen[t]; ADS.delete(t); adSave(); renderAd(); renderGroups(); search(); }
@@ -1930,13 +1940,17 @@ const WEB_LOG = [
     'Bridge: area scan default disimpan sebagai pecahan layar dan ikut akun, jadi otomatis menyesuaikan ukuran layar baru; saat ukuran layar berubah, area di Bridge ikut disesuaikan',
     'Pengaturan batas keyakinan scan, shortcut, dan tabel eksperimen ban ikut tersimpan di akun',
     'Strategi Defensif: Peringatan Trap Balik. Jawaban yang bisa dibalas lawan dengan trap sisa solve 3 atau kurang (trap barusan atau trap adaptif lain) ditaruh di bawah daftar Dihindari dalam dua kelompok, berborder merah dan makin gelap menurut sisa solve',
+    'Toast tidak lagi saling menimpa: yang baru muncul di posisi normal, yang lama naik ke atas dengan opacity lebih rendah',
+    'Semua kotak rincian awalan: kata pemicu dan solve yang sudah terpakai tetap tampil di bagian akhir, dipudarkan, dengan tooltip yang menjelaskan alasannya',
+    'Mode Adaptif, tab Ringkasan: kolom Kekuatan (pil Lemah sampai Ganas dihitung dari total solve awal, bukan sisa, jadi trap yang solve-nya habis tidak otomatis terbaca Ganas) dan klik awalan membuka rincian kata pemicu dan solve',
+    'Match: label Pemenang jadi Status; tabel ban di rincian match punya tombol edit di tengah header untuk mengubah Ban Kamu dan Ban Lawan; Batas keyakinan scan berupa dropdown',
     'Pengaturan Match: Mode Compact membatasi jumlah kata yang tampil di tiap grup dan blok Adaptif di kolom kanan (batas bawaan dan batas per blok), sisanya lewat tombol Lihat +N',
     'Pintasan baru: Alt+B membuka Blacklist Trap, Alt+V membuka daftar Valid untuk menambah trap valid; Tambah kata pindah dari Alt+W ke Alt+K',
     'Kotak Terpakai diganti tombol Instant Delete: kalau menyala, kolom cari dikosongkan otomatis saat diklik lagi; statusnya ikut tersimpan di akun',
     'Situs diedit langsung di folder site; update_site.bat tidak lagi menyalin atau menghapus apa pun'] },
   { v: '1.27', d: '2026-11-09T02:20:00+08:00', t: [
     'Match: Alt+P membuka kotak Search Player dengan saran nama dari match tersimpan; pilih untuk membuka profilnya',
-    'Match: profil lawan punya kotak Ban yang sebaiknya kamu pakai dan Awalan yang mungkin dia serang (pil seperti sidebar, klik awalan membuka rinciannya); Trap Andalan dipindah ke bawah',
+    'Match: profil lawan punya tabel Rekomendasi yang Harus Kuban dan Prediksi Trap Berdasarkan Apa yang Dia Ban (pil seperti sidebar, klik awalan membuka rinciannya); Trap Andalan dipindah ke bawah',
     'Match: kolom Mode di Ubah match, dialog konfirmasi saat menutup tanpa menyimpan, dan filter Status dan Mode berupa dropdown dengan Ranked per panjang (5, 6, 7)',
     'Match: titik prediksi kata punya tooltip, kata beda warna di tabel scan menjelaskan sebabnya, dan menu tambah ke grup memakai label adaptif',
     'Bridge: area awalan dan ban punya tombol Kembalikan ke Default, dan perubahan area lewat Pilih Area tidak mengubah default',
@@ -2126,14 +2140,15 @@ function wdRender() {
 function blWord(w) { wdOpen(w); }
 function blTog(t) { keepAnchor(() => document.querySelector(`#blList tr[onclick="blTog('${t}')"]`), () => { BLOPEN = BLOPEN === t ? '' : t; renderBl(); }); }
 function blGoSearch(t, m) { closeBl(); try { msprClose(); msdClose(); closeAd(); } catch (e) { } if (m === 'end') discOpenEnd(t); else discOpen(t); }
-function blDetail(t, cols) {      // kata yang memicu trap (berakhiran t) dan kata yang menjadi solve (berawalan t); maks 3 baris, sisanya "+N lagi"
-  const trig = [], sol = []; let nt = 0, ns = 0;
-  for (let i = 0; i < WORDS.length; i++) { const w = WORDS[i]; if (w.length > t.length && w.endsWith(t) && !used.has(w)) { nt++; if (trig.length < 1500) trig.push(w); } }
+function blDetail(t, cols) {      // kata yang memicu trap (berakhiran t) dan kata yang menjadi solve (berawalan t); kata yang sudah terpakai tetap ditampilkan di bagian akhir, dipudarkan
+  const trig = [], sol = [], trigX = [], solX = []; let nt = 0, ns = 0, ntx = 0, nsx = 0;
+  for (let i = 0; i < WORDS.length; i++) { const w = WORDS[i]; if (w.length > t.length && w.endsWith(t)) { if (used.has(w)) { ntx++; if (trigX.length < 300) trigX.push(w); } else { nt++; if (trig.length < 1500) trig.push(w); } } }
   let lo = 0, hi = WORDS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < t) lo = mid + 1; else hi = mid; }
-  for (let i = lo; i < WORDS.length && WORDS[i].startsWith(t); i++) { const w = WORDS[i]; if (w === t || used.has(w)) continue; ns++; if (sol.length < 1500) sol.push(w); }
+  for (let i = lo; i < WORDS.length && WORDS[i].startsWith(t); i++) { const w = WORDS[i]; if (w === t) continue; if (used.has(w)) { nsx++; if (solX.length < 300) solX.push(w); } else { ns++; if (sol.length < 1500) sol.push(w); } }
   const n = x => x.toLocaleString('id-ID');
-  const sec = (ttl, list, tot, m, chip) => { const key = t + '|' + m, op = BLEXP.has(key), lst = op ? list : list.slice(0, 80), rest = Math.max(tot - lst.length, 0); return `<section><div class="blh"><h5>${ttl} <span>(${n(tot)})</span></h5><button type="button" class="blsrch" onclick="blGoSearch('${t}','${m}')" title="Buka di pencarian"><span class="ms">search</span></button></div><div class="blch"${op ? '' : ` data-total="${tot}"`}>${lst.length ? lst.map(chip).join('') + (op ? `<button type="button" class="blmore" onclick="blCollapse('${key}')">Sembunyikan</button>` : (tot > lst.length || list.length > 0 ? `<button type="button" class="blmore" onclick="blExpand('${key}')">+${n(rest)}</button>` : '')) : '<span class="blno">Tidak ada</span>'}</div></section>`; };
-  return `<tr class="bldet"><td colspan="${cols}"><div class="bldg"><div class="blhd"><b>${t}</b>${bladdBtn(t)}</div>${sec('Kata yang memicu', trig, nt, 'end', w => `<span class="bw" onclick="blWord('${w}')">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol, ns, 'start', w => `<span class="bw" onclick="blWord('${w}')"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
+  const sec = (ttl, list, tot, all, m, chip) => { const key = t + '|' + m, op = BLEXP.has(key), lst = op ? list : list.slice(0, 80), rest = Math.max(all - lst.length, 0); return `<section><div class="blh"><h5>${ttl} <span>(${n(tot)})</span></h5><button type="button" class="blsrch" onclick="blGoSearch('${t}','${m}')" title="Buka di pencarian"><span class="ms">search</span></button></div><div class="blch"${op ? '' : ` data-total="${all}"`}>${lst.length ? lst.map(chip).join('') + (op ? `<button type="button" class="blmore" onclick="blCollapse('${key}')">Sembunyikan</button>` : (all > lst.length || list.length > 0 ? `<button type="button" class="blmore" onclick="blExpand('${key}')">+${n(rest)}</button>` : '')) : '<span class="blno">Tidak ada</span>'}</div></section>`; };
+  const fade = (w, why) => used.has(w) ? ` used" data-tip="${why}` : '';
+  return `<tr class="bldet"><td colspan="${cols}"><div class="bldg"><div class="blhd"><b>${t}</b>${bladdBtn(t)}</div>${sec('Kata yang memicu', trig.concat(trigX), nt, nt + ntx, 'end', w => `<span class="bw${fade(w, 'Sudah terpakai, jadi tidak bisa memicu trap ini lagi')}" onclick="blWord('${w}')">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol.concat(solX), ns, ns + nsx, 'start', w => `<span class="bw${fade(w, 'Sudah terpakai, jadi tidak bisa dijawab lagi')}" onclick="blWord('${w}')"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
 }
 function blFitDet() {
   document.querySelectorAll('#blList .blch[data-total],#clnList .blch[data-total],#msdBody .blch[data-total],#msprBody .blch[data-total],#adBody .blch[data-total],#banBody .blch[data-total]').forEach(c => {
@@ -4645,7 +4660,17 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); isUndo ? undoUsed() : redoUsed();
 });
 
-function toast(t) { try { scanPill(null); } catch (_) { } const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.opacity = 0, 2000); }
+const TOAST_OP = [1, 0.55, 0.3, 0.15];      // toast yang saling bertumpuk: yang baru di posisi normal (paling bawah), yang lama naik ke atas dan makin pudar
+function toastLayout() { const h = $('toast'); [...h.children].reverse().forEach((e, i) => { e.style.opacity = TOAST_OP[Math.min(i, TOAST_OP.length - 1)]; }); }
+function toast(t) {
+  try { scanPill(null); } catch (_) { }
+  const h = $('toast'), last = h.lastElementChild;
+  if (last && last.textContent === t && !last._gone) { clearTimeout(last._t); last._t = setTimeout(() => toastGone(last), 2000); return; }      // pesan yang sama: cukup perpanjang
+  const e = document.createElement('div'); e.className = 'tst'; e.textContent = t; h.appendChild(e);
+  while (h.children.length > TOAST_OP.length) h.firstElementChild.remove();
+  toastLayout(); e._t = setTimeout(() => toastGone(e), 2000);
+}
+function toastGone(e) { e._gone = true; e.style.opacity = 0; setTimeout(() => { e.remove(); toastLayout(); }, 160); }
 
 // ---------- bridge ----------
 let ws;
@@ -4839,8 +4864,10 @@ function infCountRun(v) {      // awalan v sudah dijawab n kali = n kata berbeda
 function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAd(); }
 const OCR_LV = [[0, 'Tidak Ada', 'Semua scan dicatat, seyakin apa pun bacaannya.'], [0.7, 'Normal', 'Scan yang meragukan dibaca ulang. Kalau tetap ragu, tidak dicatat, tapi hasilnya tetap tampil di pencarian.'], [0.9, 'Ekstrem', 'Hanya scan yang sangat pasti yang dicatat. Banyak scan normal pun bisa tidak dicatat.']];
 let OCRC = (v => v <= 0 ? 0 : v < 0.8 ? 0.7 : 0.9)(+lsGet('wh_ocrconf_v1', 0) || 0);      // batas keyakinan scan: 0 = tidak ada, 0,7 = normal, 0,9 = ekstrem (angka lama dari slider dibulatkan ke pilihan terdekat)
+const OCR_COL = { 0: '#8b92a5', 0.7: '#ffcc44', 0.9: '#ff5f7e' };
+function ocrConfMenu(ev) { showMenu(ev, OCR_LV.map(([v, n]) => ({ t: `<span style="margin-right:22px">${n}</span><span class="ms" style="margin-left:auto;width:16px;margin-right:-4px;font-size:16px;color:currentColor">${v === OCRC ? 'check' : ''}</span>`, fn: `setOcrConf(${v})`, cls: v === OCRC ? 'on' : '', oc: OCR_COL[v] })), { left: true, gap: 8, compact: true }); }
 function ocrConfRender() {
-  const s = $('ocrConfSeg'), d = $('ocrConfD'); if (s) s.innerHTML = OCR_LV.map(([v, n]) => `<button type="button" class="dbt${v === OCRC ? ' active' : ''}" onclick="setOcrConf(${v})">${n}</button>`).join('');
+  const s = $('ocrConfBtn'), d = $('ocrConfD'); if (s) { const o = OCR_LV.find(x => x[0] === OCRC) || OCR_LV[0]; s.innerHTML = `<span style="color:${OCR_COL[o[0]]}">${o[1]}</span><span class="ms">expand_more</span>`; }
   if (d) d.textContent = (OCR_LV.find(x => x[0] === OCRC) || OCR_LV[0])[2];
 }
 function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('wh_ocrconf_v1', OCRC); ocrConfRender(); }
