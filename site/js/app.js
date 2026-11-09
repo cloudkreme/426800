@@ -369,8 +369,8 @@ function msprClose() { $('msprModal').style.display = 'none'; }
 let PLSEL = 0;
 function plMatches() { const v = $('plQ').value.trim().toLowerCase(); return msNames().filter(e => !v || e.n.toLowerCase().includes(v)).sort((x, y) => (v ? (y.n.toLowerCase().startsWith(v) - x.n.toLowerCase().startsWith(v)) : 0) || y.c - x.c).slice(0, 8); }
 function plRender() {
-  const L = plMatches(); PLSEL = Math.min(PLSEL, Math.max(L.length - 1, 0));
-  $('plList').innerHTML = L.length ? L.map((e, i) => `<button type="button" class="mssg${i === PLSEL ? ' on' : ''}" data-n="${esc(e.n)}" onclick="plPick(this.dataset.n)" onmousemove="PLSEL=${i};plMark()"><span>${esc(e.n)}</span><small>${e.c.toLocaleString('id-ID')} match</small></button>`).join('') : `<div class="status" style="padding:10px 12px">${MATCHES.length ? 'Tidak ada player yang cocok.' : 'Belum ada match tersimpan.'}</div>`;
+  const v0 = $('plQ').value.trim().toLowerCase(), L = plMatches(); if (MATCHES.length && (!v0 || 'semua lawan'.includes(v0))) L.unshift({ n: '*', l: 'Semua lawan', c: MATCHES.length }); PLSEL = Math.min(PLSEL, Math.max(L.length - 1, 0));
+  $('plList').innerHTML = L.length ? L.map((e, i) => `<button type="button" class="mssg${i === PLSEL ? ' on' : ''}" data-n="${esc(e.n)}" onclick="plPick(this.dataset.n)" onmousemove="PLSEL=${i};plMark()"><span>${esc(e.l || e.n)}</span><small>${e.c.toLocaleString('id-ID')} match</small></button>`).join('') : `<div class="status" style="padding:10px 12px">${MATCHES.length ? 'Tidak ada player yang cocok.' : 'Belum ada match tersimpan.'}</div>`;
 }
 function plMark() { document.querySelectorAll('#plList .mssg').forEach((b, i) => b.classList.toggle('on', i === PLSEL)); }
 function plOpen() { const m = $('plModal'); if (m.style.display === 'flex') { plClose(); return; } $('plQ').value = ''; PLSEL = 0; plRender(); m.style.display = 'flex'; setTimeout(() => $('plQ').focus(), 30); }
@@ -544,7 +544,7 @@ function msprSort(k) { MSPS[k] = (MSPS[k] || -1) * -1; msprKeep(); }
 const MSPF = { q: '', res: '', mode: '' };
 function msprListRender() {      // daftar match di profil: mengikuti cari, Status, dan Mode
   const el = $('msprList'); if (!el) return;
-  const ms = MATCHES.filter(m => msKey(m.opp) === msKey(MSPOPP)), q = MSPF.q.trim().toLowerCase(), f = MSPF.mode;
+  const ms = MATCHES.filter(m => MSPOPP === '*' || msKey(m.opp) === msKey(MSPOPP)), q = MSPF.q.trim().toLowerCase(), f = MSPF.mode;
   const list = ms.filter(m => (!q || ((m.desc || '') + ' ' + (m.replay || '')).toLowerCase().includes(q)) && (!MSPF.res || (MSPF.res === 'none' ? !m.res : m.res === MSPF.res)) && (!f || (/^ranked\d$/.test(f) ? (m.gm || 'ranked') === 'ranked' && String(msRl(m)) === f.slice(6) : (m.gm || 'ranked') === f)));
   el.innerHTML = list.length ? mslTable(list, true) : '<div class="status">Tidak ada match yang cocok.</div>';
   const cnt = $('msprCnt'); if (cnt) cnt.textContent = `${list.length} dari ${ms.length}`;
@@ -555,7 +555,7 @@ function msprTog(k) { MSPO.has(k) ? MSPO.delete(k) : MSPO.add(k); msprKeep(); }
 function msprMore(k) { MSPX.add(k); msprKeep(); }
 function msprLess(k) { MSPX.delete(k); msprKeep(); }
 function msprRender() {
-  const opp = MSPOPP, key = msKey(opp), ms = MATCHES.filter(m => msKey(m.opp) === key), n = x => x.toLocaleString('id-ID');
+  const opp = MSPOPP, key = msKey(opp), ms = MATCHES.filter(m => opp === '*' || msKey(m.opp) === key), n = x => x.toLocaleString('id-ID');
   const w = ms.filter(m => m.res === 'win').length, l = ms.filter(m => m.res === 'lose').length, dec = w + l;
   const top = fn => { const c = new Map(); ms.forEach(m => fn(m).forEach(x => c.set(x, (c.get(x) || 0) + 1))); return [...c].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); };
   const tbl = (k, title, arr0) => {      // tiga kolom item (kata + jumlah samar), warna menurut tingkat bahaya; judul "Jumlah" bisa diklik untuk mengurutkan
@@ -569,6 +569,8 @@ function msprRender() {
     return `<section class="msps"><table class="bltab mst msp2"><colgroup><col style="width:33.34%"><col style="width:33.33%"><col style="width:33.33%"></colgroup><thead><tr><th colspan="2">${title}</th><th class="r"><button type="button" class="msth on" onclick="msprSort('${k}')">Jumlah<span class="ms">${dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span></button></th></tr></thead><tbody>${trs || '<tr><td colspan="3"><em>Belum ada data</em></td></tr>'}</tbody></table>${arr.length > 9 ? `<button type="button" class="msmorerow" onclick="${open ? 'msprLess' : 'msprMore'}('${k}')">${open ? 'Sembunyikan' : `Lihat ${n(arr.length - 9)} lagi`}</button>` : ''}</section>`;
   };
   const trapTop = top(m => (m.log || []).filter(e => e.c !== 'skip' && e.t).map(e => e.t)), banTop = top(m => msBans(m).opp);
+  const lastT = m => { const l = (m.log || []).filter(e => e && e.t && !(e.c === 'skip' && !VALIDM.has(e.t))); return l.length ? l[l.length - 1].t : ''; };
+  const loseTop = top(m => m.res === 'lose' && lastT(m) ? [lastT(m)] : []);      // awalan terakhir di match yang kalah = trap yang benar-benar membunuh
   let pr = [], sg = [], ready = true; try { ready = rk(); } catch (e) { ready = false; }
   if (ready) try {
     const oppB = banTop.slice(0, 4).map(x => x[0]); if (oppB.length) pr = oppPredict(oppB).map(x => ({ t: x.t, sc: x.score }));
@@ -579,9 +581,9 @@ function msprRender() {
   } catch (e) { }
   const pbox = (k, title, arr, col, none) => `<section class="msps"><table class="bltab mst msp2"><thead><tr><th class="mspht">${title}</th></tr></thead></table>${arr.length ? `<div class="mspp">${arr.map(x => `<button type="button" class="pp${MSPO.has(k + '|' + x.t) ? ' on' : ''}" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" data-tip="${Math.max(solvesLeft(x.t), 0)} solve, ${endCount(x.t)} akhiran" onclick="msprTog('${k}|${x.t}')">${x.t}<small>${Math.max(solvesLeft(x.t), 0)}</small></button>`).join('')}</div>${arr.filter(x => MSPO.has(k + '|' + x.t)).map(x => `<table class="bltab mst msp2 mspdet"><tbody>${blDetail(x.t, 1)}</tbody></table>`).join('')}` : `<div class="status" style="padding:10px 0 4px">${none}</div>`}</section>`;
   const noRk = 'Pindah ke mode Ranked untuk melihat ini.';
-  $('msprTitle').textContent = opp || 'Lawan';
+  $('msprTitle').textContent = opp === '*' ? 'Semua Lawan' : (opp || 'Lawan');
   $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total Match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Win / Lose</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
-    ${tbl('bo', 'Ban Dia', banTop)}${pbox('sg', 'Ban yang sebaiknya kamu pakai', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk)}${pbox('pr', 'Awalan yang mungkin dia serang', pr, PREDC, ready ? 'Belum ada data ban dia.' : noRk)}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('tr', 'Trap Andalan', trapTop)}
+    ${tbl('bo', 'Ban Dia', banTop)}${opp === '*' ? '' : pbox('sg', 'Ban yang sebaiknya kamu pakai', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk) + pbox('pr', 'Awalan yang mungkin dia serang', pr, PREDC, ready ? 'Belum ada data ban dia.' : noRk)}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('ls', 'Trap Yang Mengalahkanmu', loseTop)}${tbl('tr', 'Trap Andalan', trapTop)}
     <section class="msps mspm"><div class="msbt" style="margin:0 0 10px">Riwayat Match <small id="msprCnt"></small></div><div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div><div class="msfil3" style="margin-top:8px">${msDD('res','mspr')}${msDD('mode','mspr')}</div><div id="msprList" style="margin-top:10px"></div></section>`;
   msprListRender();
   blFitDet();
@@ -1080,13 +1082,40 @@ function oddsObs(mode) {      // awalan yang hanya muncul di satu match belum pa
   for (let L = 1; L <= 7; L++) cnt[L] = Math.round(cnt[L]);
   return { cnt, total, nm, pct };
 }
+let BTHTML = '';
 let OBSOPEN = false, ODP = null;      // ODP = angka dari match tersimpan yang sudah mengisi kotak tapi belum disimpan
 const oddsVal = L => (ODP && ODP.m === om()) ? ODP.pct[L] : ODDS[om()][L];
 function oddsObsRender() {
   const el = $('oddsObs'); if (!el) return;
   const m = om(), o = oddsObs(m), rows = [1, 2, 3, 4, 5, 6, 7];      // semua panjang tampil, walau 0%
-  const body = o.total ? `<table class="bltab mst"><thead><tr><th>Panjang</th><th class="r">Muncul</th><th class="r">Peluang</th></tr></thead><tbody>${rows.map(L => `<tr${o.cnt[L] ? '' : ' style="opacity:.5"'}><td>${L} huruf</td><td class="r">${o.cnt[L].toLocaleString('id-ID')}</td><td class="r">${o.pct[L].toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table><small>${o.total.toLocaleString('id-ID')} scan dari ${o.nm.toLocaleString('id-ID')} match. Awalan yang baru muncul di satu match dihitung 0,6×.</small><button type="button" class="oddsapply" onclick="oddsApplyObs()"><span class="ms">calculate</span> Pakai sebagai Batas Maksimal</button>` : '<small>Belum ada scan tersimpan untuk mode ini.</small>';
+  const body = o.total ? `<table class="bltab mst"><thead><tr><th>Panjang</th><th class="r">Muncul</th><th class="r">Peluang</th></tr></thead><tbody>${rows.map(L => `<tr${o.cnt[L] ? '' : ' style="opacity:.5"'}><td>${L} huruf</td><td class="r">${o.cnt[L].toLocaleString('id-ID')}</td><td class="r">${o.pct[L].toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table><small>${o.total.toLocaleString('id-ID')} scan dari ${o.nm.toLocaleString('id-ID')} match. Awalan yang baru muncul di satu match dihitung 0,6×.</small><button type="button" class="oddsapply" onclick="oddsApplyObs()"><span class="ms">calculate</span> Pakai sebagai Batas Maksimal</button><button type="button" class="oddsapply" onclick="btRun()"><span class="ms">science</span> Uji akurasi prediksi</button><div id="btOut">${BTHTML}</div>` : '<small>Belum ada scan tersimpan untuk mode ini.</small>';
   el.innerHTML = `<details class="oddsacc"${OBSOPEN ? ' open' : ''} ontoggle="OBSOPEN=this.open"><summary><span class="ms">calculate</span> Dari match tersimpan<span class="ms ch">expand_more</span></summary><div class="oddsacb">${body}</div></details>`;
+}
+function btRun() {      // uji mundur: untuk tiap ronde yang katanya diketahui, hitung peluang awalan berikutnya dari data match LAIN, lalu cocokkan dengan awalan yang benar-benar muncul
+  const mode = om(), O = ODDS[mode] || {}; let M = 0; for (let L = 1; L <= 7; L++) if (+O[L] > 0) M = L;
+  const okE = e => e && e.t && !(e.c === 'skip' && !VALIDM.has(e.t));
+  const ms = MATCHES.filter(m => (m.gm || 'ranked') === mode && (m.log || []).length > 1), cm = new Map(), sets = [], tots = []; let totAll = 0;
+  ms.forEach(m => { const s = new Set(); let n = 0; m.log.forEach(e => { if (okE(e)) { s.add(e.t); n++; } }); sets.push(s); tots.push(n); totAll += n; s.forEach(t => cm.set(t, (cm.get(t) || 0) + 1)); });
+  const rounds = []; let skipped = 0;
+  ms.forEach((m, i) => { const as = msdAssign(m), bn = new Set([...((m.bans && m.bans.me) || []), ...((m.bans && m.bans.opp) || [])]); m.log.forEach((e, q) => { const nx = m.log[q + 1]; if (!okE(e) || !okE(nx)) return; const w = as[q] && as[q].w; if (!w || !w.startsWith(e.t)) { skipped++; return; } rounds.push({ w, nx: nx.t, i, bn }); }); });
+  const gate = RND.full || 32;
+  if (rounds.length < 10) { BTHTML = `<small>Belum cukup ronde untuk diuji (${rounds.length}). Simpan lebih banyak match dengan kata yang terisi.</small>`; oddsObsRender(); return; }
+  const evalF = (f0, f1) => {
+    let top3 = 0, sp = 0, ll = 0, act = 0;
+    rounds.forEach(r => {
+      const on = totAll - tots[r.i] >= gate; if (on) act++;
+      const tl = []; for (let L = Math.min(M, r.w.length - 1); L >= 1; L--) { const t = r.w.slice(r.w.length - L), base = +O[L] || 0; if (r.bn.has(t) || startCount(t) <= 1 || base <= 0) continue; const n = (cm.get(t) || 0) - (sets[r.i].has(t) ? 1 : 0); tl.push({ t, p: base * (on ? (n >= 2 ? 1 : n === 1 ? f1 : f0) : 1) }); }
+      const sum = tl.reduce((s, x) => s + x.p, 0), me = tl.find(x => x.t === r.nx), pa = me && sum ? me.p / sum : 0;
+      if (me && tl.filter(x => x.p > me.p).length < 3) top3++; sp += pa; ll += Math.log(Math.max(pa, 0.001));
+    });
+    return { top3: top3 / rounds.length, mean: sp / rounds.length, ll: ll / rounds.length, act };
+  };
+  const base = evalF(1, 1), now = evalF(0.15, 0.6); let best = { f0: 1, f1: 1, r: base };
+  [0.05, 0.15, 0.3, 0.6, 1].forEach(f0 => [0.3, 0.6, 0.8, 1].forEach(f1 => { const r = evalF(f0, f1); if (r.ll > best.r.ll) best = { f0, f1, r }; }));
+  const P = x => (x * 100).toFixed(1).replace('.', ',') + '%', F = x => String(x).replace('.', ',');
+  const row = (t, r) => `<tr><td>${t}</td><td class="r">${P(r.top3)}</td><td class="r">${P(r.mean)}</td></tr>`;
+  BTHTML = `<table class="bltab mst" style="margin-top:8px"><thead><tr><th>Cara hitung</th><th class="r">3 teratas</th><th class="r">Peluang rata-rata</th></tr></thead><tbody>${row('Tanpa data bukti', base)}${row(`Pengali sekarang (${F(0.15)} / ${F(0.6)})`, now)}${row(`Terbaik dari data (${F(best.f0)} / ${F(best.f1)})`, best.r)}</tbody></table><small>${rounds.length.toLocaleString('id-ID')} ronde dari ${ms.length.toLocaleString('id-ID')} match diuji, ${skipped.toLocaleString('id-ID')} ronde dilewati karena katanya belum diketahui. ${now.act ? '' : `Scan di luar match yang diuji belum mencapai ${gate}, jadi pengali belum aktif. `}Mengabaikan kata terpakai dan ronde. Pengali terbaik hanya saran.</small>`;
+  oddsObsRender();
 }
 function oddsTrayRender() {
   const el = $('oddsTray'); if (!el) return;
@@ -1838,6 +1867,14 @@ const BR_LOG = [
   { v: '9', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
+  { v: '1.28', d: '2026-11-09T05:23:00+08:00', t: [
+    'Data Muncul, Salah, dan Rasio prediksi kini tersimpan di akun (Supabase), ikut pindah antar perangkat',
+    'Bridge: slider Batas keyakinan scan di popup Bridge; scan di bawah batas dibaca ulang, dan bila tetap ragu tidak dicatat ke kemunculan, prediksi, atau match',
+    'Match: profil Semua Lawan (Alt+P, baris teratas) dan tabel Trap Yang Mengalahkanmu, dari awalan terakhir di match yang kalah',
+    'Peluang Spawn: tombol Uji akurasi prediksi di Dari match tersimpan. Menguji ronde yang katanya diketahui dari data match lain, membandingkan tanpa dan dengan pengali bukti, dan menyarankan pengali terbaik',
+    'Bridge: area scan default disimpan sebagai pecahan layar dan ikut akun, jadi otomatis menyesuaikan ukuran layar baru; saat ukuran layar berubah, area di Bridge ikut disesuaikan',
+    'Pengaturan batas keyakinan scan, shortcut, dan tabel eksperimen ban ikut tersimpan di akun',
+    'Situs diedit langsung di folder site; update_site.bat tidak lagi menyalin atau menghapus apa pun'] },
   { v: '1.27', d: '2026-11-09T02:20:00+08:00', t: [
     'Match: Alt+P membuka kotak Search Player dengan saran nama dari match tersimpan; pilih untuk membuka profilnya',
     'Match: profil lawan punya kotak Ban yang sebaiknya kamu pakai dan Awalan yang mungkin dia serang (pil seperti sidebar, klik awalan membuka rinciannya); Trap Andalan dipindah ke bawah',
@@ -4530,7 +4567,7 @@ function brClick() {
   if (conn) {
     $('brOnTxt').textContent = `Bridge v${window.BRV || '?'} terhubung. Pilih aksi:`;
     $('brSc1').textContent = `Baca awalan dari layar (${ocrFmt(OCR.scan)})`; $('brSc2').textContent = `Atur kotak yang dibaca (${ocrFmt(OCR.region)})`;
-    brAreasRender(); try { send({ type: 'get_areas' }); } catch (e) { }
+    brAreasRender(); try { send({ type: 'get_areas' }); } catch (e) { } $('ocrConf').value = Math.round(OCRC * 100); setOcrConf(Math.round(OCRC * 100));
     $('brModal').style.display = 'flex'; return;
   }
   const cloud = !!CLOUD, ok = cloud && window.WH_CLOUD && WH_CLOUD.bridgeOk;
@@ -4542,19 +4579,26 @@ function brClick() {
   $('brModal').style.display = 'flex';
 }
 let BRAREAS = null, ARPEND = '';
-const ARDEF = lsGet('wh_area_def', {}) || {};      // area default: hanya diubah lewat dialog Edit Area, bukan lewat Pilih Area
+const ARREL = lsGet('wh_area_rel_v1', {}) || {};      // area default disimpan sebagai pecahan layar (x, y, lebar, tinggi), ikut akun; di layar lain otomatis jadi piksel yang sesuai
+const ARLEG = lsGet('wh_area_def', {}) || {};        // format lama (piksel, per perangkat): hanya dibaca sekali untuk dipindah ke format baru
 const arSame = (p, q) => p && q && ['left', 'top', 'width', 'height'].every(k => p[k] === q[k]);
+const arToRel = (r, S) => ({ x: +((r.left - S.left) / S.width).toFixed(5), y: +((r.top - S.top) / S.height).toFixed(5), w: +(r.width / S.width).toFixed(5), h: +(r.height / S.height).toFixed(5) });
+const arAbs = (k, S) => { const r = ARREL[k]; if (!r || !S || !S.width || !S.height) return null; return { left: Math.round(S.left + r.x * S.width), top: Math.round(S.top + r.y * S.height), width: Math.max(6, Math.round(r.w * S.width)), height: Math.max(6, Math.round(r.h * S.height)) }; };
 function arTrack(m) {
+  const S = m.screen; if (!S || !S.width || !S.height) return;
   ['scan', 'ban'].forEach(k => {
     if (!m[k]) return;
-    if (ARPEND === k && !arSame(BRAREAS && BRAREAS[k], m[k])) { ARDEF[k] = m[k]; ARPEND = ''; }
-    else if (!ARDEF[k]) ARDEF[k] = m[k];
+    if (ARPEND === k && !arSame(BRAREAS && BRAREAS[k], m[k])) { ARREL[k] = arToRel(m[k], S); ARPEND = ''; }
+    else if (!ARREL[k]) ARREL[k] = arToRel(ARLEG[k] || m[k], S);
   });
-  lsSet('wh_area_def', ARDEF);
+  lsSet('wh_area_rel_v1', ARREL);
+  const last = lsGet('wh_scr_last', null), same = last && last.width === S.width && last.height === S.height;      // layar berubah ukuran: area di Bridge disesuaikan ke default
+  lsSet('wh_scr_last', { width: S.width, height: S.height });
+  if (last && !same) { let n = 0; ['scan', 'ban'].forEach(k => { const v = arAbs(k, S); if (v && !arSame(m[k], v)) { send({ type: 'set_region', which: k, ...v }); n++; } }); if (n) toast(`Layar berubah ke ${S.width} × ${S.height}, area disesuaikan`); }
 }
 function arReset() {
-  const A = BRAREAS || {}; let n = 0;
-  ['scan', 'ban'].forEach(k => { if (ARDEF[k] && !arSame(A[k], ARDEF[k])) { send({ type: 'set_region', which: k, ...ARDEF[k] }); n++; } });
+  const A = BRAREAS || {}, S = A.screen; let n = 0;
+  ['scan', 'ban'].forEach(k => { const v = arAbs(k, S); if (v && !arSame(A[k], v)) { send({ type: 'set_region', which: k, ...v }); n++; } });
   toast(n ? 'Area dikembalikan ke default' : 'Area sudah sama dengan default');
 }
 function brAreasRender() {      // peta area baca di layar; info muncul saat kotak di-hover, klik area membuka Last Scanned; di bawahnya pengaturan dimensi
@@ -4563,7 +4607,7 @@ function brAreasRender() {      // peta area baca di layar; info muncul saat kot
   const S = A.screen || { left: 0, top: 0, width: 1920, height: 1080 }, sw = Math.max(3, Math.round(S.width / 260)), pad = Math.round(S.width / 40);
   const tip = (nm, r) => `${nm}\n${r.width} × ${r.height} px\nkiri ${r.left}, atas ${r.top}\nrasio ${(r.width / r.height).toFixed(2)} : 1`;
   const box = (nm, r, col, cls, click) => r ? `<g class="brg ${cls}" data-tip="${esc(tip(nm, r))}" data-tipc="${col}" onclick="${click}"><rect class="vis" x="${r.left - S.left}" y="${r.top - S.top}" width="${r.width}" height="${r.height}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="${sw}"/><rect x="${r.left - S.left - pad}" y="${r.top - S.top - pad}" width="${r.width + pad * 2}" height="${r.height + pad * 2}" fill="transparent"/></g>` : '';
-  const dim = r => r ? `${r.width} × ${r.height}` : 'belum dipilih', D = k => ARDEF[k] || A[k];
+  const dim = r => r ? `${r.width} × ${r.height}` : 'belum dipilih', D = k => arAbs(k, A.screen) || A[k];
   el.innerHTML = `<div class="stt sep brah">Area Dipilih</div><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${S.width}" height="${S.height}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="${sw}" data-tip="Layar ${S.width} × ${S.height} px" style="pointer-events:stroke"/>${box('Ban', A.ban, '#ffb020', 'ban', "lsOpen('ban')")}${box('Awalan', A.scan, '#3dffb0', 'scan', "lsOpen('scan')")}</svg>
     <div class="stt sep brah" style="margin-top:14px">Default</div><div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="ms">document_scanner</span><span>Edit Area Awalan<small>${dim(D('scan'))}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">block</span><span>Edit Area Ban<small>${dim(D('ban'))}</small></span></button></div><button type="button" class="brreset" onclick="arReset()"><span class="ms">crop_free</span> Kembalikan ke Default</button>`;
 }
@@ -4572,7 +4616,7 @@ function lsClose() { $('lsModal').style.display = 'none'; }
 // ---- edit area: tulis dimensi atau crop di layar ----
 let AREDIT = '';
 function arEdit(w) {
-  AREDIT = w; const A = BRAREAS || {}, r = ARDEF[w] || (w === 'ban' ? A.ban : A.scan) || { left: 0, top: 0, width: 0, height: 0 };
+  AREDIT = w; const A = BRAREAS || {}, r = arAbs(w, A.screen) || (w === 'ban' ? A.ban : A.scan) || { left: 0, top: 0, width: 0, height: 0 };
   $('arTitle').textContent = 'Edit Area ' + (w === 'ban' ? 'Ban' : 'Awalan');
   $('arBody').innerHTML = `<div class="arch"><button type="button" onclick="arCrop()"><span class="ms">crop</span><span><b>Crop di Layar</b><small>Pilih area langsung di layar</small></span></button><button type="button" onclick="arForm()"><span class="ms">edit_square</span><span><b>Tulis Dimensi</b><small>Ketik dimensi area</small></span></button></div><div id="arForm" style="display:none"><div class="arfg">${[['left', 'Kiri'], ['top', 'Atas'], ['width', 'Lebar'], ['height', 'Tinggi']].map(([k, l]) => `<label>${l}<input class="num" id="ar_${k}" type="number" value="${r[k]}"></label>`).join('')}</div><button type="button" class="oddsapply" onclick="arSave()"><span class="ms">check</span> Simpan</button></div>`;
   $('arModal').style.display = 'flex';
@@ -4582,7 +4626,8 @@ function arForm() { $('arForm').style.display = ''; $('ar_width').focus(); }
 function arSave() {
   const v = {}; ['left', 'top', 'width', 'height'].forEach(k => { v[k] = Math.round(+$('ar_' + k).value); });
   if (!(v.width >= 6) || !(v.height >= 6)) { toast('Lebar dan tinggi minimal 6'); return; }
-  ARDEF[AREDIT] = v; lsSet('wh_area_def', ARDEF); send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none';
+  const S = BRAREAS && BRAREAS.screen; if (!S) { toast('Ukuran layar belum diketahui, sambungkan Bridge dulu'); return; }
+  ARREL[AREDIT] = arToRel(v, S); lsSet('wh_area_rel_v1', ARREL); send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none';
 }
 function closeBr() { $('brModal').style.display = 'none'; }
 function brRefresh() {
@@ -4672,6 +4717,8 @@ function infCountRun(v) {      // awalan v sudah dijawab n kali = n kata berbeda
   toast(`Terpakai otomatis (${n}× dijawab): ${C.slice(0, 3).join(', ')}${C.length > 3 ? ' +' + (C.length - 3) : ''}`);
 }
 function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAd(); }
+let OCRC = Math.min(Math.max(+lsGet('wh_ocrconf_v1', 0) || 0, 0), 1);      // batas keyakinan scan (0 = mati)
+function setOcrConf(v) { OCRC = Math.min(Math.max((+v || 0) / 100, 0), 1); lsSet('wh_ocrconf_v1', OCRC); const l = $('ocrConfV'); if (l) l.textContent = Math.round(OCRC * 100) + '%'; }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
 const ocrSure = (m, v) => (m.conf || 0) >= 0.95 && !!v && v === clean(m.prefix || '') && !(m.alts || []).length;   // semua bacaan Bridge sepakat dan yakin: jangan "dikoreksi" ke kata kamus lain (mis. rusan jadi nusan)
@@ -4721,16 +4768,18 @@ function onBridgeMsg(m) {
       const v = pickOcr(m), BR = window.BRV || 0;
       if (!m.deep && BR >= 6 && !ocrOk(v) && !ocrSure(m, v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
       if (!v) return;
+      const lowc = OCRC > 0 && m.conf != null && m.conf < OCRC && mode !== 'end';
+      if (lowc && !m.deep && BR >= 6) { send({ type: 'ocr_deep' }); toast(`Keyakinan ${Math.round(m.conf * 100)}%, membaca ulang…`); return; }
       if (mode !== 'end' && v.length > MAXLEN[GM] && !(m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000 && OCR_FIX.v.length > MAXLEN[GM])) toast(`Ini ${v.length} huruf, ganti mode (Alt+${Math.min(Math.max(v.length, 5), 7)})`);
       if (m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000) {                                                             // koreksi diam-diam bacaan yang tadi kurang yakin
         const old = OCR_FIX.v; OCR_FIX = null;
         if (v !== old && ocrOk(v)) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); }
         return;
       }
-      AOS = mode === 'end' ? null : { a: v }; if (mode === 'end') $('b').value = v; else { $('a').value = v; adSeen(v); rndTick(v); confSeen(v); renderGroups(); infScan(v); }
+      AOS = mode === 'end' ? null : { a: v }; if (mode === 'end') $('b').value = v; else { $('a').value = v; if (lowc) toast(`Scan ragu (${Math.round(m.conf * 100)}%), tidak dicatat`); else { adSeen(v); rndTick(v); confSeen(v); } renderGroups(); if (!lowc) infScan(v); }
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();
-      if (!m.deep && BR >= 12 && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now() }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
+      if (!lowc && !m.deep && BR >= 12 && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now() }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);
       OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}); lsSet('wh_ocrkeys_v1', OCR);

@@ -348,6 +348,7 @@
       <div class="status" id="brOnTxt" style="line-height:1.6;font-size:13px"></div>
       <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="closeBr();reselect()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
     </div>
+    <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b>Batas keyakinan scan</b><small style="display:block">Scan di bawah batas ini tidak dicatat. 0 = mati.</small></div><b id="ocrConfV" style="min-width:42px;text-align:right">0%</b></div><input type="range" min="0" max="100" step="5" id="ocrConf" style="width:100%" oninput="setOcrConf(this.value)"></div>
     <div id="brAreas"></div>
     <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
     <div class="status" style="line-height:1.6;font-size:13px">Bridge adalah program kecil di komputermu yang membaca layar (OCR) dan menangkap shortcut. Tanpa Bridge, pencarian kata tetap bisa dipakai, hanya Scan dan shortcut yang tidak jalan.</div>
