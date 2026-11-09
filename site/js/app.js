@@ -1022,7 +1022,7 @@ function blSortSel(v) {
   renderBl();
 }
 const blth = (k, t, cls, tip) => `<th class="${cls}"><button${tip ? ` data-tip="${tip}"` : ''} class="bth${BLF.sort === k ? ' on' : ''}" onclick="blSortBy('${k}')">${t}${BLF.sort === k ? `<span class="ms">${BLF.dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
-function blTab(t) { BLT = t; BLOPEN = ''; BLSEL.clear(); renderBl(); }
+function blTab(t) { BLT = t; BLCAP = 150; BLOPEN = ''; BLSEL.clear(); renderBl(); }
 function trapTailsOf(x) {                     // semua awalan trap yang akan diterima pemain berikutnya kalau x dijawab (versi daftar dari sendsTrap)
   const n = x.length, M = Math.min(MAXLEN[GM], n - 1), c = CFG[GM], O = effOdds(), SM = getSM(), isUsed = used.has(x), out = [];
   for (let L = M; L >= 1; L--) {
@@ -1273,7 +1273,7 @@ const om = () => OM || oddsKey();
 function oddsTab(k) { OM = k; ODP = null; EO = null; oddsInputs(); }
 function oddsTabsRender() {
   const el = $('oddsTabs'); if (el) el.innerHTML = [['normal', 'Normal', '#ffcc44'], ['brutal', 'Brutal', '#ff9f43'], ['ranked', 'Ranked', '#ff5f7e']].map(([k, n, c]) => `<button class="dbt${om() === k ? ' active' : ''}" style="--tc:${c}" onclick="oddsTab('${k}')">${n}</button>`).join('');
-  const cp = $('oddsCap'); if (cp) cp.innerHTML = om() === 'brutal' ? `<div class="kbox"><div><b>Batas muncul awalan 2 huruf</b><small>Setelah muncul sebanyak ini, kata berakhiran itu tidak ditaruh di kanan lagi. 0 = mati.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CFG.cap2}" onchange="setCap2(this.value)"><span>kali</span></div></div>` : '';
+  const cp = $('oddsCap'); if (cp) cp.innerHTML = om() === 'brutal' ? `<div class="kbox"><div><b>Batas muncul awalan 2 huruf</b><small>Awalan 2 huruf yang sudah muncul sebanyak ini, berikutnya game hanya memberi huruf terakhirnya (mis. ii jadi i, yl jadi l), jadi trap itu tidak ditaruh di kanan lagi. 0 = mati.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CFG.cap2}" onchange="setCap2(this.value)"><span>kali</span></div></div>` : '';
 }
 function setCap2(v) { CFG.cap2 = Math.max(0, Math.round(+v || 0)); lsSet('wh_cfg_v2', CFG); EO = null; renderGroups(); search(); }
 function oddsInputs() {
@@ -2249,6 +2249,7 @@ function blFitDet() {
 addEventListener('resize', () => { if (($('blModal') && $('blModal').style.display === 'flex') || ($('cleanModal') && $('cleanModal').style.display === 'flex')) blFitDet(); });
 function blClear() { BL.clear(); blRefresh(); }
 function blMenu(ev, t) { ev.preventDefault(); ev.stopPropagation(); showMenu(ev, [{ t: `<span class="ms">block</span> Blacklist “${t}”`, fn: `blAdd('${t}')` }]); }
+let BLCAP = 150;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
 function renderBl() {
   const f = blFilt(); $('blSort').value = BLF.sort === 'def' ? 'def' : BLF.sort === 'len' ? (BLF.dir < 0 ? 'longest' : 'shortest') : BLF.sort === 'az' ? (BLF.dir > 0 ? 'az' : 'za') : 'col'; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
   const a = BLF.sort === 'def' ? [...BL].filter(f).reverse() : blOrder([...BL].filter(f).sort((x, y) => x.length - y.length || x.localeCompare(y)));
@@ -2270,10 +2271,10 @@ function renderBl() {
       return `<tr class="blr${BLOPEN === t ? ' open' : ''}" onclick="blTog('${t}')">${blSelTd(t)}<td class="tn">${t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n" title="Jawaban lawan yang bisa menjebak balik">${c}${c >= CFG.K ? '+' : ''}</td><td class="n" title="Berapa kali muncul di scan">${n ? n + '×' : '—'}</td><td class="x" onclick="event.stopPropagation()">${blAct(t, 'new')}${blAct(t, 'seen')}</td></tr>${BLOPEN === t ? blDetail(t, 6) : ''}`;
     }).join('')}</tbody></table>` : '<div class="status">Belum ada trap di blacklist.</div>';
   } else {
-    const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = 150;
+    const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = BLCAP;
     const showN = BLT === 'seen'; BL_VIS = list.slice(0, CAPN).map(x => x.t);
     $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('n', 'Muncul', 'n', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n', showN ? 'Kata berakhiran dibagi sisa solve' : 'Muncul sungguhan dibanding yang diharapkan')}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg" data-tip="${v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} yang diharapkan` : 'Belum ada data prediksi'}">${v.o ? `${v.h}/${v.e.toFixed(1).replace('.', ',')}` : '—'}${v.o ? `<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span>` : ''}</td>`; })()}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status">+${(list.length - CAPN).toLocaleString('id-ID')}, persempit pencarian.</div>` : ''}`
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg" data-tip="${v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} yang diharapkan` : 'Belum ada data prediksi'}">${v.o ? `${v.h}/${v.e.toFixed(1).replace('.', ',')}` : '—'}${v.o ? `<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span>` : ''}</td>`; })()}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi. Klik untuk menampilkan, atau persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
@@ -2282,7 +2283,7 @@ const blSelTh = () => `<th class="sel"><input type="checkbox" onclick="blSelAll(
 const blSelTd = t => `<td class="sel" onclick="event.stopPropagation()"><input type="checkbox" onchange="blSelTog('${t}',this.checked)"${BLSEL.has(t) ? ' checked' : ''}></td>`;
 // ---- ban awalan ----
 const banClean = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
-let OPP_PRED = { sig: '', list: [] }, BP_T = 0;
+const OPP_PC = new Map(); let BP_T = 0;      // cache hasil prediksi per kombinasi (beberapa pemanggil bergantian dengan ban berbeda; satu slot cache dulu saling menimpa dan menghitung ulang terus)
 const DEEP = new Map();
 function deepEnds(b, M) {      // akhiran kata yang berujung b, lebih panjang dari b dan paling panjang M
   const key = b + '|' + M + '|' + WORDS.length; let r = DEEP.get(key); if (r) return r;
@@ -2292,8 +2293,8 @@ function deepEnds(b, M) {      // akhiran kata yang berujung b, lebih panjang da
 function oppPredict(src, wide) {      // ban lawan b = ia ingin awalan "x+b" (satu huruf tambahan di kiri) sampai ke kamu: ban b dan ekor pendeknya menutup awalan yang lebih pendek
   const op = [...new Set((src || BAN.opp).filter(Boolean))]; if (!op.length) return [];
   const ban = banSet(), M = MAXLEN[GM], O = ODDS[oddsKey()] || {};   // peluang dasar (bukan yang diredam ronde): lawan bebas memilih
-  const sig = [GM, wide ? 'w' : '', op.join(','), [...ban].join(','), [...BL].join(','), WORDS.length, used.size, CFG.maxSolve, JSON.stringify(O)].join('|');
-  if (OPP_PRED.sig === sig) return OPP_PRED.list;
+  const sig = [GM, String(wide || ''), op.join(','), [...ban].join(','), [...BL].join(','), WORDS.length, used.size, CFG.maxSolve, JSON.stringify(O)].join('|');
+  { const hit = OPP_PC.get(sig); if (hit) return hit; }
   const out = new Map();
   for (const b of op) {
     const cand = [];
@@ -2307,8 +2308,8 @@ function oppPredict(src, wide) {      // ban lawan b = ia ingin awalan "x+b" (sa
     }
     cand.sort((p, q) => q.score - p.score).slice(0, wide ? 4 : 3).forEach(c => { if (!out.has(c.t) || out.get(c.t).score < c.score) out.set(c.t, c); });
   }
-  OPP_PRED = { sig, list: [...out.values()].sort((p, q) => q.score - p.score).slice(0, wide ? 12 : 8) };
-  return OPP_PRED.list;
+  const res = [...out.values()].sort((p, q) => q.score - p.score).slice(0, wide ? 12 : 8);
+  if (OPP_PC.size > 40) OPP_PC.clear(); OPP_PC.set(sig, res); return res;
 }
 function banBar() {
   const el = $('banBar'); if (!el) return;
