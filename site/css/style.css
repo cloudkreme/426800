@@ -1720,3 +1720,6 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .w.bncw>span:first-of-type{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
 .w.bncw>.bnci{align-self:flex-start;margin-top:.15em}
 #plList.mssgl{position:static;margin-top:0;box-shadow:none;border-radius:8px;background:transparent;z-index:auto}
+.w.bncw::before{border-radius:7px}
+.w.g.bncw{border-width:2px;border-color:var(--gc);padding:8px 11px}
+.w.g.bncw::before{border-radius:6px}
