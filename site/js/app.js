@@ -203,7 +203,7 @@ const AD_TIER = { '-1': 'Trap Habis', '-2': 'Sisa 1', '-3': 'Sisa 2', '-4': 'Sis
 const adBanSet = () => {              // awalan yang diprediksi akan kamu serang, dibaca dari ban kamu (ban b = kamu ingin awalan "x+b" sampai ke lawan)
   if (!AD.ban || !rk() || !BAN.me.filter(Boolean).length) return new Set();
   let l = []; try { l = oppPredict(BAN.me, 1); } catch (e) { }
-  return new Set(l.map(x => x.t));
+  return new Set(l.filter(x => AD.seen[x.t]).map(x => x.t));      // hanya yang sudah benar-benar muncul di game ini (terlihat di scan); tebakan ban saja tidak cukup untuk masuk Adaptif
 };
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: semua tingkat Adaptif (habis, sisa 1, 2, 3) selalu di atas grup #1, berurutan -4 sampai -1
 // kandidat Adaptif: hanya awalan yang benar-benar pernah muncul (terlihat di scan); trap yang belum pernah spawn tidak ikut
