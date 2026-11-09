@@ -1023,18 +1023,21 @@ function blSortSel(v) {
 }
 const blth = (k, t, cls, tip) => `<th class="${cls}"><button${tip ? ` data-tip="${tip}"` : ''} class="bth${BLF.sort === k ? ' on' : ''}" onclick="blSortBy('${k}')">${t}${BLF.sort === k ? `<span class="ms">${BLF.dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
 function blTab(t) { BLT = t; BLCAP = 150; BLOPEN = ''; BLSEL.clear(); renderBl(); }
+function tailF(t, L, own, c, O, SM) {      // apakah t (panjang L) akan jadi trap bagi pemain berikutnya; own = kata yang dijawab juga berawalan t (satu solve ikut terpakai)
+  const tot = startCount(t);
+  if (!banSet().has(t) && !(AD.on && ADS.has(t)) && !(tot <= 1 && !(tot === 1 && SM.has(t))) && (+O[L] || 0) > 0) {
+    const ec = endCount(t), rem = solvesLeft(t) - (own ? 1 : 0), few = rem <= CFG.maxSolve;
+    const ratio = endOk(t, ec, rem) && few ? ec / Math.max(rem, 0.5) : 0;
+    return (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
+  }
+  return false;
+}
 function trapTailsOf(x) {                     // semua awalan trap yang akan diterima pemain berikutnya kalau x dijawab (versi daftar dari sendsTrap)
   const n = x.length, M = Math.min(MAXLEN[GM], n - 1), c = CFG[GM], O = effOdds(), SM = getSM(), isUsed = used.has(x), out = [];
   for (let L = M; L >= 1; L--) {
     const t = x.slice(n - L), own = !isUsed && x.startsWith(t);
     if (!own) { const m = TFM.get(t); if (m !== undefined) { if (m) out.push(t); continue; } }
-    let f = false;
-    const tot = startCount(t);
-    if (!banSet().has(t) && !(AD.on && ADS.has(t)) && !(tot <= 1 && !(tot === 1 && SM.has(t))) && (+O[L] || 0) > 0) {
-      const ec = endCount(t), rem = solvesLeft(t) - (own ? 1 : 0), few = rem <= CFG.maxSolve;
-      const ratio = endOk(t, ec, rem) && few ? ec / Math.max(rem, 0.5) : 0;
-      f = (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
-    }
+    const f = tailF(t, L, own, c, O, SM);
     if (!own) TFM.set(t, f);
     if (f) out.push(t);
   }
@@ -1304,7 +1307,10 @@ const chips = ts => `<div class="tails"><div class="tin">${ts.tails.filter(x => 
 let BXK = '', BX = [];
 function bounceList() {                       // jawaban lawan yang mengembalikan awalan yang sedang kita jawab (berakhiran awalan itu dan awalan itu memang trap)
   const key = CURA + '|' + SIG; if (BXK === key) return BX;
-  BX = CURA ? WORDS.filter(x => x.length > CURA.length && x.endsWith(CURA) && !used.has(x) && trapTailsOf(x).includes(CURA)) : [];
+  if (CURA && CURA.length <= MAXLEN[GM]) {      // hasil trapTailsOf(x).includes(CURA) hanya bergantung pada apakah kata itu juga berawalan CURA, jadi cukup dihitung dua kali, bukan sekali per kata
+    const L = CURA.length, c = CFG[GM], O = effOdds(), SM = getSM(), fNo = tailF(CURA, L, false, c, O, SM), fOwn = tailF(CURA, L, true, c, O, SM);
+    BX = (fNo || fOwn) ? WORDS.filter(x => x.length > L && x.endsWith(CURA) && !used.has(x) && (x.startsWith(CURA) ? fOwn : fNo)) : [];
+  } else BX = [];
   BXK = key; return BX;
 }
 let CURA = '';                                // awalan yang sedang dicari (untuk mendeteksi trap bolak-balik)
@@ -1993,6 +1999,7 @@ function renderView() {
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
 const BR_LOG = [
+  { v: '21', d: '2026-11-10T11:00:00+08:00', t: ['Scan pertama dan scan sesudah jeda lama (ronde baru, huruf diacak ulang setelah ada yang kalah) dikonfirmasi dengan bacaan kedua dan ketiga sampai dua bacaan berturut-turut sama, supaya tidak terbaca di tengah layar yang masih berganti'] },
   { v: '20', d: '2026-11-09T20:46:00+08:00', t: ['Scan ban melebar sendiri ke atas atau bawah kalau teks putih menyentuh tepi area (baris ban terpotong), lalu membaca ulang; gambar Last Scanned ban memakai area yang sudah diperluas', 'Scan awalan juga melebar ke atas atau bawah kalau kotak putihnya terpotong di tepi atas atau bawah (selain kiri dan kanan yang sudah ada)'] },
   { v: '19', d: '2026-11-09T20:25:00+08:00', t: ['Scan yang hasilnya sama dengan scan sebelumnya yang baru saja terjadi menangkap layar ulang sampai sekitar 1 detik, supaya awalan baru terbaca walau layar game belum sempat berganti'] },
   { v: '18', d: '2026-11-09T02:43:00+08:00', t: ['Area ban menyimpan gambar terakhir yang dibaca, jadi klik area ban di peta membuka Last Scanned', 'Area awalan dan ban bisa diatur lewat angka dimensi dari web (kiri, atas, lebar, tinggi)'] },
@@ -4448,13 +4455,14 @@ function search() {
 }
 
 // layout adaptif info di samping kata: sejajar di kanan kata kalau muat, kalau tidak turun ke bawah dengan garis pemisah
-function fitTails() {
-  const ts = [...document.querySelectorAll('#out .w .tails')];
+function fitTails() {      // semua pembacaan ukuran dikumpulkan per tahap (bukan selang-seling dengan penulisan kelas), supaya browser hanya menghitung layout beberapa kali, bukan sekali per baris
+  const ts = [...document.querySelectorAll('#out .w .tails')]; if (!ts.length) return;
   ts.forEach(t => { t.classList.remove('wr'); t.firstElementChild.classList.remove('tt', 't2', 'ov'); });      // bersihkan dulu supaya ukuran pengukuran tidak terpengaruh putaran sebelumnya
   const wr = ts.map(t => { const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
   const over = n => { const kids = [...n.children]; if (!kids.length) return false; const g = parseFloat(getComputedStyle(n).columnGap) || 0; return kids.reduce((a, c) => a + c.getBoundingClientRect().width, 0) + g * (kids.length - 1) > n.clientWidth + 1; };   // rata kanan: yang meluber terpotong di kiri
-  ts.forEach((t, i) => { const n = t.firstElementChild; n.classList.remove('tt', 't2', 'ov'); if (!wr[i]) return; if (over(n)) { n.classList.add('tt'); if (over(n)) { n.classList.add('t2'); if (over(n)) n.classList.add('ov'); } } });   // fade kiri hanya untuk baris turun yang masih tidak muat setelah dirapatkan
+  let cur = ts.filter((t, i) => wr[i]).map(t => t.firstElementChild);      // fade kiri hanya untuk baris turun yang masih tidak muat setelah dirapatkan
+  for (const c of ['tt', 't2', 'ov']) { if (!cur.length) break; const ov = cur.map(over); const nx = []; cur.forEach((n, i) => { if (ov[i]) { n.classList.add(c); nx.push(n); } }); cur = nx; }
 }
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
 let CAP = 150, LASTQ = '', AOS = null, RBUD = 1500, RSTEP = 1500, NRSHOW = false, CMPF = false, BTOT = {};      // RBUD = berapa kata yang dihitung dulu kalau hasilnya sangat banyak (mis. awalan satu huruf); NRSHOW = daftar Percuma/Dihindari ditampilkan     // AOS = awalan hasil scan terakhir (untuk pencarian online otomatis)
@@ -5055,7 +5063,7 @@ function pickOcr(m) {
   if (BL.has(first)) { toast(`“${first}” ada di blacklist, scan lagi`); return ''; }
   return first;
 }
-const BRIDGE_LATEST = 20;
+const BRIDGE_LATEST = 21;
 let SCANP_T = 0;
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang; ikut tumpukan toast supaya tidak saling menimpa
   const h = $('toast'); let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; el.className = 'tst'; h.appendChild(el); }

@@ -72,7 +72,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 20
+BRIDGE_VERSION = 21
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -773,6 +773,16 @@ def do_scan():
     broadcast({"type": "scanning", "what": "ocr"})
     try:
         text, alts, conf = grab_and_ocr()
+        # scan pertama, atau sesudah jeda lama (ronde baru, ada yang kalah dan huruf diacak ulang): layar game bisa masih bergerak, jadi bacaan dikonfirmasi dulu.
+        # Dua bacaan berturut-turut harus sama; kalau belum, ambil yang terbaru dan cek lagi (maksimal 3 kali tunggu, sekitar 0,6 detik)
+        if text and (not _last_scan["text"] or time.time() - _last_scan["t"] > 3):
+            for wait in (0.12, 0.2, 0.3):
+                time.sleep(wait)
+                t2, a2, c2 = grab_and_ocr()
+                if not t2 or t2 == text:
+                    break
+                log("ok", f"Layar belum stabil: {text} -> {t2}")
+                text, alts, conf = t2, a2, c2
         # hasil sama dengan scan sebelumnya yang baru saja terjadi: bisa jadi layar game belum sempat berganti. Tangkap ulang sebentar (hanya di kasus ini)
         if text and text == _last_scan["text"] and time.time() - _last_scan["t"] < 5:
             for wait in (0.15, 0.25, 0.3, 0.3):      # total sekitar 1 detik
