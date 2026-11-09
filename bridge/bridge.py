@@ -12,6 +12,7 @@ import json
 import re
 import sys
 import threading
+import time
 import webbrowser
 import http.server
 import socketserver
@@ -71,7 +72,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 18
+BRIDGE_VERSION = 19
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -739,13 +740,27 @@ def _save_log(text):
         pass
 
 
+_last_scan = {"text": "", "t": 0.0}
+
+
 def do_scan():
     broadcast({"type": "scanning", "what": "ocr"})
     try:
         text, alts, conf = grab_and_ocr()
+        # hasil sama dengan scan sebelumnya yang baru saja terjadi: bisa jadi layar game belum sempat berganti. Tangkap ulang sebentar (hanya di kasus ini)
+        if text and text == _last_scan["text"] and time.time() - _last_scan["t"] < 5:
+            for wait in (0.15, 0.25, 0.3, 0.3):      # total sekitar 1 detik
+                time.sleep(wait)
+                t2, a2, c2 = grab_and_ocr()
+                if t2 and t2 != text:
+                    text, alts, conf = t2, a2, c2
+                    log("ok", f"Layar baru berganti: {text}")
+                    break
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
+    _last_scan["text"] = text or ""
+    _last_scan["t"] = time.time()
     _save_log(text)
     log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
     if text:

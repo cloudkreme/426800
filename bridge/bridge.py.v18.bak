@@ -1,0 +1,959 @@
+"""
+Bridge OCR -> Web.
+
+- Tekan HOTKEY_SCAN   : screenshot area, OCR, kirim hasilnya ke web (search bar terisi otomatis)
+- Tekan HOTKEY_REGION : pilih ulang area layar yang dibaca
+- Web dibuka di http://127.0.0.1:8000
+"""
+import asyncio
+import base64
+import os
+import json
+import re
+import sys
+import threading
+import webbrowser
+import http.server
+import socketserver
+import functools
+import warnings
+from pathlib import Path
+
+warnings.filterwarnings("ignore")                   # sembunyikan peringatan teknis PyTorch/EasyOCR (tidak berbahaya)
+
+import keyboard
+import mss
+import numpy as np
+import cv2
+import easyocr
+import websockets
+
+HERE = Path(__file__).parent
+
+# ---- tampilan konsol: banner dan log berwarna
+if os.name == "nt":
+    os.system("")                                   # aktifkan warna ANSI di konsol Windows
+    try:                                            # matikan QuickEdit: mengeklik/menyorot teks di konsol tidak lagi membekukan Bridge
+        import ctypes
+        _k32 = ctypes.windll.kernel32
+        _h = _k32.GetStdHandle(-10)
+        _m = ctypes.c_uint32()
+        if _k32.GetConsoleMode(_h, ctypes.byref(_m)):
+            _k32.SetConsoleMode(_h, (_m.value | 0x80) & ~0x40)
+    except Exception:
+        pass
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+_C = lambda code: f"\033[{code}m"
+_TAGS = {"i": ("*", "36"), "ok": ("+", "32"), "w": ("!", "33"), "e": ("-", "31"), "q": ("?", "35")}
+
+
+def log(kind: str, msg: str = ""):
+    tag, col = _TAGS[kind]
+    print(f"{_C(col)}[{tag}]{_C(0)} {msg}", flush=True)
+
+
+_FONT = {
+    "4": ["X...X", "X...X", "XXXXX", "....X", "....X"],
+    "2": ["XXXXX", "....X", "XXXXX", "X....", "XXXXX"],
+    "6": ["XXXXX", "X....", "XXXXX", "X...X", "XXXXX"],
+    "8": ["XXXXX", "X...X", "XXXXX", "X...X", "XXXXX"],
+    "0": ["XXXXX", "X...X", "X...X", "X...X", "XXXXX"],
+}
+
+
+def banner(version):
+    rows = ["  ".join("".join("\u2588\u2588" if c == "X" else "  " for c in _FONT[d][r]) for d in "426800") for r in range(5)]
+    for color, row in zip((51, 45, 39, 33, 27), rows):
+        print(f"\033[38;5;{color}m{row}{_C(0)}")
+    print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
+
+# ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
+BRIDGE_VERSION = 18
+UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
+UPDATABLE = not (HERE / "index.html").exists()
+_updated = False
+
+
+def apply_update(msg) -> str:
+    """Terima bridge.py baru dari situs. Diterima hanya bila tanda tangannya sah. Mengembalikan pesan hasil ('' = sukses)."""
+    global _updated
+    if not UPDATABLE or _updated:
+        return "Pembaruan tidak berlaku di sini"
+    try:
+        import ed25519_pure
+        ver = int(msg["version"])
+        code = base64.b64decode(msg["code"])
+        sig = base64.b64decode(msg["sig"])
+    except Exception:
+        return "Data pembaruan rusak"
+    if ver <= BRIDGE_VERSION:
+        return "Sudah versi terbaru"
+    if not ed25519_pure.verify(base64.b64decode(UPDATE_PUBKEY), b"426800-bridge-update|%d|" % ver + code, sig):
+        return "Tanda tangan pembaruan tidak sah, ditolak"
+    if not re.search(rb"^BRIDGE_VERSION\s*=\s*%d\s*$" % ver, code, re.M):
+        return "Versi di dalam kode tidak cocok, ditolak"
+    try:
+        compile(code, "bridge.py", "exec")
+        new, cur, bak = HERE / "bridge.py.new", HERE / "bridge.py", HERE / "bridge.py.bak"
+        new.write_bytes(code)
+        if cur.exists():
+            bak.write_bytes(cur.read_bytes())
+        os.replace(new, cur)
+    except Exception as e:
+        return "Gagal memasang pembaruan: %s" % e
+    _updated = True
+    return ""
+LEGACY_CONFIG = HERE / "config.json"
+
+
+def _config_path() -> Path:
+    base = os.environ.get("APPDATA") or str(Path.home())
+    d = Path(base) / "426800"
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        return d / "config.json"
+    except Exception:
+        return LEGACY_CONFIG
+
+
+CONFIG = _config_path()
+_loaded = {"region": False, "ban": False}
+HTTP_PORT = 8000
+WS_PORT = 6789
+
+
+def _site_url() -> str:
+    """Alamat situs web 426800 (mis. https://namamu.netlify.app). Dibaca dari site_url.txt atau variabel WH_SITE_URL."""
+    import os
+    v = os.environ.get("WH_SITE_URL", "").strip()
+    f = HERE / "site_url.txt"
+    if not v and f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                v = line
+                break
+    return v.rstrip("/")
+
+
+SITE_URL = _site_url()
+
+
+def _allowed_origins() -> list:
+    """Hanya halaman dari alamat ini yang boleh menyambung ke Bridge (situs lain di internet ditolak)."""
+    import urllib.parse
+    out = [f"http://127.0.0.1:{HTTP_PORT}", f"http://localhost:{HTTP_PORT}"]
+    if SITE_URL:
+        u = urllib.parse.urlsplit(SITE_URL)
+        if u.scheme and u.netloc:
+            out.append(f"{u.scheme}://{u.netloc}")
+    return out
+HOTKEYS = {"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "["}   # bisa diubah dari web (menu Shortcuts), disimpan di config.json
+_hk_handles: dict = {}
+hk_paused = False   # web sedang merekam shortcut baru: jangan picu scan / pilih area
+
+loop: asyncio.AbstractEventLoop | None = None
+clients: set = set()
+reader = None
+region = {"left": 0, "top": 0, "width": 300, "height": 80}
+ban_region = None   # area panel "Banned Prefixes" (kolom YOU / OPPONENT)
+
+
+# ---------- config ----------
+def load_config():
+    global region, ban_region
+    src = CONFIG if CONFIG.exists() else (LEGACY_CONFIG if LEGACY_CONFIG.exists() else None)    # pindahkan config lama (di folder Bridge) ke folder pengguna
+    if src is not None:
+        try:
+            data = json.loads(src.read_text(encoding="utf-8"))
+            region = data["region"]
+            _loaded["region"] = True
+        except Exception:
+            data = {}
+        if isinstance(data, dict) and isinstance(data.get("ban_region"), dict):
+            ban_region = data["ban_region"]
+            _loaded["ban"] = True
+        hk = data.get("hotkeys") if isinstance(data, dict) else None
+        if isinstance(hk, dict):
+            for k in HOTKEYS:
+                if isinstance(hk.get(k), str) and hk[k].strip():
+                    HOTKEYS[k] = hk[k].strip().lower()
+
+
+def save_config():
+    tmp = CONFIG.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS}, indent=2), encoding="utf-8")
+    os.replace(tmp, CONFIG)                         # tulis atomik: config tidak rusak bila Bridge ditutup saat menyimpan
+
+
+def _fire(fn):
+    if not hk_paused:
+        threading.Thread(target=fn, daemon=True).start()
+
+
+def _make_cb(name):
+    return lambda: _fire({"scan": do_scan, "region": do_reselect, "scan_ban": do_scan_ban, "region_ban": do_reselect_ban}[name])
+
+
+SIDED = {f"{side} {mod}" for side in ("left", "right") for mod in ("ctrl", "shift", "alt", "windows")}
+# library 'keyboard' melaporkan sisi kiri hanya sebagai 'alt'/'ctrl'/'shift', dan Alt kanan sebagai 'alt gr' di banyak layout
+_SIDE_ALIAS = {"ctrl": "left ctrl", "shift": "left shift", "alt": "left alt", "windows": "left windows",
+               "alt gr": "right alt", "right alt gr": "right alt", "left alt gr": "right alt"}
+_sided_cbs: dict = {}      # nama tombol bersisi -> nama aksi
+_sided_held: set = set()
+_sided_hooked = False
+
+
+def _sided_hook(e):
+    """Tombol modifier kiri/kanan dicocokkan lewat nama event, bukan kode pindai (hotkey 'right ctrl' bawaan library ikut terpicu Ctrl kiri)."""
+    name = _SIDE_ALIAS.get(e.name, e.name)
+    if name not in _sided_cbs:
+        return
+    if e.event_type == "down":
+        if name in _sided_held:            # tahan tombol = auto repeat, abaikan
+            return
+        _sided_held.add(name)
+        _fire({"scan": do_scan, "region": do_reselect, "scan_ban": do_scan_ban, "region_ban": do_reselect_ban}[_sided_cbs[name]])
+    else:
+        _sided_held.discard(name)
+
+
+def register_hotkeys(new_keys: dict):
+    """Daftarkan ulang semua shortcut global. Kembalikan (berhasil, pesan_error). Kalau gagal, yang lama tetap dipakai."""
+    global _sided_hooked
+    keys = {k: str(new_keys.get(k, HOTKEYS[k])).strip().lower() for k in HOTKEYS}
+    if any(not v for v in keys.values()):
+        return False, "Shortcut tidak boleh kosong"
+    if len(set(keys.values())) != len(keys):
+        return False, "Dua shortcut OCR tidak boleh sama"
+    new, sided = {}, {}
+    try:
+        for name, hk in keys.items():
+            if hk in SIDED:
+                sided[hk] = name
+            else:
+                new[name] = keyboard.add_hotkey(hk, _make_cb(name))
+    except Exception as e:  # noqa: BLE001
+        for h in new.values():
+            try:
+                keyboard.remove_hotkey(h)
+            except Exception:  # noqa: BLE001
+                pass
+        return False, f"Shortcut tidak valid: {e}"
+    for h in _hk_handles.values():
+        try:
+            keyboard.remove_hotkey(h)
+        except Exception:  # noqa: BLE001
+            pass
+    _hk_handles.clear()
+    _hk_handles.update(new)
+    _sided_cbs.clear()
+    _sided_cbs.update(sided)
+    _sided_held.clear()
+    if sided and not _sided_hooked:
+        keyboard.hook(_sided_hook)
+        _sided_hooked = True
+    HOTKEYS.update(keys)
+    return True, ""
+
+
+# ---------- pilih area ----------
+def select_region():
+    """Overlay layar penuh, drag mouse untuk memilih area."""
+    import tkinter as tk
+
+    result = {}
+    root = tk.Tk()
+    root.attributes("-fullscreen", True)
+    root.attributes("-alpha", 0.3)
+    root.attributes("-topmost", True)
+    root.configure(bg="black", cursor="crosshair")
+    canvas = tk.Canvas(root, bg="black", highlightthickness=0)
+    canvas.pack(fill="both", expand=True)
+    state = {"x": 0, "y": 0, "rect": None}
+
+    def down(e):
+        state["x"], state["y"] = e.x_root, e.y_root
+        state["rect"] = canvas.create_rectangle(e.x, e.y, e.x, e.y, outline="lime", width=2)
+
+    def move(e):
+        if state["rect"]:
+            canvas.coords(state["rect"], state["x"] - root.winfo_rootx(),
+                          state["y"] - root.winfo_rooty(), e.x, e.y)
+
+    def up(e):
+        x1, y1, x2, y2 = state["x"], state["y"], e.x_root, e.y_root
+        result.update(left=min(x1, x2), top=min(y1, y2),
+                      width=abs(x2 - x1), height=abs(y2 - y1))
+        root.destroy()
+
+    root.bind("<ButtonPress-1>", down)
+    root.bind("<B1-Motion>", move)
+    root.bind("<ButtonRelease-1>", up)
+    root.bind("<Escape>", lambda e: root.destroy())
+    root.mainloop()
+    return result if result.get("width", 0) > 5 and result.get("height", 0) > 5 else None
+
+
+def areas_payload() -> dict:
+    """Info area yang dipilih (awalan dan ban), ukuran layar, dan potongan awalan terakhir; ditampilkan di popup status Bridge."""
+    scr = None
+    try:
+        with mss.mss() as _s:
+            m = _s.monitors[0]
+            scr = {"left": m["left"], "top": m["top"], "width": m["width"], "height": m["height"]}
+    except Exception:
+        pass
+    img = None
+    try:
+        p = HERE / "last_ocr.png"
+        if p.exists() and p.stat().st_size < 60000:
+            img = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+    except Exception:
+        pass
+    bimg = None
+    try:
+        p = HERE / "last_ban.png"
+        if p.exists() and p.stat().st_size < 250000:
+            bimg = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+    except Exception:
+        pass
+    return {"type": "areas", "scan": region, "ban": ban_region, "screen": scr, "scan_img": img, "ban_img": bimg}
+
+
+def do_set_region(msg: dict):
+    """Atur area dari angka yang diketik di web (alternatif dari memilih lewat layar)."""
+    global region, ban_region
+    which = "ban" if msg.get("which") == "ban" else "scan"
+    try:
+        r = {k: int(msg[k]) for k in ("left", "top", "width", "height")}
+    except Exception:
+        broadcast({"type": "toast", "message": "Dimensi tidak valid"})
+        return
+    if r["width"] < 6 or r["height"] < 6 or r["width"] > 10000 or r["height"] > 10000 or abs(r["left"]) > 20000 or abs(r["top"]) > 20000:
+        broadcast({"type": "toast", "message": "Dimensi di luar batas"})
+        return
+    if which == "ban":
+        ban_region = r
+    else:
+        region = r
+    save_config()
+    broadcast({"type": "toast", "message": f"Area {'ban' if which == 'ban' else 'scan'} disimpan {r['width']}x{r['height']}"})
+    if which == "ban":
+        broadcast({"type": "ban_area", "set": True})
+    broadcast(areas_payload())
+
+
+def do_reselect():
+    global region
+    r = select_region()
+    if r:
+        region = r
+        save_config()
+        broadcast({"type": "toast", "message": f"Area disimpan {r['width']}x{r['height']}"})
+        broadcast(areas_payload())
+    else:
+        broadcast({"type": "toast", "message": "Pilih area dibatalkan"})
+
+
+# ---------- OCR panel ban ----------
+BAN_SKIP = {"banned", "prefixes", "bannedprefixes", "you", "opponent", "yourtier", "bans", "noban", "nobans"}
+
+
+def _ban_tokens(img_bw, sat, shot_bw_for_ink, width):
+    res = reader.readtext(img_bw, detail=1, paragraph=False, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ", width_ths=0.3, add_margin=0.05)
+    out = []
+    for box, txt, conf in res:
+        s = re.sub(r"[^a-z]", "", txt.lower())
+        if not s or s in BAN_SKIP or conf < 0.25:
+            continue
+        xs = [int(p[0]) for p in box]
+        ys = [int(p[1]) for p in box]
+        x0, x1, y0, y1 = max(min(xs), 0), max(xs), max(min(ys), 0), max(ys)
+        ink = shot_bw_for_ink[y0:y1, x0:x1] < 128
+        area = max(1, (x1 - x0) * (y1 - y0))
+        if ink.sum() < 0.04 * area:
+            continue                                   # hampir tanpa tinta terang: judul merah/ikon, bukan teks pill
+        if ink.sum() > 20 and float(sat[y0:y1, x0:x1][ink].mean()) > 70:
+            continue                                   # judul berwarna (oranye/merah), bukan awalan
+        out.append(((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, s, conf))
+    return out
+
+
+def _refine(tk, bw):
+    cx, cy, w, h, s, c = tk
+    x0, x1 = int(max(cx - w / 2 - 6, 0)), int(min(cx + w / 2 + 6, bw.shape[1]))
+    y0, y1 = int(max(cy - h / 2 - 6, 0)), int(min(cy + h / 2 + 6, bw.shape[0]))
+    crop = bw[y0:y1, x0:x1]
+    if crop.size == 0 or min(crop.shape) < 4:
+        return tk
+    t2, c2 = _read(_prep(crop, 64))
+    return (cx, cy, w, h, t2, c2) if t2 and c2 > c else tk
+
+
+def _ocr_ban_detector(shot):
+    """shot: BGR area daftar ban. Kolom kiri = YOU, kanan = OPPONENT. Judul berwarna (oranye/merah) disaring.
+    Dua lintasan: (1) teks sangat putih, (2) piksel terang & netral (teks abu-abu di pill). Hasil digabung."""
+    h, w = shot.shape[:2]
+    sc = 2.0 if max(h, w) < 900 else 1.0
+    big = cv2.resize(shot, None, fx=sc, fy=sc, interpolation=cv2.INTER_CUBIC) if sc != 1.0 else shot
+    gray = cv2.cvtColor(big, cv2.COLOR_BGR2GRAY)
+    color = cv2.copyMakeBorder(big, 12, 12, 12, 12, cv2.BORDER_REPLICATE)
+    hsv = cv2.cvtColor(color, cv2.COLOR_BGR2HSV)
+    sat = hsv[:, :, 1]
+    _, bw1 = cv2.threshold(gray, 205, 255, cv2.THRESH_BINARY)                    # teks putih tebal di latar gelap
+    bw1 = cv2.copyMakeBorder(255 - bw1, 12, 12, 12, 12, cv2.BORDER_CONSTANT, value=255)
+    m2 = ((hsv[:, :, 2] > 150) & (sat < 70)).astype(np.uint8) * 255               # terang & netral
+    bw2 = 255 - m2
+    width = bw1.shape[1]
+    toks = _ban_tokens(bw1, sat, bw1, width)
+    try:
+        toks = [_refine(tk, bw1) if tk[5] < 0.9 else tk for tk in toks]
+    except Exception:
+        pass
+    try:
+        if not any(tk[5] < 0.6 for tk in toks):
+            raise StopIteration                        # semua bacaan yakin: lintasan kedua (lambat) dilewati
+        for tk in _ban_tokens(bw2, sat, bw2, width):
+            if not any(abs(tk[0] - a[0]) < max(tk[2], a[2]) * 0.6 and abs(tk[1] - a[1]) < max(tk[3], a[3]) * 0.6 for a in toks):
+                toks.append(tk)                        # token yang terlewat di lintasan pertama
+            else:                                      # posisi sama: ambil yang keyakinannya lebih tinggi
+                for i, a in enumerate(toks):
+                    if abs(tk[0] - a[0]) < max(tk[2], a[2]) * 0.6 and abs(tk[1] - a[1]) < max(tk[3], a[3]) * 0.6 and tk[5] > a[5] + 0.15:
+                        toks[i] = tk
+    except Exception:
+        pass
+    you = sorted((cy, s) for cx, cy, _w, _h, s, _c in toks if cx < width / 2)
+    opp = sorted((cy, s) for cx, cy, _w, _h, s, _c in toks if cx >= width / 2)
+    return [s for _, s in you], [s for _, s in opp]
+
+
+_HDR_FUZZY = ("banned", "prefixes", "bannedprefixes", "opponent", "yourtier")
+
+
+def _is_header(s):
+    import difflib
+    return s in BAN_SKIP or any(difflib.SequenceMatcher(None, s, h).ratio() >= 0.75 for h in _HDR_FUZZY) or difflib.SequenceMatcher(None, s, "nobans").ratio() >= 0.88
+
+
+def _read_crop(g):
+    """Baca satu kata dari potongan abu-abu (teks putih di latar gelap): huruf gelap di latar terang dulu, polaritas lain bila ragu."""
+    t1, c1 = _read(_prep(255 - g, 64))
+    if c1 < 0.6:
+        t2, c2 = _read(_prep(g, 64))
+        if t2 and c2 > c1:
+            return t2, c2
+    return t1, c1
+
+
+def _ban_fast_run(shot, vthr, sthr):
+    """Panel ban: judul YOU/OPPONENT (jingga/merah) dipakai sebagai patokan: semua yang di atasnya (BANNED PREFIXES) dan judulnya dibuang,
+    kolom ditentukan dari posisi judul. Kata dipisah lewat segmentasi, lalu tiap kata dibaca saja (tanpa detektor CRAFT)."""
+    h, w = shot.shape[:2]
+    sc = 3.0 if max(h, w) < 500 else (2.0 if max(h, w) < 1000 else 1.0)
+    big = cv2.resize(shot, None, fx=sc, fy=sc, interpolation=cv2.INTER_CUBIC) if sc != 1.0 else shot.copy()
+    H, W = big.shape[:2]
+    hsv = cv2.cvtColor(big, cv2.COLOR_BGR2HSV)
+    gray = cv2.cvtColor(big, cv2.COLOR_BGR2GRAY)
+    hh, ss, vv = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+    head = (((hh <= 22) | (hh >= 170)) & (ss > 140) & (vv > 110)).astype(np.uint8) * 255
+    head = cv2.morphologyEx(head, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (max(3, W // 40), 3)))
+    n, _, st, _ = cv2.connectedComponentsWithStats(head, connectivity=8)
+    hs = [(int(st[i, 1]), int(st[i, 1] + st[i, 3]), int(st[i, 0] + st[i, 2] / 2), int(st[i, 3])) for i in range(1, n)
+          if H * 0.02 <= st[i, 3] <= H * 0.14 and st[i, 2] >= 1.5 * st[i, 3] and st[i, 1] < H * 0.6]
+    y_cut, xs = 0, []
+    if hs:
+        top = min(a[0] for a in hs)
+        row = [a for a in hs if a[0] < top + 0.8 * max(b[3] for b in hs)]
+        y_cut = max(a[1] for a in row) + 3
+        xs = sorted(a[2] for a in row)
+    white = ((vv > vthr) & (ss < sthr)).astype(np.uint8) * 255
+    white[:y_cut, :] = 0
+    m = max(2, int(0.01 * min(H, W)))
+    white[:m, :] = 0
+    white[-m:, :] = 0
+    white[:, :m] = 0
+    white[:, -m:] = 0
+    white = cv2.morphologyEx(white, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    n, _, st, _ = cv2.connectedComponentsWithStats(white, connectivity=8)
+    hs2 = sorted(int(st[i, 3]) for i in range(1, n) if st[i, 4] > 30 and st[i, 3] < H * 0.5)
+    if not hs2:
+        return None
+    mh = hs2[min(len(hs2) - 1, int(len(hs2) * 0.75))]          # tinggi huruf khas (persentil 75, tidak terseret serpihan kecil)
+    merged = cv2.morphologyEx(white, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (max(5, int(mh * 1.1)), 3)))
+    n, _, st, _ = cv2.connectedComponentsWithStats(merged, connectivity=8)
+    you, opp = [], []
+    items, hdr = [], []
+    for i in range(1, n):
+        x, y, bw, bh, a = (int(v) for v in st[i])
+        if bh < mh * 0.55 or bh > mh * 1.9 or bw < mh * 0.4 or bw / max(bh, 1) > 14 or a < mh * mh * 0.3:
+            continue
+        pad = max(4, int(bh * 0.3))
+        crop = gray[max(y - pad, 0):y + bh + pad, max(x - pad, 0):x + bw + pad]
+        if crop.size == 0:
+            continue
+        txt, conf = _read_crop(crop)
+        cx, cy = x + bw / 2, y + bh / 2
+        if txt and _is_header(txt):
+            hdr.append((cx, cy, bh, txt))
+            continue
+        if not txt or conf < 0.2:
+            continue
+        left = (abs(cx - xs[0]) <= abs(cx - xs[-1])) if len(xs) >= 2 else (cx < W / 2)
+        items.append((cx, cy, bh, txt, conf, left))
+    # "NO BANS" bisa terbaca terpisah ("no" + "bans"): buang kata pendek di sebelah kiri tulisan "bans" pada baris yang sama
+    for hx, hy, hh_, ht in hdr:
+        if ht in ("bans", "noban", "nobans"):
+            items = [it for it in items if not (len(it[3]) <= 3 and abs(it[1] - hy) < 0.7 * hh_ and 0 < hx - it[0] < 6 * hh_)]
+    for cx, cy, bh, txt, conf, left in items:
+        (you if left else opp).append((cy, txt, conf))
+    if not you and not opp:
+        return None
+    return you, opp
+
+
+def ocr_ban_fast(shot):
+    """Coba dua ambang terang (teks putih tebal, lalu teks abu-abu di pill). Ambil yang bacaannya paling meyakinkan; bila keduanya buruk -> None (pakai detektor)."""
+    best = None
+    for vthr, sthr in ((150, 70), (185, 90)):
+        r = _ban_fast_run(shot, vthr, sthr)
+        if r is None:
+            continue
+        toks = r[0] + r[1]
+        short = sum(1 for _, s, _c in toks if len(s) < 2) / len(toks)
+        avg = sum(c for _, _s, c in toks) / len(toks)
+        score = avg - short
+        if short <= 0.25 and avg >= 0.55:
+            best = r
+            break
+        if best is None or score > best[2]:
+            best = (r[0], r[1], score)
+    if best is None or len(best) == 3:
+        return None
+    you = sorted(best[0])
+    opp = sorted(best[1])
+    return [s for _, s, _c in you], [s for _, s, _c in opp]
+
+
+def ocr_ban(shot):
+    try:
+        r = ocr_ban_fast(shot)
+        if r is not None:
+            return r
+    except Exception:
+        pass
+    return _ocr_ban_detector(shot)
+
+
+def do_scan_ban():
+    broadcast({"type": "scanning", "what": "ban"})
+    if not ban_region:
+        broadcast({"type": "toast", "message": "Pilih area ban dulu"})
+        return
+    try:
+        with mss.mss() as sct:
+            shot = np.array(sct.grab(ban_region))[:, :, :3]
+        try:
+            cv2.imwrite(str(HERE / "last_ban.png"), shot)  # potongan area ban yang dibaca, untuk ditampilkan di popup status
+        except Exception:
+            pass
+        you, opp = ocr_ban(shot)
+    except Exception as e:  # noqa: BLE001
+        broadcast({"type": "toast", "message": f"OCR ban error: {e}"})
+        return
+    log("ok", f"BAN you: {you}  opp: {opp}")
+    broadcast({"type": "ban_result", "you": you, "opp": opp})
+
+
+def do_reselect_ban():
+    global ban_region
+    r = select_region()
+    if r:
+        ban_region = r
+        save_config()
+        broadcast({"type": "toast", "message": f"Area ban disimpan {r['width']}x{r['height']}"})
+        broadcast({"type": "ban_area", "set": True})
+        broadcast(areas_payload())
+    else:
+        broadcast({"type": "toast", "message": "Pilih area ban dibatalkan"})
+
+
+# ---------- OCR ----------
+ALLOW = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"  # game selalu huruf besar -> I tidak tertukar dengan l
+
+
+def _read(img):
+    """Baca satu baris teks tanpa detektor (jauh lebih cepat). Kembalikan (teks, keyakinan)."""
+    h, w = img.shape
+    res = reader.recognize(img, horizontal_list=[[0, w, 0, h]], free_list=[], allowlist=ALLOW, detail=1)
+    txt = "".join(r[1] for r in res)
+    conf = min((r[2] for r in res), default=0.0)
+    return re.sub(r"[^a-z]", "", txt.lower()), conf
+
+
+def crop_box(gray):
+    """Potong ke bagian dalam kotak putih (tanpa garis tepi & latar). Jika tidak ketemu, pakai apa adanya."""
+    _, m = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY)
+    n, _, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    if n < 2:
+        return gray
+    i = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    x, y, w, h = st[i, :4]
+    if w < 12 or h < 12 or w * h < 0.15 * gray.shape[0] * gray.shape[1]:
+        return gray
+    pad = max(1, h // 40)
+    return gray[y + pad:y + h - pad, x + pad:x + w - pad]
+
+
+def _prep(gray, height):
+    s = max(1.0, height / gray.shape[0])
+    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)
+    return cv2.copyMakeBorder(g, 8, 8, 8, 8, cv2.BORDER_REPLICATE)
+
+
+_last_gray = None
+
+
+def _vote(reads):
+    """Pilih teks dengan jumlah keyakinan terbesar di antara semua variasi (suara terbanyak), sisanya jadi alternatif."""
+    score = {}
+    for txt, c in reads:
+        if txt:
+            score[txt] = score.get(txt, 0.0) + c
+    order = sorted(score, key=lambda k: -score[k])
+    return (order[0] if order else ""), order[1:6]
+
+
+def _rank(reads):
+    """Gabungkan pembacaan: jumlah keyakinan per teks; bacaan yang hanya potongan dari bacaan lain yang yakin dibuang (huruf hilang, mis. 'jo' terbaca 'j')."""
+    score, best = {}, {}
+    for txt, c in reads:
+        if txt:
+            score[txt] = score.get(txt, 0.0) + c
+            best[txt] = max(best.get(txt, 0.0), c)
+    for s in list(score):
+        if any(o != s and s in o and best[o] >= 0.5 for o in score):
+            score.pop(s)
+    order = sorted(score, key=lambda k: -score[k])
+    return (order[0] if order else ""), order[1:6], (best[order[0]] if order else 0.0)
+
+
+def crop_box2(gray, minfrac=0.15):
+    """Seperti crop_box, tapi juga melapor apakah kotak putih menyentuh tepi tangkapan (artinya terpotong)."""
+    _, m = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY)
+    n, _, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    if n < 2:
+        return gray, False
+    i = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    x, y, w, h = (int(v) for v in st[i, :4])
+    if w < 12 or h < 12 or w * h < minfrac * gray.shape[0] * gray.shape[1]:
+        return gray, False
+    touch = x <= 1 or x + w >= gray.shape[1] - 1
+    pad = max(1, h // 40)
+    return gray[y + pad:y + h - pad, x + pad:x + w - pad], touch
+
+
+def find_prompt(sct):
+    """Baca area terpilih; bila kotak putih terpotong di tepi (huruf awal/akhir hilang), lebarkan area dan ambil kotak utuh."""
+    shot = np.array(sct.grab(region))[:, :, :3]
+    gray, touch = crop_box2(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
+    if not touch:
+        return gray
+    for ex in (0.6, 1.5):
+        g2, t2 = crop_box2(cv2.cvtColor(_grab_expanded(sct, ex), cv2.COLOR_BGR2GRAY), 0.03)
+        if not t2 and g2.shape[1] > gray.shape[1] and g2.shape[0] < gray.shape[0] * 1.6:
+            return g2
+    return gray
+
+
+def _grab_expanded(sct, ex):
+    mon = sct.monitors[0]
+    l = max(int(region["left"] - region["width"] * ex), mon["left"])
+    r = min(int(region["left"] + region["width"] * (1 + ex)), mon["left"] + mon["width"])
+    tp = max(int(region["top"] - region["height"] * 0.15), mon["top"])
+    b = min(int(region["top"] + region["height"] * 1.15), mon["top"] + mon["height"])
+    return np.array(sct.grab({"left": l, "top": tp, "width": max(r - l, 1), "height": max(b - tp, 1)}))[:, :, :3]
+
+
+def grab_and_ocr():
+    """Jalur cepat: 2 pembacaan (normal + terbalik). Kembalikan (teks terbaik, [alternatif])."""
+    global _last_gray
+    with mss.mss() as sct:
+        gray = find_prompt(sct)
+    cv2.imwrite(str(HERE / "last_ocr.png"), gray)  # persis apa yang dibaca OCR
+    _last_gray = gray
+    g = _prep(gray, 64)
+    reads = [_read(g), _read(255 - g)]
+    if reads[0][0] != reads[1][0] or min(r[1] for r in reads) < 0.9:   # dua bacaan tidak sepakat: tambah dua bacaan lagi dengan ukuran lain
+        g2 = _prep(gray, 80)
+        reads += [_read(g2), _read(255 - g2)]
+    return _rank(reads)
+
+
+def deep_ocr():
+    """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi (lebih lambat; hanya bila hasil cepat tidak masuk akal)."""
+    if _last_gray is None:
+        return "", [], 0.0
+    reads = []
+    g48 = _prep(_last_gray, 48)
+    g80 = _prep(_last_gray, 80)
+    for im in (g48, g80, cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1], _prep(_last_gray, 120)):
+        reads.append(_read(im))
+        reads.append(_read(255 - im))
+    text, alts = _vote(reads)
+    return text, alts, max((r[1] for r in reads if r[0] == text), default=0.0)
+
+
+def do_deep(silent=False):
+    if not silent:
+        broadcast({"type": "scanning", "what": "ocr"})
+    try:
+        text, alts, conf = deep_ocr()
+    except Exception as e:  # noqa: BLE001
+        broadcast({"type": "toast", "message": f"OCR error: {e}"})
+        return
+    log("ok", f"OCR (teliti): {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
+    broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "deep": True})
+
+
+_ocr_n = 0
+
+
+def _save_log(text):
+    """Simpan potongan yang dibaca OCR + hasilnya ke folder ocr_log (40 terakhir) supaya kesalahan baca bisa dianalisis."""
+    global _ocr_n
+    try:
+        d = HERE / "ocr_log"
+        d.mkdir(exist_ok=True)
+        _ocr_n += 1
+        src = HERE / "last_ocr.png"
+        if src.exists():
+            (d / f"{_ocr_n % 40:02d}_{text or 'kosong'}.png").write_bytes(src.read_bytes())
+            for old in d.glob(f"{_ocr_n % 40:02d}_*.png"):
+                if old.name != f"{_ocr_n % 40:02d}_{text or 'kosong'}.png":
+                    old.unlink()
+    except Exception:
+        pass
+
+
+def do_scan():
+    broadcast({"type": "scanning", "what": "ocr"})
+    try:
+        text, alts, conf = grab_and_ocr()
+    except Exception as e:  # noqa: BLE001
+        broadcast({"type": "toast", "message": f"OCR error: {e}"})
+        return
+    _save_log(text)
+    log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
+    if text:
+        broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2)})
+    else:
+        broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
+
+
+# ---------- websocket ----------
+def broadcast(msg: dict):
+    if loop is None:
+        return
+    data = json.dumps(msg)
+    for ws in list(clients):
+        asyncio.run_coroutine_threadsafe(ws.send(data), loop)
+
+
+CUSTOM = HERE / "custom_words.txt"
+WORDS_FILE = HERE / "words.txt"
+WORDS_BACKUP = HERE / "words_backup.txt"
+
+
+def load_custom() -> list[str]:
+    """Kata tambahan sesuai urutan ditambahkan (paling baru di akhir file)."""
+    if not CUSTOM.exists():
+        return []
+    seen, out = set(), []
+    for w in CUSTOM.read_text(encoding="utf-8").splitlines():
+        w = w.strip()
+        if w and w not in seen:
+            seen.add(w)
+            out.append(w)
+    return out
+
+
+def save_custom(words) -> None:
+    CUSTOM.write_text("".join(w + "\n" for w in words), encoding="utf-8")
+
+
+def clean_words(raw: str) -> list[str]:
+    """Pisahkan input (spasi/koma/baris baru), simpan hanya a-z minimal 2 huruf."""
+    return [w for w in re.split(r"[\s,;]+", raw.lower()) if re.fullmatch(r"[a-z]{2,}", w)]
+
+
+async def ws_handler(ws):
+    clients.add(ws)
+    log("ok", f"Web Client Terhubung! {_C(90)}(Total client: {len(clients)}){_C(0)}")
+    await ws.send(json.dumps({"type": "status", "message": "connected"}))
+    await ws.send(json.dumps({"type": "custom_words", "words": load_custom()}))
+    await ws.send(json.dumps({"type": "hotkeys", "ok": True, **HOTKEYS}))
+    await ws.send(json.dumps({"type": "ban_area", "set": bool(ban_region)}))
+    await ws.send(json.dumps(areas_payload()))
+    await ws.send(json.dumps({"type": "version", "version": BRIDGE_VERSION, "updatable": UPDATABLE and not _updated}))
+    try:
+        async for raw in ws:
+            try:
+                msg = json.loads(raw)
+            except Exception:
+                continue
+            if msg.get("type") == "set_dictionary":
+                incoming = {w for w in msg.get("words", []) if isinstance(w, str) and re.fullmatch(r"[a-z]{2,}", w)}
+                if not incoming:
+                    await ws.send(json.dumps({"type": "toast", "message": "Tidak ada kata valid di file"}))
+                    continue
+                if WORDS_FILE.exists():
+                    WORDS_BACKUP.write_bytes(WORDS_FILE.read_bytes())
+                if msg.get("mode") == "merge" and WORDS_FILE.exists():
+                    incoming |= {w.strip() for w in WORDS_FILE.read_text(encoding="utf-8").splitlines() if w.strip()}
+                WORDS_FILE.write_text("\n".join(sorted(incoming)) + "\n", encoding="utf-8")
+                out = json.dumps({"type": "dict_reload", "count": len(incoming)})
+                for c in list(clients):
+                    await c.send(out)
+            elif msg.get("type") == "restore_dictionary":
+                if WORDS_BACKUP.exists():
+                    WORDS_FILE.write_bytes(WORDS_BACKUP.read_bytes())
+                    n = len(WORDS_FILE.read_text(encoding="utf-8").split())
+                    out = json.dumps({"type": "dict_reload", "count": n})
+                    for c in list(clients):
+                        await c.send(out)
+                else:
+                    await ws.send(json.dumps({"type": "toast", "message": "Belum ada cadangan kamus"}))
+            elif msg.get("type") in ("add_words", "remove_word", "edit_custom"):
+                # kata tambahan (custom_words.txt): hapus lalu tambah di akhir, urutan penambahan dipertahankan
+                words = load_custom()
+                if msg["type"] == "add_words":
+                    rm, add = [], clean_words(str(msg.get("words", "")))
+                elif msg["type"] == "remove_word":
+                    rm, add = [str(msg.get("word", ""))], []
+                else:
+                    rm = [str(w) for w in msg.get("remove", [])]
+                    add = clean_words(" ".join(str(w) for w in msg.get("add", [])))
+                rms = set(rm)
+                words = [w for w in words if w not in rms]
+                have = set(words)
+                for w in add:
+                    if w not in have:
+                        words.append(w)
+                        have.add(w)
+                save_custom(words)
+                out = json.dumps({"type": "custom_words", "words": words})
+                for c in list(clients):
+                    await c.send(out)
+            elif msg.get("type") == "edit_base":
+                # kamus dasar (words.txt): hapus / tambah / ganti kata. Cadangan satu langkah di words_backup.txt
+                if not WORDS_FILE.exists():
+                    continue
+                base = {w.strip() for w in WORDS_FILE.read_text(encoding="utf-8").splitlines() if w.strip()}
+                rm = {str(w) for w in msg.get("remove", [])}
+                add = set(clean_words(" ".join(str(w) for w in msg.get("add", []))))
+                new = sorted((base - rm) | add)
+                if not new:
+                    await ws.send(json.dumps({"type": "toast", "message": "Kamus tidak boleh kosong"}))
+                    continue
+                WORDS_BACKUP.write_bytes(WORDS_FILE.read_bytes())
+                WORDS_FILE.write_text("\n".join(new) + "\n", encoding="utf-8")
+                out = json.dumps({"type": "dict_reload", "count": len(new), "silent": True})
+                for c in list(clients):
+                    await c.send(out)
+            elif msg.get("type") == "set_hotkeys":
+                global hk_paused
+                hk_paused = False
+                ok, err = register_hotkeys({k: msg[k] for k in HOTKEYS if isinstance(msg.get(k), str)})
+                if ok:
+                    save_config()
+                    log("ok", f"Shortcut diperbarui: {HOTKEYS}")
+                out = json.dumps({"type": "hotkeys", "ok": ok, "error": err, **HOTKEYS})
+                for c in list(clients):
+                    await c.send(out)
+            elif msg.get("type") == "update":
+                err = await asyncio.get_running_loop().run_in_executor(None, apply_update, msg)
+                if err:
+                    await ws.send(json.dumps({"type": "toast", "message": "Pembaruan Bridge: " + err}))
+                else:
+                    await ws.send(json.dumps({"type": "toast", "message": "Bridge diperbarui, memulai ulang…"}))
+                    threading.Timer(1.0, lambda: os._exit(75)).start()      # start.bat menjalankan ulang saat kode keluar 75
+            elif msg.get("type") == "pause_hotkeys":
+                hk_paused = bool(msg.get("on"))
+            elif msg.get("type") == "ocr_deep":
+                threading.Thread(target=do_deep, args=(bool(msg.get("silent")),), daemon=True).start()
+            elif msg.get("type") == "scan_ban":
+                threading.Thread(target=do_scan_ban, daemon=True).start()
+            elif msg.get("type") == "set_region":
+                do_set_region(msg)
+            elif msg.get("type") == "get_areas":
+                await ws.send(json.dumps(areas_payload()))
+            elif msg.get("type") == "reselect_ban_region":
+                threading.Thread(target=do_reselect_ban, daemon=True).start()
+            elif msg.get("type") == "trigger_ocr":
+                threading.Thread(target=do_scan, daemon=True).start()
+            elif msg.get("type") == "reselect_region":
+                threading.Thread(target=do_reselect, daemon=True).start()
+    finally:
+        clients.discard(ws)
+        log("w", f"Web Client Terputus {_C(90)}(Total client: {len(clients)}){_C(0)}")
+        if not clients:
+            hk_paused = False
+
+
+def start_http():
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(HERE))
+    handler.log_message = lambda *a, **k: None  # diam
+    socketserver.TCPServer.allow_reuse_address = True
+    with socketserver.TCPServer(("127.0.0.1", HTTP_PORT), handler) as httpd:
+        httpd.serve_forever()
+
+
+async def main():
+    global loop
+    loop = asyncio.get_running_loop()
+    origins = _allowed_origins() + [None]                # None = klien non-browser (mis. skrip uji)
+    async with websockets.serve(ws_handler, "127.0.0.1", WS_PORT, max_size=None, origins=origins):
+        log("ok", f"Web Bridge Server berjalan di ws://127.0.0.1:{WS_PORT}")
+        if SITE_URL:
+            log("i", f"Situs     : {SITE_URL}  {_C(90)}(buka di Chrome/Edge){_C(0)}")
+        if (HERE / "index.html").exists():
+            log("i", f"Web lokal : http://127.0.0.1:{HTTP_PORT}")
+        log("i", f"Shortcut  : Scan [{HOTKEYS['scan']}]   Pilih area [{HOTKEYS['region']}]   Scan ban [{HOTKEYS['scan_ban']}]   Area ban [{HOTKEYS['region_ban']}]")
+        log("i", f"{_C(90)}Biarkan jendela ini terbuka saat bermain. Tutup untuk berhenti.{_C(0)}\n")
+        await asyncio.Future()
+
+
+if __name__ == "__main__":
+    banner(BRIDGE_VERSION)
+    load_config()
+    log("i", "Memuat model OCR (pertama kali bisa mengunduh, tunggu sebentar)...")
+    MODELS = HERE / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
+    kw = {"model_storage_directory": str(MODELS)} if MODELS.exists() and any(MODELS.glob("*.pth")) else {}
+    reader = easyocr.Reader(["en"], gpu=False, verbose=False, **kw)
+    try:
+        _read(np.full((64, 160), 255, np.uint8))  # pemanasan model supaya scan pertama tidak lambat
+    except Exception:
+        pass
+    if (HERE / "index.html").exists():               # versi lokal (folder kerja admin); paket teman hanya berisi Bridge
+        threading.Thread(target=start_http, daemon=True).start()
+    if "--open" in sys.argv:                         # start.bat: buka web otomatis
+        if SITE_URL:
+            webbrowser.open(SITE_URL)
+        elif (HERE / "index.html").exists():
+            webbrowser.open(f"http://127.0.0.1:{HTTP_PORT}")
+        else:
+            log("w", "Alamat situs belum diisi. Tulis alamatnya di site_url.txt (atau tanya admin).")
+    ok, err = register_hotkeys(dict(HOTKEYS))
+    if not ok:
+        log("w", f"Shortcut dari config tidak valid, pakai bawaan: {err}")
+        ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "["})
+    if _loaded["region"]:
+        log("ok", f"Area scan tersimpan dimuat ({region['width']}x{region['height']})" + (f", area ban ({ban_region['width']}x{ban_region['height']})" if _loaded["ban"] and ban_region else ""))
+        save_config()                               # salin ke folder pengguna bila sebelumnya masih di folder Bridge
+    else:
+        log("q", f"Belum ada area scan. Tekan [{HOTKEYS['region']}] untuk memilih.")
+    asyncio.run(main())

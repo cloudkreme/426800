@@ -236,7 +236,7 @@ function adUndoEffect(e) {
 }
 function adSeen(v) {
   if (!v) return;
-  const now = Date.now(); if (AD_LAST.v === v && now - AD_LAST.t < 1500) return; AD_LAST = { v, t: now };   // scan ganda di giliran yang sama
+  const now = Date.now(); if (AD_LAST.v === v && now - AD_LAST.t < 1500 && !WORDS.some(w => w.length > v.length && w.startsWith(v) && w.endsWith(v) && !used.has(w))) return; AD_LAST = { v, t: now };   // scan ganda di giliran yang sama
   const prevE = AD.log[AD.log.length - 1];      // scan sebelumnya: jawabannya baru dimainkan sekarang, jadi baru ia yang dihitung
   const c = AD.on ? adApply(v) : 'off';
   AD.log.push({ t: v, c }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
@@ -1956,6 +1956,7 @@ function renderView() {
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
 const BR_LOG = [
+  { v: '19', d: '2026-11-09T20:25:00+08:00', t: ['Scan yang hasilnya sama dengan scan sebelumnya yang baru saja terjadi menangkap layar ulang sampai sekitar 1 detik, supaya awalan baru terbaca walau layar game belum sempat berganti'] },
   { v: '18', d: '2026-11-09T02:43:00+08:00', t: ['Area ban menyimpan gambar terakhir yang dibaca, jadi klik area ban di peta membuka Last Scanned', 'Area awalan dan ban bisa diatur lewat angka dimensi dari web (kiri, atas, lebar, tinggi)'] },
   { v: '17', d: '2026-11-09T01:30:00+08:00', t: ['Popup status Bridge menampilkan peta area yang dipilih di layar, dengan gambar scan terakhir'] },      // v = nomor versi Bridge (sama dengan yang tampil di konsol dan dipakai pembaruan otomatis)
   { v: '16', d: '2026-11-08T00:10:39+08:00', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar sendiri kalau huruf di tepi terpotong', 'Awalan berhuruf depan J (“jo”, “ja”) terbaca utuh; hasil ragu dibaca ulang'] },
@@ -1977,7 +1978,7 @@ const WEB_LOG = [
     'Bridge: area scan default disimpan sebagai pecahan layar dan ikut akun, jadi otomatis menyesuaikan ukuran layar baru; saat ukuran layar berubah, area di Bridge ikut disesuaikan',
     'Pengaturan batas keyakinan scan, shortcut, dan tabel eksperimen ban ikut tersimpan di akun',
     'Strategi Defensif: Peringatan Trap Balik. Jawaban yang bisa dibalas lawan dengan trap sisa solve 3 atau kurang (trap barusan atau trap adaptif lain) ditaruh di bawah daftar Dihindari dalam dua kelompok, berborder merah dan makin gelap menurut sisa solve',
-    'Rincian match, Urutan Scan: kata yang pilihannya cuma satu langsung dipasang (ditandai Prediksi), filter Belum Terisi menampilkan satu baris di atasnya sebagai konteks dengan opacity rendah, dan titik tiga yang punya tebakan berwarna putih sedangkan yang tidak punya berwarna abu pudar; awalan yang sama dua kali berturut-turut (mis. ii lalu ii) kini dideteksi sebagai ronde nyata bila ada jeda 4 detik',
+    'Rincian match, Urutan Scan: kata yang pilihannya cuma satu langsung dipasang (ditandai Prediksi), filter Belum Terisi menampilkan satu baris di atasnya sebagai konteks dengan opacity rendah, dan titik tiga yang punya tebakan berwarna putih sedangkan yang tidak punya berwarna abu pudar; awalan yang sama dua kali berturut-turut (mis. ii lalu ii) kini dideteksi sebagai ronde nyata bila hanya satu kata yang cocok (mis. iii), berapa pun jedanya',
     'Rincian match: Giliran Pertama yang bertentangan dengan hasil diberi peringatan dan tombol Prediksi ulang; mengubah Status ikut memperbarui prediksi otomatisnya; Trap Pembunuh menampilkan semua awalan',
     'Titik tiga tanpa tebakan mencari kata di basis data unggahan (Eksplor Kata Baru) dan internet lewat menu pilihan; dua scan berurutan yang tidak punya kandidat kamus kini dicocokkan dengan basis data unggahan dan internet, dan kata yang cocok dicatat terpakai',
     'Rincian match, Urutan Scan: tombol Belum Terisi menyaring ronde yang katanya belum ada (bertitik tiga); titik tiga tanpa tebakan bisa diklik untuk mencari kata di internet; kata hasil deteksi otomatis yang tersimpan di baris sesudahnya kini dikembalikan ke barisnya',
@@ -4858,10 +4859,9 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat dengan hasil baca ulang 
 // Kata terpakai otomatis: scan berurutan A lalu B. Bila hanya SATU kata (yang belum terpakai) berawalan A dan berakhiran B, itu kata yang dimainkan.
 // Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
 function infScan(v) {
-  const prev = INF.prev, pt = INF.at || 0; INF.prev = v; INF.at = Date.now();
-  const real = !!prev && !!v && (prev !== v || Date.now() - pt >= 4000);      // awalan sama dua kali: ronde nyata kalau ada jeda (kata di antaranya berawalan dan berakhiran awalan itu, mis. ii → iii → ii), bukan scan ganda
-  if (real) setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
-  if (AD.inf === false || !real) return;
+  const prev = INF.prev; INF.prev = v;
+  if (prev && v) setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
+  if (AD.inf === false || !prev || !v) return;      // awalan sama dua kali (ii lalu ii) tetap diproses: infRun hanya menyimpulkan bila tepat satu kata yang cocok (mis. iii)
   setTimeout(() => infRun(prev, v), 300);                 // setelah halaman selesai digambar; ringan (satu lintasan daftar kata)
 }
 let INF_ONL = 0;
@@ -4881,6 +4881,7 @@ function infRun(prev, v) {
   if (AD.inf === false || INF.prev !== v) return;                     // sudah ada scan berikutnya: abaikan
   const C = [];
   for (const w of WORDS) { if (w !== prev && w.length > prev.length - 1 && w.startsWith(prev) && w.endsWith(v) && !used.has(w)) { C.push(w); if (C.length > 12) return; } }      // terlalu banyak kandidat: tidak menyimpulkan apa-apa
+  if (prev === v && C.length !== 1) return;      // awalan sama berturut-turut: hanya bila pilihannya satu kata, supaya scan ganda tidak salah menandai
   if (!C.length) { infOnline(prev, v); return; }      // tidak ada kata kamus yang cocok: mungkin kata dari basis data unggahan atau internet
   INF.ev.push({ p: prev, v, set: C });
   const hits = infSolve(); if (!hits.length) return;
@@ -4945,7 +4946,7 @@ function pickOcr(m) {
   if (BL.has(first)) { toast(`“${first}” ada di blacklist, scan lagi`); return ''; }
   return first;
 }
-const BRIDGE_LATEST = 18;
+const BRIDGE_LATEST = 19;
 let SCANP_T = 0;
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang; ikut tumpukan toast supaya tidak saling menimpa
   const h = $('toast'); let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; el.className = 'tst'; h.appendChild(el); }
