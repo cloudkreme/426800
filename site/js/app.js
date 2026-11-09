@@ -1874,6 +1874,7 @@ const WEB_LOG = [
     'Peluang Spawn: tombol Uji akurasi prediksi di Dari match tersimpan. Menguji ronde yang katanya diketahui dari data match lain, membandingkan tanpa dan dengan pengali bukti, dan menyarankan pengali terbaik',
     'Bridge: area scan default disimpan sebagai pecahan layar dan ikut akun, jadi otomatis menyesuaikan ukuran layar baru; saat ukuran layar berubah, area di Bridge ikut disesuaikan',
     'Pengaturan batas keyakinan scan, shortcut, dan tabel eksperimen ban ikut tersimpan di akun',
+    'Kotak Terpakai diganti tombol Instant Delete: kalau menyala, kolom cari dikosongkan otomatis saat diklik lagi; statusnya ikut tersimpan di akun',
     'Situs diedit langsung di folder site; update_site.bat tidak lagi menyalin atau menghapus apa pun'] },
   { v: '1.27', d: '2026-11-09T02:20:00+08:00', t: [
     'Match: Alt+P membuka kotak Search Player dengan saran nama dari match tersimpan; pilih untuk membuka profilnya',
