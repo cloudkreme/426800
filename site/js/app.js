@@ -157,11 +157,12 @@ let BAN_AREA = false;
 function banSave() { BANSET = null; lsSet('wh_bans_v1', BAN); }
 const CONF = Object.assign({}, lsGet('wh_conf_v1', {}) || {});
 for (const t in AD.seen) CONF[t] = Math.max(CONF[t] || 0, AD.seen[t]);
-const confSave = () => lsSet('wh_conf_v1', CONF);
+let EVV = 0;      // naik tiap data kemunculan, prediksi, atau match berubah (supaya cache peluang dihitung ulang)
+const confSave = () => { EVV++; lsSet('wh_conf_v1', CONF); };
 const MISS = Object.assign({}, lsGet('wh_miss_v1', {}) || {});      // berapa kali awalan diprediksi muncul (pil Prediksi) tapi scan berikutnya ternyata lain
 const PH = Object.assign({}, lsGet('wh_predhit_v1', {}) || {});      // PH[t] = [berapa kali diprediksi, berapa kali benar muncul saat diprediksi]
 let LASTPRED = [];
-function missScan(v) { if (!v || !LASTPRED.length) return; LASTPRED.forEach(t => { const e = PH[t] || (PH[t] = [0, 0]); e[0]++; if (t === v) e[1]++; else MISS[t] = (MISS[t] || 0) + 1; }); lsSet('wh_miss_v1', MISS); lsSet('wh_predhit_v1', PH); }
+function missScan(v) { if (!v || !LASTPRED.length) return; LASTPRED.forEach(t => { const e = PH[t] || (PH[t] = [0, 0]); e[0]++; if (t === v) e[1]++; else MISS[t] = (MISS[t] || 0) + 1; }); EVV++; lsSet('wh_miss_v1', MISS); lsSet('wh_predhit_v1', PH); }
 const phRate = t => { const e = PH[t]; return e && e[0] ? e[1] / e[0] : -1; };
 let CONF_LAST = { v: '', t: 0 };
 function confSeen(v) {
@@ -230,7 +231,7 @@ const msRl = m => [5, 6, 7].includes(+m.rl) ? +m.rl : 0;      // 0 = match Ranke
 const msModeLbl = m => ({ normal: 'Normal', brutal: 'Brutal' }[m.gm] || ((m.gm || 'ranked') === 'ranked' ? (msRl(m) ? `Ranked (${msRl(m)})` : 'Ranked') : (m.gm || '—')));
 const msModeCol = m => ({ normal: '#ffcc44', brutal: '#ff9f43' }[m.gm] || ({ 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[msRl(m)] || '#ff5f7e'));
 let MATCHES = lsGet('wh_matches_v1', []) || [], ADMAIN = 'now', MSEDIT = '', MSRES = '', MSFIRST = '';
-const msPersist = () => lsSet('wh_matches_v1', MATCHES);
+const msPersist = () => { EVV++; lsSet('wh_matches_v1', MATCHES); };
 const MSF = { q: '', res: '', mode: '', banMe: new Set(), banOpp: new Set(), open: '', words: new Set(), scans: new Set() };
 const msDate = ts => { try { return new Date(ts).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 function msTop() {
@@ -817,11 +818,25 @@ function rndRender() {
   oddsBar(L => ODDS[om()][L]);
 }
 const pc = p => Math.round(p * 100) + '%';
+// bukti dari data nyata: seberapa sering awalan itu benar-benar muncul (scan + match tersimpan) dan seberapa tepat prediksinya
+let EVC = { k: '', m: new Map(), total: 0 };
+function evData() {
+  const mode = oddsKey(), k = mode + '|' + EVV + '|' + MATCHES.length; if (EVC.k === k) return EVC;
+  const m = new Map(); let total = 0;
+  MATCHES.forEach(x => { if ((x.gm || 'ranked') !== mode) return; const s = new Set(); (x.log || []).forEach(e => { if (!e || !e.t) return; if (e.c === 'skip' && !VALIDM.has(e.t)) return; s.add(e.t); total++; }); s.forEach(t => m.set(t, (m.get(t) || 0) + 1)); });
+  return (EVC = { k, m, total });
+}
+function evF(t) {      // pengali peluang spawn: 0 kali muncul = sangat kecil, 1 kali = belum pasti, 2+ = penuh; prediksi yang sering tepat menaikkan, yang sering meleset menurunkan. Data kurang dari batas Penuh Di Ronde: tidak mengubah apa pun
+  const E = evData(); if (E.total < (RND.full || 32)) return 1;
+  const n = Math.max(E.m.get(t) || 0, CONF[t] || 0); let f = n >= 2 ? 1 : n === 1 ? 0.6 : 0.15;
+  const e = PH[t]; if (e && e[0] >= 3) f *= 0.6 + 0.8 * (e[1] / e[0]);
+  return Math.min(f, 1.5);
+}
 function tailBase(w) {
   const n = w.length, M = Math.min(MAXLEN[GM], n - 1), c = CFG[GM], O = effOdds();
   const tails = []; let risk = 0, live = null, nValid = 0, nRisky = 0, pSum = 0;
   for (let L = M; L >= 1; L--) {                                 // terpanjang -> terpendek, mis. ense, nse, se, e
-    const t = w.slice(n - L), tot = startCount(t), base = +O[L] || 0;
+    const t = w.slice(n - L), tot = startCount(t), base = (+O[L] || 0) * evF(t);
     // 0/1 solve di kamus: tidak muncul di game, KECUALI akhiran 1 solve yang sudah kamu masukkan ke grup (kamus bisa belum lengkap)
     if (capHit(t)) { tails.push({ t, L, ok: false, why: 'batas' }); continue; }                 // awalan 2 huruf sudah mencapai batas muncul
     if (banSet().has(t)) { tails.push({ t, L, ok: false, why: 'ban' }); continue; }                // awalan diban: tidak akan muncul
@@ -932,7 +947,7 @@ function counterTraps(t) {                    // kalau lawan menjawab dengan awa
 }
 function syncCaches() {
   EO = null;                       // kosongkan cache kalau ada yang berubah (grup, kata terpakai, peluang, mode, pengaturan)
-  const sig = [GM, MAXLEN[GM], RANKED, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[GM]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
+  const sig = [GM, MAXLEN[GM], RANKED, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[GM]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', EVV, CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
     GROUPS.map(g => g.off ? '' : g.suffixes.join(',')).join(';')].join('|');
   if (sig !== SIG) { SIG = sig; SMC = null; DCACHE = new Map(); CTC.clear(); TSM.clear(); TFM.clear(); warmBg(); }
 }
@@ -1054,13 +1069,15 @@ function oddsAdmRender() {
   }
 }
 // ---- peluang dari match tersimpan: panjang awalan yang benar-benar muncul di semua scan match mode ini ----
-function oddsObs(mode) {
-  const cnt = {}; for (let L = 1; L <= 7; L++) cnt[L] = 0; let total = 0, nm = 0;
+function oddsObs(mode) {      // awalan yang hanya muncul di satu match belum pasti (bisa salah baca atau kebetulan): dihitung 0,6x; yang muncul di dua match atau lebih penuh
+  const cnt = {}, raw = {}; for (let L = 1; L <= 7; L++) { cnt[L] = 0; raw[L] = 0; } let total = 0, wt = 0, nm = 0; const seenIn = new Map();
+  MATCHES.forEach(m => { if ((m.gm || 'ranked') !== mode) return; const s = new Set(); (m.log || []).forEach(e => { if (e && e.t && !(e.c === 'skip' && !VALIDM.has(e.t))) s.add(e.t); }); s.forEach(t => seenIn.set(t, (seenIn.get(t) || 0) + 1)); });
   MATCHES.forEach(m => {
     if ((m.gm || 'ranked') !== mode) return; nm++;
-    (m.log || []).forEach(e => { if (!e || !e.t) return; if (e.c === 'skip' && !VALIDM.has(e.t)) return; const L = e.t.length; if (L >= 1 && L <= 7) { cnt[L]++; total++; } });
+    (m.log || []).forEach(e => { if (!e || !e.t) return; if (e.c === 'skip' && !VALIDM.has(e.t)) return; const L = e.t.length; if (L >= 1 && L <= 7) { const w = Math.max(seenIn.get(e.t) || 0, CONF[e.t] || 0) >= 2 ? 1 : 0.6; raw[L]++; cnt[L] += w; total++; wt += w; } });
   });
-  const pct = {}; for (let L = 1; L <= 7; L++) pct[L] = total ? Math.round(cnt[L] / total * 1000) / 10 : 0;
+  const pct = {}; for (let L = 1; L <= 7; L++) pct[L] = wt ? Math.round(cnt[L] / wt * 1000) / 10 : 0;
+  for (let L = 1; L <= 7; L++) cnt[L] = Math.round(cnt[L]);
   return { cnt, total, nm, pct };
 }
 let OBSOPEN = false, ODP = null;      // ODP = angka dari match tersimpan yang sudah mengisi kotak tapi belum disimpan
@@ -1068,7 +1085,7 @@ const oddsVal = L => (ODP && ODP.m === om()) ? ODP.pct[L] : ODDS[om()][L];
 function oddsObsRender() {
   const el = $('oddsObs'); if (!el) return;
   const m = om(), o = oddsObs(m), rows = [1, 2, 3, 4, 5, 6, 7];      // semua panjang tampil, walau 0%
-  const body = o.total ? `<table class="bltab mst"><thead><tr><th>Panjang</th><th class="r">Muncul</th><th class="r">Peluang</th></tr></thead><tbody>${rows.map(L => `<tr${o.cnt[L] ? '' : ' style="opacity:.5"'}><td>${L} huruf</td><td class="r">${o.cnt[L].toLocaleString('id-ID')}</td><td class="r">${o.pct[L].toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table><small>${o.total.toLocaleString('id-ID')} scan dari ${o.nm.toLocaleString('id-ID')} match</small><button type="button" class="oddsapply" onclick="oddsApplyObs()"><span class="ms">calculate</span> Pakai sebagai Batas Maksimal</button>` : '<small>Belum ada scan tersimpan untuk mode ini.</small>';
+  const body = o.total ? `<table class="bltab mst"><thead><tr><th>Panjang</th><th class="r">Muncul</th><th class="r">Peluang</th></tr></thead><tbody>${rows.map(L => `<tr${o.cnt[L] ? '' : ' style="opacity:.5"'}><td>${L} huruf</td><td class="r">${o.cnt[L].toLocaleString('id-ID')}</td><td class="r">${o.pct[L].toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table><small>${o.total.toLocaleString('id-ID')} scan dari ${o.nm.toLocaleString('id-ID')} match. Awalan yang baru muncul di satu match dihitung 0,6×.</small><button type="button" class="oddsapply" onclick="oddsApplyObs()"><span class="ms">calculate</span> Pakai sebagai Batas Maksimal</button>` : '<small>Belum ada scan tersimpan untuk mode ini.</small>';
   el.innerHTML = `<details class="oddsacc"${OBSOPEN ? ' open' : ''} ontoggle="OBSOPEN=this.open"><summary><span class="ms">calculate</span> Dari match tersimpan<span class="ms ch">expand_more</span></summary><div class="oddsacb">${body}</div></details>`;
 }
 function oddsTrayRender() {
@@ -1151,7 +1168,7 @@ function dpills(ts) {
 const NEWC = ['#fb7185', '#fb7185', '#fbbf24', '#fbbf24', '#4ade80', '#4ade80'];     // tiga warna + batang sinyal: merah lemah (1 batang), kuning sedang (2), hijau kuat (3)
 function npills(ts) {
   const tr = ts.tails.filter(x => x.ok && x.risky && !x.reg).map(x => { const rem = Math.max(solvesLeft(x.t), 0); return { x, k: tier(endCount(x.t), rem), r: rem <= 0 ? 1e9 : endCount(x.t) / rem }; })
-    .sort((a, b) => b.r - a.r || b.x.p - a.x.p);
+    .sort((a, b) => b.r * evF(b.x.t) - a.r * evF(a.x.t) || b.x.p - a.x.p);
   if (!tr.length) return '';
   return `<div class="tails"><div class="tin">${tr.slice(0, 3).map(({ x, k }) => `<i class="tp" oncontextmenu="blMenu(event,'${x.t}');return false" style="--gc:${SIG4[cls4(k)]}">${x.t}${sigSvg(cls4(k) + 1)}</i>`).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
 }
@@ -1821,6 +1838,15 @@ const BR_LOG = [
   { v: '9', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
+  { v: '1.27', d: '2026-11-09T02:20:00+08:00', t: [
+    'Match: Alt+P membuka kotak Search Player dengan saran nama dari match tersimpan; pilih untuk membuka profilnya',
+    'Match: profil lawan punya kotak Ban yang sebaiknya kamu pakai dan Awalan yang mungkin dia serang (pil seperti sidebar, klik awalan membuka rinciannya); Trap Andalan dipindah ke bawah',
+    'Match: kolom Mode di Ubah match, dialog konfirmasi saat menutup tanpa menyimpan, dan filter Status dan Mode berupa dropdown dengan Ranked per panjang (5, 6, 7)',
+    'Match: titik prediksi kata punya tooltip, kata beda warna di tabel scan menjelaskan sebabnya, dan menu tambah ke grup memakai label adaptif',
+    'Bridge: area awalan dan ban punya tombol Kembalikan ke Default, dan perubahan area lewat Pilih Area tidak mengubah default',
+    'Blacklist Trap: tab Unchecked punya kolom Muncul (merah 0, kuning 1, hijau 2 atau lebih), Rasio (benar muncul dibanding diprediksi, dengan sinyal), dan Salah (berapa kali salah diprediksi); urutan awal dari yang paling sering salah',
+    'Peluang Spawn: kemunculan nyata dan ketepatan prediksi ikut menghitung peluang awalan, Trap Untukku, dan Trap Baru (aktif setelah scan tersimpan mencapai batas Penuh Di Ronde); analisis Dari match tersimpan menghitung awalan yang baru muncul di satu match 0,6x',
+    'Solve baru hilang setelah game benar-benar tahu solve terakhir terpakai, dan Ekspor satu match ke JSON'] },
   { v: '1.26', d: '2026-11-09T03:30:00+08:00', t: [
     'Ban: Set to Default berupa tulisan sejajar dengan judul kolom; tombol Salin di tab Default dan penjelasan di atas menu dihapus; tabel Eksperimen hanya berpemisah setelah kolom Awalan dan sebelum kolom tambah; Pakai dan Batal di kotak pilihan berupa sel penuh',
     'Peluang Spawn: tiap bagian dipisah garis selebar popup; Dari match tersimpan jadi akordion berisi tabel semua panjang 1 sampai 7 huruf (termasuk 0%), penjelasan bahwa hasilnya mengisi Batas Maksimal, dan saklar Simpan sebagai default untuk admin',
