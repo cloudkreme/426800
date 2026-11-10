@@ -2517,7 +2517,7 @@ let BC_T = 0;
 function banChanged() { banSave(); banBar(); clearTimeout(BC_T); BC_T = setTimeout(() => { search(); refreshDisc(); renderGroups(); }, 40); }   // ban tampil dulu; pekerjaan berat menyusul
 function banFixList(raw) {       // buang bacaan terlalu pendek (1 huruf) dan duplikat; awalan ban boleh tidak ada di kamus, jadi tidak dicocokkan ke kamus
   const list = [], dropped = [];
-  raw.map(banClean).filter(w => w && w !== 'nobans' && w !== 'noban').forEach(w => { if (w.length < 2) dropped.push(w); else if (!list.includes(w)) list.push(w); });
+  raw.map(banClean).map(w => w === 'hi' ? 'ii' : w).filter(w => w && w !== 'nobans' && w !== 'noban').forEach(w => { if (w.length < 2) dropped.push(w); else if (!list.includes(w)) list.push(w); });
   return { list, dropped };
 }
 function banEdit(k, i, v) { BAN[k][i] = banClean(v); banRender(); banChanged(); }
@@ -5234,6 +5234,7 @@ function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yan
   return [...out];
 }
 let OCR_FIX = null;
+let QRD = { v: '', t: 0 };      // bacaan cepat terakhir (mentah), untuk mencegah baca ulang teliti membuang huruf kembar (ii jadi i)
 function ocrCorrect(v, v2) {      // ganti bacaan cepat dengan hasil baca ulang (log Adaptif, kepastian awalan, kolom awalan)
   const e = AD.log[AD.log.length - 1];
   if (e && e.t === v) { adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); }
@@ -5315,8 +5316,8 @@ function ocrConfRender() {
   if (d) d.textContent = (OCR_LV.find(x => x[0] === OCRC) || OCR_LV[0])[2];
 }
 function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('wh_ocrconf_v1', OCRC); ocrConfRender(); }
-const ocrMin = () => GM === 'brutal' ? 1 : 2;        
-const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);  // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
+const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
+const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);
 const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
 const ocrSure = (m, v) => (m.conf || 0) >= 0.95 && !!v && v === clean(m.prefix || '') && !(m.alts || []).length;   // semua bacaan Bridge sepakat dan yakin: jangan "dikoreksi" ke kata kamus lain (mis. rusan jadi nusan)
 function linked(prev, w) {      // ada kata kamus yang berawalan prev dan berakhiran w? (awalan w bisa muncul sesudah awalan prev kalau kata itu dimainkan)
@@ -5374,7 +5375,9 @@ function onBridgeMsg(m) {
       return;
     }
     if (m.type === 'ocr_result') {
-      const prevAt = INF.prev, v = pickOcr(m, prevAt), BR = window.BRV || 0;
+      const prevAt = INF.prev, BR = window.BRV || 0; let v = pickOcr(m, prevAt);
+      if (!m.deep) QRD = { v: clean(m.prefix || ''), t: Date.now() };
+      else if (QRD.v && Date.now() - QRD.t < 15000 && dropsDup(QRD.v, v) && (m.alts || []).map(clean).includes(QRD.v)) v = QRD.v;      // bacaan cepat huruf kembar (ii) dan baca ulang teliti juga menyebutnya sebagai alternatif: pakai ii, bukan i
       if (!m.deep && BR >= 6 && !ocrOk(v) && !ocrSure(m, v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
       if (!v) return;
       const lowc = OCRC > 0 && m.conf != null && m.conf < OCRC && mode !== 'end';
@@ -5382,7 +5385,7 @@ function onBridgeMsg(m) {
       if (mode !== 'end' && v.length > MAXLEN[GM] && !(m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000 && OCR_FIX.v.length > MAXLEN[GM])) toast(`Ini ${v.length} huruf, ganti mode (Alt+${Math.min(Math.max(v.length, 5), 7)})`);
       if (m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000) {                                                             // koreksi diam-diam bacaan yang tadi kurang yakin
         const old = OCR_FIX.v, fp = OCR_FIX.p; OCR_FIX = null;
-        if (v !== old && ocrOk(v) && fp && linked(fp, v) && !(dropsDup(old, v) && linked(fp, old))) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); } // koreksi diam-diam hanya bila hasil baca ulang nyambung dengan awalan sebelumnya
+        if (v !== old && ocrOk(v) && fp && linked(fp, v) && !(dropsDup(old, v) && linked(fp, old))) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); }      // koreksi diam-diam hanya bila hasil baca ulang nyambung dengan awalan sebelumnya
         return;
       }
       AOS = mode === 'end' ? null : { a: v }; if (mode === 'end') $('b').value = v; else { $('a').value = v; if (lowc) toast(`Scan ragu (${Math.round(m.conf * 100)}%), tidak dicatat`); else { adSeen(v); rndTick(v); confSeen(v); } renderGroups(); if (!lowc) infScan(v); }
