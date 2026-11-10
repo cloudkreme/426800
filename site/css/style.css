@@ -1742,7 +1742,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .accp>.accb{display:none}.accp.open>.accb{display:flex;flex-direction:column;margin-top:10px}
 .acch,.acct{cursor:pointer}.accp .chev{align-self:center;flex:none;color:var(--mute);cursor:pointer;transition:transform .15s}
 .accp.open>.adsh2 .chev{transform:rotate(180deg)}
-#viewModal #adsBody .adsx{padding:12px 0;gap:0}
+#viewModal #adsBody .adsx{padding:8px 0;gap:0}
 .accp .adsh2{align-items:center}
 
 #adBody .msbulk{border-color:var(--mute)}
@@ -1781,3 +1781,5 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .kbsh:has(>.kblinks){flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important}
 .kbsh:has(>.kblinks) h4{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .kbsh>.kblinks{flex:none;margin-left:auto;flex-wrap:nowrap}
+
+#viewMain>.accp:first-child{border-top:0;padding-top:0}

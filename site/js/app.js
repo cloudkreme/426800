@@ -114,6 +114,7 @@ function solvesLeft(t) {
   let c;
   if (t.length <= STATL) c = startCount(t) - (USTART.get(t) || 0);
   else { c = startCount(t); for (const w of used) if (w.length > t.length && w.startsWith(t)) c--; }
+  if (c < 1 && startCount(t) < 2 && (CONF[t] || 0) >= 1) c = 1;      // awalan yang nyata muncul di game tapi hampir tidak ada di kamusmu (mis. nator): jumlah solve sebenarnya tidak diketahui, jadi dianggap tersisa 1, bukan habis, supaya tetap masuk Adaptif
   if (AD.on) {      // adaptif: kemunculan hasil scan ikut mengurangi solve (tanpa dihitung dua kali dengan kata terpakai)
     let n = AD.seen[t];
     if (n) {
@@ -220,7 +221,7 @@ function adList() {                                  // daftar awalan adaptif, u
   ADB = adBanSet();
   const M = MAXLEN[GM], out = [];
   for (const t of adKeys(true)) {
-    if (ADS.has(t) || BL.has(t) || banSet().has(t) || t.length > M || startCount(t) < 2) continue;
+    if (ADS.has(t) || BL.has(t) || banSet().has(t) || t.length > M || !adReal(t)) continue;
     if (AD.sc === 'mine' || AD.sc === 'valid') { const mine = GROUPS.some(g => g.suffixes.includes(t)); if (!mine && (AD.sc === 'mine' || !(VALIDM.has(t) || CONF[t]))) continue; }
     const rem = solvesLeft(t), ec = endCount(t);
     if (rem > 3 || !endOk(t, ec, rem)) continue;
@@ -231,8 +232,9 @@ function adList() {                                  // daftar awalan adaptif, u
   return out.map(x => x.t);
 }
 let AD_LAST = { v: '', t: 0 };
+const adReal = t => startCount(t) >= 2 || VALIDM.has(t) || (CONF[t] || 0) >= 1;      // awalan nyata: kamus punya 2 solve atau lebih, ditandai valid, atau sudah pernah muncul sebelumnya di scan (kamusmu bisa kurang lengkap, mis. nator)
 function adApply(v) {
-  if (startCount(v) < 2) return 'skip';               // 0/1 solve tidak muncul di game: kemungkinan salah baca OCR
+  if (!adReal(v)) return 'skip';               // 0/1 solve tidak muncul di game: kemungkinan salah baca OCR
   let rem = solvesLeft(v);
   if (rem === 1 && INF.prev && AD.inf !== false) {      // kata yang kamu mainkan baru dicatat terpakai beberapa saat setelah scan ini: kalau satu-satunya kandidatnya berawalan v, solve terakhir v sebenarnya sudah habis
     let c = '', n = 0; for (const w of WORDS) { if (w !== INF.prev && w.length > INF.prev.length - 1 && w.startsWith(INF.prev) && w.endsWith(v) && !used.has(w)) { if (++n > 1) break; c = w; } }
@@ -2086,6 +2088,8 @@ const WEB_LOG = [
     'Blacklist: urutan kolom Prediksi menaruh awalan tanpa data di paling bawah, naik atau turun (sebelumnya tanpa data muncul paling atas saat diurutkan turun, sehingga semuanya tampak 0,0)',
     'Trap Balik: Peluang Dua Huruf berupa sinyal yang digeser (0, 25, 50, 75, 100 persen) dengan warna dan batang mengikuti sinyal peluang lain',
     'Eksplor Kata Baru: judul rincian jadi Sudah ada dan tombol Dicek serta Pencarian tetap di kanan judul, tidak turun ke baris bawah',
+    'Adaptif: awalan yang sudah pernah muncul di scan tapi hampir tidak ada di kamusmu (mis. nator) kini masuk Adaptif sebagai sisa 1 solve, tidak lagi dilewati atau langsung dianggap habis',
+    'Scan: bacaan alternatif Bridge hanya dipakai bila panjangnya sama, sehingga ii tidak lagi dikoreksi menjadi i',
     'Menu Strategi: pilihan Peluang Spawn dan Trap Untukku berbentuk bulatan (pilihan tunggal), deskripsi pilihan diringkas jadi satu baris, jarak antar akordion dirapatkan',
     'Menu Strategi: Info Di Samping Kata dan Opacity Kategori masuk ke dalam akordion Strategi; hanya Info Di Kolom Trap yang terpisah',
     'Blacklist: tooltip kolom Prediksi menyebut data prediksi yang terkumpul dan yang masih perlu bila datanya belum cukup',
@@ -3506,7 +3510,7 @@ function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otom
   out.className = 'netcol';
   const row = (c, g) => { const other = c.src.filter(s => s !== g); return `<div class="w lw dl net" onclick="pick('${c.w}')"><span><b>${c.w.slice(0, a.length)}</b>${c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<i class="tp" style="--gc:#38bdf8" title="Juga ditemukan di sumber ini">${other.map(kbShort).join(' · ')}</i>` : ''}<i class="tp" style="--gc:#fbbf24">Unverified</i><button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
   out.innerHTML = `<div class="gh" style="--gc:#38bdf8"><span class="ms" style="font-size:16px;vertical-align:-3px">public</span> Internet <span>(${all.length})</span>${ld ? ' <span class="netspin"></span>' : ''}</div>` +
-    order.map(g => { const l = groups.get(g).slice(0, 60); return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)} <span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : ''); }).join('') +
+    order.map(g => { const l = groups.get(g).slice(0, g === 'Imbuhan' ? 20 : 60); return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)} <span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : ''); }).join('') +
     `<div class="status" style="padding:10px 4px;line-height:1.5">Kata ini dari sumber di atas dan tidak ada di kamusmu, jadi belum tentu diterima game. Klik untuk menyalin dan menandainya terpakai.</div>`;
 }
 async function kbFind(p) {
@@ -5326,7 +5330,7 @@ function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang b
     if (okF && (!prev || linked(prev, first) || (m.conf || 0) >= 0.9)) return first; }
   const ok = w => w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
   if (ok(first)) {                              // Bridge juga membaca varian yang mirip (mis. G/S) dan varian itu lebih umum di kamus: pakai varian itu
-    const vs = new Set(ocrCands(first)), alt = cands.slice(1).filter(w => vs.has(w) && ok(w)).sort((x, y) => startCount(y) - startCount(x))[0];
+    const vs = new Set(ocrCands(first)), alt = cands.slice(1).filter(w => w.length === first.length && vs.has(w) && ok(w)).sort((x, y) => startCount(y) - startCount(x))[0];
     if (alt && startCount(alt) > startCount(first)) { toast(`OCR ragu “${first}”/“${alt}”, dipilih “${alt}”`); return alt; }
   }
   for (const w of cands) if (ok(w)) return w;
