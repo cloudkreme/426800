@@ -1734,3 +1734,13 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .cmpn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:2px;font-weight:700;font-size:13px}.cmpn .ms{font-size:18px}
 .cmpd{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));border-left:4px solid var(--c);border-radius:8px;background:color-mix(in srgb,var(--c) 6%,var(--bg))}
 .cmpdh{font-size:12px;font-weight:700;margin-bottom:2px}
+
+.irow .rsic{flex:none;white-space:nowrap}
+.irow>span:not(.ms):not(.rsic){flex:1;min-width:0}
+
+.accp{border-top:1px solid var(--line);padding:12px 0}
+.accp>.accb{display:none}.accp.open>.accb{display:flex;flex-direction:column;margin-top:10px}
+.acch,.acct{cursor:pointer}.accp .chev{align-self:center;flex:none;color:var(--mute);cursor:pointer;transition:transform .15s}
+.accp.open>.adsh2 .chev{transform:rotate(180deg)}
+#viewModal #adsBody .adsx{padding:12px 0;gap:0}
+.accp .adsh2{align-items:center}
