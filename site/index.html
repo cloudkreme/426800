@@ -491,10 +491,10 @@
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:500px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Strategi</b><button class="sm sq" onclick="closeView()" title="Tutup"><span class="ms">close</span></button></div>
     <div id="viewMain" style="display:flex;flex-direction:column;gap:0">
-    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b><small id="stratNow">Defensif</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="stratPick" class="infol"></div><div id="stratBody"></div></div></div>
-    <div class="accp" data-acc="info"><div class="adsh2 acch" onclick="accTog('info')"><div><b id="infoTitle">Info Di Samping Kata</b><small>Apa yang tampil di samping tiap kata di kiri.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="infoBody" class="infol"></div></div></div>
+    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b><small id="stratNow">Defensif</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="stratPick" class="infol"></div><div id="stratBody"></div>
+      <div class="adolab" id="infoTitle" style="margin-top:6px">Info Di Samping Kata</div><div id="infoBody" class="infol" style="margin-top:-6px"></div>
+      <div class="adolab" id="opacTitle" style="margin-top:6px">Opacity Kategori</div><div id="viewBody" style="display:flex;flex-direction:column;gap:12px;margin-top:-2px"></div></div></div>
     <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info Di Kolom Trap</b><small>Pilih maksimal 3 info di kartu trap kanan.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:8px"><div class="status" style="line-height:1.5">Seret kotak untuk mengatur urutan (atas = kiri di kartu). Yang paling kiri kemungkinan disembunyikan (memudar) kalau ruang kurang.</div><div id="rshBody" class="infol"></div></div></div>
-    <div class="accp" data-acc="opac"><div class="adsh2 acch" onclick="accTog('opac')"><div><b id="opacTitle">Opacity Kategori</b><small>Seberapa pudar tiap kategori kata di kiri.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="viewBody" style="display:flex;flex-direction:column;gap:12px"></div></div></div>
     </div>
     <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0"></div>
   </div>

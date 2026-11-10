@@ -339,7 +339,7 @@ function renderAds() {
     <section class="adsx accp" data-acc="eli">${head('Eliminasi Kata Otomatis', 'Tandai kata yang terpakai dari scan berurutan, di latar belakang.', inf, 'adInfToggle()', 'var(--ok)', 'eli')}
     ${inf ? `<div class="adopts accb">${rad(im === 'sure', "adIm('sure')", 'Yang pasti saja', 'Hanya kata yang pasti terpakai dari dua scan berurutan.', 'var(--ok)')}${rad(im === 'count', "adIm('count')", 'Hitung awalan yang berulang', 'Eliminasi kata sebanyak awalan itu muncul.', 'var(--ok)')}</div>` : ''}</section>
     <section class="adsx accp" data-acc="bnc">${head('Peringatan Trap Balik', 'Tandai jawaban yang bisa dibalas trap hampir habis.', BNC, 'bncToggle()', 'var(--ok)', 'bnc')}
-    ${BNC ? `<div class="adopts accb">${rad(BNCM !== 'mark', "bncMode('move')", 'Pindahkan ke bawah', 'Taruh di kelompok Trap Barusan atau Trap Lain.', '#ff1744')}${rad(BNCM === 'mark', "bncMode('mark')", 'Tandai saja', 'Tetap di kategori semula, hanya diberi ikon balik.', '#ff1744')}<div class="kbox"><div><b>Border</b><small>Makin tebal makin sedikit sisa solve. Hanya trap merah-oranye.</small></div>${sw(BNCB, 'bncBorder()', 'var(--ok)')}</div><div class="kbox"><div><b>Ikon Dan Border Muncul Di Sisa</b><small>Hanya merah-oranye. Merah-hijau tetap sisa 3.</small></div><div class="kin"><input class="num" type="number" min="1" max="3" value="${BNCS}" onchange="bncStart(this.value)"><span>solve</span></div></div><div class="kbox"><div><b>Setelah Ronde</b><small>Mulai ronde ini, dua huruf dipantau hanya bila peluang spawnnya cukup. 0 = selalu pantau.</small></div><div class="kin"><input class="num" type="number" min="0" value="${BNCR}" onchange="bncRound(this.value)"><span>ronde</span></div></div><div class="kbox" style="flex-direction:column;align-items:stretch;gap:8px"><div><b>Peluang Dua Huruf</b><small>Peluang minimal dua huruf spawn supaya tetap dipantau. Geser sinyalnya.</small></div><label class="orow"><span id="bncpS">${sigSvg(bncPSig(BNCP))}</span><input type="range" min="0" max="100" step="5" value="${BNCP}" oninput="bncProbLive(this.value)" onchange="bncProb(this.value)"><em id="bncpV">${BNCP}%</em></label></div><div class="status" style="line-height:1.5">Angka di ikon balik = sisa solve trapnya. <b style="background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-hijau</b>: trap dari awalan yang sedang kamu jawab. <b style="background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-oranye</b>: trap lain lewat balasan lawan.</div></div>` : ''}</section>
+    ${BNC ? `<div class="adopts accb">${rad(BNCM !== 'mark', "bncMode('move')", 'Pindahkan ke bawah', 'Taruh di kelompok Trap Barusan atau Trap Lain.', '#ff1744')}${rad(BNCM === 'mark', "bncMode('mark')", 'Tandai saja', 'Tetap di kategori semula, hanya diberi ikon balik.', '#ff1744')}<div class="kbox"><div><b>Border</b><small>Makin tebal makin sedikit sisa solve. Hanya trap merah-oranye.</small></div>${sw(BNCB, 'bncBorder()', 'var(--ok)')}</div><div class="kbox"><div><b>Ikon Dan Border Muncul Di Sisa</b><small>Hanya merah-oranye. Merah-hijau tetap sisa 3.</small></div><div class="kin"><input class="num" type="number" min="1" max="3" value="${BNCS}" onchange="bncStart(this.value)"><span>solve</span></div></div><div class="kbox"><div><b>Setelah Ronde</b><small>Mulai ronde ini, dua huruf dipantau hanya bila peluang spawnnya cukup. 0 = selalu pantau.</small></div><div class="kin"><input class="num" type="number" min="0" value="${BNCR}" onchange="bncRound(this.value)"><span>ronde</span></div></div><div class="kbox"><div><b>Peluang Dua Huruf</b><small>Peluang minimal dua huruf spawn supaya tetap dipantau. Geser sinyalnya.</small></div><div class="sigsel" id="bncpS" data-tip="Geser ke kiri atau kanan" onpointerdown="bncSigDown(event)" onpointermove="bncSigMove(event)" onpointerup="bncSigUp(event)" onpointercancel="bncSigUp(event)">${bncSigHtml(BNCP)}</div></div><div class="status" style="line-height:1.5">Angka di ikon balik = sisa solve trapnya. <b style="background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-hijau</b>: trap dari awalan yang sedang kamu jawab. <b style="background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-oranye</b>: trap lain lewat balasan lawan.</div></div>` : ''}</section>
     <section class="adsx accp" data-acc="cmp">${head('Mode Compact', 'Batasi kata yang tampil per grup dan blok Adaptif.', CMP.on, 'cmpToggle()', 'var(--ok)', 'cmp')}
     ${CMP.on ? `<div class="adopts accb">${cmpTable()}</div>` : ''}</section>
     ${AD.on ? `<section class="adsx accp" data-acc="pos"><div class="adsh2"><div class="acct" onclick="accTog('pos')"><b>Posisi</b><small>Seret blok Adaptif ke mana saja di antara grupmu. Grup tidak bisa dipindah.</small></div><span class="ms chev" onclick="accTog('pos')">expand_more</span></div><div class="adlay accb" id="adLay">${blocks}</div></section>` : ''}`;
@@ -1023,7 +1023,7 @@ function blVal(x, k) {
   if (k === 'cnt') return trapSolves(t).n;
   if (k === 'r') { if (o) return x.r; const rem = Math.max(solvesLeft(t), 0); return rem <= 0 ? Infinity : endCount(t) / rem; }
   if (k === 'n') return o ? (x.n || 0) : (CONF[t] || 0);
-  if (k === 'pr') { const v = pvVerdict(t); return v.o ? v.lvl * 100 - Math.min(v.q, 99) : 1000; }
+  if (k === 'pr') { const v = pvVerdict(t); return v.o ? v.lvl * 100 - Math.min(v.q, 99) : null; }      // tanpa data = null: selalu di paling bawah, naik atau turun
   return 0;
 }
 function blOrder(arr) {
@@ -1032,7 +1032,7 @@ function blOrder(arr) {
     const hit = arr.filter(x => li.has(x.t)).sort((p, q) => li.get(q.t) - li.get(p.t));
     return hit.length ? hit.concat(arr.filter(x => !li.has(x.t))) : arr;
   }
-  return arr.slice().sort((a, b) => { const x = blVal(a, BLF.sort), y = blVal(b, BLF.sort), c = x === y ? 0 : x < y ? -1 : 1; return c * BLF.dir; });
+  return arr.slice().sort((a, b) => { const x = blVal(a, BLF.sort), y = blVal(b, BLF.sort); if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1; const c = x === y ? 0 : x < y ? -1 : 1; return c * BLF.dir; });
 }
 function blOrderV(arr) {
   if (BLF.sort !== 'def') return blOrder(arr);
@@ -2077,6 +2077,12 @@ const WEB_LOG = [
     'Eksplor Kata Baru: sumber kata yang sudah diunggah bisa disembunyikan (ikon mata) tanpa dihapus',
     'Eksplor Kata Baru (dulu Eksplor Solve Baru): mode Akhiran untuk mencari kata baru berakhiran tertentu dari file unggahan, dengan tab Awalan dan Akhiran beserta jumlahnya; istilah solve diganti kata',
     'Eksplor Solve Baru: sumber opsional PubChem dan ChEBI (nama senyawa kimia), mati secara bawaan; kata yang sama dari beberapa sumber tampil sekali',
+    'Eksplor Kata Baru: sumber opsional Imbuhan yang menebak bentuk kata dari kamusmu dengan imbuhan pilihanmu (akhiran, awalan dengan perubahan bunyi me- dan pe-, dan imbuhan gabungan seperti ke-an dan me-kan), mati secara bawaan dan tidak ada imbuhan terpilih sejak awal; hanya kata dasar yang terbukti bisa berimbuhan yang dipakai; pencarian kata di internet kini juga memakai file txt yang kamu unggah dan kata yang sama persis dengan yang dicari',
+    'Impor dan Ekspor: Valid trap punya barisnya sendiri (sebelumnya hanya Blacklist yang bisa diekspor)',
+    'Blacklist: kolom Prediksi menampilkan angkanya walau datanya belum cukup (0/0,0 bila belum ada), dengan opacity dipudarkan',
+    'Blacklist: urutan kolom Prediksi menaruh awalan tanpa data di paling bawah, naik atau turun (sebelumnya tanpa data muncul paling atas saat diurutkan turun, sehingga semuanya tampak 0,0)',
+    'Trap Balik: Peluang Dua Huruf berupa sinyal yang digeser (0, 25, 50, 75, 100 persen) dengan warna dan batang mengikuti sinyal peluang lain',
+    'Menu Strategi: Info Di Samping Kata dan Opacity Kategori masuk ke dalam akordion Strategi; hanya Info Di Kolom Trap yang terpisah',
     'Blacklist: tooltip kolom Prediksi menyebut data prediksi yang terkumpul dan yang masih perlu bila datanya belum cukup',
     'Blacklist: tombol pindah massal berwarna menurut tujuannya (Valid hijau, Blacklist merah)',
     'Pencarian internet bertingkat: Wiktionary, Wikipedia, dan GBIF genus dan famili dulu (cepat), lalu epitet spesies GBIF, PubChem, dan ChEBI menyusul dan menambah hasil; tiap permintaan dibatasi 6 detik dan penantian total 8 detik; kata yang sudah ditemukan langsung tampil, dan sumber yang terlambat tetap menambah hasil saat selesai',
@@ -2358,7 +2364,7 @@ function renderBl() {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = BLCAP;
     const showN = BLT === 'seen'; BL_VIS = list.slice(0, CAPN).map(x => x.t);
     $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('n', 'Muncul', 'n', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n', showN ? 'Kata berakhiran dibagi sisa solve' : 'Muncul sungguhan dibanding yang diharapkan')}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg" data-tip="${(v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} yang diharapkan` : 'Belum ada data prediksi') + (v.lvl === 2 ? `&#10;Data prediksi ${v.q.toFixed(1).replace('.', ',')} dari ${PV_NEED.toFixed(1).replace('.', ',')} yang perlu${v.o ? ` (dari ${v.o} ronde)` : ''}` : '')}">${v.o ? `${v.h}/${v.e.toFixed(1).replace('.', ',')}` : '—'}${v.o ? `<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span>` : ''}</td>`; })()}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi. Klik untuk menampilkan, atau persempit pencarian.</div>` : ''}`
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg"${v.lvl === 2 ? ' style="opacity:.5"' : ''} data-tip="${(v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} yang diharapkan` : 'Belum ada data prediksi') + (v.lvl === 2 ? `&#10;Data prediksi ${v.q.toFixed(1).replace('.', ',')} dari ${PV_NEED.toFixed(1).replace('.', ',')} yang perlu${v.o ? ` (dari ${v.o} ronde)` : ''}&#10;Ronde tercatat: ${PV._r || 0}. Awalan ini hanya terhitung bila kata yang kamu mainkan berakhiran ini dan kata itu diketahui (diklik atau satu-satunya kandidat)` : '')}">${v.h}/${v.e.toFixed(1).replace('.', ',')}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`; })()}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi. Klik untuk menampilkan, atau persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
@@ -3104,7 +3110,7 @@ const KBF = { open: !!lsGet('wh_kbf', false) };
 const kbFAct = () => (KBCFG.len ? 1 : 0) + (KBCFG.minS !== 0 || KBCFG.maxS !== 3 ? 1 : 0) + (KBCFG.zero !== 'seen' ? 1 : 0) + (KBCFG.minE !== CFG.minEnd || KBCFG.maxE ? 1 : 0) + (KBCFG.sort !== 's' ? 1 : 0) + (KBCFG.only ? 1 : 0) + (KBCFG.sf !== 'all' ? 1 : 0) + (KBCFG.chk !== 'hide' ? 1 : 0);
 function kbFReset() { Object.assign(KBCFG, { len: 0, minS: 0, maxS: 3, zero: 'seen', minE: CFG.minEnd, maxE: 0, sort: 's', only: false, sf: 'all', chk: 'hide' }); kbSaveCfg(); KB.show = 80; KB.cc = new Map(); KB.order = null; kbRender(true); }
 function kbFTog() { KBF.open = !KBF.open; lsSet('wh_kbf', KBF.open); kbRender(true); }
-const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, gbifSp: false, pubchem: false, chebi: false, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
+const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, gbifSp: false, pubchem: false, chebi: false, affix: false, afx: [], afxSmart: true, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
 const KBIGN = new Set(lsGet('wh_kbign_v1', []) || []);
 const KB = { mode: 'start', q: '', open: '', show: 80, src: [], idx: null, loaded: false, cc: new Map(), rowMap: new Map(), expand: '' };
 const KBO = {};                                   // hasil pencarian online per awalan (hanya di memori)
@@ -3113,6 +3119,62 @@ const kbSaveIgn = () => lsSet('wh_kbign_v1', [...KBIGN]);
 const KBCHK = new Set(lsGet('wh_kbchk_v1', []) || []);          // awalan yang sudah dicek (kandidatnya pernah diabaikan, atau ditandai manual)
 const kbMark = (p, on) => { on ? KBCHK.add(p) : KBCHK.delete(p); lsSet('wh_kbchk_v1', [...KBCHK]); };
 function kbToggleChk(p) { const on = !KBCHK.has(p); kbMark(p, on); toast(on ? `“${p}” ditandai sudah dicek` : `Tanda dicek “${p}” dibatalkan`); kbRender(true); }
+// ---- Imbuhan: tebak bentuk kata dari kamusmu + imbuhan (opsional, pilih imbuhannya). Hanya tebakan, tapi dengan dua penjaga: perubahan bunyi me-/pe- ditulis benar (hitung -> menghitung, pukul -> memukul, sapu -> menyapu), dan (mode cerdas) hanya kata dasar yang terbukti bisa berimbuhan, yaitu kamusmu sudah punya minimal satu bentuk berimbuhannya, sehingga nama ilmiah tidak ikut diberi imbuhan
+const AFX_SUF = ['nya', 'kan', 'an', 'i', 'lah', 'kah', 'pun', 'ku', 'mu', 'kannya', 'annya', 'inya'];
+const AFX_PRE = ['di', 'ke', 'se', 'ter', 'ber', 'per', 'me', 'pe', 'memper', 'diper'];
+const AFX_CONF = ['ke-an', 'pe-an', 'per-an', 'ber-an', 'se-nya', 'me-kan', 'me-i', 'di-kan', 'di-i', 'ter-kan', 'ber-kan', 'memper-kan', 'memper-i', 'diper-kan', 'diper-i'];
+function afxApply(pre, b) {      // awalan + kata dasar, dengan peluluhan bunyi untuk me- dan pe-; null bila kata dasar tidak cocok
+  if (!pre) return b;
+  if (pre !== 'me' && pre !== 'pe') return pre + b;
+  const c = b[0], r = b.slice(1);
+  if ('lmnrwy'.includes(c)) return pre + b;
+  if ('bfv'.includes(c)) return pre + 'm' + b;
+  if (c === 'p') return pre + 'm' + r;
+  if ('cdjz'.includes(c)) return pre + 'n' + b;
+  if (c === 't') return pre + 'n' + r;
+  if (c === 's') return pre + 'ny' + r;
+  if (c === 'k') return pre + 'ng' + r;
+  if ('aiueogh'.includes(c)) return pre + 'ng' + b;
+  return null;
+}
+const AFX_EV = new Map();
+function afxOk(b) {      // kata dasar yang pantas diberi imbuhan: kamusmu sudah punya salah satu bentuk berimbuhannya
+  if (b.length < 3) return false; let v = AFX_EV.get(b); if (v !== undefined) return v;
+  v = WSET.has(b + 'an') || WSET.has(b + 'kan') || WSET.has(b + 'i') || WSET.has('ber' + b) || WSET.has('di' + b) || WSET.has('ter' + b) || WSET.has('per' + b) || WSET.has('ke' + b + 'an') || WSET.has('pe' + b + 'an') || WSET.has('per' + b + 'an') || WSET.has('se' + b) || WSET.has(afxApply('me', b) || '-') || WSET.has(afxApply('pe', b) || '-');
+  if (AFX_EV.size > 200000) AFX_EV.clear(); AFX_EV.set(b, v); return v;
+}
+function kbAffixGen(p, eq) {
+  const sel = (KBCFG.afx || []).map(k => { const m = k.split('-'); return m.length === 2 ? { pre: m[0], suf: m[1] } : null; }).filter(Boolean), out = new Set(), CAP = 1500, smart = KBCFG.afxSmart !== false;
+  if (!sel.length) return [];
+  const lo = s => { let a = 0, b = WORDS.length; while (a < b) { const m = (a + b) >> 1; if (WORDS[m] < s) a = m + 1; else b = m; } return a; };
+  const add = (b, pre, suf) => { if (smart && !afxOk(b)) return; const h = afxApply(pre, b); if (!h) return; const f = h + suf; if (f.length <= 15 && (f.length > p.length || (eq && f === p)) && f.startsWith(p) && !WSET.has(f) && /^[a-z]+$/.test(f)) out.add(f); };
+  sel.forEach(({ pre, suf }) => {
+    // awalan dasar yang mungkin dimiliki kata dasar, dibalik dari p (peluluhan me-/pe-: huruf pertama dasar p/t/s/k luluh)
+    const bps = [];
+    if (!pre) bps.push(p);
+    else {
+      if (p.length <= pre.length || !p.startsWith(pre)) return; const r = p.slice(pre.length);
+      if (pre !== 'me' && pre !== 'pe') bps.push(r);
+      else {
+        if (/^[lmnrwy]/.test(r)) bps.push(r);
+        if (/^m[bfv]/.test(r)) bps.push(r.slice(1));
+        if (/^m/.test(r) && r.length > 1 && !/^m[bfv]/.test(r)) bps.push('p' + r.slice(1));
+        if (/^n[cdjz]/.test(r)) bps.push(r.slice(1));
+        if (/^n/.test(r) && !/^ny|^ng/.test(r) && r.length > 1 && !/^n[cdjz]/.test(r)) bps.push('t' + r.slice(1));
+        if (/^ny/.test(r) && r.length > 2) bps.push('s' + r.slice(2));
+        if (/^ng[aiueogh]/.test(r)) bps.push(r.slice(2));
+        if (/^ng/.test(r) && r.length > 2 && !/^ng[aiueogh]/.test(r)) bps.push('k' + r.slice(2));
+        if (/^ng$/.test(r) || /^m$|^n$|^ny$/.test(r)) return;      // belum ada huruf dasar yang bisa dicocokkan
+      }
+    }
+    new Set(bps.filter(x => x)).forEach(bp => {
+      let n = 0; for (let i = lo(bp); i < WORDS.length && WORDS[i].startsWith(bp) && n < CAP; i++, n++) add(WORDS[i], pre, suf);      // dasar berawalan bp
+      for (let k = 1; k < bp.length; k++) { const b = bp.slice(0, k); if (WSET.has(b)) add(b, pre, suf); }      // dasar lebih pendek dari bp, p memuat sebagian imbuhan
+    });
+  });
+  return [...out];
+}
+function kbAfx(k) { const s = new Set(KBCFG.afx || []); s.has(k) ? s.delete(k) : s.add(k); KBCFG.afx = [...s]; kbSaveCfg(); KB.cc = new Map(); KB.order = null; kbRender(true); }
 const kbNorm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // penyaring bentuk kata menurut pengumuman game (nama tumbuhan hanya disaring panjang & famili)
@@ -3254,15 +3316,16 @@ async function kbSrcDel(id) {
 }
 
 // ---- kandidat untuk satu awalan ----
-function kbCands(p) {
-  if (KB.mode === 'end') return kbCandsEnd(p);
+function kbCands(p, eq, md) {      // md: 'start' (bawaan) atau 'end' (mode Akhiran di Eksplor); eq = kata yang sama persis dengan p ikut dihitung (pencarian kata di internet, bukan awalan)
+  if (md === 'end') return kbCandsEnd(p);
   const out = new Map();
   const put = (w, srcs, plant) => {
-    if (w.length <= p.length || !w.startsWith(p) || WSET.has(w) || KBIGN.has(w)) return;
+    if ((w.length <= p.length && !(eq && w === p)) || !w.startsWith(p) || WSET.has(w) || KBIGN.has(w)) return;
     let e = out.get(w); if (!e) out.set(w, e = { w, src: [], plant: true });
     srcs.forEach(n => { if (!e.src.includes(n)) e.src.push(n); }); if (!plant) e.plant = false;
   };
   if (KB.idx) for (let i = kbLower(KB.idx, p); i < KB.idx.length && KB.idx[i].w.startsWith(p); i++) put(KB.idx[i].w, KB.idx[i].src, KB.idx[i].plant);
+  if (KBCFG.affix) kbAffixGen(p, eq).forEach(w => put(w, ['Imbuhan'], false));
   const o = KBO[p];
   if (o) { o.wikt.forEach(w => put(w, ['Wiktionary'], false)); o.wiki.forEach(w => put(w, ['Wikipedia'], false)); o.gbif.forEach(w => put(w, ['GBIF'], true)); (o.pubchem || []).forEach(w => put(w, ['PubChem'], true)); (o.chebi || []).forEach(w => put(w, ['ChEBI'], true)); }      // kata yang sama dari beberapa sumber tampil sekali, sumbernya digabung
   const arr = [...out.values()];
@@ -3274,7 +3337,7 @@ function kbCands(p) {
   arr.sort((a, b) => (a.bad ? 1 : 0) - (b.bad ? 1 : 0) || (b.aff ? 1 : 0) - (a.aff ? 1 : 0) || (a.w < b.w ? -1 : 1));
   return arr;
 }
-function kbCount(p) { const k = KB.mode + p; let c = KB.cc.get(k); if (c === undefined) { c = kbCands(p).filter(x => !x.bad).length; KB.cc.set(k, c); } return c; }
+function kbCount(p) { const k = KB.mode + p; let c = KB.cc.get(k); if (c === undefined) { c = kbCands(p, false, KB.mode).filter(x => !x.bad).length; KB.cc.set(k, c); } return c; }
 // ---- mode Akhiran: cari kata baru yang berakhiran s (dari file unggahan; sumber online hanya mendukung awalan). Indeks kata dibalik supaya pencarian akhiran secepat awalan
 const kbRev = s => s.split('').reverse().join('');
 let WREV = null, WREVN = 0;
@@ -3343,7 +3406,7 @@ async function kbGbifCheck(o) {
 }
 // salin "sk cek kata1 kata2 …" (maks 15 kata, sesuai batas bot) ke clipboard; klik lagi untuk batch berikutnya
 const KBCP = {};
-function kbCopyList(p) { const cs = kbCands(p), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
+function kbCopyList(p) { const cs = kbCands(p, false, KB.mode), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
 function kbCopyBot(p) {
   const all = kbCopyList(p); if (!all.length) { toast('Tidak ada kata untuk disalin'); return; }
   const SZ = 15, total = Math.ceil(all.length / SZ); let i = (KBCP[p] || 0) % total;
@@ -3354,7 +3417,7 @@ function kbCopyBot(p) {
 }
 // "Hapus semua": abaikan sekaligus seluruh kandidat (which='ok') atau seluruh yang tidak lolos (which='rej') pada satu awalan
 function kbIgnoreAll(p, which) {
-  const ws = kbCands(p).filter(c => which === 'rej' ? c.bad : !c.bad).map(c => c.w);
+  const ws = kbCands(p, false, KB.mode).filter(c => which === 'rej' ? c.bad : !c.bad).map(c => c.w);
   if (!ws.length) return;
   if (ws.length > 30 && !confirm(`Hapus ${ws.length.toLocaleString('id-ID')} kata dari daftar? (bisa dipulihkan lewat panel Diabaikan)`)) return;
   ws.forEach(w => KBIGN.add(w)); kbSaveIgn(); kbMark(p, true); KB.cc = new Map(); kbRender(true);
@@ -3411,7 +3474,8 @@ function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otom
   const out = $('out'), o = KBO[a];
   const again = () => { if (AOS && AOS.a === a && CURA === a) renderOnlineRec(a); };
   if (!o) kbFindQ(a, again).then(again, () => {});
-  const ld = !o || o.state === 'load' || !!o.more, cs = o ? kbCands(a).filter(c => !c.bad).slice(0, 40) : [];      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
+  if (!KB.loaded) kbEnsure().then(again);      // sumber txt yang kamu unggah ikut dicari walau halaman Eksplor belum pernah dibuka
+  const ld = !o || o.state === 'load' || !!o.more, cs = kbCands(a, true).filter(c => !c.bad).slice(0, 40);      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
   if (ld && !cs.length) { out.className = 'empty'; out.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet…'; return; }
   if (!cs.length) { out.className = 'empty'; out.textContent = 'Tidak ada kata cocok, dan internet juga tidak menemukan kandidat.' + (o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
   out.className = 'netcol';
@@ -3441,7 +3505,7 @@ async function kbFind(p) {
 // ---- aksi pada kandidat ----
 function kbAdd(w) { dbRun([{ tab: 'custom', remove: [], add: [w] }], `“${w}” ditambahkan`); }
 function kbAddAll(p) {
-  const ok = kbCands(p).filter(x => !x.bad).map(x => x.w); if (!ok.length) { toast('Tidak ada kandidat yang lolos'); return; }
+  const ok = kbCands(p, false, KB.mode).filter(x => !x.bad).map(x => x.w); if (!ok.length) { toast('Tidak ada kandidat yang lolos'); return; }
   if (!confirm(`Tambahkan ${ok.length.toLocaleString('id-ID')} kata berawalan “${p}” ke kata tambahan?`)) return;
   dbRun([{ tab: 'custom', remove: [], add: ok }], `${ok.length.toLocaleString('id-ID')} kata ditambahkan`);
 }
@@ -3525,7 +3589,7 @@ function kbEndChips(r) {
   return ws.map(w => `<span class="dw">${w.slice(0, w.length - r.s.length)}<b>${r.s}</b></span>`).join('') + (rest > 0 ? `<span class="kbmore">+${rest.toLocaleString('id-ID')}</span>` : '');
 }
 function kbDetailEnd(r) {
-  const n = x => x.toLocaleString('id-ID'), cs = kbCands(r.s), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad), ex = kbEndWords(r.s, KBEXP.has(r.s + '|solve') ? 2000 : 150);
+  const n = x => x.toLocaleString('id-ID'), cs = kbCands(r.s, false, 'end'), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad), ex = kbEndWords(r.s, KBEXP.has(r.s + '|solve') ? 2000 : 150);
   const hl = w => `<span class="kbw">${w.slice(0, w.length - r.s.length)}<b>${r.s}</b></span>`;
   const chip = c => `<span class="kbc${c.aff ? ' aff' : ''}${c.bad ? ' rej' : ''}${c.plant ? ' pl' : ''}" data-tip="${esc(c.bad ? 'Tidak lolos: ' + c.bad : 'Cari arti di Google')}"><span class="kbgo" onclick="kbGoogle('${c.w}')">${hl(c.w)}</span>${c.bad ? `<i class="kbs">${esc(kbShort(c.src[0] || ''))}</i>` : ''}<button class="kba" onclick="kbAdd('${c.w}')" data-tip="Tambahkan ke kata tambahan"><span class="ms">add</span></button><button class="kbx" onclick="kbIgnore('${c.w}')" data-tip="Jangan rekomendasikan lagi"><span class="ms">close</span></button></span>`;
   const exs = ex.length ? ex.map(w => `<span class="dw kbpick${used.has(w) ? ' u' : ''}" onclick="wdOpen('${w}')">${w.slice(0, w.length - r.s.length)}<b>${r.s}</b></span>`).join('') : '<span class="kbmute">Belum ada kata di kamus.</span>';
@@ -3761,7 +3825,7 @@ function kbRender(keep, focusId) {
           <div style="margin-top:8px"><label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--ok);color:var(--ok);border-radius:8px;font-size:13px"><span class="ms" style="margin:0;font-size:18px">upload_file</span> Unggah file<input type="file" id="kbFile" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv" style="display:none" onchange="kbPick(this.files[0])"></label></div>
           <p class="kbnote">.txt, .csv, .json, .tsv</p></div>
         <div class="panel"><h3>Sumber online</h3>
-          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF: Global Biodiversity Information Facility', 'tr')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub') + chk('gbifSp', 'Termasuk epitet spesies (kata kedua nama ilmiah)', 'sub') : ''}${chk('pubchem', 'PubChem: nama senyawa kimia', 'tr')}${chk('chebi', 'ChEBI: nama senyawa kimia (lewat EBI)', 'tr')}
+          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF: Global Biodiversity Information Facility', 'tr')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub') + chk('gbifSp', 'Termasuk epitet spesies (kata kedua nama ilmiah)', 'sub') : ''}${chk('pubchem', 'PubChem: nama senyawa kimia', 'tr')}${chk('chebi', 'ChEBI: nama senyawa kimia (lewat EBI)', 'tr')}${chk('affix', 'Imbuhan: tebak bentuk kata dari kamusmu + imbuhan', 'tr')}${KBCFG.affix ? `<div class="kbafx" title="Pilih imbuhan yang dipakai"><span class="kbafl">Akhiran</span>${AFX_SUF.map(s => `<button type="button" class="kbafc${(KBCFG.afx || []).includes('-' + s) ? ' on' : ''}" onclick="kbAfx('-${s}')">-${s}</button>`).join('')}<span class="kbafl">Awalan (me- dan pe- otomatis berubah bunyi)</span>${AFX_PRE.map(s => `<button type="button" class="kbafc${(KBCFG.afx || []).includes(s + '-') ? ' on' : ''}" onclick="kbAfx('${s}-')">${s}-</button>`).join('')}<span class="kbafl">Gabungan</span>${AFX_CONF.map(s => `<button type="button" class="kbafc${(KBCFG.afx || []).includes(s) ? ' on' : ''}" onclick="kbAfx('${s}')">${s}</button>`).join('')}</div>${chk('afxSmart', 'Hanya kata dasar yang cocok berimbuhan (kamusmu sudah punya bentuk berimbuhannya)', 'sub')}` : ''}
           </div>
         <div class="panel"><h3>Penyaring game <span class="ms kbq" data-tip="• Panjang 3–15 huruf.&#10;• Tanpa pola asing (ph, th, ck, gh, q, x, dll) dan akhiran Inggris/Latin (-tion, -ment, -ous, dll).&#10;• Nama ilmiah: hanya panjang dan famili (-aceae).">help</span></h3>
           ${chk('filt', 'Terapkan kriteria bentuk kata')}${chk('strict2', 'Tolak akhiran dua konsonan selain ng, ks, rs, ns, st, rt, rk')}          </div>
@@ -4626,7 +4690,13 @@ const TSM = new Map();
 //      Makin sedikit sisa solve trapnya, makin gelap barisnya; semuanya diberi border merah. ----
 let BNCP = Math.min(100, Math.max(0, +lsGet('wh_bncp_v1', 75) || 0));      // setelah ronde BNCR, dua huruf hanya dipantau kalau peluang spawn dua huruf (dari Peluang Spawn) setidaknya sebesar ini (persen)
 const bncPSig = v => v <= 0 ? 0 : v <= 25 ? 1 : v <= 50 ? 2 : v <= 75 ? 3 : 4;      // 0-4 batang sinyal, sama seperti sinyal di tempat lain
-function bncProbLive(v) { BNCP = Math.min(100, Math.max(0, Math.round(+v) || 0)); const e = document.getElementById('bncpV'), s = document.getElementById('bncpS'); if (e) e.textContent = BNCP + '%'; if (s) s.innerHTML = sigSvg(bncPSig(BNCP)); lsSet('wh_bncp_v1', BNCP); }
+const bncSigCol = n => n <= 0 ? '#8b92a5' : SIG4[Math.min(n, 4) - 1];      // warna sinyal sama dengan sinyal peluang lain: merah (1 batang) sampai hijau (4 batang)
+function bncSigHtml(v) { const n = bncPSig(v), c = bncSigCol(n); return `<span class="sgb" style="--c:${c}">${[0, 1, 2, 3].map(i => `<i class="${i < n ? 'on' : ''}" style="height:${8 + i * 5}px"></i>`).join('')}</span><em style="color:${c}">${v}%</em>`; }
+function bncProbLive(v) { BNCP = Math.min(100, Math.max(0, Math.round(+v) || 0)); const s = document.getElementById('bncpS'); if (s) s.innerHTML = bncSigHtml(BNCP); lsSet('wh_bncp_v1', BNCP); }
+const bncSigVal = (e, el) => { const r = el.getBoundingClientRect(), w = r.width || 1, f = Math.min(1, Math.max(0, (e.clientX - r.left) / w)); return Math.round(f * 4) * 25; };
+function bncSigDown(e) { const el = e.currentTarget; try { el.setPointerCapture(e.pointerId); } catch (x) { } el.dataset.d = '1'; bncProbLive(bncSigVal(e, el)); }
+function bncSigMove(e) { const el = e.currentTarget; if (el.dataset.d === '1') bncProbLive(bncSigVal(e, el)); }
+function bncSigUp(e) { const el = e.currentTarget; if (el.dataset.d !== '1') return; el.dataset.d = ''; bncProb(bncSigVal(e, el)); }
 function bncProb(v) { BNCP = Math.min(100, Math.max(0, Math.round(+v) || 0)); lsSet('wh_bncp_v1', BNCP); renderAds(); search(); }
 let BNCR = Math.max(0, +lsGet('wh_bncr_v1', 20) || 0);      // setelah ronde ke-berapa trap dua huruf tidak lagi dipantau (0 = selalu), kecuali tiga huruf ke atas hampir tidak bisa spawn
 let BNCB = lsGet('wh_bncb_v1', true) !== false;      // border peringatan menyala; mati = hanya ikon balik dan angkanya
@@ -4842,6 +4912,7 @@ const BK = { cur: '' };
 const BK_ITEMS = {
   custom: { name: 'Kata tambahan', sub: 'Database Kata', file: 'kata-tambahan', get: () => CUSTOM, re: /^[a-z]{2,}$/ },
   bl: { name: 'Blacklist trap', sub: 'Blacklist & Valid Trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
+  valid: { name: 'Valid trap', sub: 'Blacklist & Valid Trap', file: 'valid-trap', get: () => [...VALIDM], re: /^[a-z]{1,15}$/ },
   kbign: { name: 'Kata diabaikan', sub: 'Eksplor Kata Baru', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
   kbchk: { name: 'Awalan sudah dicek', sub: 'Eksplor Kata Baru', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
 };
@@ -4919,7 +4990,8 @@ function bkImport(file) {
       if (CLOUD) cloudEditCustom([], fresh);
       else if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'edit_custom', remove: [], add: fresh }));
       else { toast('Bridge belum jalan'); return; }
-    } else if (k === 'bl') { fresh.forEach(x => BL.add(x)); blRefresh(); }
+    } else if (k === 'bl') { fresh.forEach(x => { BL.add(x); VALIDM.delete(x); }); validSave(); blRefresh(); }
+    else if (k === 'valid') { fresh.forEach(x => { VALIDM.add(x); BL.delete(x); }); validSave(); blRefresh(); }      // valid yang diimpor keluar dari blacklist, sama seperti menandai valid lewat dialog
     else {
       if (k === 'kbign') { fresh.forEach(x => KBIGN.add(x)); kbSaveIgn(); } else { fresh.forEach(x => KBCHK.add(x)); lsSet('wh_kbchk_v1', [...KBCHK]); }
       KB.cc = new Map(); if (document.body.classList.contains('v-kb')) kbRender(true);
