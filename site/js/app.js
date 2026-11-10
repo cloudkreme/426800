@@ -2078,12 +2078,14 @@ const WEB_LOG = [
     'Eksplor Kata Baru (dulu Eksplor Solve Baru): mode Akhiran untuk mencari kata baru berakhiran tertentu dari file unggahan, dengan tab Awalan dan Akhiran beserta jumlahnya; istilah solve diganti kata',
     'Eksplor Solve Baru: sumber opsional PubChem dan ChEBI (nama senyawa kimia), mati secara bawaan; kata yang sama dari beberapa sumber tampil sekali',
     'Eksplor Kata Baru: sumber opsional Imbuhan yang menebak bentuk kata dari kamusmu dengan imbuhan pilihanmu (akhiran, awalan dengan perubahan bunyi me- dan pe-, dan imbuhan gabungan seperti ke-an dan me-kan), mati secara bawaan dan tidak ada imbuhan terpilih sejak awal; hanya kata dasar yang terbukti bisa berimbuhan yang dipakai; pencarian kata di internet kini juga memakai file txt yang kamu unggah dan kata yang sama persis dengan yang dicari',
-    'Impor dan Ekspor: Valid trap punya barisnya sendiri (sebelumnya hanya Blacklist yang bisa diekspor)',
+    'Impor dan Ekspor: Valid trap punya barisnya sendiri (sebelumnya hanya Blacklist yang bisa diekspor), jumlah dan isinya sama dengan tab Valid (termasuk yang pernah muncul di scan, bukan hanya yang ditandai manual)',
     'Pencarian internet saat kata habis: hasil dikelompokkan menurut sumbernya (GBIF, Wikipedia, Wiktionary, file unggahan, PubChem, ChEBI, lalu Imbuhan), dua kolom (juga di layar kecil, pilnya disembunyikan bila tidak muat), dan pil hanya menandai sumber tambahan serta Unverified',
     'Eksplor Kata Baru: pilihan imbuhan dipindah ke popup (tombol Pilih imbuhan) supaya panel sumber online tetap ringkas',
+    'Blacklist: tooltip kolom Prediksi dipersingkat jadi tiga baris',
     'Blacklist: kolom Prediksi menampilkan angkanya walau datanya belum cukup (0/0,0 bila belum ada), dengan opacity dipudarkan',
     'Blacklist: urutan kolom Prediksi menaruh awalan tanpa data di paling bawah, naik atau turun (sebelumnya tanpa data muncul paling atas saat diurutkan turun, sehingga semuanya tampak 0,0)',
     'Trap Balik: Peluang Dua Huruf berupa sinyal yang digeser (0, 25, 50, 75, 100 persen) dengan warna dan batang mengikuti sinyal peluang lain',
+    'Eksplor Kata Baru: judul rincian jadi Sudah ada dan tombol Dicek serta Pencarian tetap di kanan judul, tidak turun ke baris bawah',
     'Menu Strategi: pilihan Peluang Spawn dan Trap Untukku berbentuk bulatan (pilihan tunggal), deskripsi pilihan diringkas jadi satu baris, jarak antar akordion dirapatkan',
     'Menu Strategi: Info Di Samping Kata dan Opacity Kategori masuk ke dalam akordion Strategi; hanya Info Di Kolom Trap yang terpisah',
     'Blacklist: tooltip kolom Prediksi menyebut data prediksi yang terkumpul dan yang masih perlu bila datanya belum cukup',
@@ -2340,6 +2342,10 @@ function blFitDet() {
 addEventListener('resize', () => { if (($('blModal') && $('blModal').style.display === 'flex') || ($('cleanModal') && $('cleanModal').style.display === 'flex')) blFitDet(); });
 function blClear() { BL.clear(); blRefresh(); }
 function blMenu(ev, t) { ev.preventDefault(); ev.stopPropagation(); showMenu(ev, [{ t: `<span class="ms">block</span> Blacklist “${t}”`, fn: `blAdd('${t}')` }]); }
+function validAll() {      // daftar yang sama dengan tab Valid di dialog Blacklist: trap yang pernah muncul di scan atau ditandai valid, ditambah yang ditandai valid tapi di luar daftar otomatis
+  const cand = autoTraps(), have = new Set(cand.map(x => x.t));
+  return [...new Set(cand.filter(x => x.n > 0 || VALIDM.has(x.t)).map(x => x.t).concat([...VALIDM].filter(t => !have.has(t) && !BL.has(t))))];
+}
 let BLCAP = 150;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
 function renderBl() {
   const f = blFilt(); $('blSort').value = BLF.sort === 'def' ? 'def' : BLF.sort === 'len' ? (BLF.dir < 0 ? 'longest' : 'shortest') : BLF.sort === 'az' ? (BLF.dir > 0 ? 'az' : 'za') : 'col'; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
@@ -2367,7 +2373,7 @@ function renderBl() {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = BLCAP;
     const showN = BLT === 'seen'; BL_VIS = list.slice(0, CAPN).map(x => x.t);
     $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('n', 'Muncul', 'n', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n', showN ? 'Kata berakhiran dibagi sisa solve' : 'Muncul sungguhan dibanding yang diharapkan')}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg"${v.lvl === 2 ? ' style="opacity:.5"' : ''} data-tip="${(v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} yang diharapkan` : 'Belum ada data prediksi') + (v.lvl === 2 ? `&#10;Data prediksi ${v.q.toFixed(1).replace('.', ',')} dari ${PV_NEED.toFixed(1).replace('.', ',')} yang perlu${v.o ? ` (dari ${v.o} ronde)` : ''}&#10;Ronde tercatat: ${PV._r || 0}. Awalan ini hanya terhitung bila kata yang kamu mainkan berakhiran ini dan kata itu diketahui (diklik atau satu-satunya kandidat)` : '')}">${v.h}/${v.e.toFixed(1).replace('.', ',')}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`; })()}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi. Klik untuk menampilkan, atau persempit pencarian.</div>` : ''}`
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg"${v.lvl === 2 ? ' style="opacity:.5"' : ''} data-tip="${(v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} yang diharapkan` : 'Belum ada data prediksi') + (v.lvl === 2 ? `&#10;Data ${v.q.toFixed(1).replace('.', ',')} dari ${PV_NEED.toFixed(1).replace('.', ',')} yang perlu&#10;Ronde tercatat ${PV._r || 0}${v.o ? `, ${v.o} memuat awalan ini` : ''}` : '')}">${v.h}/${v.e.toFixed(1).replace('.', ',')}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`; })()}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi. Klik untuk menampilkan, atau persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
@@ -3615,7 +3621,7 @@ function kbDetailEnd(r) {
   const exs = ex.length ? ex.map(w => `<span class="dw kbpick${used.has(w) ? ' u' : ''}" onclick="wdOpen('${w}')">${w.slice(0, w.length - r.s.length)}<b>${r.s}</b></span>`).join('') : '<span class="kbmute">Belum ada kata di kamus.</span>';
   return `<div class="kbdet">
     <section class="kbsec">
-      <div class="kbsh"><h4>Kata yang sudah ada <span class="kbn">(${n(r.e)})</span></h4><div class="kblinks"><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Cari kata di pencarian"><span class="ms">search</span><span class="kbl"> Pencarian</span></button></div></div>
+      <div class="kbsh"><h4>Sudah ada <span class="kbn">(${n(r.e)})</span></h4><div class="kblinks"><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Cari kata di pencarian"><span class="ms">search</span><span class="kbl"> Pencarian</span></button></div></div>
       <div class="dws kbclamp${KBEXP.has(r.s + '|solve') ? ' open' : ''}" data-total="${r.e}" data-key="solve">${exs}${r.e > ex.length && !KBEXP.has(r.s + '|solve') ? `<button type="button" class="kbmoreb" onclick="kbExp('solve')">+0</button>` : ''}</div>
     </section>
     <section class="kbsec">
@@ -3723,7 +3729,7 @@ function kbDetail(r) {
   const content = views[tab] ? `<div class="kbgl">${views[tab]}</div>` : (found.size ? '<div class="kbmute">Tidak ada.</div>' : empty);
   return `<div class="kbdet" style="--rc:${rc}">
     <section class="kbsec">
-      <div class="kbsh"><h4>Kata yang sudah ada <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? 'Sudah dicek, klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span><span class="kbl"> Dicek</span></button><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Cari kata di pencarian"><span class="ms">search</span><span class="kbl"> Pencarian</span></button></div></div>
+      <div class="kbsh"><h4>Sudah ada <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? 'Sudah dicek, klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span><span class="kbl"> Dicek</span></button><button class="kblink" onclick="discOpen('${r.s}')" data-tip="Cari kata di pencarian"><span class="ms">search</span><span class="kbl"> Pencarian</span></button></div></div>
       <div class="dws kbclamp${KBEXP.has(r.s + '|solve') ? ' open' : ''}" data-total="${solveWords.length}" data-key="solve">${solves}${solveWords.length && !KBEXP.has(r.s + '|solve') ? `<button type="button" class="kbmoreb" onclick="kbExp('solve')">+0</button>` : ''}</div>
     </section>
     <section class="kbsec">
@@ -4932,7 +4938,7 @@ const BK = { cur: '' };
 const BK_ITEMS = {
   custom: { name: 'Kata tambahan', sub: 'Database Kata', file: 'kata-tambahan', get: () => CUSTOM, re: /^[a-z]{2,}$/ },
   bl: { name: 'Blacklist trap', sub: 'Blacklist & Valid Trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
-  valid: { name: 'Valid trap', sub: 'Blacklist & Valid Trap', file: 'valid-trap', get: () => [...VALIDM], re: /^[a-z]{1,15}$/ },
+  valid: { name: 'Valid trap', sub: 'Blacklist & Valid Trap', file: 'valid-trap', get: () => validAll(), re: /^[a-z]{1,15}$/ },
   kbign: { name: 'Kata diabaikan', sub: 'Eksplor Kata Baru', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
   kbchk: { name: 'Awalan sudah dicek', sub: 'Eksplor Kata Baru', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
 };

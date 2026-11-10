@@ -1777,3 +1777,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 #stratPick .irow small,#infoBody .irow small,#rshBody .irow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .sigsel{gap:8px;padding:6px 12px}.sigsel svg{display:block;flex:none}.sigsel em{min-width:0}
+
+.kbsh:has(>.kblinks){flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important}
+.kbsh:has(>.kblinks) h4{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.kbsh>.kblinks{flex:none;margin-left:auto;flex-wrap:nowrap}
