@@ -57,7 +57,7 @@
     </div></div>
     <div class="mg"><div class="mgh">Kata</div><div class="menu">
       <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
-      <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Solve Baru</button>
+      <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
     </div></div>
     <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
   </div>
@@ -265,9 +265,9 @@
 <div class="tip">Setelah beberapa match, pilih <b>Belum Terverifikasi → Sembunyikan</b> untuk melihat hanya trap yang benar-benar muncul.</div>
 </div></details>
 
-<details class="gd"><summary><span class="ms">travel_explore</span> Eksplor Solve Baru</summary><div class="gb">
+<details class="gd"><summary><span class="ms">travel_explore</span> Eksplor Kata Baru</summary><div class="gb">
 <ul>
-<li>Mencari <b>kata baru</b> untuk awalan yang solve-nya sedikit. Buka lewat <b>⋯ → Eksplor Solve Baru</b>.</li>
+<li>Mencari <b>kata baru</b> berawalan atau berakhiran tertentu (tab Awalan dan Akhiran). Buka lewat <b>⋯ → Eksplor Kata Baru</b>.</li>
 <li>Klik awalan: kiri <b>Solve yang sudah ada</b> (yang bisa menjebak balik didahulukan), kanan <b>Kata ditemukan</b>. Garis tepi pil mengikuti kekuatan awalan; tingkatnya ada di tooltip.</li>
 <li>Tab hasil: <b>Semua, Ada, Baru, Tolak, Abai, Buang</b>. Ikon hapus di tab Tolak menghapus semua yang tidak lolos.</li>
 <li><b>+</b> memasukkan kata ke Database Kata. <b>✕</b> berarti jangan rekomendasikan lagi. Klik kata kandidat untuk cari artinya di Google; klik kata yang sudah ada untuk membukanya di pencarian.</li>
@@ -491,8 +491,8 @@
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:500px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Strategi</b><button class="sm sq" onclick="closeView()" title="Tutup"><span class="ms">close</span></button></div>
     <div id="viewMain" style="display:flex;flex-direction:column;gap:0">
-    <div class="seg" id="stratTabs" style="margin-bottom:12px"></div>
-    <div class="accp" data-acc="info"><div class="adsh2 acch" onclick="accTog('info')"><div><b>Info Di Samping Kata</b><small>Apa yang tampil di samping tiap kata di kiri, dan batas risikonya.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="infoBody" class="infol"></div><div id="stratBody"></div></div></div>
+    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b><small id="stratNow">Defensif</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="stratPick" class="infol"></div><div id="stratBody"></div></div></div>
+    <div class="accp" data-acc="info"><div class="adsh2 acch" onclick="accTog('info')"><div><b id="infoTitle">Info Di Samping Kata</b><small>Apa yang tampil di samping tiap kata di kiri.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="infoBody" class="infol"></div></div></div>
     <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info Di Kolom Trap</b><small>Pilih maksimal 3 info di kartu trap kanan.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:8px"><div class="status" style="line-height:1.5">Seret kotak untuk mengatur urutan (atas = kiri di kartu). Yang paling kiri kemungkinan disembunyikan (memudar) kalau ruang kurang.</div><div id="rshBody" class="infol"></div></div></div>
     <div class="accp" data-acc="opac"><div class="adsh2 acch" onclick="accTog('opac')"><div><b id="opacTitle">Opacity Kategori</b><small>Seberapa pudar tiap kategori kata di kiri.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="viewBody" style="display:flex;flex-direction:column;gap:12px"></div></div></div>
     </div>

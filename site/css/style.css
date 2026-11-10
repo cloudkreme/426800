@@ -1744,3 +1744,12 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .accp.open>.adsh2 .chev{transform:rotate(180deg)}
 #viewModal #adsBody .adsx{padding:12px 0;gap:0}
 .accp .adsh2{align-items:center}
+
+#adBody .msbulk{border-color:var(--mute)}
+#adBody .msbulk .labcell{border-left-color:var(--mute);color:var(--text)}#adBody .msbulk .labcell:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}
+#adBody .msbulk .labcell.del{color:#ff5f7e}#adBody .msbulk .labcell.del:hover{background:color-mix(in srgb,#ff5f7e 14%,transparent)}
+
+.kbmode{flex:none;display:inline-flex}.kbmode .dbt{white-space:nowrap}.kbmode .dbt b{margin-left:4px;font-weight:700;opacity:.8}
+
+.dbp.bt-seen{color:var(--ok);border-color:var(--ok)}.dbp.bt-seen:hover:not(:disabled){background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.dbp.bt-bl{color:#ff5f7e;border-color:#ff5f7e}.dbp.bt-bl:hover:not(:disabled){background:color-mix(in srgb,#ff5f7e 14%,transparent)}
