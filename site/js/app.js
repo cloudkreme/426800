@@ -5315,7 +5315,8 @@ function ocrConfRender() {
   if (d) d.textContent = (OCR_LV.find(x => x[0] === OCRC) || OCR_LV[0])[2];
 }
 function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('wh_ocrconf_v1', OCRC); ocrConfRender(); }
-const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
+const ocrMin = () => GM === 'brutal' ? 1 : 2;        
+const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);  // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
 const ocrSure = (m, v) => (m.conf || 0) >= 0.95 && !!v && v === clean(m.prefix || '') && !(m.alts || []).length;   // semua bacaan Bridge sepakat dan yakin: jangan "dikoreksi" ke kata kamus lain (mis. rusan jadi nusan)
 function linked(prev, w) {      // ada kata kamus yang berawalan prev dan berakhiran w? (awalan w bisa muncul sesudah awalan prev kalau kata itu dimainkan)
@@ -5381,7 +5382,7 @@ function onBridgeMsg(m) {
       if (mode !== 'end' && v.length > MAXLEN[GM] && !(m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000 && OCR_FIX.v.length > MAXLEN[GM])) toast(`Ini ${v.length} huruf, ganti mode (Alt+${Math.min(Math.max(v.length, 5), 7)})`);
       if (m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000) {                                                             // koreksi diam-diam bacaan yang tadi kurang yakin
         const old = OCR_FIX.v, fp = OCR_FIX.p; OCR_FIX = null;
-        if (v !== old && ocrOk(v) && fp && linked(fp, v)) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); }      // koreksi diam-diam hanya bila hasil baca ulang nyambung dengan awalan sebelumnya
+        if (v !== old && ocrOk(v) && fp && linked(fp, v) && !(dropsDup(old, v) && linked(fp, old))) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); } // koreksi diam-diam hanya bila hasil baca ulang nyambung dengan awalan sebelumnya
         return;
       }
       AOS = mode === 'end' ? null : { a: v }; if (mode === 'end') $('b').value = v; else { $('a').value = v; if (lowc) toast(`Scan ragu (${Math.round(m.conf * 100)}%), tidak dicatat`); else { adSeen(v); rndTick(v); confSeen(v); } renderGroups(); if (!lowc) infScan(v); }
