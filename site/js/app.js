@@ -1163,7 +1163,7 @@ function oddsBar(get) {                                          // get(L) = bat
   }
   const ti = $('oddsTitle'); if (ti) ti.textContent = RND.on ? `Peluang Sekarang · Ronde ${RND.n}` : 'Peluang Sekarang';
   const s = $('oddsSum'); if (s) s.textContent = '';
-  const ms = $('oddsMaxSum'); if (ms) ms.textContent = msum === 100 || msum === 0 ? '' : `Total ${msum}% — otomatis dinormalkan`;
+  const ms = $('oddsMaxSum'); if (ms) ms.textContent = Math.abs(msum - 100) < 0.05 || msum === 0 ? '' : `Total ${(Math.round(msum * 10) / 10).toLocaleString('id-ID')}% — otomatis dinormalkan`;      // jumlah desimal sering meleset di belakang koma (99,99999…): dibulatkan, dan dianggap 100 kalau selisihnya kecil
 }
 const oddsFit = el => { el.style.width = (String(el.value === '' ? 0 : el.value).length + 0.3) + 'ch'; };   // lebar kolom = jumlah digit, jadi % ikut bergeser
 function oddsPreview(el) { oddsBar(L => $('od' + L).value); }
