@@ -2049,6 +2049,7 @@ const WEB_LOG = [
     'Mode Compact: jatah tampil per trap, bisa diatur per trap lewat dropdown di nama kotak grup; kotak angka tanpa bingkai',
     'Blacklist: tab Unchecked juga memuat awalan Unchecked dari match, dengan hitungan munculnya',
     'Ekor kuat: boleh punya sampai 3 jawaban lawan yang menjebak balik (bisa diatur di Strategi, Balasan Ekor Kuat); tidak lagi grup terpisah, masuk kategori teratas strategi dan diurutkan paling atas',
+    'Eksplor Solve Baru: opsi GBIF Termasuk epitet spesies (kata kedua nama ilmiah, mis. aliumbellatus), mati secara bawaan',
     'Info Di Kolom Trap: pilihan Peluang Spawn dan Trap Untukku, saling mematikan dengan info lain'] },
   { v: '1.30', d: '2026-11-09T21:19:00+08:00', t: [
     'Bridge: pilihan Batas keyakinan scan (Tidak Ada, Normal, Ekstrem) di popup Bridge; scan yang ragu dibaca ulang, dan bila tetap ragu tidak dicatat ke kemunculan, prediksi, atau match',
@@ -3071,7 +3072,7 @@ const KBF = { open: !!lsGet('wh_kbf', false) };
 const kbFAct = () => (KBCFG.len ? 1 : 0) + (KBCFG.minS !== 0 || KBCFG.maxS !== 3 ? 1 : 0) + (KBCFG.zero !== 'seen' ? 1 : 0) + (KBCFG.minE !== CFG.minEnd || KBCFG.maxE ? 1 : 0) + (KBCFG.sort !== 's' ? 1 : 0) + (KBCFG.only ? 1 : 0) + (KBCFG.sf !== 'all' ? 1 : 0) + (KBCFG.chk !== 'hide' ? 1 : 0);
 function kbFReset() { Object.assign(KBCFG, { len: 0, minS: 0, maxS: 3, zero: 'seen', minE: CFG.minEnd, maxE: 0, sort: 's', only: false, sf: 'all', chk: 'hide' }); kbSaveCfg(); KB.show = 80; KB.cc = new Map(); KB.order = null; kbRender(true); }
 function kbFTog() { KBF.open = !KBF.open; lsSet('wh_kbf', KBF.open); kbRender(true); }
-const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
+const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, gbifSp: false, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
 const KBIGN = new Set(lsGet('wh_kbign_v1', []) || []);
 const KB = { q: '', open: '', show: 80, src: [], idx: null, loaded: false, cc: new Map(), rowMap: new Map(), expand: '' };
 const KBO = {};                                   // hasil pencarian online per awalan (hanya di memori)
@@ -3255,17 +3256,21 @@ function kbProgress() { const t = Date.now(); if (t - KBPT > 400) { KBPT = t; if
 // GBIF: genus + famili semua makhluk hidup. Game tampaknya hanya menerima takson yang tercatat di Indonesia, jadi tiap nama dicek ke GBIF (country=ID)
 async function kbGbif(p, o) {
   const get = async rank => { const r = await fetch(`https://api.gbif.org/v1/species/suggest?q=${encodeURIComponent(p)}&rank=${rank}&limit=100`); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
-  const lists = await Promise.all([get('GENUS'), get('FAMILY')]);
+  const lists = await Promise.all([get('GENUS'), get('FAMILY'), ...(KBCFG.gbifSp ? [get('SPECIES')] : [])]);
+  if (KBCFG.gbifSp && lists[2]) lists[2].forEach(x => {      // epitet spesies (kata kedua nama ilmiah): game menerimanya sebagai kata, mis. aliumbellatus dari Lupinus aliumbellatus
+    const parts = (x.canonicalName || '').split(' '), t = kbNorm(parts[1] || '');
+    if (/^[a-z]+$/.test(t) && t.startsWith(p) && !lists[0].some(g => kbNorm(g.canonicalName || '') === t)) lists[0].push({ canonicalName: t, key: x.key || x.nubKey, rank: 'SPECIES', kingdom: x.kingdom, sp: true });
+  });
   lists.forEach(l => l.forEach(x => {
     const t = kbNorm(x.canonicalName || '');
-    if (/^[a-z]+$/.test(t) && t.startsWith(p) && !o.gbifInfo.has(t)) o.gbifInfo.set(t, { w: t, key: x.key || x.nubKey, rank: x.rank, kingdom: x.kingdom, id: null });
+    if (/^[a-z]+$/.test(t) && t.startsWith(p) && !o.gbifInfo.has(t)) o.gbifInfo.set(t, { w: t, key: x.key || x.nubKey, rank: x.rank, kingdom: x.kingdom, id: null, sp: !!x.sp });
   }));
   o.gbifInfo.forEach((e, t) => o.gbif.push(t));
   if (KBCFG.gbifIN) await kbGbifCheck(o);
 }
 // cek catatan di Indonesia per nama (hanya bila opsi "Hanya yang tercatat di Indonesia" menyala)
 async function kbGbifCheck(o) {
-  const todo = [...o.gbifInfo.values()].filter(e => e.key && e.id === null && !WSET.has(e.w) && !KBIGN.has(e.w) && !kbCheck(e.w, true)).slice(0, 150);
+  const todo = [...o.gbifInfo.values()].filter(e => e.key && !e.sp && e.id === null && !WSET.has(e.w) && !KBIGN.has(e.w) && !kbCheck(e.w, true)).slice(0, 150);
   o.gbifTotal = todo.length; o.gbifChecked = 0;
   const worker = async () => {
     while (todo.length) {
@@ -3404,7 +3409,7 @@ function kbUnign(w) { KBIGN.delete(w); kbSaveIgn(); KB.cc = new Map(); kbIgnRend
 function kbIgnClear() { if (!KBIGN.size || !confirm(`Pulihkan semua ${KBIGN.size.toLocaleString('id-ID')} kata yang diabaikan?`)) return; KBIGN.clear(); KBI.sel.clear(); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true); }
 
 // ---- pengaturan & tampilan ----
-function kbCfg(k, v) { KBCFG[k] = v; kbSaveCfg(); KB.show = 80; KB.cc = new Map(); KB.order = null; kbRender(true);
+function kbCfg(k, v) { KBCFG[k] = v; kbSaveCfg(); if (k === 'gbifSp') toast('Berlaku untuk pencarian GBIF berikutnya'); KB.show = 80; KB.cc = new Map(); KB.order = null; kbRender(true);
   if (k === 'gbifIN' && v) Object.values(KBO).forEach(o => { if (o && o.gbifInfo && o.gbifInfo.size && !o.gbifTotal) kbGbifCheck(o).then(() => { KB.cc = new Map(); kbRender(true); }); }); }
 function scrollParentOf(el) { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; } return document.scrollingElement; }
 function keepAnchor(find, run) {      // baris lain yang tadi terbuka menutup dan menggeser isi; geser scroll supaya baris yang diklik tetap berada di tempat jarinya
@@ -3651,7 +3656,7 @@ function kbRender(keep, focusId) {
           <div style="margin-top:8px"><label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--ok);color:var(--ok);border-radius:8px;font-size:13px"><span class="ms" style="margin:0;font-size:18px">upload_file</span> Unggah file<input type="file" id="kbFile" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv" style="display:none" onchange="kbPick(this.files[0])"></label></div>
           <p class="kbnote">.txt, .csv, .json, .tsv</p></div>
         <div class="panel"><h3>Sumber online</h3>
-          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF: Global Biodiversity Information Facility', 'tr')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub') : ''}
+          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF: Global Biodiversity Information Facility', 'tr')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub') + chk('gbifSp', 'Termasuk epitet spesies (kata kedua nama ilmiah)', 'sub') : ''}
           </div>
         <div class="panel"><h3>Penyaring game <span class="ms kbq" data-tip="• Panjang 3–15 huruf.&#10;• Tanpa pola asing (ph, th, ck, gh, q, x, dll) dan akhiran Inggris/Latin (-tion, -ment, -ous, dll).&#10;• Nama ilmiah: hanya panjang dan famili (-aceae).">help</span></h3>
           ${chk('filt', 'Terapkan kriteria bentuk kata')}${chk('strict2', 'Tolak akhiran dua konsonan selain ng, ks, rs, ns, st, rt, rk')}          </div>
