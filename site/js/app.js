@@ -1359,9 +1359,9 @@ function npills(ts) {
 // pilihan info di samping kata = sekaligus strategi (tombol di header)
 const INFO_OPTS = [
   ['def', 'Trap Untukku', 'Trap yang bisa lawan balikkan ke aku.', 'def'],
-  ['sum', 'Ringkasan', 'Kena = peluang lawan kena trapmu. Dibalik = peluang lawan menjebak balik. Huruf akhir trap ikut diwarnai.', 'def'],
-  ['spawn', 'Peluang Spawn', 'Awalan yang mungkin muncul untuk lawan, trap atau aman.', 'off'],
-  ['new', 'Trap Baru', 'Tiga trap baru yang bisa muncul. Sinyal = kekuatan, merah lemah, hijau kuat.', 'off'],
+  ['sum', 'Ringkasan', 'Kena dan Dibalik, huruf akhir trap diwarnai.', 'def'],
+  ['spawn', 'Peluang Spawn', 'Awalan yang mungkin muncul untuk lawan.', 'off'],
+  ['new', 'Trap Baru', 'Tiga trap baru yang bisa muncul, sinyal = kekuatan.', 'off'],
   ['none', 'Bersih', 'Kata saja, tanpa info tambahan.', 'both'],
 ];
 // strategi dipilih lewat tab (defensif / ofensif); tiap strategi mengingat pilihan info-nya sendiri
@@ -2026,20 +2026,20 @@ const opacOf = k => Math.max(20, Math.min(100, +OPAC[CFG.strategy === 'off' ? 'o
 function renderView() {
   const off = CFG.strategy === 'off';
   $('opacTitle').textContent = 'Opacity Kategori · ' + (off ? 'Ofensif' : 'Defensif');
-  $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Risiko</b><small>Jumlah balasan lawan yang dianggap pasti membalas.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div><div class="kbox"><div><b>Balasan Ekor Kuat</b><small>Ekor kuat boleh dibalas lawan dengan paling banyak segini jawaban yang menjebak balik.</small></div><div class="kin"><input class="num" type="number" min="0" value="${STRB}" onchange="setStrB(this.value)"><span>kata</span></div></div>`;
+  $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Risiko</b><small>Jumlah balasan lawan yang dianggap pasti membalas.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div><div class="kbox"><div><b>Balasan Ekor Kuat</b><small>Balasan lawan yang masih boleh untuk ekor kuat.</small></div><div class="kin"><input class="num" type="number" min="0" value="${STRB}" onchange="setStrB(this.value)"><span>kata</span></div></div>`;
   const RSH = [['pill', 'Solve', 'Sisa solve. Menyala mulai sisa 4, makin sedikit makin merah.', C_SOLVE, `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
     ['ratio', 'Rasio', 'Katamu banyak, jawaban lawan sedikit. Makin kuat, makin enak dipakai.', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">Kuat${sigSvg(3)}</span>`],
     ['trap', 'Trap', 'Peluang lawan kena trapmu. Hijau tinggi, kuning sedang, redup tidak ada.', '#a3e635', dot5('target', DOT_TRAP, 'Peluang Trap', false, 3, 0.7)],
     ['cnt', 'Risiko', 'Peluang lawan menjebak balik. Hijau kecil, merah besar.', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3, 0.6)]];
-  const exi = (k, n, d, col) => `<div class="irow${RSHOW[k] ? ' on' : ''}" role="button" tabindex="0" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${infoSample(k === 'tu' ? 'def' : k)}</span></div>`;
-  const spw = exi('spawn', 'Peluang Spawn', 'Awalan yang bisa muncul untuk lawan beserta peluangnya. Menyala sendiri: info lain dimatikan.', '#4ade80') + exi('tu', 'Trap Untukku', 'Trap yang bisa lawan balikkan ke aku. Menyala sendiri: info lain dimatikan.', '#ff5f7e');
+  const exi = (k, n, d, col) => `<div class="irow${RSHOW[k] ? ' on' : ''}" role="button" tabindex="0" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${infoSample(k === 'tu' ? 'def' : k)}</span></div>`;
+  const spw = exi('spawn', 'Peluang Spawn', 'Awalan yang bisa muncul beserta peluangnya.', '#4ade80') + exi('tu', 'Trap Untukku', 'Trap yang bisa lawan balikkan ke aku.', '#ff5f7e');
   $('rshBody').innerHTML = [...RSH].sort((a, b) => RORD.indexOf(a[0]) - RORD.indexOf(b[0])).map(([k, n, d, col, ic]) =>
     `<div class="irow rdrag${RSHOW[k] ? ' on' : ''}" role="button" tabindex="0" draggable="true" data-k="${k}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></div>`).join('').replace(/class="irow rdrag/g, RSEX.some(x => RSHOW[x]) ? 'style="opacity:.5" class="irow rdrag' : 'class="irow rdrag') + spw;
-  const SP = [['def', 'Defensif', 'Utamakan kata yang aman: hindari kata yang bisa dibalas lawan dengan trap.'], ['off', 'Ofensif', 'Utamakan kata yang paling mungkin menjebak lawan, walau masih bisa dibalas.']];
-  $('stratPick').innerHTML = SP.map(([k, n, d]) => `<button class="irow${(k === 'off') === off ? ' on' : ''}" onclick="setStrat('${k}')"><span class="ms">${(k === 'off') === off ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('');
+  const SP = [['def', 'Defensif', 'Utamakan kata yang aman dari balasan lawan.'], ['off', 'Ofensif', 'Utamakan kata yang paling menjebak lawan.']];
+  $('stratPick').innerHTML = SP.map(([k, n, d]) => `<button class="irow${(k === 'off') === off ? ' on' : ''}" onclick="setStrat('${k}')"><span class="ms">${(k === 'off') === off ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('');
   $('stratNow').textContent = 'Sekarang: ' + (off ? 'Ofensif' : 'Defensif'); $('infoTitle').textContent = 'Info Di Samping Kata · ' + (off ? 'Ofensif' : 'Defensif');
   const cur = infoOf();
-  $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span>${infoSample(k) ? `<span class="rsic" style="gap:4px;flex:none">${infoSample(k)}</span>` : ''}</button>`).join('');
+  $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span>${infoSample(k) ? `<span class="rsic" style="gap:4px;flex:none">${infoSample(k)}</span>` : ''}</button>`).join('');
   const names = CFG.strategy === 'off' ? ['Menjebak Kuat', 'Menjebak Sedang', 'Lemah'] : ['Aman', 'Bisa Dibalas Trap', 'Berisiko'];
   $('viewBody').innerHTML = [[0, names[0]], [1, names[1]], [2, names[2]], ['n', CFG.strategy === 'off' ? 'Percuma' : 'Dihindari']].map(([k, n]) =>
     `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${Math.round(opacOf(k) * 100)}" oninput="setOpac('${k}',this.value)"><em id="opv${k}">${Math.round(opacOf(k) * 100)}%</em></label>`).join('');
@@ -2084,6 +2084,7 @@ const WEB_LOG = [
     'Blacklist: kolom Prediksi menampilkan angkanya walau datanya belum cukup (0/0,0 bila belum ada), dengan opacity dipudarkan',
     'Blacklist: urutan kolom Prediksi menaruh awalan tanpa data di paling bawah, naik atau turun (sebelumnya tanpa data muncul paling atas saat diurutkan turun, sehingga semuanya tampak 0,0)',
     'Trap Balik: Peluang Dua Huruf berupa sinyal yang digeser (0, 25, 50, 75, 100 persen) dengan warna dan batang mengikuti sinyal peluang lain',
+    'Menu Strategi: pilihan Peluang Spawn dan Trap Untukku berbentuk bulatan (pilihan tunggal), deskripsi pilihan diringkas jadi satu baris, jarak antar akordion dirapatkan',
     'Menu Strategi: Info Di Samping Kata dan Opacity Kategori masuk ke dalam akordion Strategi; hanya Info Di Kolom Trap yang terpisah',
     'Blacklist: tooltip kolom Prediksi menyebut data prediksi yang terkumpul dan yang masih perlu bila datanya belum cukup',
     'Blacklist: tombol pindah massal berwarna menurut tujuannya (Valid hijau, Blacklist merah)',
@@ -4710,7 +4711,7 @@ const TSM = new Map();
 let BNCP = Math.min(100, Math.max(0, +lsGet('wh_bncp_v1', 75) || 0));      // setelah ronde BNCR, dua huruf hanya dipantau kalau peluang spawn dua huruf (dari Peluang Spawn) setidaknya sebesar ini (persen)
 const bncPSig = v => v <= 0 ? 0 : v <= 25 ? 1 : v <= 50 ? 2 : v <= 75 ? 3 : 4;      // 0-4 batang sinyal, sama seperti sinyal di tempat lain
 const bncSigCol = n => n <= 0 ? '#8b92a5' : SIG4[Math.min(n, 4) - 1];      // warna sinyal sama dengan sinyal peluang lain: merah (1 batang) sampai hijau (4 batang)
-function bncSigHtml(v) { const n = bncPSig(v), c = bncSigCol(n); return `<span class="sgb" style="--c:${c}">${[0, 1, 2, 3].map(i => `<i class="${i < n ? 'on' : ''}" style="height:${8 + i * 5}px"></i>`).join('')}</span><em style="color:${c}">${v}%</em>`; }
+function bncSigHtml(v) { const n = bncPSig(v), c = bncSigCol(n); return `<svg viewBox="0 0 19 9" width="80" height="38" aria-hidden="true" style="color:${c}">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg><em style="color:${c}">${v}%</em>`; }      // bentuk sinyal sama dengan sigSvg (empat batang sama tinggi), hanya diperbesar
 function bncProbLive(v) { BNCP = Math.min(100, Math.max(0, Math.round(+v) || 0)); const s = document.getElementById('bncpS'); if (s) s.innerHTML = bncSigHtml(BNCP); lsSet('wh_bncp_v1', BNCP); }
 const bncSigVal = (e, el) => { const r = el.getBoundingClientRect(), w = r.width || 1, f = Math.min(1, Math.max(0, (e.clientX - r.left) / w)); return Math.round(f * 4) * 25; };
 function bncSigDown(e) { const el = e.currentTarget; try { el.setPointerCapture(e.pointerId); } catch (x) { } el.dataset.d = '1'; bncProbLive(bncSigVal(e, el)); }

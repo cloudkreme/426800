@@ -1738,7 +1738,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .irow .rsic{flex:none;white-space:nowrap}
 .irow>span:not(.ms):not(.rsic){flex:1;min-width:0}
 
-.accp{border-top:1px solid var(--line);padding:12px 0}
+.accp{border-top:1px solid var(--line);padding:8px 0}
 .accp>.accb{display:none}.accp.open>.accb{display:flex;flex-direction:column;margin-top:10px}
 .acch,.acct{cursor:pointer}.accp .chev{align-self:center;flex:none;color:var(--mute);cursor:pointer;transition:transform .15s}
 .accp.open>.adsh2 .chev{transform:rotate(180deg)}
@@ -1773,3 +1773,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .netcol{container-type:inline-size}
 .netcol .w.net>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @container (max-width:560px){.netcol .w.net .tp{display:none}}
+
+#stratPick .irow small,#infoBody .irow small,#rshBody .irow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.sigsel{gap:8px;padding:6px 12px}.sigsel svg{display:block;flex:none}.sigsel em{min-width:0}
