@@ -5327,6 +5327,8 @@ function linked(prev, w) {      // ada kata kamus yang berawalan prev dan berakh
 }
 function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang berhubungan dengan prev lewat satu kata kamus dipakai apa adanya; bacaan yang tidak berhubungan tapi yakin dianggap awalan acak dari game (awal match, setelah ada yang kalah) dan juga tidak dikoreksi; hanya bacaan ragu yang dikoreksi ke yang lebih umum
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
+    const dbl = prev && (m.conf || 0) < 0.9 && cands.find(...); 
+  if (dbl) return dbl; 
   { const okF = first.length >= ocrMin() && first.length <= 7 && startCount(first) > 0 && !BL.has(first);
     if (okF && (!prev || linked(prev, first) || (m.conf || 0) >= 0.9)) return first; }
   const ok = w => w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
