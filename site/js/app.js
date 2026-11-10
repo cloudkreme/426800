@@ -1681,6 +1681,7 @@ const SC_DEFS = [
   { id: 'len5', label: 'Ranked Normal (5 huruf)', def: 'Alt+5', run: () => setLen(5) },
   { id: 'len6', label: 'Ranked Legend (6 huruf)', def: 'Alt+6', run: () => setLen(6) },
   { id: 'len7', label: 'Ranked Mythic (7 huruf)', def: 'Alt+7', run: () => setLen(7) },
+  { id: 'newstart', label: 'Awalan baru dari game (putus rantai scan)', def: 'Alt+N', run: () => { INF.prev = ''; INF.at = 0; toast('Rantai scan diputus. Scan berikutnya dianggap awalan baru dari game'); } },
   { id: 'reset', label: 'Reset terpakai', def: 'Alt+R', run: () => resetUsed() },
   { id: 'savematch', label: 'Simpan match', def: 'Alt+S', run: () => msOpenSave() },
   { id: 'player', label: 'Cari player', def: 'Alt+P', run: () => plOpen() },
@@ -4975,8 +4976,10 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat dengan hasil baca ulang 
 }
 // Kata terpakai otomatis: scan berurutan A lalu B. Bila hanya SATU kata (yang belum terpakai) berawalan A dan berakhiran B, itu kata yang dimainkan.
 // Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
+const INF_GAP = 10000;      // satu ronde maksimal 8 detik: scan berurutan yang nyambung selalu berjarak di bawah itu; lebih lama berarti kehabisan waktu (awalan baru dari game) atau ada scan terlewat
 function infScan(v) {
-  const prev = INF.prev; INF.prev = v;
+  const gap = Date.now() - (INF.at || 0); INF.at = Date.now();
+  const prev = gap > INF_GAP ? '' : INF.prev; INF.prev = v;      // jeda lebih dari satu ronde = awalan baru dari game (waktu habis lalu huruf diacak, atau scan terlewat): tidak ada kata yang menghubungkan dengan scan sebelumnya, jadi jangan disimpulkan
   if (prev && v) setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
   if (AD.inf === false || !prev || !v) return;      // awalan sama dua kali (ii lalu ii) tetap diproses: infRun hanya menyimpulkan bila tepat satu kata yang cocok (mis. iii)
   setTimeout(() => infRun(prev, v), 300);                 // setelah halaman selesai digambar; ringan (satu lintasan daftar kata)
@@ -5048,8 +5051,9 @@ function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('w
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
 const ocrSure = (m, v) => (m.conf || 0) >= 0.95 && !!v && v === clean(m.prefix || '') && !(m.alts || []).length;   // semua bacaan Bridge sepakat dan yakin: jangan "dikoreksi" ke kata kamus lain (mis. rusan jadi nusan)
-function pickOcr(m) {
+function pickOcr(m, randR) {      // randR = ronde dengan awalan acak dari game (scan pertama, setelah jeda lebih dari satu ronde, atau rantai diputus): tidak berhubungan dengan kata sebelumnya, jadi bacaan Bridge dipakai apa adanya tanpa dikoreksi ke awalan yang lebih umum di kamus
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
+  if (randR && first.length >= ocrMin() && first.length <= 7 && startCount(first) > 0 && !BL.has(first)) return first;
   if (ocrSure(m, first) && first.length >= ocrMin() && first.length <= 7 && !BL.has(first)) return first;
   const ok = w => w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
   if (ok(first)) {                              // Bridge juga membaca varian yang mirip (mis. G/S) dan varian itu lebih umum di kamus: pakai varian itu
@@ -5096,7 +5100,7 @@ function onBridgeMsg(m) {
       return;
     }
     if (m.type === 'ocr_result') {
-      const v = pickOcr(m), BR = window.BRV || 0;
+      const randR = !m.deep && (!INF.prev || Date.now() - (INF.at || 0) > INF_GAP), v = pickOcr(m, randR), BR = window.BRV || 0;
       if (!m.deep && BR >= 6 && !ocrOk(v) && !ocrSure(m, v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
       if (!v) return;
       const lowc = OCRC > 0 && m.conf != null && m.conf < OCRC && mode !== 'end';
@@ -5110,7 +5114,7 @@ function onBridgeMsg(m) {
       AOS = mode === 'end' ? null : { a: v }; if (mode === 'end') $('b').value = v; else { $('a').value = v; if (lowc) toast(`Scan ragu (${Math.round(m.conf * 100)}%), tidak dicatat`); else { adSeen(v); rndTick(v); confSeen(v); } renderGroups(); if (!lowc) infScan(v); }
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();
-      if (!lowc && !m.deep && BR >= 12 && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now() }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
+      if (!lowc && !m.deep && BR >= 12 && m.conf != null && m.conf < 0.85 && mode !== 'end' && !randR) { OCR_FIX = { v, t: Date.now() }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);
       OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}); lsSet('wh_ocrkeys_v1', OCR);
