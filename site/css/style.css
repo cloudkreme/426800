@@ -1769,4 +1769,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 
 .netcol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:none;margin:0;align-content:start}
 .netcol>.gh,.netcol>.more,.netcol>.status{grid-column:1/-1}.netcol .ngrp{color:var(--gc)}
-@media (max-width:620px){.netcol{grid-template-columns:1fr}}
+
+.netcol{container-type:inline-size}
+.netcol .w.net>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:560px){.netcol .w.net .tp{display:none}}

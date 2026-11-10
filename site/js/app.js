@@ -2079,7 +2079,7 @@ const WEB_LOG = [
     'Eksplor Solve Baru: sumber opsional PubChem dan ChEBI (nama senyawa kimia), mati secara bawaan; kata yang sama dari beberapa sumber tampil sekali',
     'Eksplor Kata Baru: sumber opsional Imbuhan yang menebak bentuk kata dari kamusmu dengan imbuhan pilihanmu (akhiran, awalan dengan perubahan bunyi me- dan pe-, dan imbuhan gabungan seperti ke-an dan me-kan), mati secara bawaan dan tidak ada imbuhan terpilih sejak awal; hanya kata dasar yang terbukti bisa berimbuhan yang dipakai; pencarian kata di internet kini juga memakai file txt yang kamu unggah dan kata yang sama persis dengan yang dicari',
     'Impor dan Ekspor: Valid trap punya barisnya sendiri (sebelumnya hanya Blacklist yang bisa diekspor)',
-    'Pencarian internet saat kata habis: hasil dikelompokkan menurut sumbernya (GBIF, Wikipedia, Wiktionary, PubChem, ChEBI, file unggahan, lalu Imbuhan), dua kolom, dan pil hanya menandai sumber tambahan serta Unverified',
+    'Pencarian internet saat kata habis: hasil dikelompokkan menurut sumbernya (GBIF, Wikipedia, Wiktionary, file unggahan, PubChem, ChEBI, lalu Imbuhan), dua kolom (juga di layar kecil, pilnya disembunyikan bila tidak muat), dan pil hanya menandai sumber tambahan serta Unverified',
     'Eksplor Kata Baru: pilihan imbuhan dipindah ke popup (tombol Pilih imbuhan) supaya panel sumber online tetap ringkas',
     'Blacklist: kolom Prediksi menampilkan angkanya walau datanya belum cukup (0/0,0 bila belum ada), dengan opacity dipudarkan',
     'Blacklist: urutan kolom Prediksi menaruh awalan tanpa data di paling bawah, naik atau turun (sebelumnya tanpa data muncul paling atas saat diurutkan turun, sehingga semuanya tampak 0,0)',
@@ -3483,7 +3483,7 @@ async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti 
   if (KBCFG.chebi) more.push(kbChebi(p, o).catch(() => o.err.push('ChEBI')).then(part));
   if (more.length) { o.more = true; part(); await Promise.race([Promise.all(more), new Promise(r => setTimeout(r, 7000))]); o.more = false; part(); }
 }
-const NET_ORDER = ['GBIF', 'Wikipedia', 'Wiktionary', 'PubChem', 'ChEBI'];      // urutan kelompok di hasil pencarian internet; file unggahan setelah ChEBI, tebakan Imbuhan paling akhir
+const NET_RANK = { GBIF: 0, Wikipedia: 1, Wiktionary: 2, PubChem: 4, ChEBI: 5, Imbuhan: 999 };      // urutan kelompok di hasil pencarian internet; file unggahan (peringkat 3) di atas PubChem dan ChEBI, tebakan Imbuhan paling akhir
 const NET_COL = { GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
 function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otomatis, kandidat dikelompokkan menurut sumbernya
   const out = $('out'), o = KBO[a];
@@ -3493,7 +3493,7 @@ function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otom
   const ld = !o || o.state === 'load' || !!o.more, all = kbCands(a, true).filter(c => !c.bad);      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
   if (ld && !all.length) { out.className = 'empty'; out.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet…'; return; }
   if (!all.length) { out.className = 'empty'; out.textContent = 'Tidak ada kata cocok, dan internet juga tidak menemukan kandidat.' + (o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
-  const rank = s => { const i = NET_ORDER.indexOf(s); return i >= 0 ? i : s === 'Imbuhan' ? 999 : NET_ORDER.length; }, groups = new Map();
+  const rank = s => NET_RANK[s] !== undefined ? NET_RANK[s] : 3, groups = new Map();
   all.forEach(c => { const g = c.src.slice().sort((x, y) => rank(x) - rank(y))[0] || 'Lainnya'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });      // satu kata masuk kelompok sumber terprioritas; sumber lainnya jadi pil
   const order = [...groups.keys()].sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1));
   out.className = 'netcol';
