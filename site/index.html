@@ -50,6 +50,7 @@
       <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Impor &amp; Ekspor</button>
     </div></div>
     <div class="mg"><div class="mgh">Strategi</div><div class="menu">
+      <button class="mrow" onclick="RETSET=true;closeSettings();openView('match')"><span class="mi"><span class="ms">auto_awesome</span></span>Adaptif &amp; Match</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openOdds()"><span class="mi"><span class="ms">percent</span></span>Peluang Spawn</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openRules()"><span class="mi"><span class="ms">tune</span></span>Syarat Jadi Trap</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Blacklist &amp; Valid Trap</button>
@@ -487,9 +488,11 @@
     <div id="oddsTray"></div>
   </div>
 </div>
-<div id="viewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeView()">
+<div id="viewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:24" onclick="if(event.target===this)closeView()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:500px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Strategi</b><button class="sm sq" onclick="closeView()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="seg" id="viewTabs"></div>
+    <div id="viewMain" style="display:flex;flex-direction:column;gap:12px">
     <div class="seg" id="stratTabs"></div>
     <div class="stt" style="margin-top:8px">Info Di Samping Kata</div>
     <div id="infoBody" class="infol" style="margin-top:-10px"></div>
@@ -499,6 +502,8 @@
     <div id="rshBody" class="infol" style="margin-top:-4px"></div>
     <div class="stt sep" id="opacTitle">Opacity Kategori</div>
     <div id="viewBody" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
+    <div id="adsBody" style="display:none;overflow:visible;flex:none;flex-direction:column;gap:0;margin:0 -16px -16px;border-top:1px solid var(--line)"></div>
   </div>
 </div>
 <div id="qaModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeAdd()">
@@ -518,9 +523,6 @@
 </div>
 <div id="banPlModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:28" onclick="if(event.target===this)banPlClose()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:min(92vh,820px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="banPlClose()" title="Kembali"><span class="ms">arrow_back</span></button><b style="font-size:15px;flex:1">Tempatkan Ban</b><button class="sm sq" onclick="banPlClose()" title="Tutup"><span class="ms">close</span></button></div><div id="banPlBody" style="overflow:auto;padding:0 16px 4px;display:flex;flex-direction:column;gap:14px;min-height:0"></div><div style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)"><button onclick="banPlClose()">Batal</button><button onclick="banPlSave()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">check</span> Simpan Perubahan</button></div></div>
-</div>
-<div id="adsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:24" onclick="if(event.target===this)closeAds()">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:min(92vh,820px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="closeAds()" title="Kembali"><span class="ms">arrow_back</span></button><b style="font-size:15px;flex:1">Pengaturan Match</b><button class="sm sq" onclick="closeAds()" title="Tutup"><span class="ms">close</span></button></div><div id="adsBody" style="overflow:auto;display:flex;flex-direction:column;gap:0;min-height:0;border-top:1px solid var(--line)"></div></div>
 </div>
 <div id="msdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:24" onclick="if(event.target===this)msdClose()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:min(92vh,760px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="msdClose()" title="Kembali"><span class="ms">arrow_back</span></button><div id="msdTitle" class="msdtl"></div><button class="sm sq" onclick="msdExport()" title="Ekspor match (JSON)"><span class="ms">backup</span></button><button class="sm sq" onclick="msOpenSave(MSD)" title="Ubah info"><span class="ms">edit</span></button><button class="sm sq" onclick="msdDelMatch()" title="Hapus match" style="color:#ff5f7e;border-color:#ff5f7e"><span class="ms">delete</span></button><button class="sm sq" onclick="msdClose()" title="Tutup"><span class="ms">close</span></button></div><div id="msdBody" style="overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0;padding:0 16px 16px"></div></div>
