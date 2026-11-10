@@ -2049,6 +2049,7 @@ const WEB_LOG = [
     'Mode Compact: jatah tampil per trap, bisa diatur per trap lewat dropdown di nama kotak grup; kotak angka tanpa bingkai',
     'Blacklist: tab Unchecked juga memuat awalan Unchecked dari match, dengan hitungan munculnya',
     'Ekor kuat: boleh punya sampai 3 jawaban lawan yang menjebak balik (bisa diatur di Strategi, Balasan Ekor Kuat); tidak lagi grup terpisah, masuk kategori teratas strategi dan diurutkan paling atas',
+    'Pencarian internet saat kata habis: hasil tiap sumber langsung tampil begitu selesai (tidak menunggu yang paling lambat), dan hanya sumber yang dinyalakan yang dicari',
     'Eksplor Solve Baru: opsi GBIF Termasuk epitet spesies (kata kedua nama ilmiah, mis. aliumbellatus), mati secara bawaan',
     'Info Di Kolom Trap: pilihan Peluang Spawn dan Trap Untukku, saling mematikan dengan info lain'] },
   { v: '1.30', d: '2026-11-09T21:19:00+08:00', t: [
@@ -3256,7 +3257,7 @@ function kbProgress() { const t = Date.now(); if (t - KBPT > 400) { KBPT = t; if
 // GBIF: genus + famili semua makhluk hidup. Game tampaknya hanya menerima takson yang tercatat di Indonesia, jadi tiap nama dicek ke GBIF (country=ID)
 async function kbGbif(p, o) {
   const get = async rank => { const r = await fetch(`https://api.gbif.org/v1/species/suggest?q=${encodeURIComponent(p)}&rank=${rank}&limit=100`); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
-  const lists = await Promise.all([get('GENUS'), get('FAMILY'), ...(KBCFG.gbifSp ? [get('SPECIES')] : [])]);
+  const lists = await Promise.all([get('GENUS'), get('FAMILY'), ...(KBCFG.gbifSp ? [Promise.race([get('SPECIES'), new Promise(r => setTimeout(() => r([]), 5000))]).catch(() => [])] : [])]);      // epitet spesies sering lambat: maksimal 5 detik tambahan, lewat itu dilewati supaya hasil lain tidak tertahan
   if (KBCFG.gbifSp && lists[2]) lists[2].forEach(x => {      // epitet spesies (kata kedua nama ilmiah): game menerimanya sebagai kata, mis. aliumbellatus dari Lupinus aliumbellatus
     const parts = (x.canonicalName || '').split(' '), t = kbNorm(parts[1] || '');
     if (/^[a-z]+$/.test(t) && t.startsWith(p) && !lists[0].some(g => kbNorm(g.canonicalName || '') === t)) lists[0].push({ canonicalName: t, key: x.key || x.nubKey, rank: 'SPECIES', kingdom: x.kingdom, sp: true });
@@ -3320,24 +3321,26 @@ async function kbWiktIndo(list, p) {
   const drop = new Set(); info.forEach((e, t) => { if (e.other && !e.id) drop.add(t); });
   return drop;
 }
-async function kbFindQ(p) {      // seperti kbFind, tapi tanpa menggambar ulang halaman Eksplor Solve Baru
+async function kbFindQ(p, onPart) {      // seperti kbFind, tanpa menggambar ulang halaman Eksplor Solve Baru; hanya sumber yang dinyalakan, dan tiap sumber yang selesai langsung memberi tahu (onPart) supaya hasilnya tampil tanpa menunggu yang paling lambat
   const o = KBO[p] = { state: 'load', wikt: [], wiki: [], gbif: [], err: [], dropped: 0, gbifInfo: new Map(), gbifTotal: 0, gbifChecked: 0 };
-  const jobs = [(async () => {
+  const part = () => { try { onPart && onPart(); } catch (e) { } }, jobs = [];
+  if (KBCFG.wikt) jobs.push((async () => {
     await kbWiki('https://id.wiktionary.org/w/api.php', p, o.wikt);
     try { const drop = await kbWiktIndo(o.wikt, p); o.dropped = drop.size; o.droppedList = [...drop].sort(); o.wikt = o.wikt.filter(w => !drop.has(w)); } catch (e) { o.langErr = true; }
-  })().catch(() => o.err.push('Wiktionary')),
-  kbWiki('https://id.wikipedia.org/w/api.php', p, o.wiki).catch(() => o.err.push('Wikipedia')),
-  kbGbif(p, o).catch(() => o.err.push('GBIF'))];
+  })().catch(() => o.err.push('Wiktionary')).then(part));
+  if (KBCFG.wiki) jobs.push(kbWiki('https://id.wikipedia.org/w/api.php', p, o.wiki).catch(() => o.err.push('Wikipedia')).then(part));
+  if (KBCFG.gbif) jobs.push(kbGbif(p, o).catch(() => o.err.push('GBIF')).then(part));
   await Promise.all(jobs); o.state = 'done';
 }
 function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otomatis, tampilkan kandidat dengan tanda "belum terverifikasi"
   const out = $('out'), o = KBO[a];
-  if (!o) { kbFindQ(a).then(() => { if (AOS && AOS.a === a && CURA === a) renderOnlineRec(a); }, () => {}); }
-  if (!o || o.state === 'load') { out.className = 'empty'; out.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet…'; return; }
-  const cs = kbCands(a).filter(c => !c.bad).slice(0, 40);
+  const again = () => { if (AOS && AOS.a === a && CURA === a) renderOnlineRec(a); };
+  if (!o) kbFindQ(a, again).then(again, () => {});
+  const ld = !o || o.state === 'load', cs = o ? kbCands(a).filter(c => !c.bad).slice(0, 40) : [];      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
+  if (ld && !cs.length) { out.className = 'empty'; out.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet…'; return; }
   if (!cs.length) { out.className = 'empty'; out.textContent = 'Tidak ada kata cocok, dan internet juga tidak menemukan kandidat.' + (o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
   out.className = 'netcol';
-  out.innerHTML = `<div class="gh" style="--gc:#38bdf8"><span class="ms" style="font-size:16px;vertical-align:-3px">public</span> Internet <span>(${cs.length})</span></div>` +
+  out.innerHTML = `<div class="gh" style="--gc:#38bdf8"><span class="ms" style="font-size:16px;vertical-align:-3px">public</span> Internet <span>(${cs.length})</span>${ld ? ' <span class="netspin"></span>' : ''}</div>` +
     cs.map(c => `<div class="w lw dl net" onclick="pick('${c.w}')"><span><b>${c.w.slice(0, a.length)}</b>${c.w.slice(a.length)}</span><div class="tails"><div class="tin"><i class="tp" style="--gc:#38bdf8">${c.src.map(kbShort).join(' · ')}</i><i class="tp" style="--gc:#fbbf24">Unverified</i><button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`).join('') +
     `<div class="status" style="padding:10px 4px;line-height:1.5">Kata ini dari Wiktionary, Wikipedia, atau GBIF dan tidak ada di kamusmu, jadi belum tentu diterima game. Klik untuk menyalin dan menandainya terpakai.</div>`;
 }
