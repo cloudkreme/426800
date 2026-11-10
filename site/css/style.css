@@ -1761,3 +1761,12 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .sigsel .sgb{display:inline-flex;align-items:flex-end;gap:5px;min-width:74px;height:28px}
 .sigsel .sgb i{display:block;width:14px;border-radius:3px;background:color-mix(in srgb,var(--c) 22%,transparent)}.sigsel .sgb i.on{background:var(--c)}
 .sigsel em{font-style:normal;font-weight:700;font-size:14px;min-width:42px;text-align:right;align-self:center}
+
+.kbchk{min-width:0}.kbchk>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.kbafo{margin:2px 0 8px 22px;width:auto}
+#afxBody .kbafx{margin:2px 0 0}
+
+.netcol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:none;margin:0;align-content:start}
+.netcol>.gh,.netcol>.more,.netcol>.status{grid-column:1/-1}.netcol .ngrp{color:var(--gc)}
+@media (max-width:620px){.netcol{grid-template-columns:1fr}}

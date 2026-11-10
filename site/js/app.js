@@ -2079,6 +2079,8 @@ const WEB_LOG = [
     'Eksplor Solve Baru: sumber opsional PubChem dan ChEBI (nama senyawa kimia), mati secara bawaan; kata yang sama dari beberapa sumber tampil sekali',
     'Eksplor Kata Baru: sumber opsional Imbuhan yang menebak bentuk kata dari kamusmu dengan imbuhan pilihanmu (akhiran, awalan dengan perubahan bunyi me- dan pe-, dan imbuhan gabungan seperti ke-an dan me-kan), mati secara bawaan dan tidak ada imbuhan terpilih sejak awal; hanya kata dasar yang terbukti bisa berimbuhan yang dipakai; pencarian kata di internet kini juga memakai file txt yang kamu unggah dan kata yang sama persis dengan yang dicari',
     'Impor dan Ekspor: Valid trap punya barisnya sendiri (sebelumnya hanya Blacklist yang bisa diekspor)',
+    'Pencarian internet saat kata habis: hasil dikelompokkan menurut sumbernya (GBIF, Wikipedia, Wiktionary, PubChem, ChEBI, file unggahan, lalu Imbuhan), dua kolom, dan pil hanya menandai sumber tambahan serta Unverified',
+    'Eksplor Kata Baru: pilihan imbuhan dipindah ke popup (tombol Pilih imbuhan) supaya panel sumber online tetap ringkas',
     'Blacklist: kolom Prediksi menampilkan angkanya walau datanya belum cukup (0/0,0 bila belum ada), dengan opacity dipudarkan',
     'Blacklist: urutan kolom Prediksi menaruh awalan tanpa data di paling bawah, naik atau turun (sebelumnya tanpa data muncul paling atas saat diurutkan turun, sehingga semuanya tampak 0,0)',
     'Trap Balik: Peluang Dua Huruf berupa sinyal yang digeser (0, 25, 50, 75, 100 persen) dengan warna dan batang mengikuti sinyal peluang lain',
@@ -3174,7 +3176,18 @@ function kbAffixGen(p, eq) {
   });
   return [...out];
 }
-function kbAfx(k) { const s = new Set(KBCFG.afx || []); s.has(k) ? s.delete(k) : s.add(k); KBCFG.afx = [...s]; kbSaveCfg(); KB.cc = new Map(); KB.order = null; kbRender(true); }
+function kbAfx(k) { const s = new Set(KBCFG.afx || []); s.has(k) ? s.delete(k) : s.add(k); KBCFG.afx = [...s]; kbSaveCfg(); KB.cc = new Map(); KB.order = null; kbRender(true); renderAfx(); }
+function kbAfxClear() { KBCFG.afx = []; kbSaveCfg(); KB.cc = new Map(); KB.order = null; kbRender(true); renderAfx(); }
+function renderAfx() {
+  const on = k => (KBCFG.afx || []).includes(k), btn = (k, t) => `<button type="button" class="kbafc${on(k) ? ' on' : ''}" onclick="kbAfx('${k}')">${t}</button>`;
+  const grp = (t, items) => `<div><div class="kbafl">${t}</div><div class="kbafx">${items}</div></div>`;
+  $('afxBody').innerHTML = `<div class="status" style="line-height:1.5">Tiap imbuhan yang dipilih dipasang ke kata dasar dari kamusmu untuk menebak kata baru. me- dan pe- otomatis berubah bunyi (hitung jadi menghitung, pukul jadi memukul).</div>`
+    + grp('Akhiran', AFX_SUF.map(s => btn('-' + s, '-' + s)).join('')) + grp('Awalan', AFX_PRE.map(s => btn(s + '-', s + '-')).join('')) + grp('Gabungan', AFX_CONF.map(s => btn(s, s)).join(''))
+    + `<label class="kbchk tr" title="Hanya kata dasar yang kamusmu sudah punya salah satu bentuk berimbuhannya (nama ilmiah tidak ikut)"><input type="checkbox" ${KBCFG.afxSmart !== false ? 'checked' : ''} onchange="kbCfg('afxSmart',this.checked);renderAfx()"> <span>Hanya kata dasar yang cocok</span></label>`
+    + `<div class="row" style="margin-top:2px"><button type="button" class="sm" onclick="kbAfxClear()"${(KBCFG.afx || []).length ? '' : ' disabled'}>Kosongkan</button><button type="button" class="sm" style="margin-left:auto" onclick="closeAfx()">Selesai</button></div>`;
+}
+function openAfx() { renderAfx(); $('afxModal').style.display = 'flex'; }
+function closeAfx() { $('afxModal').style.display = 'none'; }
 const kbNorm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // penyaring bentuk kata menurut pengumuman game (nama tumbuhan hanya disaring panjang & famili)
@@ -3470,18 +3483,24 @@ async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti 
   if (KBCFG.chebi) more.push(kbChebi(p, o).catch(() => o.err.push('ChEBI')).then(part));
   if (more.length) { o.more = true; part(); await Promise.race([Promise.all(more), new Promise(r => setTimeout(r, 7000))]); o.more = false; part(); }
 }
-function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otomatis, tampilkan kandidat dengan tanda "belum terverifikasi"
+const NET_ORDER = ['GBIF', 'Wikipedia', 'Wiktionary', 'PubChem', 'ChEBI'];      // urutan kelompok di hasil pencarian internet; file unggahan setelah ChEBI, tebakan Imbuhan paling akhir
+const NET_COL = { GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
+function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otomatis, kandidat dikelompokkan menurut sumbernya
   const out = $('out'), o = KBO[a];
   const again = () => { if (AOS && AOS.a === a && CURA === a) renderOnlineRec(a); };
   if (!o) kbFindQ(a, again).then(again, () => {});
   if (!KB.loaded) kbEnsure().then(again);      // sumber txt yang kamu unggah ikut dicari walau halaman Eksplor belum pernah dibuka
-  const ld = !o || o.state === 'load' || !!o.more, cs = kbCands(a, true).filter(c => !c.bad).slice(0, 40);      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
-  if (ld && !cs.length) { out.className = 'empty'; out.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet…'; return; }
-  if (!cs.length) { out.className = 'empty'; out.textContent = 'Tidak ada kata cocok, dan internet juga tidak menemukan kandidat.' + (o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
+  const ld = !o || o.state === 'load' || !!o.more, all = kbCands(a, true).filter(c => !c.bad);      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
+  if (ld && !all.length) { out.className = 'empty'; out.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet…'; return; }
+  if (!all.length) { out.className = 'empty'; out.textContent = 'Tidak ada kata cocok, dan internet juga tidak menemukan kandidat.' + (o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
+  const rank = s => { const i = NET_ORDER.indexOf(s); return i >= 0 ? i : s === 'Imbuhan' ? 999 : NET_ORDER.length; }, groups = new Map();
+  all.forEach(c => { const g = c.src.slice().sort((x, y) => rank(x) - rank(y))[0] || 'Lainnya'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });      // satu kata masuk kelompok sumber terprioritas; sumber lainnya jadi pil
+  const order = [...groups.keys()].sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1));
   out.className = 'netcol';
-  out.innerHTML = `<div class="gh" style="--gc:#38bdf8"><span class="ms" style="font-size:16px;vertical-align:-3px">public</span> Internet <span>(${cs.length})</span>${ld ? ' <span class="netspin"></span>' : ''}</div>` +
-    cs.map(c => `<div class="w lw dl net" onclick="pick('${c.w}')"><span><b>${c.w.slice(0, a.length)}</b>${c.w.slice(a.length)}</span><div class="tails"><div class="tin"><i class="tp" style="--gc:#38bdf8">${c.src.map(kbShort).join(' · ')}</i><i class="tp" style="--gc:#fbbf24">Unverified</i><button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`).join('') +
-    `<div class="status" style="padding:10px 4px;line-height:1.5">Kata ini dari Wiktionary, Wikipedia, atau GBIF dan tidak ada di kamusmu, jadi belum tentu diterima game. Klik untuk menyalin dan menandainya terpakai.</div>`;
+  const row = (c, g) => { const other = c.src.filter(s => s !== g); return `<div class="w lw dl net" onclick="pick('${c.w}')"><span><b>${c.w.slice(0, a.length)}</b>${c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<i class="tp" style="--gc:#38bdf8" title="Juga ditemukan di sumber ini">${other.map(kbShort).join(' · ')}</i>` : ''}<i class="tp" style="--gc:#fbbf24">Unverified</i><button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
+  out.innerHTML = `<div class="gh" style="--gc:#38bdf8"><span class="ms" style="font-size:16px;vertical-align:-3px">public</span> Internet <span>(${all.length})</span>${ld ? ' <span class="netspin"></span>' : ''}</div>` +
+    order.map(g => { const l = groups.get(g).slice(0, 60); return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)} <span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : ''); }).join('') +
+    `<div class="status" style="padding:10px 4px;line-height:1.5">Kata ini dari sumber di atas dan tidak ada di kamusmu, jadi belum tentu diterima game. Klik untuk menyalin dan menandainya terpakai.</div>`;
 }
 async function kbFind(p) {
   if (!KBCFG.wikt && !KBCFG.wiki && !KBCFG.gbif && !KBCFG.pubchem && !KBCFG.chebi) { toast('Nyalakan minimal satu sumber online'); return; }
@@ -3793,7 +3812,7 @@ function kbRender(keep, focusId) {
   const nMode = { [KB.mode]: rows.length, [KB.mode === 'end' ? 'start' : 'end']: kbRows(KB.mode === 'end' ? 'start' : 'end').length };
   const opt = (v, t, cur, c) => `<option value="${v}"${c ? ` data-c="${c}"` : ''}${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
   const lens = [0]; for (let L = 2; L <= M; L++) lens.push(L);
-  const chk = (k, label, cls) => `<label class="kbchk${cls ? ' ' + cls : ''}"${cls && cls.includes('tr') ? ` title="${label}"` : ''}><input type="checkbox" ${KBCFG[k] ? 'checked' : ''} onchange="kbCfg('${k}',this.checked)"> <span>${label}</span></label>`;
+  const chk = (k, label, cls, tip) => `<label class="kbchk${cls ? ' ' + cls : ''}" title="${esc(tip || label)}"><input type="checkbox" ${KBCFG[k] ? 'checked' : ''} onchange="kbCfg('${k}',this.checked)"> <span>${label}</span></label>`;
   const srcs = KB.src.map(x => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" style="font-size:18px;margin:0;color:${x.kind === 'tumbuhan' ? '#22c55e' : x.kind === 'campuran' ? 'var(--warn)' : 'var(--mute)'}" title="${x.kind === 'tumbuhan' ? 'Nama ilmiah' : x.kind === 'campuran' ? 'Campuran' : 'Kata umum'}">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button class="sm sq" onclick="kbSrcHide('${x.id}')" data-tip="${KBHIDE.has(x.id) ? 'Disembunyikan. Klik untuk memakainya lagi' : 'Sembunyikan (tidak dipakai, tanpa dihapus)'}"><span class="ms">${KBHIDE.has(x.id) ? 'visibility_off' : 'visibility'}</span></button><button class="sm sq" onclick="kbSrcDel('${x.id}')" data-tip="Hapus sumber ini"><span class="ms">delete</span></button></div>`).join('') || '<div class="kbnote">Belum ada file. Unggah daftar kata untuk mendapat kandidat.</div>';
   el.innerHTML = `
     <div class="dhead"><h2 class="dtitle">Eksplor Kata Baru</h2></div>
@@ -3825,10 +3844,10 @@ function kbRender(keep, focusId) {
           <div style="margin-top:8px"><label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--ok);color:var(--ok);border-radius:8px;font-size:13px"><span class="ms" style="margin:0;font-size:18px">upload_file</span> Unggah file<input type="file" id="kbFile" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv" style="display:none" onchange="kbPick(this.files[0])"></label></div>
           <p class="kbnote">.txt, .csv, .json, .tsv</p></div>
         <div class="panel"><h3>Sumber online</h3>
-          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF: Global Biodiversity Information Facility', 'tr')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub') + chk('gbifSp', 'Termasuk epitet spesies (kata kedua nama ilmiah)', 'sub') : ''}${chk('pubchem', 'PubChem: nama senyawa kimia', 'tr')}${chk('chebi', 'ChEBI: nama senyawa kimia (lewat EBI)', 'tr')}${chk('affix', 'Imbuhan: tebak bentuk kata dari kamusmu + imbuhan', 'tr')}${KBCFG.affix ? `<div class="kbafx" title="Pilih imbuhan yang dipakai"><span class="kbafl">Akhiran</span>${AFX_SUF.map(s => `<button type="button" class="kbafc${(KBCFG.afx || []).includes('-' + s) ? ' on' : ''}" onclick="kbAfx('-${s}')">-${s}</button>`).join('')}<span class="kbafl">Awalan (me- dan pe- otomatis berubah bunyi)</span>${AFX_PRE.map(s => `<button type="button" class="kbafc${(KBCFG.afx || []).includes(s + '-') ? ' on' : ''}" onclick="kbAfx('${s}-')">${s}-</button>`).join('')}<span class="kbafl">Gabungan</span>${AFX_CONF.map(s => `<button type="button" class="kbafc${(KBCFG.afx || []).includes(s) ? ' on' : ''}" onclick="kbAfx('${s}')">${s}</button>`).join('')}</div>${chk('afxSmart', 'Hanya kata dasar yang cocok berimbuhan (kamusmu sudah punya bentuk berimbuhannya)', 'sub')}` : ''}
+          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF', 'tr', 'GBIF: Global Biodiversity Information Facility')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub tr') + chk('gbifSp', 'Termasuk epitet spesies', 'sub tr', 'Epitet spesies = kata kedua nama ilmiah, mis. aliumbellatus dari Lupinus aliumbellatus') : ''}${chk('pubchem', 'PubChem: nama senyawa', 'tr', 'PubChem: nama senyawa kimia')}${chk('chebi', 'ChEBI: nama senyawa', 'tr', 'ChEBI: nama senyawa kimia (lewat EBI)')}${chk('affix', 'Imbuhan: tebakan dari kamus', 'tr', 'Tebak bentuk kata dari kamusmu + imbuhan pilihanmu')}${KBCFG.affix ? `<button type="button" class="kbbtn kbafo" onclick="openAfx()"><span class="ms">tune</span> Pilih imbuhan (${(KBCFG.afx || []).length})</button>` : ''}
           </div>
         <div class="panel"><h3>Penyaring game <span class="ms kbq" data-tip="• Panjang 3–15 huruf.&#10;• Tanpa pola asing (ph, th, ck, gh, q, x, dll) dan akhiran Inggris/Latin (-tion, -ment, -ous, dll).&#10;• Nama ilmiah: hanya panjang dan famili (-aceae).">help</span></h3>
-          ${chk('filt', 'Terapkan kriteria bentuk kata')}${chk('strict2', 'Tolak akhiran dua konsonan selain ng, ks, rs, ns, st, rt, rk')}          </div>
+          ${chk('filt', 'Terapkan kriteria bentuk kata', 'tr')}${chk('strict2', 'Tolak akhiran dua konsonan', 'tr', 'Tolak akhiran dua konsonan selain ng, ks, rs, ns, st, rt, rk')}          </div>
         <div class="panel"><h3>Diabaikan</h3><p class="kbnote" style="margin:0 0 8px">${KBIGN.size.toLocaleString('id-ID')} kata tidak direkomendasikan lagi.</p><button class="sm" onclick="kbIgnOpen()"><span class="ms">visibility_off</span> Kelola</button></div>
       </aside>
     </div>`;

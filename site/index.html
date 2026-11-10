@@ -499,6 +499,9 @@
     <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0"></div>
   </div>
 </div>
+<div id="afxModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)closeAfx()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:min(92vh,720px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><b style="font-size:15px;flex:1">Pilih Imbuhan</b><button class="sm sq" onclick="closeAfx()" title="Tutup"><span class="ms">close</span></button></div><div id="afxBody" style="overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;min-height:0"></div></div>
+</div>
 <div id="qaModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeAdd()">
   <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
     <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Tambah Kata</b><button class="sm" onclick="cekOpen('')" title="Tempel hasil cek bot"><span class="ms">fact_check</span></button><button class="sm" onclick="closeAdd();openDb('custom')" title="Buka Database Kata"><span class="ms">database</span></button><button class="sm sq" onclick="closeAdd()" title="Tutup"><span class="ms">close</span></button></div>
