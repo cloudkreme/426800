@@ -144,6 +144,16 @@ if (!AD.bv) { AD.ban = false; AD.bv = 1; }      // Baca ban-ku mati bawaan (sebe
 const INF = { prev: '', ev: [] };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
 if (!Array.isArray(AD.log)) AD.log = [];
 const ADS = new Set(AD.spent || []);
+// ---- KESEMPATAN TERAKHIR: trap yang sudah memakan korban SEKALI (tercatat 'spent' satu kali) masih bisa dipicu lagi lewat lempar koin
+// (bisa kena trap, atau gagal dan hanya keluar satu huruf). Kena = kadaluarsa (spent kedua). Gagal tidak terbaca scan, jadi tetap tampil (pudar) sampai reset.
+let ADLK = null;
+const adLastSet = () => {
+  if (ADLK && ADLK.n === AD.log.length && ADLK.o === (AD.off || 0) && ADLK.a === ADS.size) return ADLK.s;
+  const c = {}; AD.log.forEach(e => { if (e && e.c === 'spent') c[e.t] = (c[e.t] || 0) + 1; });
+  ADLK = { n: AD.log.length, o: AD.off || 0, a: ADS.size, s: new Set([...ADS].filter(t => c[t] === 1)) };
+  return ADLK.s;
+};
+const adLast = t => ADS.has(t) && adLastSet().has(t);
 // awalan yang pernah muncul di game (dicatat tiap scan OCR). Tidak dihapus oleh reset: ini pengetahuan permanen tentang game.
 // ---- BAN: awalan yang diban (oleh kamu atau lawan) tidak akan muncul di match, jadi dikeluarkan dari kemungkinan awalan.
 // Ban kamu bertahan antar game (preset ban di game); ban lawan dikosongkan saat reset.
@@ -198,7 +208,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' });
+const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
 let ADB = new Set();      // awalan hasil tebakan dari ban kamu (diisi tiap adList dihitung): selalu masuk blok Serangan Dari Ban, berapa pun sisa solve-nya
 const adMerged = t => t !== 'a-5' && t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya); Serangan Dari Ban tidak pernah digabung
 function adMergeTog(t) { if (t === 'a-5') return; AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
@@ -219,16 +229,16 @@ function adKeys(near) {
 function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
   ADB = new Set(); if (!AD.on) return [];
   ADB = adBanSet();
-  const M = MAXLEN[GM], out = [];
-  for (const t of adKeys(true)) {
-    if (ADS.has(t) || BL.has(t) || banSet().has(t) || t.length > M || !adReal(t)) continue;
+  const M = MAXLEN[GM], out = [], LS = adLastSet(), keys = new Set(adKeys(true)); LS.forEach(t => keys.add(t));      // trap kesempatan terakhir ikut walau belum tentu ada di AD.seen
+  for (const t of keys) {
+    if ((ADS.has(t) && !LS.has(t)) || BL.has(t) || banSet().has(t) || t.length > M || !adReal(t)) continue;
     if (AD.sc === 'mine' || AD.sc === 'valid') { const mine = GROUPS.some(g => g.suffixes.includes(t)); if (!mine && (AD.sc === 'mine' || !(VALIDM.has(t) || CONF[t]))) continue; }
     const rem = solvesLeft(t), ec = endCount(t);
     if (rem > 3 || !endOk(t, ec, rem)) continue;
-    out.push({ t, rem, ec });
+    out.push({ t, rem, ec, last: LS.has(t) });
   }
   { const have = new Set(out.map(x => x.t)); adBanSet().forEach(t => { if (have.has(t) || ADS.has(t) || BL.has(t) || banSet().has(t) || t.length > M || startCount(t) < 2) return; out.push({ t, rem: solvesLeft(t), ec: endCount(t) }); }); }
-  out.sort((a, b) => a.rem - b.rem || b.ec - a.ec || (a.t < b.t ? -1 : 1));
+  out.sort((a, b) => a.rem - b.rem || (a.last ? 1 : 0) - (b.last ? 1 : 0) || b.ec - a.ec || (a.t < b.t ? -1 : 1));      // kesempatan terakhir di bawah trap habis biasa
   return out.map(x => x.t);
 }
 let AD_LAST = { v: '', t: 0 };
@@ -972,7 +982,7 @@ function tailBase(w) {
     if (capHit(t)) { tails.push({ t, L, ok: false, why: 'batas' }); continue; }                 // awalan 2 huruf sudah mencapai batas muncul
     if (banSet().has(t)) { tails.push({ t, L, ok: false, why: 'ban' }); continue; }                // awalan diban: tidak akan muncul
     if (BL.has(t)) { tails.push({ t, L, ok: false, why: 'blacklist' }); continue; }            // awalan di blacklist: dianggap tidak bisa spawn sama sekali
-    if (AD.on && ADS.has(t)) { tails.push({ t, L, ok: false, why: 'spent' }); continue; }     // trap yang sudah memakan korban tidak muncul lagi
+    if (AD.on && ADS.has(t) && !adLast(t)) { tails.push({ t, L, ok: false, why: 'spent' }); continue; }     // trap yang sudah memakan korban tidak muncul lagi
     if (tot <= 1 && !(tot === 1 && getSM().has(t))) { tails.push({ t, L, ok: false, why: 'solve' }); continue; }
     if (base <= 0) { tails.push({ t, L, ok: false, why: 'peluang' }); continue; }    // panjang ini tidak mungkin di ronde ini
     const ec = endCount(t), rem = solvesAfter(t, w);
@@ -1050,7 +1060,7 @@ const blth = (k, t, cls, tip) => `<th class="${cls}"><button${tip ? ` data-tip="
 function blTab(t) { BLT = t; BLCAP = 150; BLOPEN = ''; BLSEL.clear(); renderBl(); }
 function tailF(t, L, own, c, O, SM) {      // apakah t (panjang L) akan jadi trap bagi pemain berikutnya; own = kata yang dijawab juga berawalan t (satu solve ikut terpakai)
   const tot = startCount(t);
-  if (!banSet().has(t) && !BL.has(t) && !(AD.on && ADS.has(t)) && !(tot <= 1 && !(tot === 1 && SM.has(t))) && (+O[L] || 0) > 0) {
+  if (!banSet().has(t) && !BL.has(t) && !(AD.on && ADS.has(t) && !adLast(t)) && !(tot <= 1 && !(tot === 1 && SM.has(t))) && (+O[L] || 0) > 0) {
     const ec = endCount(t), rem = solvesLeft(t) - (own ? 1 : 0), few = rem <= CFG.maxSolve;
     const ratio = endOk(t, ec, rem) && few ? ec / Math.max(rem, 0.5) : 0;
     return (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
@@ -1081,7 +1091,7 @@ function counterTraps(t) {                    // kalau lawan menjawab dengan awa
 }
 function syncCaches() {
   EO = null;                       // kosongkan cache kalau ada yang berubah (grup, kata terpakai, peluang, mode, pengaturan)
-  const sig = [GM, MAXLEN[GM], RANKED, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[GM]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', EVV, CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
+  const sig = [GM, MAXLEN[GM], RANKED, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[GM]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', EVV, CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
     GROUPS.map(g => g.off ? '' : g.suffixes.join(',')).join(';')].join('|');
   if (sig !== SIG) { SIG = sig; SMC = null; DCACHE = new Map(); CTC.clear(); TSM.clear(); TFM.clear(); warmBg(); }
 }
@@ -1110,7 +1120,7 @@ function sendsTrap(x) {                       // apakah kata x (jawaban lawan) b
     if (!own) { const m = TFM.get(t); if (m !== undefined) { if (m) return true; continue; } }
     let f = false;
     const tot = startCount(t);
-    if (!banSet().has(t) && !BL.has(t) && !(AD.on && ADS.has(t)) && !(tot <= 1 && !(tot === 1 && SM.has(t))) && (+O[L] || 0) > 0) {
+    if (!banSet().has(t) && !BL.has(t) && !(AD.on && ADS.has(t) && !adLast(t)) && !(tot <= 1 && !(tot === 1 && SM.has(t))) && (+O[L] || 0) > 0) {
       const ec = endCount(t), rem = solvesLeft(t) - (own ? 1 : 0), few = rem <= CFG.maxSolve;
       const ratio = endOk(t, ec, rem) && few ? ec / Math.max(rem, 0.5) : 0;
       f = (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
@@ -1494,7 +1504,7 @@ function setStrat(v) {
 }
 // semua akhiran milik grupmu yang cocok dengan kata (peta akhiran -> {gi, si}), pakai peta supaya cepat
 // semua akhiran di grupmu ikut (termasuk yang 1 solve: kamus bisa belum lengkap); grup yang disembunyikan (g.off) tidak dihitung
-const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM] || capHit(s)) return; m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s); m.set(s, { gi: g, rk: adRk(g), si, suf: s }); }); return m; };
+const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM] || capHit(s)) return; m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s), lc = adLast(s); m.set(s, { gi: g, rk: adRk(g) + (lc ? 0.005 : 0), si, suf: s, last: lc }); }); return m; };      // last = kesempatan terakhir (lempar koin): tetap dihitung trap, tampil pudar, di bawah Trap Habis biasa
 function allMatches(w, SM) {
   const n = w.length, out = [];
   for (let L = 1; L <= STATL && L < n; L++) { const x = SM.get(w.slice(n - L)); if (x) out.push(x); }
@@ -2557,12 +2567,12 @@ function adCard(tokens, showEmpty) {      // satu kartu: tingkat Adaptif (Trap H
   const ban = tokens.length === 1 && tokens[0] === 'a-5', all = adList(), l = all.filter(t => tokens.includes('a' + adGi(t)));
   if (!l.length && !(showEmpty && !ban) && !(ban && AD.ban)) return '';      // kartu Adaptif pertama dan kartu Serangan Dari Ban (bila aktif) tetap tampil walau kosong, supaya posisinya terlihat
   const rows = l.map((t, i) => {
-    const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0;
-    return `<div class="sr" data-si="${i}" title="${stTip(e, rem, tot)} · muncul ${n}×">
+    const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t);
+    return `<div class="sr${lc ? ' lc' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · muncul ${n}×${lc ? ' · Kesempatan terakhir: sudah memakan korban, tinggal lempar koin' : ''}">
           <div class="rkb" style="cursor:default" title="Urutan bahaya: solve paling sedikit dulu">#${i + 1}</div>
           <b class="sn">${t}</b>
-          <span class="rt">${strength(e, rem, tot)}<small class="sv${rem <= 0 ? ' bad' : ''}" title="${stTip(e, rem, tot)}">${rem}</small></span>
-          <button class="sm" onclick="adDismiss('${t}')" title="Keluarkan dari Adaptif"><span class="ms">close</span></button>
+          <span class="rt">${strength(e, rem, tot)}${lc ? '<span class="ms" style="font-size:15px;vertical-align:middle" title="Lempar koin">toll</span>' : `<small class="sv${rem <= 0 ? ' bad' : ''}" title="${stTip(e, rem, tot)}">${rem}</small>`}</span>
+          <button class="sm"${lc ? ' style="visibility:hidden"' : ''} onclick="adDismiss('${t}')" title="Keluarkan dari Adaptif"><span class="ms">close</span></button>
         </div>`;
   }).join('');
   return `<div class="grp ad${ban ? ' ban' : ''}${rows ? '' : ' empty'}" style="--gc:${ban ? BANC : ADC}"><div class="hd"><div class="rkb" title="${ban ? 'Serangan Dari Ban' : 'Mode Adaptif'}"><span class="ms">${ban ? 'target' : 'auto_awesome'}</span></div><span class="nm nmt">${ban ? 'Serangan Dari Ban' : 'Adaptif'} (${l.length})</span></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
@@ -4856,6 +4866,9 @@ function render(res, a, b) {
   // urutan mengikuti strategi. Di kolom kanan, urutan grup tetap yang utama; di dalam grup, skor strategi lalu peluang memicu trapmu
   const abc = (x, y) => (x.w < y.w ? -1 : 1);
   trap.sort((x, y) => rkOf(x.p) - rkOf(y.p) || (x.bn ? 1 : 0) - (y.bn ? 1 : 0) || y.sc - x.sc || y.pReg - x.pReg || y.ms.length - x.ms.length || x.p.si - y.p.si || abc(x, y));
+  { const lcN = {}, lcSeen = new Set(); trap.forEach(x => { if (x.p.last) lcN[x.p.suf] = (lcN[x.p.suf] || 0) + 1; });      // kesempatan terakhir: hanya SATU kata (yang terbaik menurut urutan) per trap yang ditampilkan, sisanya disembunyikan
+    const keep = trap.filter(x => { if (!x.p.last) return true; if (lcSeen.has(x.p.suf)) return false; lcSeen.add(x.p.suf); x.lcHid = lcN[x.p.suf] - 1; return true; });
+    trap.length = 0; keep.forEach(x => trap.push(x)); }
   live.sort((x, y) => (x.bn ? 1 : 0) - (y.bn ? 1 : 0) || y.p - x.p || y.ec - x.ec || abc(x, y));
   [bncN, bncA].forEach(l => l.sort((x, y) => y.bn.rem - x.bn.rem || y.sc - x.sc || abc(x, y)));      // yang solvenya masih banyak (terang) dulu, yang habis (gelap) paling bawah
   const sLen = ts => strongLen(ts);      // ekor kuat (solve sedikit, balasan lawan sedikit) = langsung kategori teratas, dan paling atas di dalamnya (2 huruf dulu)
@@ -4901,7 +4914,7 @@ function render(res, a, b) {
   }
   const per = {}; trap.forEach(t => per[t.p.gi] = (per[t.p.gi] || 0) + 1);
   let lastG = null; const cmpShown = {}, cmpSufN = {}, cmpSufs = {}; CMPHID = {}; trap.forEach(t => { (cmpSufs[t.p.gi] = cmpSufs[t.p.gi] || new Set()).add(t.p.suf); });      // trap berbeda yang terlihat per blok
-  trap.slice(0, (CMP.on || CMPF) ? trap.length : CAP).forEach(({ w, ms, p, rem, pReg, ts, bn }) => {      // Mode Compact: batas per blok yang berlaku, jadi semua grup tetap kebagian
+  trap.slice(0, (CMP.on || CMPF) ? trap.length : CAP).forEach(({ w, ms, p, rem, pReg, ts, bn, lcHid }) => {      // Mode Compact: batas per blok yang berlaku, jadi semua grup tetap kebagian
     if (p.gi !== lastG) {
       if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
       lastG = p.gi; const g = p.gi < 0 ? { name: '', suffixes: adList().filter(t => adGi(t) === p.gi) } : GROUPS[p.gi];
@@ -4921,7 +4934,7 @@ function render(res, a, b) {
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
     const sfxHtml = nest ? `<span class="sfx ul" style="color:${gcolor(lo.gi)};--uc:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span style="color:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
     const tk = tier(endCount(p.suf), rem), totS = startCount(p.suf);
-    right += `<div class="w g${bn ? bncCls(bn) : ''}${rem <= 0 ? ' live' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}" style="--gc:${gcolor(p.gi)}${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
+    right += `<div class="w g${bn ? bncCls(bn) : ''}${rem <= 0 ? ' live' : ''}${p.last ? ' lc' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}"${p.last ? ` title="Kesempatan terakhir (lempar koin, bisa kena atau gagal)${lcHid ? ' · ' + lcHid + ' kata lain berakhiran ini disembunyikan' : ''}"` : ''} style="--gc:${gcolor(p.gi)}${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
   });
   if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
   if (!(CMP.on || CMPF) && trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} · tampilkan</div>`;
