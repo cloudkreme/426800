@@ -5046,8 +5046,8 @@ function render(res, a, b) {
 
   out.className = 'cols';
   const _p3 = performance.now(); window.__prof = { classify: _p1 - _p0, sort: _p2 - _p1, html: _p3 - _p2 };
-  out.innerHTML = `<div class="col"><div class="list">${left || '<div class="more">—</div>'}${a && !b ? '<div id="netSec" class="netcol netsec"></div>' : ''}</div></div>
-    <div class="col"><div class="list">${right}</div></div>`;
+  out.innerHTML = `<div class="col"><div class="list">${left || '<div class="more">—</div>'}</div></div>
+    <div class="col"><div class="list">${right}</div></div>${a && !b ? '<div id="netSec" class="netcol netsec"></div>' : ''}`;
   if (a && !b) renderOnlineRec(a, $('netSec'));
   $('count').textContent = res.length.toLocaleString('id-ID') + ' cocok';
   fitTails(); requestAnimationFrame(() => requestAnimationFrame(fitTails)); setTimeout(fitTails, 200); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitTails());
