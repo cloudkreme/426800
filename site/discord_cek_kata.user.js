@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         426800 - Discord Search Sync (Cek Kata, Trap, Solve, Trigger)
+// @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.2.0
-// @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari bot Sierra di panel Search Discord Web lalu kirim ke popup review di 426800 (prioritas pesan terbaru).
+// @version      2.3.0
+// @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
 // @match        https://426800.vercel.app/*
@@ -20,12 +20,12 @@
 (function () {
   'use strict';
 
-  const PAYLOAD_KEY = 'wh_discord_payload_v2';
-  const APPLIED_KEY = 'wh_discord_applied_ts';
+  const PAYLOAD_KEY = 'wh_discord_payload_v3';
+  const APPLIED_KEY = 'wh_discord_applied_ts_v3';
   const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
 
   // =========================================================================
-  // BAGIAN 1: SISI 426800 (Popup Review 3 Kotak: Valid, Sudah Ada, Tidak Valid)
+  // BAGIAN 1: SISI 426800
   // =========================================================================
   if (location.hostname !== 'discord.com') {
     const lsGet = (k, d) => {
@@ -36,7 +36,6 @@
       try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
     };
 
-    // Baca kamus dasar dari IndexedDB (wh_dict -> d -> 'dict') agar deteksi "Sudah Ada" akurat
     function getExistingWordSet() {
       return new Promise((resolve) => {
         const set = new Set(lsGet('wh_custom_v1', []));
@@ -76,16 +75,16 @@
         el.style.cssText = [
           'position:fixed', 'right:16px', 'bottom:16px', 'z-index:99999',
           'display:flex', 'align-items:center', 'gap:10px', 'padding:10px 14px',
-          'background:#181b22', 'color:#f2f3f5', 'border:1px solid #23a55a',
-          'border-radius:10px', 'box-shadow:0 8px 24px rgba(0,0,0,.5)',
-          'font:12px/1.4 Inter,system-ui,sans-serif', 'max-width:420px'
+          'background:var(--card,#14171d)', 'color:var(--text,#f2f3f5)',
+          'border:1px solid var(--ok,#22c55e)', 'border-radius:10px',
+          'box-shadow:0 8px 24px rgba(0,0,0,.5)', 'font-size:12px', 'max-width:400px'
         ].join(';');
         document.body.appendChild(el);
       }
       el.innerHTML = `
-        <div style="flex:1"><b style="color:#3dffb0">426800 · Sinkron Discord</b><br><span>${summary}</span></div>
-        <button id="wh-tm-reload" style="background:#23a55a;color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:11px;white-space:nowrap">Refresh</button>
-        <button id="wh-tm-close" style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:14px;padding:0 2px">✕</button>
+        <div style="flex:1"><b>Sinkron Discord</b><div style="color:var(--mute,#9ca3af);margin-top:2px">${summary}</div></div>
+        <button id="wh-tm-reload" style="border-color:var(--ok,#22c55e);color:var(--ok,#22c55e)">Refresh</button>
+        <button id="wh-tm-close" class="sm sq" title="Tutup"><span class="ms">close</span></button>
       `;
       document.getElementById('wh-tm-reload').onclick = () => location.reload();
       document.getElementById('wh-tm-close').onclick = () => el.remove();
@@ -99,156 +98,243 @@
       const existing = await getExistingWordSet();
       const rawValid = Array.isArray(p.wordsValid) ? p.wordsValid.map(clean).filter((w) => w.length >= 2) : [];
       const rawInvalid = Array.isArray(p.wordsInvalid) ? p.wordsInvalid.map(clean).filter((w) => w.length >= 2) : [];
-      const trapsValid = Array.isArray(p.trapsValid) ? p.trapsValid.map(clean).filter(Boolean) : [];
-      const trapsInvalid = Array.isArray(p.trapsInvalid) ? p.trapsInvalid.map(clean).filter(Boolean) : [];
+      const traps = Array.isArray(p.traps) ? p.traps : [];
 
       const validBaru = rawValid.filter((w) => !existing.has(w));
       const sudahAda = rawValid.filter((w) => existing.has(w));
       const invalidAda = rawInvalid.filter((w) => existing.has(w));
 
-      // State pilihan user
       const selValid = new Set(validBaru);
-      const selInvalid = new Set(invalidAda); // default hanya centang kata invalid yang memang ada di kamus
-      const selTrapsV = new Set(trapsValid);
-      const selTrapsI = new Set(trapsInvalid);
+      const selInvalid = new Set(invalidAda);
+      const selTraps = new Set(traps.map((t) => t.t));
+
+      const hasWords = rawValid.length > 0 || rawInvalid.length > 0;
+      const hasTraps = traps.length > 0;
+      let activeTab = hasTraps && !hasWords ? 'trap' : 'kata';
+
+      const preData = lsGet('wh_presets_v3', null);
+      let selMode = lsGet('wh_gm', 'brutal') === 'normal' ? 'normal' : 'brutal';
+      let selPreIdx = 0;
+      let selGrpIdx = 0;
 
       const old = document.getElementById('wh-tm-modal');
       if (old) old.remove();
 
       const overlay = document.createElement('div');
       overlay.id = 'wh-tm-modal';
-      overlay.style.cssText = [
-        'position:fixed', 'inset:0', 'background:rgba(0,0,0,.78)', 'z-index:99999',
-        'display:flex', 'align-items:center', 'justify-content:center', 'padding:16px',
-        'font:13px/1.45 Inter,system-ui,sans-serif', 'color:#f2f3f5'
-      ].join(';');
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
 
       const card = document.createElement('div');
       card.style.cssText = [
         'background:var(--card,#14171d)', 'border:1px solid var(--line,#272c38)',
-        'border-radius:14px', 'max-width:560px', 'width:100%', 'max-height:90vh',
-        'display:flex', 'flex-direction:column', 'gap:12px', 'padding:16px',
-        'box-shadow:0 16px 48px rgba(0,0,0,.6)'
+        'border-radius:14px', 'max-width:600px', 'width:100%', 'max-height:90vh',
+        'display:flex', 'flex-direction:column', 'gap:12px', 'padding:16px'
       ].join(';');
 
-      const chipBoxStyle = 'display:flex;flex-wrap:wrap;gap:6px;max-height:130px;overflow-y:auto;padding:10px;border-radius:10px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)';
+      const boxCss = 'display:flex;flex-wrap:wrap;gap:6px;max-height:125px;overflow-y:auto;padding:10px;border-radius:10px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)';
 
       card.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px">
-          <b style="font-size:15px;flex:1">Hasil cek bot (Discord)</b>
-          <button id="wh-tm-x" style="background:var(--bg,#0d1015);color:#b5bac1;border:1px solid var(--line,#272c38);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px">✕</button>
+          <b style="font-size:15px;flex:1">Hasil cek bot</b>
+          <button id="wh-tm-x" class="sm sq" title="Tutup"><span class="ms">close</span></button>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px;font-weight:700">
-          <span style="padding:3px 9px;border-radius:99px;background:rgba(35,165,90,.16);color:#3dffb0;border:1px solid rgba(61,255,176,.35)">${validBaru.length} VALID BARU</span>
-          <span style="padding:3px 9px;border-radius:99px;background:rgba(148,163,184,.12);color:#9ca3af;border:1px solid rgba(148,163,184,.25)">${sudahAda.length} SUDAH ADA</span>
-          <span style="padding:3px 9px;border-radius:99px;background:rgba(242,63,67,.14);color:#ff6b7a;border:1px solid rgba(242,63,67,.35)">${rawInvalid.length} TIDAK VALID</span>
-          ${(trapsValid.length || trapsInvalid.length) ? `<span style="padding:3px 9px;border-radius:99px;background:rgba(88,101,242,.18);color:#9aa5ff;border:1px solid rgba(88,101,242,.4)">TRAP: +${trapsValid.length} / -${trapsInvalid.length}</span>` : ''}
-        </div>
+        ${hasWords && hasTraps ? `
+        <div class="seg" style="display:flex">
+          <button id="wh-tab-kata" class="dbt" style="flex:1">Kata (${rawValid.length + rawInvalid.length})</button>
+          <button id="wh-tab-trap" class="dbt" style="flex:1">Trap (${traps.length})</button>
+        </div>` : ''}
 
-        <div style="overflow-y:auto;display:flex;flex-direction:column;gap:10px;min-height:0">
-          <!-- Kotak 1: Valid Baru -->
+        <div id="wh-pane-kata" style="display:none;flex-direction:column;gap:10px;overflow-y:auto;min-height:0">
           <div style="display:flex;flex-direction:column;gap:6px">
             <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px">
-              <b style="color:#3dffb0">Valid (${validBaru.length})</b>
+              <b style="color:var(--ok,#22c55e)">Valid (${validBaru.length})</b>
               <span style="display:flex;gap:6px">
-                <button id="wh-tm-vall" style="background:none;border:1px solid var(--line,#272c38);color:#d1d5db;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px">Pilih semua</button>
-                <button id="wh-tm-vclr" style="background:none;border:1px solid var(--line,#272c38);color:#9ca3af;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px">Kosongkan</button>
+                <button id="wh-tm-vall" class="sm" style="width:auto;padding:0 8px;height:24px;font-size:11px">Pilih semua</button>
+                <button id="wh-tm-vclr" class="sm" style="width:auto;padding:0 8px;height:24px;font-size:11px">Kosongkan</button>
               </span>
             </div>
-            <div id="wh-tm-box-valid" style="${chipBoxStyle}"></div>
+            <div id="wh-tm-box-valid" style="${boxCss}"></div>
           </div>
 
-          <!-- Kotak 2: Sudah Ada -->
           <div style="display:flex;flex-direction:column;gap:6px">
-            <b style="font-size:12px;color:#9ca3af">Sudah Ada (${sudahAda.length})</b>
-            <div id="wh-tm-box-exist" style="${chipBoxStyle};max-height:90px"></div>
+            <b style="font-size:12px;color:var(--mute,#9ca3af)">Sudah Ada (${sudahAda.length})</b>
+            <div id="wh-tm-box-exist" style="${boxCss};max-height:86px"></div>
           </div>
 
-          <!-- Kotak 3: Tidak Valid -->
           <div style="display:flex;flex-direction:column;gap:6px">
-            <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px">
-              <b style="color:#ff6b7a">Tidak Valid (${rawInvalid.length}) <span style="font-weight:400;color:#9ca3af;font-size:11px">· klik kata untuk hapus dari kamus</span></b>
-            </div>
-            <div id="wh-tm-box-invalid" style="${chipBoxStyle};max-height:95px"></div>
+            <b style="font-size:12px;color:#ff5f7e">Tidak Valid (${rawInvalid.length})</b>
+            <div id="wh-tm-box-invalid" style="${boxCss};max-height:92px"></div>
           </div>
-
-          <!-- Bagian Trap (hanya tampil jika ada data CEK TRAP) -->
-          ${(trapsValid.length || trapsInvalid.length) ? `
-          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line,#272c38);padding-top:10px">
-            <b style="font-size:12px;color:#9aa5ff">Hasil Cek Trap (Valid: ${trapsValid.length} · Blacklist: ${trapsInvalid.length})</b>
-            <div id="wh-tm-box-traps" style="${chipBoxStyle};max-height:95px"></div>
-          </div>` : ''}
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#272c38);padding-top:10px">
-          <button id="wh-tm-cancel" style="background:var(--bg,#0d1015);color:#d1d5db;border:1px solid var(--line,#272c38);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:12px">Batal</button>
-          <button id="wh-tm-apply" style="margin-left:auto;background:rgba(35,165,90,.16);color:#3dffb0;border:1px solid #23a55a;border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:700;font-size:12px">Terapkan</button>
+        <div id="wh-pane-trap" style="display:none;flex-direction:column;gap:10px;overflow-y:auto;min-height:0">
+          <div style="overflow-y:auto;max-height:42vh;border:1px solid var(--line,#272c38);border-radius:10px;background:var(--bg,#0d1015)">
+            <table class="bltab" style="width:100%;border-collapse:collapse;font-size:12px">
+              <thead>
+                <tr>
+                  <th style="width:32px;text-align:center"><input type="checkbox" id="wh-tr-all" checked></th>
+                  <th style="text-align:left">Trap</th>
+                  <th class="n" style="text-align:right">Trigger</th>
+                  <th class="n" style="text-align:right">Solve</th>
+                  <th style="text-align:right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="wh-tr-body"></tbody>
+            </table>
+          </div>
+
+          <div id="wh-tr-preset-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;border-radius:10px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)">
+            <select id="wh-pr-mode" class="num" style="padding:5px 8px;font-size:12px">
+              <option value="normal">Normal</option>
+              <option value="brutal">Brutal</option>
+            </select>
+            <select id="wh-pr-pre" class="num" style="flex:1;min-width:110px;padding:5px 8px;font-size:12px"></select>
+            <select id="wh-pr-grp" class="num" style="flex:1;min-width:110px;padding:5px 8px;font-size:12px"></select>
+            <button id="wh-pr-add" style="border-color:var(--ok,#22c55e);color:var(--ok,#22c55e);font-size:12px">Tambah ke Preset</button>
+          </div>
+        </div>
+
+        <div class="row" style="gap:8px;border-top:1px solid var(--line,#272c38);padding-top:10px">
+          <button id="wh-tm-cancel">Batal</button>
+          <button id="wh-tm-apply" style="margin-left:auto;border-color:var(--ok,#22c55e);color:var(--ok,#22c55e)">Simpan</button>
         </div>
       `;
 
       overlay.appendChild(card);
       document.body.appendChild(overlay);
 
-      function renderChips() {
+      function syncTabs() {
+        const pk = document.getElementById('wh-pane-kata');
+        const pt = document.getElementById('wh-pane-trap');
+        pk.style.display = activeTab === 'kata' ? 'flex' : 'none';
+        pt.style.display = activeTab === 'trap' ? 'flex' : 'none';
+        const tk = document.getElementById('wh-tab-kata');
+        const tt = document.getElementById('wh-tab-trap');
+        if (tk) tk.classList.toggle('active', activeTab === 'kata');
+        if (tt) tt.classList.toggle('active', activeTab === 'trap');
+      }
+
+      if (document.getElementById('wh-tab-kata')) {
+        document.getElementById('wh-tab-kata').onclick = () => { activeTab = 'kata'; syncTabs(); };
+        document.getElementById('wh-tab-trap').onclick = () => { activeTab = 'trap'; syncTabs(); };
+      }
+
+      function renderPresetSelectors() {
+        const modeEl = document.getElementById('wh-pr-mode');
+        const preEl = document.getElementById('wh-pr-pre');
+        const grpEl = document.getElementById('wh-pr-grp');
+        const bar = document.getElementById('wh-tr-preset-bar');
+        if (!preData || !preData[selMode] || !Array.isArray(preData[selMode].list)) {
+          bar.style.display = 'none';
+          return;
+        }
+        modeEl.value = selMode;
+        const list = preData[selMode].list;
+        if (selPreIdx >= list.length) selPreIdx = 0;
+        preEl.innerHTML = list.map((pr, i) => `<option value="${i}">${pr.name || ('Preset ' + (i + 1))}</option>`).join('');
+        preEl.value = String(selPreIdx);
+
+        const groups = (list[selPreIdx] && list[selPreIdx].groups) || [];
+        if (selGrpIdx >= groups.length) selGrpIdx = 0;
+        grpEl.innerHTML = groups.length
+          ? groups.map((g, i) => `<option value="${i}">${g.name || ('Grup ' + (i + 1))}</option>`).join('')
+          : '<option value="-1">(Belum ada grup)</option>';
+        if (groups.length) grpEl.value = String(selGrpIdx);
+      }
+
+      document.getElementById('wh-pr-mode').onchange = (e) => { selMode = e.target.value; selPreIdx = 0; selGrpIdx = 0; renderPresetSelectors(); };
+      document.getElementById('wh-pr-pre').onchange = (e) => { selPreIdx = +e.target.value || 0; selGrpIdx = 0; renderPresetSelectors(); };
+      document.getElementById('wh-pr-grp').onchange = (e) => { selGrpIdx = +e.target.value || 0; };
+
+      function renderWords() {
         const bv = document.getElementById('wh-tm-box-valid');
         bv.innerHTML = validBaru.length
           ? validBaru.map((w) => {
               const on = selValid.has(w);
-              return `<button data-w="${w}" class="wh-c-v" style="padding:3px 9px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on ? '#23a55a' : '#272c38'};background:${on ? 'rgba(35,165,90,.18)' : 'transparent'};color:${on ? '#3dffb0' : '#6b7280'}">${w}</button>`;
+              return `<button data-w="${w}" class="wh-c-v" style="padding:3px 9px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on ? 'var(--ok,#22c55e)' : 'var(--line,#272c38)'};background:${on ? 'rgba(34,197,94,.14)' : 'transparent'};color:${on ? 'var(--ok,#22c55e)' : 'var(--mute,#6b7280)'}">${w}</button>`;
             }).join('')
-          : '<span style="color:#6b7280;font-size:12px">Tidak ada kata valid baru.</span>';
+          : '<span style="color:var(--mute,#6b7280);font-size:12px">Kosong</span>';
 
         const be = document.getElementById('wh-tm-box-exist');
         be.innerHTML = sudahAda.length
-          ? sudahAda.map((w) => `<span style="padding:3px 8px;border-radius:7px;font-size:12px;background:rgba(148,163,184,.08);color:#9ca3af;border:1px solid rgba(148,163,184,.18)">${w}</span>`).join('')
-          : '<span style="color:#6b7280;font-size:12px">Kosong.</span>';
+          ? sudahAda.map((w) => `<span style="padding:3px 8px;border-radius:7px;font-size:12px;color:var(--mute,#9ca3af);border:1px solid var(--line,#272c38)">${w}</span>`).join('')
+          : '<span style="color:var(--mute,#6b7280);font-size:12px">Kosong</span>';
 
         const bi = document.getElementById('wh-tm-box-invalid');
         bi.innerHTML = rawInvalid.length
           ? rawInvalid.map((w) => {
               const on = selInvalid.has(w);
-              return `<button data-w="${w}" class="wh-c-i" style="padding:3px 9px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on ? '#f23f43' : '#272c38'};background:${on ? 'rgba(242,63,67,.18)' : 'transparent'};color:${on ? '#ff6b7a' : '#6b7280'}">${w}</button>`;
+              return `<button data-w="${w}" class="wh-c-i" style="padding:3px 9px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on ? '#ff5f7e' : 'var(--line,#272c38)'};background:${on ? 'rgba(255,95,126,.14)' : 'transparent'};color:${on ? '#ff5f7e' : 'var(--mute,#6b7280)'}">${w}</button>`;
             }).join('')
-          : '<span style="color:#6b7280;font-size:12px">Kosong.</span>';
-
-        const bt = document.getElementById('wh-tm-box-traps');
-        if (bt) {
-          const tvHtml = trapsValid.map((t) => {
-            const on = selTrapsV.has(t);
-            return `<button data-t="${t}" class="wh-c-tv" style="padding:3px 9px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on ? '#23a55a' : '#272c38'};background:${on ? 'rgba(35,165,90,.18)' : 'transparent'};color:${on ? '#3dffb0' : '#6b7280'}">+ ${t}</button>`;
-          }).join('');
-          const tiHtml = trapsInvalid.map((t) => {
-            const on = selTrapsI.has(t);
-            return `<button data-t="${t}" class="wh-c-ti" style="padding:3px 9px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on ? '#f23f43' : '#272c38'};background:${on ? 'rgba(242,63,67,.18)' : 'transparent'};color:${on ? '#ff6b7a' : '#6b7280'}">✕ ${t}</button>`;
-          }).join('');
-          bt.innerHTML = tvHtml + tiHtml;
-        }
-
-        const totalAct = selValid.size + selInvalid.size + selTrapsV.size + selTrapsI.size;
-        const btn = document.getElementById('wh-tm-apply');
-        btn.textContent = totalAct ? `Terapkan (${totalAct})` : 'Tutup';
+          : '<span style="color:var(--mute,#6b7280);font-size:12px">Kosong</span>';
 
         bv.querySelectorAll('.wh-c-v').forEach((b) => {
-          b.onclick = () => { const w = b.dataset.w; selValid.has(w) ? selValid.delete(w) : selValid.add(w); renderChips(); };
+          b.onclick = () => { const w = b.dataset.w; selValid.has(w) ? selValid.delete(w) : selValid.add(w); renderWords(); };
         });
         bi.querySelectorAll('.wh-c-i').forEach((b) => {
-          b.onclick = () => { const w = b.dataset.w; selInvalid.has(w) ? selInvalid.delete(w) : selInvalid.add(w); renderChips(); };
+          b.onclick = () => { const w = b.dataset.w; selInvalid.has(w) ? selInvalid.delete(w) : selInvalid.add(w); renderWords(); };
         });
-        if (bt) {
-          bt.querySelectorAll('.wh-c-tv').forEach((b) => {
-            b.onclick = () => { const t = b.dataset.t; selTrapsV.has(t) ? selTrapsV.delete(t) : selTrapsV.add(t); renderChips(); };
-          });
-          bt.querySelectorAll('.wh-c-ti').forEach((b) => {
-            b.onclick = () => { const t = b.dataset.t; selTrapsI.has(t) ? selTrapsI.delete(t) : selTrapsI.add(t); renderChips(); };
-          });
-        }
       }
 
-      renderChips();
+      function renderTraps() {
+        const tb = document.getElementById('wh-tr-body');
+        tb.innerHTML = traps.map((item) => {
+          const checked = selTraps.has(item.t) ? 'checked' : '';
+          const stColor = item.ok ? 'var(--ok,#22c55e)' : '#ff5f7e';
+          const stLabel = item.ok ? 'Bisa Spawn' : 'Tidak Bisa Spawn';
+          return `
+            <tr>
+              <td style="text-align:center"><input type="checkbox" class="wh-tr-chk" data-t="${item.t}" ${checked}></td>
+              <td style="font-weight:600">${item.t}</td>
+              <td class="n" style="text-align:right">${item.trig != null ? item.trig : '-'}</td>
+              <td class="n" style="text-align:right">${item.sol != null ? item.sol : '-'}</td>
+              <td style="text-align:right;color:${stColor};font-weight:600">${stLabel}</td>
+            </tr>
+          `;
+        }).join('');
 
-      document.getElementById('wh-tm-vall').onclick = () => { validBaru.forEach((w) => selValid.add(w)); renderChips(); };
-      document.getElementById('wh-tm-vclr').onclick = () => { selValid.clear(); renderChips(); };
+        tb.querySelectorAll('.wh-tr-chk').forEach((cb) => {
+          cb.onchange = () => {
+            const t = cb.dataset.t;
+            cb.checked ? selTraps.add(t) : selTraps.delete(t);
+            const allCb = document.getElementById('wh-tr-all');
+            if (allCb) allCb.checked = selTraps.size === traps.length;
+          };
+        });
+      }
+
+      document.getElementById('wh-tr-all').onchange = (e) => {
+        selTraps.clear();
+        if (e.target.checked) traps.forEach((x) => selTraps.add(x.t));
+        renderTraps();
+      };
+
+      document.getElementById('wh-pr-add').onclick = () => {
+        if (!preData || !preData[selMode] || !preData[selMode].list[selPreIdx]) return;
+        const grp = preData[selMode].list[selPreIdx].groups[selGrpIdx];
+        if (!grp) return;
+        const pickedValid = traps.filter((x) => x.ok && selTraps.has(x.t)).map((x) => x.t);
+        if (!pickedValid.length) return;
+        const cur = new Set((grp.suffixes || []).map(clean));
+        let added = 0;
+        pickedValid.forEach((t) => {
+          if (!cur.has(t)) { grp.suffixes.push(t); cur.add(t); added++; }
+        });
+        if (added) {
+          lsSet('wh_presets_v3', preData);
+          const validSet = new Set(lsGet('wh_valid_v1', []));
+          const blSet = new Set(lsGet('wh_bl_v1', []));
+          pickedValid.forEach((t) => { blSet.delete(t); validSet.add(t); });
+          lsSet('wh_valid_v1', [...validSet]);
+          lsSet('wh_bl_v1', [...blSet]);
+          showRefreshBanner(`+${added} trap masuk ke ${grp.name || 'Grup'}`);
+        }
+      };
+
+      document.getElementById('wh-tm-vall').onclick = () => { validBaru.forEach((w) => selValid.add(w)); renderWords(); };
+      document.getElementById('wh-tm-vclr').onclick = () => { selValid.clear(); renderWords(); };
+
       const closeModal = () => { GM_setValue(APPLIED_KEY, p.ts); overlay.remove(); };
       document.getElementById('wh-tm-x').onclick = closeModal;
       document.getElementById('wh-tm-cancel').onclick = closeModal;
@@ -277,41 +363,42 @@
           lsSet('wh_baseov_v1', { rm: [...rmSet].sort(), add: [...addSet].sort() });
         }
 
-        if (selTrapsV.size || selTrapsI.size) {
+        if (selTraps.size) {
           const validSet = new Set(lsGet('wh_valid_v1', []));
           const blSet = new Set(lsGet('wh_bl_v1', []));
+          const invToRemove = new Set();
 
-          selTrapsV.forEach((t) => {
-            blSet.delete(t);
-            if (!validSet.has(t)) { validSet.add(t); addedT++; }
-          });
-          selTrapsI.forEach((t) => {
-            validSet.delete(t);
-            if (!blSet.has(t)) { blSet.add(t); removedT++; }
+          traps.forEach((item) => {
+            if (!selTraps.has(item.t)) return;
+            if (item.ok) {
+              blSet.delete(item.t);
+              if (!validSet.has(item.t)) { validSet.add(item.t); addedT++; }
+            } else {
+              validSet.delete(item.t);
+              invToRemove.add(item.t);
+              if (!blSet.has(item.t)) { blSet.add(item.t); removedT++; }
+            }
           });
 
           lsSet('wh_valid_v1', [...validSet]);
           lsSet('wh_bl_v1', [...blSet]);
 
-          if (selTrapsI.size) {
-            const pre = lsGet('wh_presets_v3', null);
-            if (pre && typeof pre === 'object') {
-              let changedPre = false;
-              ['normal', 'brutal'].forEach((m) => {
-                const list = pre[m] && pre[m].list;
-                if (!Array.isArray(list)) return;
-                list.forEach((pr) => {
-                  if (!Array.isArray(pr.groups)) return;
-                  pr.groups.forEach((g) => {
-                    if (!Array.isArray(g.suffixes)) return;
-                    const before = g.suffixes.length;
-                    g.suffixes = g.suffixes.filter((s) => !selTrapsI.has(clean(s)));
-                    if (g.suffixes.length !== before) changedPre = true;
-                  });
+          if (invToRemove.size && preData && typeof preData === 'object') {
+            let changedPre = false;
+            ['normal', 'brutal'].forEach((m) => {
+              const list = preData[m] && preData[m].list;
+              if (!Array.isArray(list)) return;
+              list.forEach((pr) => {
+                if (!Array.isArray(pr.groups)) return;
+                pr.groups.forEach((g) => {
+                  if (!Array.isArray(g.suffixes)) return;
+                  const before = g.suffixes.length;
+                  g.suffixes = g.suffixes.filter((s) => !invToRemove.has(clean(s)));
+                  if (g.suffixes.length !== before) changedPre = true;
                 });
               });
-              if (changedPre) lsSet('wh_presets_v3', pre);
-            }
+            });
+            if (changedPre) lsSet('wh_presets_v3', preData);
           }
         }
 
@@ -322,11 +409,14 @@
         if (addedW) parts.push(`+${addedW} kata`);
         if (removedW) parts.push(`-${removedW} kata`);
         if (addedT) parts.push(`+${addedT} trap valid`);
-        if (removedT) parts.push(`-${removedT} trap invalid`);
-        if (parts.length) {
-          showRefreshBanner(`${parts.join(', ')}. Klik Refresh untuk memperbarui tampilan.`);
-        }
+        if (removedT) parts.push(`-${removedT} trap blacklist`);
+        if (parts.length) showRefreshBanner(parts.join(', '));
       };
+
+      syncTabs();
+      renderWords();
+      renderTraps();
+      renderPresetSelectors();
     }
 
     const pending = GM_getValue(PAYLOAD_KEY, null);
@@ -341,23 +431,24 @@
   }
 
   // =========================================================================
-  // BAGIAN 2: SISI DISCORD WEB (Hanya memindai panel Search, paginasi manual)
+  // BAGIAN 2: SISI DISCORD WEB
   // =========================================================================
-  const wordsMap = new Map();
-  const trapsMap = new Map();
+  const wordsMap = new Map(); // word -> { ok, ts }
+  const trapsMap = new Map(); // trap -> { ok, trig, sol, ts }
   let lastSig = '';
 
-  function setIfNewer(map, key, ok, ts) {
-    const prev = map.get(key);
-    if (!prev) {
-      map.set(key, { ok, ts });
-      return 1;
+  function setWordIfNewer(key, ok, ts) {
+    const prev = wordsMap.get(key);
+    if (!prev || ts > prev.ts || (ts === prev.ts && ok !== prev.ok)) {
+      wordsMap.set(key, { ok, ts });
     }
-    if (ts > prev.ts || (ts === prev.ts && ok !== prev.ok)) {
-      map.set(key, { ok, ts });
-      return 1;
+  }
+
+  function setTrapIfNewer(key, ok, trig, sol, ts) {
+    const prev = trapsMap.get(key);
+    if (!prev || ts > prev.ts || (ts === prev.ts && ok !== prev.ok)) {
+      trapsMap.set(key, { ok, trig, sol, ts });
     }
-    return 0;
   }
 
   function getMessageTimestamp(el) {
@@ -371,28 +462,6 @@
     if (!timeEl) return 0;
     const parsed = Date.parse(timeEl.getAttribute('datetime'));
     return Number.isFinite(parsed) ? parsed : 0;
-  }
-
-  function getText(el) {
-    if (!el) return '';
-    let out = '';
-    for (const node of el.childNodes) {
-      if (node.nodeType === Node.TEXT_NODE) {
-        out += node.textContent;
-      } else if (node.nodeType === Node.ELEMENT_NODE) {
-        if (node.tagName === 'IMG' && node.alt) {
-          out += node.alt;
-        } else if (node.tagName === 'BR') {
-          out += '\n';
-        } else {
-          const isBlock = /^(DIV|P|LI|ARTICLE|SECTION|TR)$/.test(node.tagName);
-          if (isBlock && out && !out.endsWith('\n')) out += '\n';
-          out += getText(node);
-          if (isBlock && !out.endsWith('\n')) out += '\n';
-        }
-      }
-    }
-    return out;
   }
 
   function getSearchContainer() {
@@ -412,8 +481,7 @@
   }
 
   function parseEmbedText(raw, ts) {
-    if (!raw) return 0;
-    let changed = 0;
+    if (!raw) return;
 
     if (/CEK KATA/i.test(raw)) {
       const listRegex = /\b\d+\s*\|\s*([A-Za-z-]+)\s*\|\s*([^\n]+)/g;
@@ -424,7 +492,7 @@
         if (w.length < 2) continue;
         const inv = /tidak\s+valid/i.test(st);
         const val = !inv && /\bvalid\b/i.test(st);
-        if (val || inv) changed += setIfNewer(wordsMap, w, val, ts);
+        if (val || inv) setWordIfNewer(w, val, ts);
       }
       const sw = raw.match(/Kata\s*:\s*([A-Za-z-]+)/i);
       const ss = raw.match(/Status\s*:\s*([^\n]+)/i);
@@ -434,21 +502,23 @@
         if (w.length >= 2) {
           const inv = /tidak\s+valid/i.test(st);
           const val = !inv && /\bvalid\b/i.test(st);
-          if (val || inv) changed += setIfNewer(wordsMap, w, val, ts);
+          if (val || inv) setWordIfNewer(w, val, ts);
         }
       }
     }
 
     if (/CEK TRAP/i.test(raw)) {
-      const trapRegex = /Trap\s*:\s*([A-Za-z-]+)[\s\S]*?Status\s*:\s*([^\n]+)/gi;
+      const trapRegex = /Trap\s*:\s*([A-Za-z-]+)(?:[\s\S]*?Trigger\s*:\s*(\d+))?(?:[\s\S]*?Solve\s*:\s*(\d+))?[\s\S]*?Status\s*:\s*([^\n]+)/gi;
       let m;
       while ((m = trapRegex.exec(raw)) !== null) {
         const t = clean(m[1]);
-        const st = m[2];
+        const trig = m[2] != null ? Number(m[2]) : null;
+        const sol = m[3] != null ? Number(m[3]) : null;
+        const st = m[4];
         if (!t) continue;
         const inv = /tidak\s+bisa\s+spawn|tidak\s+valid|error/i.test(st);
         const val = !inv && /bisa\s+spawn|\bvalid\b/i.test(st);
-        if (val || inv) changed += setIfNewer(trapsMap, t, val, ts);
+        if (val || inv) setTrapIfNewer(t, val, trig, sol, ts);
       }
     }
 
@@ -457,12 +527,9 @@
       let m;
       while ((m = rowRegex.exec(raw)) !== null) {
         const w = clean(m[1]);
-        if (w.length < 2) continue;
-        changed += setIfNewer(wordsMap, w, true, ts);
+        if (w.length >= 2) setWordIfNewer(w, true, ts);
       }
     }
-
-    return changed;
   }
 
   function scanSearchPanel() {
@@ -478,7 +545,7 @@
     if (!items.length) items = panel.querySelectorAll('article, li');
     items.forEach((el) => {
       const ts = getMessageTimestamp(el);
-      const txt = (el.innerText || getText(el) || '').replace(/\r/g, '');
+      const txt = (el.innerText || '').replace(/\r/g, '');
       parseEmbedText(txt, ts);
     });
 
@@ -498,26 +565,26 @@
     t.textContent = msg;
     t.style.opacity = '1';
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
+    t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2200);
   }
 
   function updateUI(wv = 0, wi = 0, tv = 0, ti = 0) {
     const s1 = document.getElementById('wh-tm-stats-w');
     const s2 = document.getElementById('wh-tm-stats-t');
-    if (s1) s1.textContent = `Kata: +${wv} valid · ${wi} invalid`;
-    if (s2) s2.textContent = `Trap: +${tv} valid · ${ti} invalid`;
+    if (s1) s1.textContent = `Kata: ${wv} valid, ${wi} tidak valid`;
+    if (s2) s2.textContent = `Trap: ${tv} valid, ${ti} tidak valid`;
   }
 
   function buildPayload() {
-    const wordsValid = [], wordsInvalid = [], trapsValid = [], trapsInvalid = [];
+    const wordsValid = [], wordsInvalid = [], traps = [];
     wordsMap.forEach((v, w) => (v.ok ? wordsValid : wordsInvalid).push(w));
-    trapsMap.forEach((v, t) => (v.ok ? trapsValid : trapsInvalid).push(t));
+    trapsMap.forEach((v, t) => traps.push({ t, ok: v.ok, trig: v.trig, sol: v.sol }));
+    traps.sort((a, b) => (b.ok - a.ok) || a.t.localeCompare(b.t));
     return {
       ts: Date.now(),
       wordsValid: wordsValid.sort(),
       wordsInvalid: wordsInvalid.sort(),
-      trapsValid: trapsValid.sort(),
-      trapsInvalid: trapsInvalid.sort()
+      traps
     };
   }
 
@@ -535,11 +602,11 @@
 
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <b style="font-size:12px">426800 · Discord Sync</b>
+        <b style="font-size:12px">Discord Sync</b>
         <button id="wh-tm-reset" style="background:none;border:none;color:#f23f43;cursor:pointer;font-size:11px;padding:0">Reset</button>
       </div>
-      <div id="wh-tm-stats-w" style="color:#b5bac1;font-size:11px">Kata: +0 valid · 0 invalid</div>
-      <div id="wh-tm-stats-t" style="color:#b5bac1;font-size:11px;margin-top:-4px">Trap: +0 valid · 0 invalid</div>
+      <div id="wh-tm-stats-w" style="color:#b5bac1;font-size:11px">Kata: 0 valid, 0 tidak valid</div>
+      <div id="wh-tm-stats-t" style="color:#b5bac1;font-size:11px;margin-top:-4px">Trap: 0 valid, 0 tidak valid</div>
       <div style="display:flex;gap:6px;margin-top:2px">
         <button id="wh-tm-send" style="flex:1;background:#23a55a;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:600;font-size:11px">Kirim ke 426800</button>
         <button id="wh-tm-copy" style="background:#5865f2;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:600;font-size:11px">Salin</button>
@@ -550,24 +617,22 @@
     document.body.appendChild(box);
 
     document.getElementById('wh-tm-send').onclick = () => {
-      if (!wordsMap.size && !trapsMap.size) return showToast('Belum ada data terkumpul.');
-      const p = buildPayload();
-      GM_setValue(PAYLOAD_KEY, p);
-      showToast('Terkirim! Cek popup di tab 426800.');
+      if (!wordsMap.size && !trapsMap.size) return showToast('Belum ada data.');
+      GM_setValue(PAYLOAD_KEY, buildPayload());
+      showToast('Terkirim ke 426800.');
     };
 
     document.getElementById('wh-tm-copy').onclick = () => {
-      if (!wordsMap.size && !trapsMap.size) return showToast('Belum ada data terkumpul.');
+      if (!wordsMap.size && !trapsMap.size) return showToast('Belum ada data.');
       const p = buildPayload();
       const lines = [];
       if (p.wordsValid.length) lines.push('# KATA VALID\n' + p.wordsValid.join('\n'));
       if (p.wordsInvalid.length) lines.push('# KATA TIDAK VALID\n' + p.wordsInvalid.join('\n'));
-      if (p.trapsValid.length) lines.push('# TRAP VALID\n' + p.trapsValid.join('\n'));
-      if (p.trapsInvalid.length) lines.push('# TRAP TIDAK VALID\n' + p.trapsInvalid.join('\n'));
+      if (p.traps.length) lines.push('# TRAP\n' + p.traps.map((x) => `${x.t} | Trigger ${x.trig ?? '-'} | Solve ${x.sol ?? '-'} | ${x.ok ? 'Bisa Spawn' : 'Tidak Bisa Spawn'}`).join('\n'));
       const text = lines.join('\n\n');
       if (typeof GM_setClipboard === 'function') GM_setClipboard(text, 'text');
       else if (navigator.clipboard) navigator.clipboard.writeText(text);
-      showToast('Ringkasan disalin ke clipboard!');
+      showToast('Disalin.');
     };
 
     document.getElementById('wh-tm-reset').onclick = () => {
@@ -575,7 +640,7 @@
       trapsMap.clear();
       lastSig = '';
       updateUI(0, 0, 0, 0);
-      showToast('Daftar direset.');
+      showToast('Direset.');
     };
   }
 
