@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.4.0
+// @version      2.4.1
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -118,6 +118,19 @@
       let selMode = lsGet('wh_gm', 'brutal') === 'normal' ? 'normal' : 'brutal';
       let selPreIdx = 0;
       let selGrpIdx = 0;
+      let sortCol = 'ratio'; // 't' | 'trig' | 'sol' | 'ratio'
+      let sortDir = -1;      // -1 = desc, 1 = asc
+
+      const calcRatio = (trig, sol) => {
+        if (trig == null || sol == null) return -1;
+        if (sol === 0) return trig > 0 ? Infinity : 0;
+        return trig / sol;
+      };
+      const fmtRatio = (r) => {
+        if (r < 0) return '-';
+        if (!Number.isFinite(r)) return '∞';
+        return r >= 10 ? r.toFixed(1) : r.toFixed(2);
+      };
 
       const old = document.getElementById('wh-tm-modal');
       if (old) old.remove();
@@ -179,9 +192,10 @@
                 <thead>
                   <tr>
                     <th style="width:32px;text-align:center"><input type="checkbox" id="wh-tr-all" checked></th>
-                    <th style="text-align:left">Trap</th>
-                    <th class="n" style="text-align:right">Trigger</th>
-                    <th class="n" style="text-align:right">Solve</th>
+                    <th class="wh-th-s" data-col="t" style="text-align:left;cursor:pointer">Trap</th>
+                    <th class="n wh-th-s" data-col="trig" style="text-align:right;cursor:pointer">Trigger</th>
+                    <th class="n wh-th-s" data-col="sol" style="text-align:right;cursor:pointer">Solve</th>
+                    <th class="n wh-th-s" data-col="ratio" style="text-align:right;cursor:pointer">Rasio</th>
                   </tr>
                 </thead>
                 <tbody id="wh-tr-body-v"></tbody>
@@ -218,6 +232,7 @@
                     <th style="text-align:left">Trap</th>
                     <th class="n" style="text-align:right">Trigger</th>
                     <th class="n" style="text-align:right">Solve</th>
+                    <th class="n" style="text-align:right">Rasio</th>
                   </tr>
                 </thead>
                 <tbody id="wh-tr-body-i"></tbody>
@@ -358,14 +373,35 @@
         });
       }
 
+      function cmpTrap(a, b) {
+        if (sortCol === 't') return sortDir * a.t.localeCompare(b.t);
+        const av = sortCol === 'trig' ? (a.trig ?? -1) : sortCol === 'sol' ? (a.sol ?? -1) : a.ratio;
+        const bv = sortCol === 'trig' ? (b.trig ?? -1) : sortCol === 'sol' ? (b.sol ?? -1) : b.ratio;
+        if (av !== bv) return sortDir * (av - bv);
+        return a.t.localeCompare(b.t);
+      }
+
       function renderTraps() {
+        const LABELS = { t: 'Trap', trig: 'Trigger', sol: 'Solve', ratio: 'Rasio' };
+        overlay.querySelectorAll('.wh-th-s').forEach((th) => {
+          const c = th.dataset.col;
+          const arrow = c === sortCol ? (sortDir > 0 ? ' ↑' : ' ↓') : '';
+          th.textContent = LABELS[c] + arrow;
+          th.onclick = () => {
+            if (sortCol === c) sortDir = -sortDir;
+            else { sortCol = c; sortDir = c === 't' || c === 'sol' ? 1 : -1; }
+            renderTraps();
+          };
+        });
+
         const tbv = document.getElementById('wh-tr-body-v');
         if (tbv) {
-          // Prioritaskan trap yang belum ada di preset di atas
+          // Prioritaskan trap yang belum ada di preset di atas, lalu urutkan sesuai kolom aktif
           const sortedValid = trapsValid.map((item) => ({
             ...item,
+            ratio: calcRatio(item.trig, item.sol),
             inGrp: findTrapInActivePreset(item.t)
-          })).sort((a, b) => (a.inGrp ? 1 : 0) - (b.inGrp ? 1 : 0) || a.t.localeCompare(b.t));
+          })).sort((a, b) => (a.inGrp ? 1 : 0) - (b.inGrp ? 1 : 0) || cmpTrap(a, b));
 
           tbv.innerHTML = sortedValid.map((item) => {
             const checked = selTrapsValid.has(item.t) ? 'checked' : '';
@@ -378,6 +414,7 @@
                 <td style="font-weight:600">${item.t}${pill}</td>
                 <td class="n" style="text-align:right">${item.trig != null ? item.trig : '-'}</td>
                 <td class="n" style="text-align:right">${item.sol != null ? item.sol : '-'}</td>
+                <td class="n" style="text-align:right">${fmtRatio(item.ratio)}</td>
               </tr>
             `;
           }).join('');
@@ -396,11 +433,17 @@
 
         const tbi = document.getElementById('wh-tr-body-i');
         if (tbi) {
-          tbi.innerHTML = trapsInvalid.map((item) => `
+          const sortedInvalid = trapsInvalid.map((item) => ({
+            ...item,
+            ratio: calcRatio(item.trig, item.sol)
+          })).sort(cmpTrap);
+
+          tbi.innerHTML = sortedInvalid.map((item) => `
             <tr>
               <td style="font-weight:600;color:var(--mute,#9ca3af)">${item.t}</td>
               <td class="n" style="text-align:right">${item.trig != null ? item.trig : '-'}</td>
               <td class="n" style="text-align:right">${item.sol != null ? item.sol : '-'}</td>
+              <td class="n" style="text-align:right">${fmtRatio(item.ratio)}</td>
             </tr>
           `).join('');
         }
