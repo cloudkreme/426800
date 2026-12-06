@@ -1771,6 +1771,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .netcol>.gh,.netcol>.more,.netcol>.status{grid-column:1/-1}.netcol .ngrp{color:var(--gc)}
 
 .netcol{container-type:inline-size}
+.netcol.netsec{grid-template-columns:1fr;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .netcol .w.net>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @container (max-width:560px){.netcol .w.net .tp{display:none}}
 
