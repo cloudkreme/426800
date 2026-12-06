@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync (Cek Kata, Trap, Solve, Trigger)
 // @namespace    https://426800.vercel.app
-// @version      2.1.0
+// @version      2.1.1
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari bot Sierra di panel Search Discord Web lalu kirim langsung ke 426800 (prioritas pesan terbaru).
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -42,7 +42,7 @@
         el = document.createElement('div');
         el.id = 'wh-tm-banner';
         el.style.cssText = [
-          'position:fixed', 'right:16px', 'bottom:16px', 'z-index:99999',
+          'position:fixed', 'right:16px', 'bottom:68px', 'z-index:99999',
           'display:flex', 'align-items:center', 'gap:10px', 'padding:10px 14px',
           'background:#181b22', 'color:#f2f3f5', 'border:1px solid #23a55a',
           'border-radius:10px', 'box-shadow:0 8px 24px rgba(0,0,0,.5)',
@@ -224,11 +224,18 @@
   }
 
   function getSearchContainer() {
+    const res = document.querySelector('[class*="searchResult_"]');
+    if (res) {
+      return (
+        res.closest('[class*="searchResultsWrap"]') ||
+        res.closest('#search-results') ||
+        res.closest('section') ||
+        res.parentElement
+      );
+    }
     return (
-      document.querySelector('#search-results') ||
       document.querySelector('[class*="searchResultsWrap"]') ||
-      document.querySelector('section[aria-label*="Search"]') ||
-      document.querySelector('section[aria-label*="Cari"]')
+      document.querySelector('#search-results')
     );
   }
 
@@ -298,10 +305,13 @@
     }
     if (ui) ui.style.display = 'flex';
 
-    const embeds = panel.querySelectorAll('article, [class*="embedFull"], [class*="embed_"]');
-    embeds.forEach((el) => {
+    // Pindai tiap item hasil search (lebih tahan terhadap perubahan class embed Discord)
+    let items = panel.querySelectorAll('[class*="searchResult_"], [id^="chat-messages-"]');
+    if (!items.length) items = panel.querySelectorAll('article, li');
+    items.forEach((el) => {
       const ts = getMessageTimestamp(el);
-      parseEmbedText(getText(el), ts);
+      const txt = (el.innerText || getText(el) || '').replace(/\r/g, '');
+      parseEmbedText(txt, ts);
     });
 
     let wv = 0, wi = 0, tv = 0, ti = 0;
@@ -348,7 +358,7 @@
     const box = document.createElement('div');
     box.id = 'wh-tm-box';
     box.style.cssText = [
-      'position:fixed', 'right:16px', 'bottom:16px', 'z-index:99999',
+      'position:fixed', 'right:16px', 'bottom:68px', 'z-index:99999',
       'display:none', 'flex-direction:column', 'gap:6px', 'padding:10px 12px',
       'background:#1e1f22', 'color:#f2f3f5', 'border:1px solid #3f4147',
       'border-radius:10px', 'box-shadow:0 6px 20px rgba(0,0,0,.45)',
