@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.3.0
+// @version      2.3.1
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -145,7 +145,7 @@
           <button id="wh-tab-trap" class="dbt" style="flex:1">Trap (${traps.length})</button>
         </div>` : ''}
 
-        <div id="wh-pane-kata" style="display:none;flex-direction:column;gap:10px;overflow-y:auto;min-height:0">
+        <div id="wh-pane-kata" style="display:none;flex-direction:column;gap:16px;margin-top:6px;overflow-y:auto;min-height:0">
           <div style="display:flex;flex-direction:column;gap:6px">
             <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px">
               <b style="color:var(--ok,#22c55e)">Valid (${validBaru.length})</b>
