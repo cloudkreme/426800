@@ -3136,7 +3136,7 @@ const KBF = { open: !!lsGet('wh_kbf', false) };
 const kbFAct = () => (KBCFG.len ? 1 : 0) + (KBCFG.minS !== 0 || KBCFG.maxS !== 3 ? 1 : 0) + (KBCFG.zero !== 'seen' ? 1 : 0) + (KBCFG.minE !== CFG.minEnd || KBCFG.maxE ? 1 : 0) + (KBCFG.sort !== 's' ? 1 : 0) + (KBCFG.only ? 1 : 0) + (KBCFG.sf !== 'all' ? 1 : 0) + (KBCFG.chk !== 'hide' ? 1 : 0);
 function kbFReset() { Object.assign(KBCFG, { len: 0, minS: 0, maxS: 3, zero: 'seen', minE: CFG.minEnd, maxE: 0, sort: 's', only: false, sf: 'all', chk: 'hide' }); kbSaveCfg(); KB.show = 80; KB.cc = new Map(); KB.order = null; kbRender(true); }
 function kbFTog() { KBF.open = !KBF.open; lsSet('wh_kbf', KBF.open); kbRender(true); }
-const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, gbifSp: false, pubchem: false, chebi: false, affix: false, afx: [], afxSmart: true, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
+const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, gbifSp: false, pubchem: false, chebi: false, glr: false, alay: false, affix: false, afx: [], afxSmart: true, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
 const KBIGN = new Set(lsGet('wh_kbign_v1', []) || []);
 const KB = { mode: 'start', q: '', open: '', show: 80, src: [], idx: null, loaded: false, cc: new Map(), rowMap: new Map(), expand: '' };
 const KBO = {};                                   // hasil pencarian online per awalan (hanya di memori)
@@ -3364,7 +3364,7 @@ function kbCands(p, eq, md) {      // md: 'start' (bawaan) atau 'end' (mode Akhi
   if (KB.idx) for (let i = kbLower(KB.idx, p); i < KB.idx.length && KB.idx[i].w.startsWith(p); i++) put(KB.idx[i].w, KB.idx[i].src, KB.idx[i].plant);
   if (KBCFG.affix) kbAffixGen(p, eq).forEach(w => put(w, ['Imbuhan'], false));
   const o = KBO[p];
-  if (o) { o.wikt.forEach(w => put(w, ['Wiktionary'], false)); o.wiki.forEach(w => put(w, ['Wikipedia'], false)); o.gbif.forEach(w => put(w, ['GBIF'], true)); (o.pubchem || []).forEach(w => put(w, ['PubChem'], true)); (o.chebi || []).forEach(w => put(w, ['ChEBI'], true)); }      // kata yang sama dari beberapa sumber tampil sekali, sumbernya digabung
+  if (o) { o.wikt.forEach(w => put(w, ['Wiktionary'], false)); o.wiki.forEach(w => put(w, ['Wikipedia'], false)); o.gbif.forEach(w => put(w, ['GBIF'], true)); (o.pubchem || []).forEach(w => put(w, ['PubChem'], true)); (o.chebi || []).forEach(w => put(w, ['ChEBI'], true)); (o.glr || []).forEach(w => put(w, ['Google LR'], false)); (o.alay || []).forEach(w => put(w, ['Kamus Alay'], false)); }      // kata yang sama dari beberapa sumber tampil sekali, sumbernya digabung
   const arr = [...out.values()];
   arr.forEach(e => {
     e.bad = kbCheck(e.w, e.plant); e.aff = !e.plant && kbAffix(e.w); e.p = p.length;
@@ -3492,8 +3492,39 @@ async function kbChebi(p, o) {      // ChEBI (lewat EBI OLS): nama senyawa. Opsi
   const r = await kbTimed(fetch(`https://www.ebi.ac.uk/ols4/api/suggest?q=${encodeURIComponent(p)}&ontology=chebi&rows=100`), 6000); if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json(); kbNameWords(((j.response && j.response.docs) || []).map(d => d.autosuggest), p, o.chebi);
 }
-async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti sebelum sumber tambahan): Wiktionary, Wikipedia, GBIF genus dan famili. Setelah itu tahap 2: epitet spesies GBIF, PubChem, ChEBI, yang menambah hasil saat selesai. Tiap permintaan dibatasi 6 detik, kata langsung tampil begitu ada
-  const o = KBO[p] = { state: 'load', wikt: [], wiki: [], gbif: [], err: [], dropped: 0, gbifInfo: new Map(), gbifTotal: 0, gbifChecked: 0, pubchem: [], chebi: [] };
+let KB_GLR_CACHE = null, KB_ALAY_CACHE = null;
+async function kbGlr(p, o) {      // Google Language Resources: korpus Jawa & Sunda (di-cache di memori)
+  if (!KB_GLR_CACHE) {
+    const urls = [
+      'https://raw.githubusercontent.com/google/language-resources/master/jv/data/prompts.txt',
+      'https://raw.githubusercontent.com/google/language-resources/master/su/data/prompts.txt'
+    ];
+    const set = new Set();
+    const res = await Promise.all(urls.map(u => kbTimed(fetch(u), 8000).then(r => r.ok ? r.text() : '').catch(() => '')));
+    res.forEach(txt => {
+      txt.split(/[^A-Za-z]+/).forEach(x => { const w = kbNorm(x); if (w.length >= 2) set.add(w); });
+    });
+    if (!set.size) throw new Error('Kosong');
+    KB_GLR_CACHE = [...set].sort();
+  }
+  for (const w of KB_GLR_CACHE) { if (w.length > p.length && w.startsWith(p) && !o.glr.includes(w)) o.glr.push(w); }
+}
+async function kbAlay(p, o) {      // nasalsabila/kamus-alay: CSV singkatan & padanan baku (di-cache di memori)
+  if (!KB_ALAY_CACHE) {
+    const r = await kbTimed(fetch('https://raw.githubusercontent.com/nasalsabila/kamus-alay/master/colloquial-indonesian-lexicon.csv'), 8000);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const txt = await r.text(), set = new Set();
+    txt.split(/\r?\n/).slice(1).forEach(line => {
+      const cols = line.split(',');
+      [cols[0], cols[1]].forEach(c => String(c || '').split(/[^A-Za-z]+/).forEach(x => { const w = kbNorm(x); if (w.length >= 2) set.add(w); }));
+    });
+    if (!set.size) throw new Error('Kosong');
+    KB_ALAY_CACHE = [...set].sort();
+  }
+  for (const w of KB_ALAY_CACHE) { if (w.length > p.length && w.startsWith(p) && !o.alay.includes(w)) o.alay.push(w); }
+}
+async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti sebelum sumber tambahan): Wiktionary, Wikipedia, GBIF genus dan famili. Setelah itu tahap 2: epitet spesies GBIF, PubChem, ChEBI, Google LR, Kamus Alay, yang menambah hasil saat selesai. Tiap permintaan dibatasi 6 detik, kata langsung tampil begitu ada
+  const o = KBO[p] = { state: 'load', wikt: [], wiki: [], gbif: [], err: [], dropped: 0, gbifInfo: new Map(), gbifTotal: 0, gbifChecked: 0, pubchem: [], chebi: [], glr: [], alay: [] };
   const part = () => { try { onPart && onPart(); } catch (e) { } }, jobs = [], more = [];
   if (KBCFG.wikt) jobs.push((async () => {
     await kbWiki('https://id.wiktionary.org/w/api.php', p, o.wikt, part); part();
@@ -3505,10 +3536,12 @@ async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti 
   if (KBCFG.gbif && KBCFG.gbifSp) more.push(kbGbifSp(p, o).catch(() => o.err.push('GBIF')).then(part));
   if (KBCFG.pubchem) more.push(kbPubchem(p, o).catch(() => o.err.push('PubChem')).then(part));
   if (KBCFG.chebi) more.push(kbChebi(p, o).catch(() => o.err.push('ChEBI')).then(part));
+  if (KBCFG.glr) more.push(kbGlr(p, o).catch(() => o.err.push('Google LR')).then(part));
+  if (KBCFG.alay) more.push(kbAlay(p, o).catch(() => o.err.push('Kamus Alay')).then(part));
   if (more.length) { o.more = true; part(); await Promise.race([Promise.all(more), new Promise(r => setTimeout(r, 7000))]); o.more = false; part(); }
 }
-const NET_RANK = { GBIF: 0, Wikipedia: 1, Wiktionary: 2, PubChem: 4, ChEBI: 5, Imbuhan: 999 };      // urutan kelompok di hasil pencarian internet; file unggahan (peringkat 3) di atas PubChem dan ChEBI, tebakan Imbuhan paling akhir
-const NET_COL = { GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
+const NET_RANK = { GBIF: 0, Wikipedia: 1, Wiktionary: 2, 'Google LR': 3, 'Kamus Alay': 3, PubChem: 4, ChEBI: 5, Imbuhan: 999 };
+const NET_COL = { GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
 function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otomatis, kandidat dikelompokkan menurut sumbernya
   const out = $('out'), o = KBO[a];
   const again = () => { if (AOS && AOS.a === a && CURA === a) renderOnlineRec(a); };
@@ -3527,8 +3560,8 @@ function renderOnlineRec(a) {       // tidak ada kata di kamus: cari online otom
     `<div class="status" style="padding:10px 4px;line-height:1.5">Kata ini dari sumber di atas dan tidak ada di kamusmu, jadi belum tentu diterima game. Klik untuk menyalin dan menandainya terpakai.</div>`;
 }
 async function kbFind(p) {
-  if (!KBCFG.wikt && !KBCFG.wiki && !KBCFG.gbif && !KBCFG.pubchem && !KBCFG.chebi) { toast('Nyalakan minimal satu sumber online'); return; }
-  const o = KBO[p] = { state: 'load', wikt: [], wiki: [], gbif: [], err: [], dropped: 0, gbifInfo: new Map(), gbifTotal: 0, gbifChecked: 0, pubchem: [], chebi: [] };
+  if (!KBCFG.wikt && !KBCFG.wiki && !KBCFG.gbif && !KBCFG.pubchem && !KBCFG.chebi && !KBCFG.glr && !KBCFG.alay) { toast('Nyalakan minimal satu sumber online'); return; }
+  const o = KBO[p] = { state: 'load', wikt: [], wiki: [], gbif: [], err: [], dropped: 0, gbifInfo: new Map(), gbifTotal: 0, gbifChecked: 0, pubchem: [], chebi: [], glr: [], alay: [] };
   kbRender(true);
   const jobs = [], more = [];      // tahap 1: Wiktionary, Wikipedia, GBIF genus dan famili; tahap 2 menyusul
   if (KBCFG.wikt) jobs.push((async () => {
@@ -3542,6 +3575,8 @@ async function kbFind(p) {
   if (KBCFG.gbif && KBCFG.gbifSp) more.push(kbGbifSp(p, o).catch(() => o.err.push('GBIF')).then(() => kbRender(true)));
   if (KBCFG.pubchem) more.push(kbPubchem(p, o).catch(() => o.err.push('PubChem')).then(() => kbRender(true)));
   if (KBCFG.chebi) more.push(kbChebi(p, o).catch(() => o.err.push('ChEBI')).then(() => kbRender(true)));
+  if (KBCFG.glr) more.push(kbGlr(p, o).catch(() => o.err.push('Google LR')).then(() => kbRender(true)));
+  if (KBCFG.alay) more.push(kbAlay(p, o).catch(() => o.err.push('Kamus Alay')).then(() => kbRender(true)));
   if (more.length) { o.more = true; kbRender(true); await Promise.all(more); o.more = false; kbRender(true); }
 }
 
@@ -3868,7 +3903,7 @@ function kbRender(keep, focusId) {
           <div style="margin-top:8px"><label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--ok);color:var(--ok);border-radius:8px;font-size:13px"><span class="ms" style="margin:0;font-size:18px">upload_file</span> Unggah file<input type="file" id="kbFile" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv" style="display:none" onchange="kbPick(this.files[0])"></label></div>
           <p class="kbnote">.txt, .csv, .json, .tsv</p></div>
         <div class="panel"><h3>Sumber online</h3>
-          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF', 'tr', 'GBIF: Global Biodiversity Information Facility')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub tr') + chk('gbifSp', 'Termasuk epitet spesies', 'sub tr', 'Epitet spesies = kata kedua nama ilmiah, mis. aliumbellatus dari Lupinus aliumbellatus') : ''}${chk('pubchem', 'PubChem: nama senyawa', 'tr', 'PubChem: nama senyawa kimia')}${chk('chebi', 'ChEBI: nama senyawa', 'tr', 'ChEBI: nama senyawa kimia (lewat EBI)')}${chk('affix', 'Imbuhan: tebakan dari kamus', 'tr', 'Tebak bentuk kata dari kamusmu + imbuhan pilihanmu')}${KBCFG.affix ? `<button type="button" class="kbbtn kbafo" onclick="openAfx()"><span class="ms">tune</span> Pilih imbuhan (${(KBCFG.afx || []).length})</button>` : ''}
+          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF', 'tr', 'GBIF: Global Biodiversity Information Facility')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub tr') + chk('gbifSp', 'Termasuk epitet spesies', 'sub tr', 'Epitet spesies = kata kedua nama ilmiah, mis. aliumbellatus dari Lupinus aliumbellatus') : ''}${chk('pubchem', 'PubChem: nama senyawa', 'tr', 'PubChem: nama senyawa kimia')}${chk('chebi', 'ChEBI: nama senyawa', 'tr', 'ChEBI: nama senyawa kimia (lewat EBI)')}${chk('glr', 'Google Language Resources (Jawa & Sunda)', 'tr', 'Korpus bahasa daerah Jawa & Sunda dari github.com/google/language-resources')}${chk('alay', 'Kamus Alay (nasalsabila)', 'tr', 'Singkatan & padanan kata dari github.com/nasalsabila/kamus-alay')}${chk('affix', 'Imbuhan: tebakan dari kamus', 'tr', 'Tebak bentuk kata dari kamusmu + imbuhan pilihanmu')}${KBCFG.affix ? `<button type="button" class="kbbtn kbafo" onclick="openAfx()"><span class="ms">tune</span> Pilih imbuhan (${(KBCFG.afx || []).length})</button>` : ''}
           </div>
         <div class="panel"><h3>Penyaring game <span class="ms kbq" data-tip="• Panjang 3–15 huruf.&#10;• Tanpa pola asing (ph, th, ck, gh, q, x, dll) dan akhiran Inggris/Latin (-tion, -ment, -ous, dll).&#10;• Nama ilmiah: hanya panjang dan famili (-aceae).">help</span></h3>
           ${chk('filt', 'Terapkan kriteria bentuk kata', 'tr')}${chk('strict2', 'Tolak akhiran dua konsonan', 'tr', 'Tolak akhiran dua konsonan selain ng, ks, rs, ns, st, rt, rk')}          </div>
