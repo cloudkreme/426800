@@ -3525,33 +3525,23 @@ async function kbAlay(p, o) {      // nasalsabila/kamus-alay: CSV singkatan & pa
   }
   for (const w of KB_ALAY_CACHE) { if (w.length > p.length && w.startsWith(p) && !o.alay.includes(w)) o.alay.push(w); }
 }
-async function kbWilayah(p, o) {      // emsifa/api-wilayah-indonesia: nama desa, kecamatan, kabupaten, provinsi (di-cache di memori)
+async function kbWilayah(p, o) {      // cahyadsn/wilayah: seluruh nama desa, kecamatan, kabupaten, provinsi Indonesia (di-cache di memori)
   if (!KB_WIL_CACHE) {
-    const r = await kbTimed(fetch('https://raw.githubusercontent.com/emsifa/api-wilayah-indonesia/master/data/wilayah.csv'), 12000);
+    const r = await kbTimed(fetch('https://raw.githubusercontent.com/cahyadsn/wilayah/master/db/wilayah.sql'), 12000);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const txt = await r.text(), set = new Set();
-    txt.split(/\r?\n/).forEach(line => {
-      const idx = line.indexOf(',');
-      if (idx < 0) return;
-      line.slice(idx + 1).split(/[^A-Za-z]+/).forEach(x => { const w = kbNorm(x); if (w.length >= 2) set.add(w); });
-    });
+    const re = /'[\d.]+'\s*,\s*'([^']+)'/g;
+    let m;
+    while ((m = re.exec(txt)) !== null) {
+      m[1].split(/[^A-Za-z]+/).forEach(x => { const w = kbNorm(x); if (w.length >= 2) set.add(w); });
+    }
     if (!set.size) throw new Error('Kosong');
     KB_WIL_CACHE = [...set].sort();
   }
   for (const w of KB_WIL_CACHE) { if (w.length > p.length && w.startsWith(p) && !o.wilayah.includes(w)) o.wilayah.push(w); }
 }
-async function kbJavlex(p, o) {      // junwatu/javanese-multilingual-lexicon (Hugging Face Datasets Server)
-  const r = await kbTimed(fetch(`https://datasets-server.huggingface.co/search?dataset=junwatu/javanese-multilingual-lexicon&config=all&split=train&query=${encodeURIComponent(p)}&length=100`), 7000);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const j = await r.json();
-  (j.rows || []).forEach(x => {
-    const row = x && x.row;
-    if (!row) return;
-    Object.values(row).forEach(v => {
-      if (typeof v !== 'string') return;
-      v.split(/[^A-Za-z]+/).forEach(tok => { const w = kbNorm(tok); if (w.length > p.length && w.startsWith(p) && !o.javlex.includes(w)) o.javlex.push(w); });
-    });
-  });
+async function kbJavlex(p, o) {      // Wiktionary Bahasa Jawa (jv.wiktionary.org — cepat, tanpa login)
+  await kbWiki('https://jv.wiktionary.org/w/api.php', p, o.javlex);
 }
 async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti sebelum sumber tambahan): Wiktionary, Wikipedia, GBIF genus dan famili. Setelah itu tahap 2: epitet spesies GBIF, PubChem, ChEBI, Google LR, Kamus Alay, Wilayah ID, Leksikon Jawa, yang menambah hasil saat selesai. Tiap permintaan dibatasi 6 detik, kata langsung tampil begitu ada
   const o = KBO[p] = { state: 'load', wikt: [], wiki: [], gbif: [], err: [], dropped: 0, gbifInfo: new Map(), gbifTotal: 0, gbifChecked: 0, pubchem: [], chebi: [], glr: [], alay: [], wilayah: [], javlex: [] };
@@ -3956,7 +3946,7 @@ function kbRender(keep, focusId) {
           <div style="margin-top:8px"><label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--ok);color:var(--ok);border-radius:8px;font-size:13px"><span class="ms" style="margin:0;font-size:18px">upload_file</span> Unggah file<input type="file" id="kbFile" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv" style="display:none" onchange="kbPick(this.files[0])"></label></div>
           <p class="kbnote">.txt, .csv, .json, .tsv</p></div>
         <div class="panel"><h3>Sumber online</h3>
-          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF', 'tr', 'GBIF: Global Biodiversity Information Facility')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub tr') + chk('gbifSp', 'Termasuk epitet spesies', 'sub tr', 'Epitet spesies = kata kedua nama ilmiah, mis. aliumbellatus dari Lupinus aliumbellatus') : ''}${chk('pubchem', 'PubChem: nama senyawa', 'tr', 'PubChem: nama senyawa kimia')}${chk('chebi', 'ChEBI: nama senyawa', 'tr', 'ChEBI: nama senyawa kimia (lewat EBI)')}${chk('wilayah', 'Wilayah Indonesia (desa & kecamatan)', 'tr', 'Daftar desa, kecamatan, kabupaten, provinsi Indonesia dari emsifa/api-wilayah-indonesia')}${chk('javlex', 'Leksikon Jawa & Kawi (Hugging Face)', 'tr', '200rb+ kosakata Jawa & Kawi dari junwatu/javanese-multilingual-lexicon')}${chk('glr', 'Google Language Resources (Jawa & Sunda)', 'tr', 'Korpus bahasa daerah Jawa & Sunda dari github.com/google/language-resources')}${chk('alay', 'Kamus Alay (nasalsabila)', 'tr', 'Singkatan & padanan kata dari github.com/nasalsabila/kamus-alay')}${chk('affix', 'Imbuhan: tebakan dari kamus', 'tr', 'Tebak bentuk kata dari kamusmu + imbuhan pilihanmu')}${KBCFG.affix ? `<button type="button" class="kbbtn kbafo" onclick="openAfx()"><span class="ms">tune</span> Pilih imbuhan (${(KBCFG.afx || []).length})</button>` : ''}
+          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF', 'tr', 'GBIF: Global Biodiversity Information Facility')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub tr') + chk('gbifSp', 'Termasuk epitet spesies', 'sub tr', 'Epitet spesies = kata kedua nama ilmiah, mis. aliumbellatus dari Lupinus aliumbellatus') : ''}${chk('pubchem', 'PubChem: nama senyawa', 'tr', 'PubChem: nama senyawa kimia')}${chk('chebi', 'ChEBI: nama senyawa', 'tr', 'ChEBI: nama senyawa kimia (lewat EBI)')}${chk('wilayah', 'Wilayah Indonesia (desa & kecamatan)', 'tr', 'Daftar desa, kecamatan, kabupaten, provinsi Indonesia dari cahyadsn/wilayah')}${chk('javlex', 'Wiktionary Jawa (jv.wiktionary)', 'tr', 'Kosakata bahasa Jawa dari jv.wiktionary.org')}${chk('glr', 'Google Language Resources (Jawa & Sunda)', 'tr', 'Korpus bahasa daerah Jawa & Sunda dari github.com/google/language-resources')}${chk('alay', 'Kamus Alay (nasalsabila)', 'tr', 'Singkatan & padanan kata dari github.com/nasalsabila/kamus-alay')}${chk('affix', 'Imbuhan: tebakan dari kamus', 'tr', 'Tebak bentuk kata dari kamusmu + imbuhan pilihanmu')}${KBCFG.affix ? `<button type="button" class="kbbtn kbafo" onclick="openAfx()"><span class="ms">tune</span> Pilih imbuhan (${(KBCFG.afx || []).length})</button>` : ''}
           </div>
         <div class="panel"><h3>Penyaring game <span class="ms kbq" data-tip="• Panjang 3–15 huruf.&#10;• Tanpa pola asing (ph, th, ck, gh, q, x, dll) dan akhiran Inggris/Latin (-tion, -ment, -ous, dll).&#10;• Nama ilmiah: hanya panjang dan famili (-aceae).">help</span></h3>
           ${chk('filt', 'Terapkan kriteria bentuk kata', 'tr')}${chk('strict2', 'Tolak akhiran dua konsonan', 'tr', 'Tolak akhiran dua konsonan selain ng, ks, rs, ns, st, rt, rk')}          </div>
