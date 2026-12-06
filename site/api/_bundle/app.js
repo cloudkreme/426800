@@ -2074,6 +2074,9 @@ const BR_LOG = [
   { v: '9', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
 ];
 const WEB_LOG = [
+  { v: '1.32', d: '2026-12-07T00:50:00+08:00', t: [
+    'Keamanan halaman login: kode HTML dan JavaScript aplikasi utama dipisah dari halaman login (index.html) dan dipindahkan ke bundel terproteksi di server (/api/bundle)',
+    'Pengunjung yang belum login atau belum disetujui admin tidak lagi bisa melihat struktur maupun cara kerja aplikasi lewat View Source (Ctrl+U) atau akses langsung file skrip; kode aplikasi baru dikirim setelah sesi dan perangkat diverifikasi oleh Supabase'] },
   { v: '1.31', d: '2026-11-10T16:30:00+08:00', t: [
     'Adaptif: awalan yang muncul lagi tepat setelah solve terakhirnya kamu pakai kini langsung ditandai habis (trap terbunuh), tidak tertinggal di Trap Habis',
     'Blacklist: awalan di blacklist dianggap tidak bisa spawn sama sekali, jadi tidak lagi ikut peluang spawn atau ekor kuat',

@@ -1,0 +1,595 @@
+<header>
+  <div class="row top">
+    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span></div><span class="status" id="status" style="display:none">Bridge offline</span>
+    <button id="btnAd" class="gmt" onclick="openAd()" title="Match"><span class="ms">auto_mode</span><span class="lb">Match</span></button>
+    <div class="seg" id="gmSeg">
+      <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
+      <button class="gmt" id="gmBrutal" onclick="setGM('brutal')" title="Awalan maks 5 huruf">Brutal</button>
+    </div>
+    <button class="gmt" id="gmDrop" onclick="gmMenu(event)" title="Mode"><span id="gmDropT">Normal</span><span class="ms">expand_more</span></button>
+    <span class="sp"></span>
+    <button id="btnAddWord" onclick="openAdd()" title="Tambah kata"><span class="ms">add</span><span class="ms ic2">menu_book</span><span class="bt"> Kata</span></button>
+    <button id="btnAddTrap" onclick="openAddTrap()" title="Tambah trap"><span class="ms">add</span><span class="ms ic2">warning</span><span class="bt"> Trap</span></button>
+    <button id="sideBtn" onclick="toggleSide()" title="Customize Trap"><span class="ms">view_sidebar</span></button>
+    <button id="moreBtn" onclick="openSettings()" title="Lainnya"><span class="ms">more_horiz</span></button>
+    <span id="customN" style="display:none">0</span>
+  </div>
+  <div class="row srch">
+    <button id="modeSel" class="mt active" onclick="modeMenu(event)" title="Mode pencarian"><b id="modeGlyph">A···</b><span class="ms">expand_more</span></button>
+    <input type="text" id="a" placeholder="Awalan..." autocomplete="off" spellcheck="false" oninput="search()">
+    <input type="text" id="b" placeholder="Akhiran..." autocomplete="off" spellcheck="false" oninput="search()" style="display:none">
+    <button type="button" id="idelBtn" onclick="toggleInstantDelete()" data-tip="Kosongkan kolom cari saat diklik lagi"><span class="ms">backspace</span><span class="t">Instant</span></button>
+    <button onclick="undoUsed()" title="Urungkan (Ctrl+Z)"><span class="ms">undo</span></button>
+    <button id="btnReset" class="off" onclick="resetUsed()" title="Reset kata terpakai"><span class="ms">restart_alt</span> <span id="usedN">0</span></button>
+    <span id="count" style="display:none"></span>
+  </div>
+</header>
+<div id="setModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeSettings()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:480px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px">
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)" title="Mode"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button><button class="sm hb" id="bridgeRow" style="display:none;order:1" onclick="RETSET=true;closeSettings();openDl()" title="Pembaruan"><span class="ms">update</span><span class="hl">Pembaruan</span></button><button class="sm hb" id="guideHelp" style="display:none;order:1" onclick="RETSET=true;closeSettings();openGuide()" title="Panduan"><span class="ms">help</span><span class="hl">Panduan</span></button></div>
+    <div class="mg"><div class="mgh">Akun &amp; Alat</div><div class="menu">
+      <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
+      <button class="mrow" id="guideRow" onclick="RETSET=true;closeSettings();openGuide()"><span class="mi"><span class="ms">menu_book</span></span>Panduan</button>
+      <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openShortcuts()"><span class="mi"><span class="ms">keyboard</span></span>Keyboard Shortcuts</button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Impor &amp; Ekspor</button>
+    </div></div>
+    <div class="mg"><div class="mgh">Strategi</div><div class="menu">
+      <button class="mrow" onclick="RETSET=true;closeSettings();openOdds()"><span class="mi"><span class="ms">percent</span></span>Peluang Spawn</button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openRules()"><span class="mi"><span class="ms">tune</span></span>Syarat Jadi Trap</button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Blacklist &amp; Valid Trap</button>
+      <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
+    </div></div>
+    <div class="mg"><div class="mgh">Kata</div><div class="menu">
+      <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
+      <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
+    </div></div>
+    <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
+  </div>
+</div>
+<div id="wrap">
+<aside id="side">
+  <span id="sideMode" style="display:none">Normal</span>
+  <div class="row pbar" style="gap:6px;flex-wrap:nowrap">
+    <select id="presetSel" class="num" style="flex:1;min-width:0;width:auto;font-size:13px;padding:6px 8px" onchange="setPreset(this.value)" title="Preset"></select>
+    <button class="sm" onclick="presetMenu(event)" title="Kelola preset"><span class="ms">more_horiz</span></button>
+  </div>
+  <div id="sideStk">
+  <div id="banBar" onclick="openBan()" title="Ban Awalan: klik untuk mengatur"></div>
+  <div id="banPred" onclick="openBan()"></div>
+  <div id="sideHead">
+  <div class="row tb">
+    <button onclick="collapseAll()" title="Lipat atau buka semua grup"><span class="ms">unfold_less</span><span class="lb">Lipat</span></button>
+    <button id="btnResetPins" onclick="restorePins(-1)" title="Kembalikan posisi semula" disabled><span class="ms">restart_alt</span><span class="lb">Reset</span></button>
+    <button id="btnFind" onclick="findOpen()" title="Cari trap yang sudah dipasang di grup"><span class="ms">search</span><span class="lb">Cari</span></button>
+    <button class="gmt" id="viewBtn" onclick="openView()" title="Strategi & Tampilan"><span class="ms" id="viewIco">shield</span></button>
+    <button onclick="openClean()" title="Filter trap" style="margin-left:auto"><span class="ms">filter_alt</span><span class="lb">Filter</span></button>
+    <button id="btnNewGrp" onclick="addGroup()" title="Grup baru"><span class="ms">add</span><span class="lb">Grup</span></button>
+  </div>
+  <div id="findRow"><span class="fwrap"><input id="findIn" class="num" placeholder="Cari akhiran di grup…" autocomplete="off" spellcheck="false" oninput="findGo(0)" onkeydown="if(event.key==='Enter'){event.preventDefault();findGo(1)}else if(event.key==='Escape')findClose()"><span id="findCnt"></span></span><button class="sm sq" onclick="findClose()" title="Tutup"><span class="ms">close</span></button></div>
+  </div>
+  </div>
+  <div id="grpNote" style="display:none;background:color-mix(in srgb,var(--ok) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5;color:var(--text)"></div>
+  <div id="grpList" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div id="pendBar" class="pend" style="display:none"><span>Urutan diubah</span><button onclick="pendCancel()">Batal</button><button class="pri" onclick="pendSave()">Simpan</button></div>
+</aside>
+<div id="sideGrip" title="Geser untuk ubah ukuran sidebar"></div>
+<div id="trapModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeAddTrap()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">add</span> Tambah trap</div>
+    <div id="trapWhere" class="trapsel"><label>Mode<select id="trapMode" class="num" onchange="trapSetMode(this.value)"></select></label><label>Preset<select id="trapPre" class="num" onchange="trapSetPre(this.value)"></select></label></div>
+    <div class="row" style="align-items:stretch">
+      <input type="text" id="trapIn" placeholder="Akhiran (boleh banyak: yl yn ii)" autocomplete="off" spellcheck="false" style="font-size:15px" oninput="trapPreview()" onkeydown="if(event.key==='Enter')submitTrap()">
+      <button onclick="submitTrap()" style="border-color:var(--ok);color:var(--ok)">Tambah</button>
+    </div>
+    <label class="status" style="display:flex;flex-direction:column;gap:6px;align-items:stretch">Ke grup <select id="trapGrp" class="num" style="width:100%;min-width:0;padding:6px 8px"></select></label>
+    <div class="status" id="trapInfo" style="line-height:1.6;min-height:20px"></div>
+    <div class="row"><button onclick="closeAddTrap()" style="margin-left:auto">Tutup</button></div>
+  </div>
+</div>
+<div id="scModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeShortcuts()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;gap:0;padding:0">
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px;padding:16px;border-bottom:1px solid var(--line);flex:none"><span class="ms">keyboard</span> Keyboard Shortcuts</div>
+    <div style="overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:0 16px 16px;margin-top:16px;min-height:0">
+      <div class="status" style="line-height:1.5">Klik shortcut, lalu tekan kombinasi barunya (wajib pakai Ctrl atau Alt). Backspace mengosongkan, Esc membatalkan.</div>
+      <div id="scList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="row"><button onclick="resetShortcuts()"><span class="ms">restart_alt</span> Bawaan</button><button onclick="closeShortcuts();if(RETSET)openSettings()" style="margin-left:auto">Tutup</button></div>
+    </div>
+  </div>
+</div>
+<div id="ctx" class="ctx"></div>
+<div id="tip" class="tip"></div>
+<main><div id="out" class="empty">Memuat kata...</div><div id="disc" style="display:none"></div><div id="kb" style="display:none"></div>
+<div id="dbpage" style="display:none"><div class="dbbox">
+    <div class="dhead"><h2 class="dtitle">Database Kata</h2><span class="sp"></span>
+      <button onclick="undoDb()" title="Urungkan perubahan terakhir"><span class="ms">undo</span></button>
+      <button id="dbDl" class="splitb" onclick="dbDlMenu(event)" title="Unduh tab ini"><span class="sb1"><span class="ms">download</span><span>Unduh</span></span><span class="sb2"><span class="ms">expand_more</span></span></button>
+    </div>
+    <div class="dbgrid">
+      <section class="panel dbmain">
+        <div class="dbtools">
+          <select id="dbSrc" class="num" onchange="dbTab(this.value)" title="Sumber kata"></select>
+          <div class="dbsrch">
+            <button id="dbMode" class="mt active" onclick="dbModeMenu(event)" title="Mode pencarian"><b id="dbModeGlyph">A···</b><span class="ms">expand_more</span></button>
+            <input type="search" id="dbSearch" placeholder="Awalan…" autocomplete="off" spellcheck="false" oninput="dbRenderSoon()">
+            <input type="search" id="dbSearch2" placeholder="Akhiran…" autocomplete="off" spellcheck="false" oninput="dbRenderSoon()" style="display:none">
+          </div>
+        </div>
+        <div class="dbaz" id="dbAZ"></div>
+        <div class="dbselbar">
+          <label><input type="checkbox" id="dbAll" onchange="dbSelAll(this.checked)"> Pilih Semua <span id="dbSelN"></span></label>
+          <span class="count" id="dbCount"></span>
+          <button id="dbDelSel" onclick="dbDelSelected()" style="border-color:#ff5f7e;color:#ff5f7e"><span class="ms">delete</span> Hapus</button>
+        </div>
+        <div id="dbList" class="dbgridlist"></div>
+      </section>
+      <aside class="panel dbside">
+        <h3>Tambah Kata</h3>
+        <textarea id="dbAddIn" rows="6" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();dbAdd()}"></textarea>
+        <div class="dbbtns"><button onclick="cekOpen('')" class="dbadd" style="border-color:var(--line);color:var(--text)"><span class="ms">fact_check</span> Tempel Bot</button><button onclick="dbAdd()" class="dbadd"><span class="ms">add</span> Tambah</button></div>
+        <small>Boleh banyak sekaligus: pisahkan dengan spasi, koma, atau baris baru. Tekan Enter untuk menambah, Shift+Enter untuk baris baru.</small>
+        <h3 id="dbTipH" style="display:none">Tips Cari</h3>
+        <small id="dbTip" style="display:none"><b>ab*</b> awalan · <b>*an</b> akhiran · <b>a*z</b> awalan dan akhiran · selain itu mencari bagian kata.</small>
+      </aside>
+    </div>
+  </div></div>
+</main>
+</div>
+<div id="toast"></div>
+
+<div id="guideModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeGuide()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:640px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">menu_book</span> Panduan</b><button class="sm sq" onclick="closeGuide();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <input type="text" id="guideQ" placeholder="Cari di panduan… (mis. adaptif, ban, bridge)" autocomplete="off" spellcheck="false" style="font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;padding:9px 12px" oninput="guideFilter(this.value)">
+    <div id="guideBody">
+
+<details class="gd"><summary><span class="ms">rocket_launch</span> Mulai cepat</summary><div class="gb">
+<ul>
+<li>426800 membaca <b>awalan di layar game</b>, mencarinya di kamus, lalu menunjukkan jawaban <b>aman</b> dan jawaban <b>jebakan (trap)</b>.</li>
+<li><b>Tanpa scan</b>: ketik awalan di kolom pencarian. Sudah bisa dipakai.</li>
+<li><b>Dengan scan</b> (lebih cepat): pasang <b>Bridge</b>, lihat bagian berikutnya.</li>
+<li>Titik di kiri atas: <b>hijau</b> = Bridge terhubung, <b>abu-abu</b> = belum jalan.</li>
+</ul>
+</div></details>
+
+<details class="gd"><summary><span class="ms">download</span> Pasang Bridge (scan layar)</summary><div class="gb">
+<p>Unduh lewat <span id="guideBridge">tautan ini</span>, atau minta <b>426800-Bridge.zip</b> ke admin.</p>
+<ol>
+<li>Pasang <b>Python 3.12</b>. Centang <b>Add python.exe to PATH</b> dan <b>tcl/tk</b>.</li>
+<li>Unzip, klik dua kali <b>install.bat</b> (sekali saja).</li>
+<li>Tiap main: klik <b>start.bat</b> dan biarkan jendelanya terbuka.</li>
+<li>Pertama kali: tekan <kbd>'</kbd>, seret kotak di sekitar kotak awalan, lalu tekan <kbd>\</kbd> untuk scan.</li>
+</ol>
+<div class="warn">Pakai <b>Chrome atau Edge</b> di Windows. Izinkan akses jaringan lokal bila browser bertanya.</div>
+</div></details>
+
+<details class="gd"><summary><span class="ms">search</span> Pencarian</summary><div class="gb">
+<ul>
+<li><b>A···</b> memilih jenis pencarian: awalan, akhiran, atau keduanya. Hasil scan mengisi awalan.</li>
+<li><b>Instant Delete</b>: kalau menyala, kolom cari dikosongkan otomatis saat kamu mengkliknya lagi setelah sempat keluar, jadi bisa langsung mengetik awalan baru.</li>
+<li><b>Urungkan</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd>. <b>Reset</b> <kbd>Alt</kbd>+<kbd>R</kbd> menghapus kata terpakai, memori Adaptif, ronde, dan ban lawan. Pakai di match baru, dan simpan match dulu bila perlu.</li>
+</ul>
+</div></details>
+
+<details class="gd"><summary><span class="ms">view_column</span> Membaca hasil</summary><div class="gb">
+<ul>
+<li><b>Kolom kiri</b>: jawaban per risiko. Defensif: <i>Aman, Bisa Dibalas Trap, Berisiko, Dihindari</i>. Ofensif: <i>Menjebak Kuat, Sedang, Lemah, Percuma</i>.</li>
+<li><b>Kolom kanan</b>: kata berakhiran trapmu, per grup (#1 paling berbahaya). Grup Adaptif berwarna ungu.</li>
+<li>Pil di kartu: sisa/total solve, kekuatan rasio, peluang lawan kena trap, dan peluang lawan menjebak balik.</li>
+<li>Kata yang kena dua trap diberi warna huruf plus garis bawah tipis.</li>
+</ul>
+</div></details>
+
+<details class="gd"><summary><span class="ms">shield</span> Strategi &amp; tampilan (ikon perisai)</summary><div class="gb">
+<ul>
+<li>Tab <b>Defensif</b> dan <b>Ofensif</b> menentukan urutan kata. Masing-masing punya pilihan info di samping kata sendiri.</li>
+<li><b>Batas Risiko</b>, <b>Info Di Kolom Trap</b>, dan <b>Opacity Kategori</b> mengatur isi dan kejelasan tampilan.</li>
+</ul>
+</div></details>
+
+<details class="gd"><summary><span class="ms">view_sidebar</span> Sidebar trap &amp; preset</summary><div class="gb">
+<ul>
+<li>Bar <b>Ban</b> di atas, lalu <b>dropdown preset</b> dan ⋯ (buat, duplikat, ganti nama, hapus).</li>
+<li>Toolbar: <b>Lipat</b>, <b>Match</b>, <b>Cari</b>, <b>Filter</b>, <b>+ Grup</b>.</li>
+<li>Seret grup atau trap untuk mengubah urutan. <b>Klik kanan</b> pil trap di hasil untuk memasukkannya ke blacklist.</li>
+<li><b>Lainnya → Impor &amp; Ekspor</b> untuk berbagi daftar trap.</li>
+</ul>
+</div></details>
+
+<details class="gd"><summary><span class="ms">auto_mode</span> Match</summary><div class="gb">
+<ul>
+<li>Tab <b>Sekarang</b>: urutan scan dan ringkasan match ini. Tab <b>Penyimpanan</b>: match yang sudah kamu simpan.</li>
+<li><b>Ikon pengaturan</b>: <b>Mode Adaptif</b> (awalan yang sisa solve-nya 3, 2, 1, atau 0 naik ke grup Adaptif) dan <b>Eliminasi Kata Otomatis</b> (menandai kata terpakai dari scan berurutan). Pilihannya: <i>Yang pasti saja</i> atau <i>Hitung awalan yang berulang</i>.</li>
+<li><b>Ikon simpan</b> atau <kbd>Alt</kbd>+<kbd>S</kbd>: simpan match sebelum Reset. Isi nama lawan, pemenang, deskripsi, dan kode replay (opsional). Nama lawan punya saran dari match sebelumnya.</li>
+<li>Di Penyimpanan: cari, filter hasil dan ban, klik match untuk melihat ban, urutan scan, dan word log.</li>
+<li>Popup ini hanya ditutup lewat <b>X</b>. Dari popup kamu bisa pindah ke pencarian lalu tekan <b>Back</b> untuk kembali.</li>
+</ul>
+<div class="tip">Scan <b>tiap giliran</b> supaya Adaptif dan hitungan ronde akurat.</div>
+</div></details>
+
+<details class="gd"><summary><span class="ms">percent</span> Peluang Spawn</summary><div class="gb">
+<p>Isi persentase panel <i>Prefix Length Odds</i> game di <b>Batas Maksimal</b>. Peluang awalan 3 sampai 5 huruf naik pelan seiring ronde sampai batasmu. Ronde bisa diatur manual.</p>
+</div></details>
+
+<details class="gd"><summary><span class="ms">gpp_bad</span> Ban Awalan</summary><div class="gb">
+<ul>
+<li>Hanya di mode <b>Brutal</b>. Awalan yang di-ban tidak akan muncul, jadi tidak direkomendasikan sebagai trap.</li>
+<li>Klik bar <b>Ban</b>: 8 slot per sisi. Oranye = ban-mu, merah = ban lawan.</li>
+<li><b>Scan Ban</b> <kbd>]</kbd> membaca panel ban di game. Pilih area dulu dengan <kbd>[</kbd> (tanpa judul).</li>
+<li>Ban-mu tersimpan antar match, ban lawan dihapus saat Reset. Tab dan Enter berpindah antar kolom.</li>
+</ul>
+</div></details>
+
+<details class="gd"><summary><span class="ms">block</span> Blacklist &amp; Valid Trap</summary><div class="gb">
+<ul>
+<li>Tiga daftar: <b>Blacklist</b> (diabaikan sistem), <b>Unchecked</b> (tebakan sistem, belum terlihat di scan), <b>Valid</b> (pernah terlihat).</li>
+<li>Tiap baris punya dua ikon untuk memindahkan ke daftar lain: ✓ Valid, ? Unchecked, ⊘ Blacklist. Centang beberapa baris untuk memindahkan sekaligus.</li>
+<li>Klik baris untuk melihat <b>kata pemicu</b> dan <b>solve</b>. Klik sebuah kata untuk mencarinya.</li>
+<li>Kolom di atas menambah trap ke daftar yang sedang dibuka. <b>Tempel Hasil Bot</b> menandai trap dari balasan bot CEK TRAP.</li>
+</ul>
+</div></details>
+
+<details class="gd"><summary><span class="ms">database</span> Database Kata</summary><div class="gb">
+<ul>
+<li>Dropdown sumber: <b>Tambahan</b> (milikmu), <b>Default</b> (kamus bersama), <b>Semua</b>.</li>
+<li><b>Filter Huruf</b>: huruf awal dan akhir. <b>Filter Kata</b>: arah pemicu, panjang kata, panjang pemicu 2 sampai 7 (berwarna), <b>Salah satu / Semua</b>, dan <b>Urutan kata</b>.</li>
+<li>Dengan 2 panjang atau lebih dan <b>Salah satu</b>, urutan punya opsi <i>Paling banyak kena</i> dan <i>Paling sedikit kena</i>.</li>
+<li>Klik kata untuk melihat solve per panjang. <b>+N lagi</b> membuka daftar lengkap di tempat.</li>
+<li><b>Tempel Hasil Bot</b>: tempel balasan bot CEK KATA atau CARI SOLVE, lalu centang kata yang mau ditambah.</li>
+</ul>
+<div class="tip">Perubahan di sumber <b>Default</b> hanya berlaku di akunmu. Kamus bersama hanya bisa diganti admin.</div>
+</div></details>
+
+<details class="gd"><summary><span class="ms">science</span> Eksplor Trap</summary><div class="gb">
+<ul>
+<li>Tabel akhiran dan rasionya. Tab <b>Trap-ku, Kandidat, Semua</b>, plus filter. Ikon + memasukkan kandidat ke grup.</li>
+<li>Klik baris untuk detail: <b>jawaban lawan</b> (huruf akhirnya berwarna grup trapmu bila bisa menjebak balik) dan <b>kata pemicu</b>. Tombol <b>Awalan</b> dan <b>Akhiran</b> membuka pencarian.</li>
+<li><b>Filter Trap</b> (ikon sapu di sidebar) membersihkan banyak trap sekaligus: filter, pilih, lalu hapus atau pindah grup.</li>
+</ul>
+<div class="tip">Setelah beberapa match, pilih <b>Belum Terverifikasi → Sembunyikan</b> untuk melihat hanya trap yang benar-benar muncul.</div>
+</div></details>
+
+<details class="gd"><summary><span class="ms">travel_explore</span> Eksplor Kata Baru</summary><div class="gb">
+<ul>
+<li>Mencari <b>kata baru</b> berawalan atau berakhiran tertentu (tab Awalan dan Akhiran). Buka lewat <b>⋯ → Eksplor Kata Baru</b>.</li>
+<li>Klik awalan: kiri <b>Solve yang sudah ada</b> (yang bisa menjebak balik didahulukan), kanan <b>Kata ditemukan</b>. Garis tepi pil mengikuti kekuatan awalan; tingkatnya ada di tooltip.</li>
+<li>Tab hasil: <b>Semua, Ada, Baru, Tolak, Abai, Buang</b>. Ikon hapus di tab Tolak menghapus semua yang tidak lolos.</li>
+<li><b>+</b> memasukkan kata ke Database Kata. <b>✕</b> berarti jangan rekomendasikan lagi. Klik kata kandidat untuk cari artinya di Google; klik kata yang sudah ada untuk membukanya di pencarian.</li>
+<li><b>Salin Untuk Bot</b> menyalin kata (maks 15 per salinan) untuk dicek di bot.</li>
+<li><b>Dicek</b> menandai awalan yang sudah selesai. <b>Kata diabaikan</b> bisa dicari, difilter, dan dipulihkan.</li>
+<li><b>Sumber</b>: unggah file (.txt, .json, .csv dari POWO, WCVP, atau GBIF) atau <b>Cari Online</b> (Wiktionary, Wikipedia, GBIF).</li>
+</ul>
+<div class="warn">Kandidat hanya saran. Buktikan lewat scan di game.</div>
+</div></details>
+
+<details class="gd"><summary><span class="ms">account_circle</span> Akun &amp; perangkat</summary><div class="gb">
+<ul>
+<li>Datamu tersimpan di akun dan ikut ke perangkat yang sudah disetujui.</li>
+<li>Pendaftaran dan perangkat baru perlu disetujui admin. Satu perangkat = satu browser.</li>
+<li><b>Lainnya → Akun &amp; Perangkat</b>: lihat perangkat, ganti password, keluar. Admin punya menu <b>Admin</b>.</li>
+<li><b>Lainnya → Impor &amp; Ekspor</b>: kata tambahan, blacklist, kata diabaikan, dan awalan sudah dicek.</li>
+</ul>
+<div class="warn">Di komputer bersama, selalu pakai <b>Log out</b>.</div>
+</div></details>
+
+<details class="gd"><summary><span class="ms">build</span> Masalah umum</summary><div class="gb">
+<table>
+<tr><th>Masalah</th><th>Solusi</th></tr>
+<tr><td>Titik tetap abu-abu</td><td>Jendela <b>start.bat</b> harus terbuka. Izinkan Python di firewall, lalu muat ulang (F5).</td></tr>
+<tr><td><kbd>\</kbd> tidak berfungsi</td><td>Klik jendela game dulu. Bila game berjalan sebagai administrator, jalankan <b>start.bat</b> sebagai administrator.</td></tr>
+<tr><td>Huruf salah terbaca</td><td>Pilih ulang area hanya di kotak awalan putih. Cek <code>last_ocr.png</code> di folder Bridge.</td></tr>
+<tr><td>Area bergeser atau hitam</td><td>Pakai skala layar 100% dan game mode windowed atau borderless.</td></tr>
+<tr><td>Kamus kosong</td><td>Muat ulang atau hubungi admin.</td></tr>
+<tr><td>Halaman menunggu terus</td><td>Admin belum menyetujui perangkatmu.</td></tr>
+</table>
+</div></details>
+
+<details class="gd"><summary><span class="ms">tips_and_updates</span> Tips main</summary><div class="gb">
+<ul>
+<li>Scan <b>tiap giliran</b>.</li>
+<li>Awal match: scan ban, lalu main. Simpan match (<kbd>Alt</kbd>+<kbd>S</kbd>) sebelum Reset.</li>
+<li>Taruh trap terkuat di grup <b>#1</b>.</li>
+<li>Pakai <b>Eksplor Trap</b> untuk menemukan akhiran baru.</li>
+</ul>
+</div></details>
+
+<div id="guideNone" class="gtxt" style="display:none;text-align:center;padding:14px">Tidak ada yang cocok. Coba kata kunci lain.</div>
+    </div>
+  </div>
+</div>
+<div id="acctModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeAcct()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">account_circle</span> Akun &amp; Perangkat</b><button class="sm sq" onclick="closeAcct();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div id="acctBody"></div>
+  </div>
+</div>
+<div id="bkModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)closeBackup()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">backup</span> Impor &amp; Ekspor</b><button class="sm sq" onclick="closeBackup();if(RETSET)openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="status" style="line-height:1.6">Ekspor data ke file dan impor lagi kapan saja. Impor menggabungkan dengan data yang ada.</div>
+    <div id="bkBody"></div>
+    <input type="file" id="bkFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none" onchange="bkImport(this.files[0])">
+  </div>
+</div>
+<div id="dlModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeDl()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:18px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">update</span> Pembaruan</b><button class="sm sq" onclick="closeDl();if(RETSET)openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="seg" id="dlTabs" style="display:flex"></div>
+    <div id="dlBody" style="overflow-y:auto;min-height:180px;max-height:52vh;display:flex;flex-direction:column;gap:10px"></div>
+    <button id="dlBtn" onclick="bridgeDl()" style="width:100%;padding:13px;font-size:14px;font-weight:700;border-color:var(--ok);color:var(--ok);display:flex;align-items:center;justify-content:center;gap:8px"><span class="ms">download</span> Unduh Bridge</button>
+  </div>
+</div>
+<div id="lsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:16px;z-index:30" onclick="if(event.target===this)lsClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:min(92vw,720px);width:100%;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Last Scanned <small id="lsSub" style="font-weight:400;color:var(--mute);font-size:12px"></small></b><button class="sm sq" onclick="lsClose()" title="Tutup"><span class="ms">close</span></button></div><div id="lsBody"></div></div>
+</div>
+<div id="arModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:31" onclick="if(event.target===this)document.getElementById('arModal').style.display='none'">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px"><div style="display:flex;align-items:center;gap:8px"><b id="arTitle" style="font-size:15px;flex:1">Edit Area</b><button class="sm sq" onclick="document.getElementById('arModal').style.display='none'" title="Tutup"><span class="ms">close</span></button></div><div id="arBody" style="display:flex;flex-direction:column;gap:12px"></div></div>
+</div>
+<div id="brModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)closeBr()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms" id="brIco">sensors_off</span><span id="brTtl">Bridge belum terhubung</span></b><button class="sm sq" onclick="closeBr()" title="Tutup"><span class="ms">close</span></button></div>
+    <div id="brOn" style="display:none;flex-direction:column;gap:10px">
+      <div class="status" id="brOnTxt" style="line-height:1.6;font-size:13px"></div>
+      <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="arPick()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
+    </div>
+    <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><span style="font-weight:500">Batas keyakinan scan</span><button type="button" class="msdd" id="ocrConfBtn" onclick="ocrConfMenu(event)"></button><small id="ocrConfD" style="color:var(--mute);line-height:1.5;margin-top:-4px"></small></div>
+    <div id="brAreas"></div>
+    <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
+    <div class="status" style="line-height:1.6;font-size:13px">Bridge adalah program kecil di komputermu yang membaca layar (OCR) dan menangkap shortcut. Tanpa Bridge, pencarian kata tetap bisa dipakai, hanya Scan dan shortcut yang tidak jalan.</div>
+    <ol id="brSteps" style="margin:0;padding-left:20px;font-size:13px;line-height:1.8"></ol>
+    <div id="brMsg" class="status" style="min-height:18px"></div>
+    <div class="row">
+      <button id="brDl" onclick="bridgeDl()" style="display:none"><span class="ms">download</span> Unduh Bridge</button>
+      <button id="brChk" onclick="brRefresh()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">refresh</span> Periksa</button>
+    </div>
+    </div>
+    <div class="stt sep" style="margin-bottom:0">Masalah Umum</div>
+    <div id="brTips"></div>
+  </div>
+</div>
+<div id="adminModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)closeAdmin()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">admin_panel_settings</span> Admin</b><button class="sm sq" onclick="closeAdmin();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="atab" id="adminTabs"></div>
+    <div id="adminBody" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+</div>
+<div id="kbUpModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)kbUpClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">upload_file</span> Tambah sumber kata</b><button class="sm sq" onclick="kbUpClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <div id="kbUpBody" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div class="row"><button onclick="kbUpClose()">Batal</button><button onclick="kbUpSave()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)">Simpan sumber</button></div>
+  </div>
+</div>
+<div id="kbIgnModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)kbIgnClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">visibility_off</span> Kata diabaikan <span id="kbIgnN" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="kbIgnClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="status" style="line-height:1.5">Kata di sini tidak akan muncul lagi sebagai kandidat. Klik kata untuk memilihnya, klik ikon undo untuk memulihkannya.</div>
+    <div style="display:flex;gap:8px;align-items:stretch"><select id="kbIgnSort" class="num" onchange="KBI.sort=this.value;KBI.all=false;kbIgnList()" style="flex:none;width:auto;min-width:122px;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);color:var(--text);padding:0 12px"><option value="new">Terbaru</option><option value="long">Terpanjang</option><option value="short">Terpendek</option><option value="az">A → Z</option><option value="za">Z → A</option></select><input type="search" id="kbIgnQ" placeholder="Cari kata…" autocomplete="off" spellcheck="false" oninput="KBI.q=this.value;KBI.all=false;kbIgnList()" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;outline:none;flex:1;min-width:0;text-transform:none;letter-spacing:0;font-weight:500"></div>
+    <div class="dbaz" id="kbIgnAZ" style="border:1px solid var(--line);border-radius:10px"></div>
+    <div id="kbIgnBar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
+    <div id="kbIgnList" class="kbws" style="overflow-y:auto;min-height:40px;align-content:flex-start"></div>
+    <div class="row"><button onclick="kbIgnClear()"><span class="ms">delete_sweep</span> Pulihkan Semua</button></div>
+  </div>
+</div>
+<div id="ctModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)ctClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">fact_check</span> Hasil cek trap</b><button class="sm sq" onclick="ctClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <textarea id="ctIn" rows="3" placeholder="Tempel balasan bot “CEK TRAP” di sini…" autocomplete="off" spellcheck="false" oninput="ctParseInput()" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;outline:none;resize:vertical;font-family:inherit"></textarea>
+    <div id="ctSum" class="kbstat"></div>
+    <div id="ctDone" class="kbstat"></div>
+    <div id="ctList" style="overflow-y:auto;min-height:40px;display:flex;flex-direction:column;gap:6px"></div>
+    <div class="row"><button onclick="ctAll(true)">Pilih semua</button><button onclick="ctAll(false)">Kosongkan</button><button id="ctAddBtn" onclick="ctAdd()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)" disabled>Tambah</button></div>
+    <div class="status" style="line-height:1.5">Trap yang “Tidak Bisa Spawn” bisa ditambahkan ke blacklist. Yang “Bisa Spawn” atau sudah ada di blacklist tidak bisa dipilih.</div>
+  </div>
+</div>
+<div id="cekModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27" onclick="if(event.target===this)cekClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1;display:flex;align-items:center;gap:8px"><span class="ms">fact_check</span> Hasil cek bot</b><button class="sm sq" onclick="cekClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <textarea id="cekIn" rows="3" placeholder="Tempel balasan bot “CEK KATA” di sini…" autocomplete="off" spellcheck="false" oninput="cekParseInput()" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;outline:none;resize:vertical;font-family:inherit;width:100%;text-transform:none;letter-spacing:0;font-weight:500"></textarea>
+    <div id="cekSum" class="kbstat"></div>
+    <div id="cekDone" class="kbstat"></div>
+    <div id="cekList" style="overflow-y:auto;min-height:40px;display:flex;flex-direction:column;gap:6px"></div>
+    <div class="row"><button onclick="cekAll(true)">Pilih semua</button><button onclick="cekAll(false)">Kosongkan</button><button id="cekAddBtn" onclick="cekAdd()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)" disabled>Tambah</button></div>
+    <div class="status" style="line-height:1.5">Kata yang dipilih ditambahkan ke kata tambahan. Yang tidak valid atau sudah ada di kamus tidak bisa dipilih.</div>
+  </div>
+</div>
+<div id="dictModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:16px;z-index:30" onclick="if(event.target===this)closeDict()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">folder_open</span> Kamus</div>
+    <div class="status" id="dictCurrent"></div>
+    <label style="border:2px dashed var(--line);border-radius:12px;padding:22px 12px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)" id="dictDrop">
+      Pilih/drag file kamus di sini<br><small>.txt, .csv, atau .json</small>
+      <input type="file" id="dictFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none" onchange="dictPick(this.files[0])">
+    </label>
+    <div id="dictPreview" style="display:none;font-size:13px"></div>
+    <div class="row" id="dictActions" style="display:none">
+      <button onclick="dictApply('replace')" style="border-color:var(--ok);color:var(--ok)">Ganti kamus</button>
+      <button onclick="dictApply('merge')">Gabung ke kamus</button>
+    </div>
+    <div class="row">
+      <button id="dictRestoreBtn" onclick="dictRestore()"><span class="ms">history</span> Kembalikan kamus sebelumnya</button>
+      <button onclick="closeDict()" style="margin-left:auto">Tutup</button>
+    </div>
+  </div>
+</div>
+<div id="impModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeImport()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:600px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">download</span> Impor trap</div>
+    <div id="impBody" style="overflow-y:auto;display:flex;flex-direction:column;gap:14px"></div>
+    <div class="row">
+      <button onclick="closeImport()">Batal</button>
+      <button id="impApplyBtn" onclick="impApply()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)" disabled>Terapkan</button>
+    </div>
+  </div>
+</div>
+<div id="expModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeExport()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="font-weight:700;display:flex;align-items:center;gap:8px"><span class="ms">upload</span> Ekspor trap</div>
+    <div class="stt sep">Format file</div>
+    <div id="expFmt" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="stt sep">Isi</div>
+    <div class="status" style="line-height:1.5">Semua preset di mode Normal dan Brutal diekspor sekaligus (Teks: hanya preset aktif). Preset yang kosong dilewati.</div>
+    <label class="status" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="expOff" onchange="expInfo()"> Sertakan juga grup yang disembunyikan</label>
+    <div class="status" id="expSummary" style="line-height:1.5"></div>
+    <div class="row"><button onclick="closeExport()">Batal</button><button onclick="doExport()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)">Unduh</button></div>
+  </div>
+</div>
+<div id="oddsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeOdds()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:min(92vh,860px);overflow:auto;display:flex;flex-direction:column;gap:0;padding:0">
+    <div class="osec" style="border-top:0"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Peluang Spawn</b><button class="sm sq" onclick="closeOdds();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="seg" id="oddsTabs" style="display:flex"></div></div>
+    <div class="osec">
+<div>
+      <div class="stt" id="oddsTitle" style="margin-bottom:8px">Peluang Sekarang</div>
+      <div class="obar" id="oddsBar"><i id="ob1"></i><i id="ob2"></i><i id="ob3"></i><i id="ob4"></i><i id="ob5"></i><i id="ob6"></i><i id="ob7"></i></div>
+      <div class="otiles" id="oddsRow">
+        <div class="otile" id="ot1" style="--oc:#7b8094"><span>1</span><div><b id="cv1">0</b><em>%</em></div></div>
+        <div class="otile" id="ot2" style="--oc:#c4c8d8"><span>2</span><div><b id="cv2">0</b><em>%</em></div></div>
+        <div class="otile" id="ot3" style="--oc:#ffcc44"><span>3</span><div><b id="cv3">0</b><em>%</em></div></div>
+        <div class="otile" id="ot4" style="--oc:#fb923c"><span>4</span><div><b id="cv4">0</b><em>%</em></div></div>
+        <div class="otile" id="ot5" style="--oc:#ff5f7e"><span>5</span><div><b id="cv5">0</b><em>%</em></div></div>
+        <div class="otile" id="ot6" style="--oc:#f472b6"><span>6</span><div><b id="cv6">0</b><em>%</em></div></div>
+        <div class="otile" id="ot7" style="--oc:#c084fc"><span>7</span><div><b id="cv7">0</b><em>%</em></div></div>
+      </div>
+      <div class="status" id="oddsSum" style="margin-top:6px"></div>
+    </div>
+    </div>
+    <div class="osec omaxbox">
+<div class="stt" style="margin:0">Batas Maksimal</div>
+      <div class="status" style="line-height:1.5;margin:2px 0 8px"><span id="oddsMaxSum" style="float:right"></span>Samakan dengan panel Prefix Length Odds di game.</div>
+      <div class="omax"><label><span>1</span><input id="od1" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(1,this.value)"></label><label><span>2</span><input id="od2" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(2,this.value)"></label><label><span>3</span><input id="od3" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(3,this.value)"></label><label><span>4</span><input id="od4" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(4,this.value)"></label><label><span>5</span><input id="od5" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(5,this.value)"></label><label><span>6</span><input id="od6" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(6,this.value)"></label><label><span>7</span><input id="od7" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(7,this.value)"></label></div>
+      <div id="oddsCap"></div>
+      <div id="oddsObs"></div>
+      <div id="oddsAdm"></div>
+    </div>
+    <div class="osec rndsec">
+<div class="stt" style="margin:0">Adaptif Per Ronde</div>
+    <button class="irow" id="rndTog" onclick="rndToggle()"></button>
+    <div id="rndBox" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div id="oddsTray"></div>
+  </div>
+</div>
+<div id="viewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:24" onclick="if(event.target===this)closeView()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:500px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Strategi</b><button class="sm sq" onclick="closeView()" title="Tutup"><span class="ms">close</span></button></div>
+    <div id="viewMain" style="display:flex;flex-direction:column;gap:0">
+    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b><small id="stratNow">Defensif</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:12px"><div id="stratPick" class="infol"></div><div id="stratBody"></div>
+      <div class="adolab" id="infoTitle" style="margin-top:6px">Info Di Samping Kata</div><div id="infoBody" class="infol" style="margin-top:-6px"></div>
+      <div class="adolab" id="opacTitle" style="margin-top:6px">Opacity Kategori</div><div id="viewBody" style="display:flex;flex-direction:column;gap:12px;margin-top:-2px"></div></div></div>
+    <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info Di Kolom Trap</b><small>Pilih maksimal 3 info di kartu trap kanan.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:8px"><div class="status" style="line-height:1.5">Seret kotak untuk mengatur urutan (atas = kiri di kartu). Peluang Spawn dan Trap Untukku (bulatan) berdiri sendiri: info lain mati.</div><div id="rshBody" class="infol"></div></div></div>
+    </div>
+    <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0;margin-top:-12px"></div>
+  </div>
+</div>
+<div id="afxModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)closeAfx()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:min(92vh,720px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><b style="font-size:15px;flex:1">Pilih Imbuhan</b><button class="sm sq" onclick="closeAfx()" title="Tutup"><span class="ms">close</span></button></div><div id="afxBody" style="overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;min-height:0"></div></div>
+</div>
+<div id="qaModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeAdd()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Tambah Kata</b><button class="sm" onclick="cekOpen('')" title="Tempel hasil cek bot"><span class="ms">fact_check</span></button><button class="sm" onclick="closeAdd();openDb('custom')" title="Buka Database Kata"><span class="ms">database</span></button><button class="sm sq" onclick="closeAdd()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="row" style="gap:6px;align-items:stretch"><input id="qaIn" type="text" placeholder="Ketik kata…" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-size:14px" onkeydown="if(event.key==='Enter')qaAdd();if(event.key==='Escape')closeAdd()"><button onclick="qaAdd()">Tambah</button></div>
+    <div class="status" id="qaLast" style="min-height:16px"></div>
+  </div>
+</div>
+<div id="adModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:22">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:min(92vh,760px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Match</b><button class="sm sq" onclick="closeAd()" title="Tutup"><span class="ms">close</span></button></div>
+    <div id="adTop" class="adtop"></div>
+    <div id="adSet" style="display:none;flex-direction:column;gap:8px;flex:none"></div>
+    <div id="adBody" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0;flex:0 1 auto"></div>
+  </div>
+</div>
+<div id="banPlModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:28" onclick="if(event.target===this)banPlClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:min(92vh,820px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="banPlClose()" title="Kembali"><span class="ms">arrow_back</span></button><b style="font-size:15px;flex:1">Tempatkan Ban</b><button class="sm sq" onclick="banPlClose()" title="Tutup"><span class="ms">close</span></button></div><div id="banPlBody" style="overflow:auto;padding:0 16px 4px;display:flex;flex-direction:column;gap:14px;min-height:0"></div><div style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)"><button onclick="banPlClose()">Batal</button><button onclick="banPlSave()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">check</span> Simpan Perubahan</button></div></div>
+</div>
+<div id="msdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:24" onclick="if(event.target===this)msdClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:min(92vh,760px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="msdClose()" title="Kembali"><span class="ms">arrow_back</span></button><div id="msdTitle" class="msdtl"></div><button class="sm sq" onclick="msdExport()" title="Ekspor match (JSON)"><span class="ms">backup</span></button><button class="sm sq" onclick="msOpenSave(MSD)" title="Ubah info"><span class="ms">edit</span></button><button class="sm sq" onclick="msdDelMatch()" title="Hapus match" style="color:#ff5f7e;border-color:#ff5f7e"><span class="ms">delete</span></button><button class="sm sq" onclick="msdClose()" title="Tutup"><span class="ms">close</span></button></div><div id="msdBody" style="overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0;padding:0 16px 16px"></div></div>
+</div>
+<div id="wdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:26" onclick="if(event.target===this)wdClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:min(92vh,820px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="wdBack()" title="Kembali"><span class="ms">arrow_back</span></button><div id="wdTitle" style="flex:1;min-width:0"></div><button class="sm sq" onclick="wdGoogle()" title="Cari online (Google)"><span class="ms">travel_explore</span></button><button class="sm sq" onclick="wdSearch()" title="Cari di pencarian"><span class="ms">search</span></button><button class="sm sq" onclick="wdClose()" title="Tutup"><span class="ms">close</span></button></div><div id="wdBody" style="overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0;padding:0 16px 16px"></div></div>
+</div>
+<div id="msprModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:25" onclick="if(event.target===this)msprClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:min(92vh,760px);overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="msprClose()" title="Kembali"><span class="ms">arrow_back</span></button><b id="msprTitle" style="font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button class="sm sq" onclick="msprClose()" title="Tutup"><span class="ms">close</span></button></div><div id="msprBody" style="overflow:auto;display:flex;flex-direction:column;gap:0;min-height:0;border-top:1px solid var(--line)"></div></div>
+</div>
+<div id="plModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:16px;z-index:32" onclick="if(event.target===this)plClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Search Player</b><button class="sm sq" onclick="plClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <input id="plQ" type="text" placeholder="Ketik nama player…" autocomplete="off" spellcheck="false" oninput="PLSEL=0;plRender()" onkeydown="plKey(event)">
+    <div class="mssgl" id="plList" style="margin-top:0"></div>
+  </div>
+</div>
+<div id="msbModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:33" onclick="if(event.target===this)msbClose()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Edit Ban</b><button class="sm sq" onclick="msbClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <label class="msf">Ban Kamu<input id="msbMe" type="text" placeholder="contoh: ng ana ria" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msbSave()"></label>
+    <label class="msf">Ban Lawan<input id="msbOpp" type="text" placeholder="contoh: ing lah" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msbSave()"></label>
+    <div class="status" style="line-height:1.5">Pisahkan dengan spasi atau koma. Hanya huruf a sampai z, maksimal 8 ban per sisi.</div>
+    <div style="display:flex;gap:8px"><button onclick="msbSave()" style="flex:1"><span class="ms">check</span> Simpan</button><button onclick="msbClose()">Batal</button></div>
+  </div>
+</div>
+<div id="msModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:27">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1" id="msTitle">Simpan match</b><button class="sm sq" onclick="msTryClose()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="status" id="msInfo" style="line-height:1.5"></div>
+    <div style="display:flex;gap:8px;align-items:flex-end"><label class="msf" style="flex:1;min-width:0;position:relative">Lawan<input id="msOpp" type="text" placeholder="Username lawan" autocomplete="off" spellcheck="false" oninput="msOppInput(event)" onkeydown="msOppKey(event)"><div id="msSug" class="mssgl"></div></label><div class="msf" style="flex:none;width:150px"><span>Mode</span><button type="button" class="msdd" id="msModeBtn" style="height:40px" onclick="msModeMenu(event)"></button></div></div>
+    <div class="msf"><span>Status</span><div class="seg" id="msRes" style="display:flex"></div></div>
+    <div class="msf"><span>Giliran pertama</span><div class="seg" id="msFirst" style="display:flex"></div></div>
+    <label class="msf">Deskripsi (opsional)<textarea id="msDesc" rows="3" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
+    <label class="msf">Kode replay (opsional)<input id="msReplay" type="text" placeholder="Tempel kode replay dari game" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msSubmit()"></label>
+    <div class="row" style="gap:8px"><button onclick="msTryClose()">Batal</button><button onclick="msSubmit()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
+  </div>
+</div>
+<div id="banModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeBan()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Ban Awalan</b><button class="sm sq" onclick="closeBan();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="atab" id="banTabs"></div>
+    <div id="banBody" class="bangrid"></div>
+    <div class="status" id="banHint" style="line-height:1.5"></div>
+    <div class="row" id="banActsBan" style="gap:6px;flex-wrap:wrap"><button onclick="banScan()" id="banScanBtn" style="padding:8px 12px"><span class="ms">document_scanner</span></button><button onclick="banArea()" id="banAreaBtn" style="padding:8px 12px"><span class="ms">crop_free</span></button><button onclick="banApplyDef()" data-tip="Pakai ban default sebagai ban kamu" style="display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:18px">history</span>Default</button><button onclick="banClearMenu(event)" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e;display:inline-flex;align-items:center;gap:4px">Kosongkan<span class="ms" style="font-size:18px">expand_more</span></button></div>
+    <div class="row" id="banActsDef" style="display:none;gap:6px;flex-wrap:wrap"><button onclick="banClearDef()" style="margin-left:auto;border-color:#ff5f7e;color:#ff5f7e">Kosongkan</button></div>
+  </div>
+</div>
+<div id="blModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeBl()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:0 16px 16px">
+    <div style="display:flex;align-items:center;gap:8px;padding-top:16px"><b style="font-size:15px;flex:1">Blacklist &amp; Valid Trap <span id="blCount" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="closeBl();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="status" id="blNote" style="display:none"></div>
+    <div class="blstk"><div id="blInLbl" style="font-size:12px;color:var(--mute);margin-bottom:6px"></div><div class="row" style="gap:6px;align-items:stretch"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-size:14px" onkeydown="if(event.key==='Enter')blAdd()"><button onclick="blAdd()">Tambah</button><button onclick="ctOpen('')" data-tip="Tempel Hasil Bot"><span class="ms">fact_check</span></button></div>
+    <div class="seg" id="blTabs" style="display:flex"></div></div>
+    <div class="blt"><label>Urutkan<select class="num" id="blSort" onchange="blSortSel(this.value)"><option value="def">Terbaru</option><option value="longest">Terpanjang</option><option value="shortest">Terpendek</option><option value="az">A–Z</option><option value="za">Z–A</option><option value="col" disabled hidden>Sesuai kolom</option></select></label><label>Jumlah huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label></div>
+    <input id="blQ" type="search" placeholder="Cari awalan…" autocomplete="off" spellcheck="false" oninput="BLQ=this.value;BLCAP=150;renderBl()" style="display:none;font-size:14px">
+    <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div id="blBar"></div>
+  </div>
+</div>
+<div id="ruleModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:21" onclick="if(event.target===this)closeRules()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:400px;width:100%;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Syarat Jadi Trap</b><button class="sm sq" onclick="closeRules();openSettings()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="cfgg">
+      <label class="w2">Mode<select class="num gcol" id="cfgModeSel" onchange="setRM(this.value)"><option value="normal" data-c="#ffcc44">Normal</option><option value="brutal" data-c="#ff5f7e">Brutal &amp; Ranked</option></select></label>
+      <label>Panjang Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" id="cfgMin" min="1" max="5" placeholder="1" onchange="saveCfg()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="cfgMax" min="1" max="5" placeholder="5" onchange="saveCfg()"></span></span></label>
+      <label>Min. Kata Akhir<input class="num" type="number" id="cfgEnd" min="1" onchange="saveCfg()"></label>
+      <label title="Rasio minimal jadi trap">Rasio Minimal<input class="num" type="number" id="cfgTrap" min="1" step="0.5" onchange="saveCfg()"></label>
+      <label title="Di atas ini bukan trap">Solve Maksimal<input class="num" type="number" id="cfgSolve" min="1" onchange="saveCfg()"></label>
+    </div>
+  </div>
+</div>
+<div id="cleanModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px;z-index:20" onclick="if(event.target===this)closeClean()">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:640px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Filter Trap</b><button class="sm" style="width:auto;padding:0 12px;height:32px;font-size:12px;font-weight:600" onclick="cleanDropEmpty()" title="Hapus semua grup yang tidak punya trap">Hapus Grup Kosong</button><button class="sm sq" onclick="closeClean()" title="Tutup"><span class="ms">close</span></button></div>
+    <div id="clnFilters" class="cfil"></div>
+    <div class="status" id="clnStats"></div>
+    <div class="ctable">
+      <div class="chead"><input type="checkbox" id="clnAll" onchange="cleanAll(this.checked)"><button class="cth" id="clnTrapTh" style="justify-content:flex-start;text-align:left" onclick="cleanSort('w')">Trap</button><span id="clnSelN" style="display:none"></span><span id="clnCols" style="display:contents"></span></div>
+      <div id="clnList"></div>
+    </div>
+    <div class="row cfoot" style="align-items:center;flex-wrap:wrap;gap:8px">
+      <button onclick="undoUsed()" title="Urungkan (Ctrl+Z)"><span class="ms">undo</span></button>
+      <div class="msplit"><select id="clnMoveG" class="num gcol"></select><button id="clnMove" onclick="cleanMove()"><span class="ms">drive_file_move</span></button></div>
+      <button id="clnApply" onclick="cleanApply()" style="border-color:#ff5f7e;color:#ff5f7e"><span class="ms">delete</span></button>
+    </div>
+    <span id="clnWhere" style="display:none"></span>
+  </div>
+</div>
+

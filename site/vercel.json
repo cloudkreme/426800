@@ -22,9 +22,14 @@
       ]
     }
   ],
+  "functions": {
+    "api/bundle.js": {
+      "includeFiles": "api/_bundle/**"
+    }
+  },
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]

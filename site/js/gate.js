@@ -35,15 +35,43 @@
     const n = g('guideNone'); if (n) n.style.display = q && !hit ? '' : 'none';
   };
 
-  function startApp() {                       // skrip aplikasi baru ada di bawah gerbang ini, jadi tunggu dokumen selesai dibaca
-    const run = () => {                       // kode aplikasi diambil dari js/app.js dan dijalankan setelah gerbang lolos (sama seperti sebelumnya, hanya sekarang file terpisah)
-      fetch('js/app.js', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => {
+  function startApp(token) {                  // muat HTML & JS aplikasi setelah gerbang lolos (di cloud lewat /api/bundle yang terproteksi sesi Supabase)
+    const run = async () => {
+      try {
+        let html = '', js = '';
+        if (token && !MOCK) {
+          const r = await fetch('/api/bundle', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const data = await r.json();
+          html = data.html || '';
+          js = data.js || '';
+        } else {
+          const [hr, jr] = await Promise.all([
+            fetch('api/_bundle/app.html', { cache: 'no-cache' }),
+            fetch('api/_bundle/app.js', { cache: 'no-cache' })
+          ]);
+          if (!hr.ok) throw new Error('app.html HTTP ' + hr.status);
+          if (!jr.ok) throw new Error('app.js HTTP ' + jr.status);
+          [html, js] = await Promise.all([hr.text(), jr.text()]);
+        }
+        const gateEl = g('gate');
+        if (gateEl) gateEl.insertAdjacentHTML('beforebegin', html);
+        else document.body.insertAdjacentHTML('afterbegin', html);
         const s = document.createElement('script');
-        s.textContent = t;
+        s.textContent = js;
         document.body.appendChild(s);
-      }).catch(e => { const m = document.createElement('div'); m.style.cssText = 'padding:24px;color:#ff5f7e;font:14px Inter,sans-serif'; m.textContent = 'Gagal memuat aplikasi (js/app.js): ' + e.message; document.body.appendChild(m); });
+      } catch (e) {
+        const m = document.createElement('div');
+        m.style.cssText = 'padding:24px;color:#ff5f7e;font:14px Inter,sans-serif';
+        m.textContent = 'Gagal memuat aplikasi: ' + e.message;
+        document.body.appendChild(m);
+        throw e;
+      }
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+    if (document.readyState === 'loading') {
+      return new Promise((res, rej) => document.addEventListener('DOMContentLoaded', () => run().then(res, rej)));
+    }
+    return run();
   }
 
   if (LOCALH && !FORCE) { startApp(); return; }
@@ -349,8 +377,9 @@
     installSyncHook();
     hbT = setInterval(heartbeat, 45000);
     started = true;
+    loading('Memuat aplikasi…');
+    try { await startApp(SESSION && SESSION.access_token); } catch (e) { return errorScr('Gagal memuat aplikasi: ' + ((e && e.message) || e)); }
     hide();
-    startApp();
     postStart();
   }
   async function heartbeat() {
