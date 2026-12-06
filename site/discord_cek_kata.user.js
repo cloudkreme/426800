@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.3.2
+// @version      2.4.0
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -187,14 +187,24 @@
                 <tbody id="wh-tr-body-v"></tbody>
               </table>
             </div>
-            <div id="wh-tr-preset-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;border-radius:10px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)">
-              <select id="wh-pr-mode" class="num" style="min-width:86px;padding:5px 8px;font-size:12px">
-                <option value="normal">Normal</option>
-                <option value="brutal">Brutal</option>
-              </select>
-              <select id="wh-pr-pre" class="num" style="flex:1;min-width:110px;padding:5px 8px;font-size:12px"></select>
-              <select id="wh-pr-grp" class="num" style="flex:1;min-width:110px;padding:5px 8px;font-size:12px"></select>
-              <button id="wh-pr-add" style="border-color:var(--ok,#22c55e);color:var(--ok,#22c55e);font-size:12px">Tambah ke Preset</button>
+            <div id="wh-tr-preset-bar" style="display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)">
+              <div class="trapsel">
+                <label>Mode
+                  <select id="wh-pr-mode" class="num gcol">
+                    <option value="normal" data-c="#ffcc44">Normal</option>
+                    <option value="brutal" data-c="#ff5f7e">Brutal &amp; Ranked</option>
+                  </select>
+                </label>
+                <label>Preset
+                  <select id="wh-pr-pre" class="num"></select>
+                </label>
+              </div>
+              <div style="display:flex;gap:8px;align-items:flex-end">
+                <label class="status" style="display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:1;min-width:0">Ke grup
+                  <select id="wh-pr-grp" class="num gcol" style="width:100%;min-width:0;padding:6px 8px"></select>
+                </label>
+                <button id="wh-pr-add" style="border-color:var(--ok,#22c55e);color:var(--ok,#22c55e);height:34px;white-space:nowrap">Tambah ke Preset</button>
+              </div>
             </div>
           </div>` : ''}
 
@@ -241,6 +251,30 @@
         document.getElementById('wh-tab-trap').onclick = () => { activeTab = 'trap'; syncTabs(); };
       }
 
+      function getActiveGroups() {
+        if (!preData || !preData[selMode] || !Array.isArray(preData[selMode].list)) return [];
+        const pr = preData[selMode].list[selPreIdx];
+        return (pr && Array.isArray(pr.groups)) ? pr.groups : [];
+      }
+
+      function findTrapInActivePreset(t) {
+        const groups = getActiveGroups();
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          if (Array.isArray(g.suffixes) && g.suffixes.some((s) => clean(s) === t)) {
+            return { idx: i + 1, name: g.name || ('Grup ' + (i + 1)), color: g.color || '#69a8ff' };
+          }
+        }
+        return null;
+      }
+
+      function syncSelectColor(sel) {
+        if (!sel) return;
+        const opt = sel.options[sel.selectedIndex];
+        const c = opt && opt.getAttribute('data-c');
+        if (c) sel.style.color = c;
+      }
+
       function renderPresetSelectors() {
         const modeEl = document.getElementById('wh-pr-mode');
         const preEl = document.getElementById('wh-pr-pre');
@@ -252,23 +286,46 @@
           return;
         }
         modeEl.value = selMode;
+        syncSelectColor(modeEl);
+
         const list = preData[selMode].list;
         if (selPreIdx >= list.length) selPreIdx = 0;
         preEl.innerHTML = list.map((pr, i) => `<option value="${i}">${pr.name || ('Preset ' + (i + 1))}</option>`).join('');
         preEl.value = String(selPreIdx);
 
-        const groups = (list[selPreIdx] && list[selPreIdx].groups) || [];
+        const groups = getActiveGroups();
         if (selGrpIdx >= groups.length) selGrpIdx = 0;
         grpEl.innerHTML = groups.length
-          ? groups.map((g, i) => `<option value="${i}">${g.name || ('Grup ' + (i + 1))}</option>`).join('')
+          ? groups.map((g, i) => `<option value="${i}" data-c="${g.color || '#69a8ff'}">#${i + 1} ${g.name || ('Grup ' + (i + 1))} (${(g.suffixes || []).length})</option>`).join('')
           : '<option value="-1">(Belum ada grup)</option>';
         if (groups.length) grpEl.value = String(selGrpIdx);
+        syncSelectColor(grpEl);
       }
 
       if (document.getElementById('wh-pr-mode')) {
-        document.getElementById('wh-pr-mode').onchange = (e) => { selMode = e.target.value; selPreIdx = 0; selGrpIdx = 0; renderPresetSelectors(); };
-        document.getElementById('wh-pr-pre').onchange = (e) => { selPreIdx = +e.target.value || 0; selGrpIdx = 0; renderPresetSelectors(); };
-        document.getElementById('wh-pr-grp').onchange = (e) => { selGrpIdx = +e.target.value || 0; };
+        document.getElementById('wh-pr-mode').onchange = (e) => {
+          selMode = e.target.value; selPreIdx = 0; selGrpIdx = 0;
+          renderPresetSelectors();
+          resetValidSelectionForPreset();
+          renderTraps();
+        };
+        document.getElementById('wh-pr-pre').onchange = (e) => {
+          selPreIdx = +e.target.value || 0; selGrpIdx = 0;
+          renderPresetSelectors();
+          resetValidSelectionForPreset();
+          renderTraps();
+        };
+        document.getElementById('wh-pr-grp').onchange = (e) => {
+          selGrpIdx = +e.target.value || 0;
+          syncSelectColor(e.target);
+        };
+      }
+
+      function resetValidSelectionForPreset() {
+        selTrapsValid.clear();
+        trapsValid.forEach((item) => {
+          if (!findTrapInActivePreset(item.t)) selTrapsValid.add(item.t);
+        });
       }
 
       function renderWords() {
@@ -304,23 +361,34 @@
       function renderTraps() {
         const tbv = document.getElementById('wh-tr-body-v');
         if (tbv) {
-          tbv.innerHTML = trapsValid.map((item) => {
+          // Prioritaskan trap yang belum ada di preset di atas
+          const sortedValid = trapsValid.map((item) => ({
+            ...item,
+            inGrp: findTrapInActivePreset(item.t)
+          })).sort((a, b) => (a.inGrp ? 1 : 0) - (b.inGrp ? 1 : 0) || a.t.localeCompare(b.t));
+
+          tbv.innerHTML = sortedValid.map((item) => {
             const checked = selTrapsValid.has(item.t) ? 'checked' : '';
+            const pill = item.inGrp
+              ? `<span style="margin-left:6px;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:600;border:1px solid ${item.inGrp.color};color:${item.inGrp.color};white-space:nowrap">#${item.inGrp.idx} ${item.inGrp.name}</span>`
+              : '';
             return `
               <tr>
                 <td style="text-align:center"><input type="checkbox" class="wh-tr-chk" data-t="${item.t}" ${checked}></td>
-                <td style="font-weight:600">${item.t}</td>
+                <td style="font-weight:600">${item.t}${pill}</td>
                 <td class="n" style="text-align:right">${item.trig != null ? item.trig : '-'}</td>
                 <td class="n" style="text-align:right">${item.sol != null ? item.sol : '-'}</td>
               </tr>
             `;
           }).join('');
 
+          const allCb = document.getElementById('wh-tr-all');
+          if (allCb) allCb.checked = trapsValid.length > 0 && selTrapsValid.size === trapsValid.length;
+
           tbv.querySelectorAll('.wh-tr-chk').forEach((cb) => {
             cb.onchange = () => {
               const t = cb.dataset.t;
               cb.checked ? selTrapsValid.add(t) : selTrapsValid.delete(t);
-              const allCb = document.getElementById('wh-tr-all');
               if (allCb) allCb.checked = selTrapsValid.size === trapsValid.length;
             };
           });
@@ -451,9 +519,10 @@
       };
 
       syncTabs();
+      renderPresetSelectors();
+      resetValidSelectionForPreset();
       renderWords();
       renderTraps();
-      renderPresetSelectors();
     }
 
     const pending = GM_getValue(PAYLOAD_KEY, null);
