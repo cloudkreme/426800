@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.3.1
+// @version      2.3.2
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -106,7 +106,9 @@
 
       const selValid = new Set(validBaru);
       const selInvalid = new Set(invalidAda);
-      const selTraps = new Set(traps.map((t) => t.t));
+      const trapsValid = traps.filter((t) => t.ok);
+      const trapsInvalid = traps.filter((t) => !t.ok);
+      const selTrapsValid = new Set(trapsValid.map((t) => t.t));
 
       const hasWords = rawValid.length > 0 || rawInvalid.length > 0;
       const hasTraps = traps.length > 0;
@@ -122,7 +124,7 @@
 
       const overlay = document.createElement('div');
       overlay.id = 'wh-tm-modal';
-      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:25;display:flex;align-items:center;justify-content:center;padding:16px';
 
       const card = document.createElement('div');
       card.style.cssText = [
@@ -168,31 +170,50 @@
           </div>
         </div>
 
-        <div id="wh-pane-trap" style="display:none;flex-direction:column;gap:10px;overflow-y:auto;min-height:0">
-          <div style="overflow-y:auto;max-height:42vh;border:1px solid var(--line,#272c38);border-radius:10px;background:var(--bg,#0d1015)">
-            <table class="bltab" style="width:100%;border-collapse:collapse;font-size:12px">
-              <thead>
-                <tr>
-                  <th style="width:32px;text-align:center"><input type="checkbox" id="wh-tr-all" checked></th>
-                  <th style="text-align:left">Trap</th>
-                  <th class="n" style="text-align:right">Trigger</th>
-                  <th class="n" style="text-align:right">Solve</th>
-                  <th style="text-align:right">Status</th>
-                </tr>
-              </thead>
-              <tbody id="wh-tr-body"></tbody>
-            </table>
-          </div>
+        <div id="wh-pane-trap" style="display:none;flex-direction:column;gap:12px;margin-top:4px;overflow-y:auto;min-height:0">
+          ${trapsValid.length ? `
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <b style="font-size:12px;color:var(--ok,#22c55e)">Valid (${trapsValid.length})</b>
+            <div style="overflow-y:auto;max-height:26vh;border:1px solid var(--line,#272c38);border-radius:10px;background:var(--bg,#0d1015)">
+              <table class="bltab" style="width:100%;border-collapse:collapse;font-size:12px">
+                <thead>
+                  <tr>
+                    <th style="width:32px;text-align:center"><input type="checkbox" id="wh-tr-all" checked></th>
+                    <th style="text-align:left">Trap</th>
+                    <th class="n" style="text-align:right">Trigger</th>
+                    <th class="n" style="text-align:right">Solve</th>
+                  </tr>
+                </thead>
+                <tbody id="wh-tr-body-v"></tbody>
+              </table>
+            </div>
+            <div id="wh-tr-preset-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;border-radius:10px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)">
+              <select id="wh-pr-mode" class="num" style="min-width:86px;padding:5px 8px;font-size:12px">
+                <option value="normal">Normal</option>
+                <option value="brutal">Brutal</option>
+              </select>
+              <select id="wh-pr-pre" class="num" style="flex:1;min-width:110px;padding:5px 8px;font-size:12px"></select>
+              <select id="wh-pr-grp" class="num" style="flex:1;min-width:110px;padding:5px 8px;font-size:12px"></select>
+              <button id="wh-pr-add" style="border-color:var(--ok,#22c55e);color:var(--ok,#22c55e);font-size:12px">Tambah ke Preset</button>
+            </div>
+          </div>` : ''}
 
-          <div id="wh-tr-preset-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;border-radius:10px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)">
-            <select id="wh-pr-mode" class="num" style="padding:5px 8px;font-size:12px">
-              <option value="normal">Normal</option>
-              <option value="brutal">Brutal</option>
-            </select>
-            <select id="wh-pr-pre" class="num" style="flex:1;min-width:110px;padding:5px 8px;font-size:12px"></select>
-            <select id="wh-pr-grp" class="num" style="flex:1;min-width:110px;padding:5px 8px;font-size:12px"></select>
-            <button id="wh-pr-add" style="border-color:var(--ok,#22c55e);color:var(--ok,#22c55e);font-size:12px">Tambah ke Preset</button>
-          </div>
+          ${trapsInvalid.length ? `
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <b style="font-size:12px;color:#ff5f7e">Invalid (${trapsInvalid.length})</b>
+            <div style="overflow-y:auto;max-height:22vh;border:1px solid var(--line,#272c38);border-radius:10px;background:var(--bg,#0d1015)">
+              <table class="bltab" style="width:100%;border-collapse:collapse;font-size:12px">
+                <thead>
+                  <tr>
+                    <th style="text-align:left">Trap</th>
+                    <th class="n" style="text-align:right">Trigger</th>
+                    <th class="n" style="text-align:right">Solve</th>
+                  </tr>
+                </thead>
+                <tbody id="wh-tr-body-i"></tbody>
+              </table>
+            </div>
+          </div>` : ''}
         </div>
 
         <div class="row" style="gap:8px;border-top:1px solid var(--line,#272c38);padding-top:10px">
@@ -225,6 +246,7 @@
         const preEl = document.getElementById('wh-pr-pre');
         const grpEl = document.getElementById('wh-pr-grp');
         const bar = document.getElementById('wh-tr-preset-bar');
+        if (!bar) return;
         if (!preData || !preData[selMode] || !Array.isArray(preData[selMode].list)) {
           bar.style.display = 'none';
           return;
@@ -243,9 +265,11 @@
         if (groups.length) grpEl.value = String(selGrpIdx);
       }
 
-      document.getElementById('wh-pr-mode').onchange = (e) => { selMode = e.target.value; selPreIdx = 0; selGrpIdx = 0; renderPresetSelectors(); };
-      document.getElementById('wh-pr-pre').onchange = (e) => { selPreIdx = +e.target.value || 0; selGrpIdx = 0; renderPresetSelectors(); };
-      document.getElementById('wh-pr-grp').onchange = (e) => { selGrpIdx = +e.target.value || 0; };
+      if (document.getElementById('wh-pr-mode')) {
+        document.getElementById('wh-pr-mode').onchange = (e) => { selMode = e.target.value; selPreIdx = 0; selGrpIdx = 0; renderPresetSelectors(); };
+        document.getElementById('wh-pr-pre').onchange = (e) => { selPreIdx = +e.target.value || 0; selGrpIdx = 0; renderPresetSelectors(); };
+        document.getElementById('wh-pr-grp').onchange = (e) => { selGrpIdx = +e.target.value || 0; };
+      }
 
       function renderWords() {
         const bv = document.getElementById('wh-tm-box-valid');
@@ -278,59 +302,73 @@
       }
 
       function renderTraps() {
-        const tb = document.getElementById('wh-tr-body');
-        tb.innerHTML = traps.map((item) => {
-          const checked = selTraps.has(item.t) ? 'checked' : '';
-          const stColor = item.ok ? 'var(--ok,#22c55e)' : '#ff5f7e';
-          const stLabel = item.ok ? 'Bisa Spawn' : 'Tidak Bisa Spawn';
-          return `
+        const tbv = document.getElementById('wh-tr-body-v');
+        if (tbv) {
+          tbv.innerHTML = trapsValid.map((item) => {
+            const checked = selTrapsValid.has(item.t) ? 'checked' : '';
+            return `
+              <tr>
+                <td style="text-align:center"><input type="checkbox" class="wh-tr-chk" data-t="${item.t}" ${checked}></td>
+                <td style="font-weight:600">${item.t}</td>
+                <td class="n" style="text-align:right">${item.trig != null ? item.trig : '-'}</td>
+                <td class="n" style="text-align:right">${item.sol != null ? item.sol : '-'}</td>
+              </tr>
+            `;
+          }).join('');
+
+          tbv.querySelectorAll('.wh-tr-chk').forEach((cb) => {
+            cb.onchange = () => {
+              const t = cb.dataset.t;
+              cb.checked ? selTrapsValid.add(t) : selTrapsValid.delete(t);
+              const allCb = document.getElementById('wh-tr-all');
+              if (allCb) allCb.checked = selTrapsValid.size === trapsValid.length;
+            };
+          });
+        }
+
+        const tbi = document.getElementById('wh-tr-body-i');
+        if (tbi) {
+          tbi.innerHTML = trapsInvalid.map((item) => `
             <tr>
-              <td style="text-align:center"><input type="checkbox" class="wh-tr-chk" data-t="${item.t}" ${checked}></td>
-              <td style="font-weight:600">${item.t}</td>
+              <td style="font-weight:600;color:var(--mute,#9ca3af)">${item.t}</td>
               <td class="n" style="text-align:right">${item.trig != null ? item.trig : '-'}</td>
               <td class="n" style="text-align:right">${item.sol != null ? item.sol : '-'}</td>
-              <td style="text-align:right;color:${stColor};font-weight:600">${stLabel}</td>
             </tr>
-          `;
-        }).join('');
-
-        tb.querySelectorAll('.wh-tr-chk').forEach((cb) => {
-          cb.onchange = () => {
-            const t = cb.dataset.t;
-            cb.checked ? selTraps.add(t) : selTraps.delete(t);
-            const allCb = document.getElementById('wh-tr-all');
-            if (allCb) allCb.checked = selTraps.size === traps.length;
-          };
-        });
+          `).join('');
+        }
       }
 
-      document.getElementById('wh-tr-all').onchange = (e) => {
-        selTraps.clear();
-        if (e.target.checked) traps.forEach((x) => selTraps.add(x.t));
-        renderTraps();
-      };
+      if (document.getElementById('wh-tr-all')) {
+        document.getElementById('wh-tr-all').onchange = (e) => {
+          selTrapsValid.clear();
+          if (e.target.checked) trapsValid.forEach((x) => selTrapsValid.add(x.t));
+          renderTraps();
+        };
+      }
 
-      document.getElementById('wh-pr-add').onclick = () => {
-        if (!preData || !preData[selMode] || !preData[selMode].list[selPreIdx]) return;
-        const grp = preData[selMode].list[selPreIdx].groups[selGrpIdx];
-        if (!grp) return;
-        const pickedValid = traps.filter((x) => x.ok && selTraps.has(x.t)).map((x) => x.t);
-        if (!pickedValid.length) return;
-        const cur = new Set((grp.suffixes || []).map(clean));
-        let added = 0;
-        pickedValid.forEach((t) => {
-          if (!cur.has(t)) { grp.suffixes.push(t); cur.add(t); added++; }
-        });
-        if (added) {
-          lsSet('wh_presets_v3', preData);
-          const validSet = new Set(lsGet('wh_valid_v1', []));
-          const blSet = new Set(lsGet('wh_bl_v1', []));
-          pickedValid.forEach((t) => { blSet.delete(t); validSet.add(t); });
-          lsSet('wh_valid_v1', [...validSet]);
-          lsSet('wh_bl_v1', [...blSet]);
-          showRefreshBanner(`+${added} trap masuk ke ${grp.name || 'Grup'}`);
-        }
-      };
+      if (document.getElementById('wh-pr-add')) {
+        document.getElementById('wh-pr-add').onclick = () => {
+          if (!preData || !preData[selMode] || !preData[selMode].list[selPreIdx]) return;
+          const grp = preData[selMode].list[selPreIdx].groups[selGrpIdx];
+          if (!grp) return;
+          const pickedValid = [...selTrapsValid];
+          if (!pickedValid.length) return;
+          const cur = new Set((grp.suffixes || []).map(clean));
+          let added = 0;
+          pickedValid.forEach((t) => {
+            if (!cur.has(t)) { grp.suffixes.push(t); cur.add(t); added++; }
+          });
+          if (added) {
+            lsSet('wh_presets_v3', preData);
+            const validSet = new Set(lsGet('wh_valid_v1', []));
+            const blSet = new Set(lsGet('wh_bl_v1', []));
+            pickedValid.forEach((t) => { blSet.delete(t); validSet.add(t); });
+            lsSet('wh_valid_v1', [...validSet]);
+            lsSet('wh_bl_v1', [...blSet]);
+            showRefreshBanner(`+${added} trap masuk ke ${grp.name || 'Grup'}`);
+          }
+        };
+      }
 
       document.getElementById('wh-tm-vall').onclick = () => { validBaru.forEach((w) => selValid.add(w)); renderWords(); };
       document.getElementById('wh-tm-vclr').onclick = () => { selValid.clear(); renderWords(); };
@@ -363,21 +401,20 @@
           lsSet('wh_baseov_v1', { rm: [...rmSet].sort(), add: [...addSet].sort() });
         }
 
-        if (selTraps.size) {
+        if (selTrapsValid.size || trapsInvalid.length) {
           const validSet = new Set(lsGet('wh_valid_v1', []));
           const blSet = new Set(lsGet('wh_bl_v1', []));
           const invToRemove = new Set();
 
-          traps.forEach((item) => {
-            if (!selTraps.has(item.t)) return;
-            if (item.ok) {
-              blSet.delete(item.t);
-              if (!validSet.has(item.t)) { validSet.add(item.t); addedT++; }
-            } else {
-              validSet.delete(item.t);
-              invToRemove.add(item.t);
-              if (!blSet.has(item.t)) { blSet.add(item.t); removedT++; }
-            }
+          selTrapsValid.forEach((t) => {
+            blSet.delete(t);
+            if (!validSet.has(t)) { validSet.add(t); addedT++; }
+          });
+
+          trapsInvalid.forEach((item) => {
+            validSet.delete(item.t);
+            invToRemove.add(item.t);
+            if (!blSet.has(item.t)) { blSet.add(item.t); removedT++; }
           });
 
           lsSet('wh_valid_v1', [...validSet]);
@@ -628,7 +665,7 @@
       const lines = [];
       if (p.wordsValid.length) lines.push('# KATA VALID\n' + p.wordsValid.join('\n'));
       if (p.wordsInvalid.length) lines.push('# KATA TIDAK VALID\n' + p.wordsInvalid.join('\n'));
-      if (p.traps.length) lines.push('# TRAP\n' + p.traps.map((x) => `${x.t} | Trigger ${x.trig ?? '-'} | Solve ${x.sol ?? '-'} | ${x.ok ? 'Bisa Spawn' : 'Tidak Bisa Spawn'}`).join('\n'));
+      if (p.traps.length) lines.push('# TRAP\n' + p.traps.map((x) => `${x.t} | Trigger ${x.trig ?? '-'} | Solve ${x.sol ?? '-'} | ${x.ok ? 'Valid' : 'Invalid'}`).join('\n'));
       const text = lines.join('\n\n');
       if (typeof GM_setClipboard === 'function') GM_setClipboard(text, 'text');
       else if (navigator.clipboard) navigator.clipboard.writeText(text);
