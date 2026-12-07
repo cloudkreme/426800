@@ -978,6 +978,7 @@ function tailBase(w) {
   const tails = []; let risk = 0, live = null, nValid = 0, nRisky = 0, pSum = 0;
   for (let L = M; L >= 1; L--) {                                 // terpanjang -> terpendek, mis. ense, nse, se, e
     const t = w.slice(n - L), tot = startCount(t), base = (+O[L] || 0) * evF(t);
+    if (L === 1 && tails.some(x => x.L === 2 && x.ok)) { tails.push({ t, L, ok: false, why: 'peluang' }); continue; }    // 1 huruf hanya muncul kalau 2 huruf tidak bisa spawn
     // 0/1 solve di kamus: tidak muncul di game, KECUALI akhiran 1 solve yang sudah kamu masukkan ke grup (kamus bisa belum lengkap)
     if (capHit(t)) { tails.push({ t, L, ok: false, why: 'batas' }); continue; }                 // awalan 2 huruf sudah mencapai batas muncul
     if (banSet().has(t)) { tails.push({ t, L, ok: false, why: 'ban' }); continue; }                // awalan diban: tidak akan muncul
@@ -1091,7 +1092,7 @@ function counterTraps(t) {                    // kalau lawan menjawab dengan awa
 }
 function syncCaches() {
   EO = null;                       // kosongkan cache kalau ada yang berubah (grup, kata terpakai, peluang, mode, pengaturan)
-  const sig = [GM, MAXLEN[GM], RANKED, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[GM]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', EVV, CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
+  const sig = [GM, MAXLEN[GM], RANKED, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[oddsKey()]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', EVV, CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
     GROUPS.map(g => g.off ? '' : g.suffixes.join(',')).join(';')].join('|');
   if (sig !== SIG) { SIG = sig; SMC = null; DCACHE = new Map(); CTC.clear(); TSM.clear(); TFM.clear(); warmBg(); }
 }
@@ -1352,22 +1353,37 @@ function bounceList() {                       // jawaban lawan yang mengembalika
 }
 let CURA = '';                                // awalan yang sedang dicari (untuk mendeteksi trap bolak-balik)
 function dpills(ts) {
-  const SM = getSM(), tally = new Map();
-  ts.tails.forEach(x => { if (!x.ok || !(x.back > 0)) return; counterTraps(x.t).forEach((c, u) => tally.set(u, (tally.get(u) || 0) + x.p * c)); });
+  const SM = getSM(), tally = new Map(), pMap = new Map();
+  let pMax = 0;
+  ts.tails.forEach(x => {
+    if (!x.ok) return;
+    if (x.p > pMax) pMax = x.p;
+    if (!(x.back > 0)) return;
+    counterTraps(x.t).forEach((c, u) => {
+      tally.set(u, (tally.get(u) || 0) + x.p * c);
+      pMap.set(u, Math.min(1, (pMap.get(u) || 0) + x.p));
+    });
+  });
   const bx = CURA ? bounceList() : [];
-  if (bx.length) { let bw = 0; ts.tails.forEach(x => { if (x.ok && bx.some(b => b.length > x.t.length && b.startsWith(x.t))) bw += x.p; }); if (bw > 0) tally.set(CURA, Math.max(tally.get(CURA) || 0, bw)); }
+  if (bx.length) {
+    let bw = 0;
+    ts.tails.forEach(x => { if (x.ok && bx.some(b => b.length > x.t.length && b.startsWith(x.t))) bw += x.p; });
+    if (bw > 0) { tally.set(CURA, Math.max(tally.get(CURA) || 0, bw)); pMap.set(CURA, Math.max(pMap.get(CURA) || 0, Math.min(1, bw))); }
+  }
   // bolak-balik: trap yang dikirim balik lawan SAMA dengan awalan yang sedang kita jawab (esmus -> esmussar -> sardodesmus -> esmus lagi), diprioritaskan
   if (BNC && bncShortOff()) [...tally.keys()].forEach(u => { if (u.length < 3) tally.delete(u); });      // Peringatan Trap balik menyala: dua huruf diabaikan sesuai aturannya (setelah ronde tertentu, bila peluang spawnnya kecil); mati = tidak berubah
+  const cut = Math.max(0.12, pMax * 0.3);      // prioritaskan trap dari ekor yang berpeluang besar spawn di ronde ini (adaptif awal vs akhir game)
   const tr = [...tally].map(([u, w]) => {
     const bo = !!CURA && u === CURA, m = SM.get(u), ad = !!(m && m.gi < 0 && m.gi !== -5);
     const rem = Math.max(solvesLeft(u), 0), tot = startCount(u);
     const pri = ad ? 3 : rem <= 4 ? 2 : 1;      // prioritas: adaptif (3) > merah (1-4 solve, 2) > kuning (sisanya, 1)
     const col = pri === 3 ? ADC : pri === 2 ? '#ff5f7e' : '#ffcc44';
-    return { u, w, bo, m, pri, col, rem, tot };
-  }).sort((a, b) => b.bo - a.bo || b.pri - a.pri || a.rem - b.rem || b.w - a.w || b.u.length - a.u.length);
+    const p = pMap.get(u) || 0, hi = p >= cut ? 1 : 0;
+    return { u, w, p, hi, bo, m, pri, col, rem, tot };
+  }).sort((a, b) => b.bo - a.bo || b.hi - a.hi || b.pri - a.pri || a.rem - b.rem || b.p - a.p || b.w - a.w || b.u.length - a.u.length);
   if (!tr.length) return '';
-  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin">${tr.slice(0, 3).map(({ u, bo, m, pri, col, rem, tot }) => {
-    const tip = `${pri === 3 ? 'Adaptif · ' : ''}${rem === tot ? tot : rem + '/' + tot} solve`;
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin">${tr.slice(0, 3).map(({ u, bo, m, pri, col, rem, tot, p }) => {
+    const tip = `${pri === 3 ? 'Adaptif · ' : ''}${rem === tot ? tot : rem + '/' + tot} solve · peluang ${pc(p)}`;
     if (bo) return `<i class="tp bounce" oncontextmenu="return false" title="Bolak-balik · ${tip}"><span class="ms">repeat</span>${u}</i>`;
     return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${col}" title="${tip}">${u}</i>`;
   }).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
