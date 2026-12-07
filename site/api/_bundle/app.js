@@ -1374,7 +1374,8 @@ function dpills(ts) {
   }
   // bolak-balik: trap yang dikirim balik lawan SAMA dengan awalan yang sedang kita jawab (esmus -> esmussar -> sardodesmus -> esmus lagi), diprioritaskan
   if (BNC && bncShortOff()) [...tally.keys()].forEach(u => { if (u.length < 3) tally.delete(u); });      // Peringatan Trap balik menyala: dua huruf diabaikan sesuai aturannya (setelah ronde tertentu, bila peluang spawnnya kecil); mati = tidak berubah
-  const cut = Math.max(0.12, pMax * 0.3);      // prioritaskan trap dari ekor yang berpeluang besar spawn di ronde ini (adaptif awal vs akhir game)
+  let pTop = 0; pMap.forEach(v => { if (v > pTop) pTop = v; });
+  const cut = pTop >= 0.5 ? 0.5 : Math.max(0.12, pMax * 0.3);      // tampilkan yang peluangnya 50% ke atas di semua situasi; kalau tidak ada yang sampai 50% (peluang tersebar), pakai ambang relatif supaya tidak kosong
   const tr = [...tally].map(([u, w]) => {
     const bo = !!CURA && u === CURA, m = SM.get(u), ad = !!(m && m.gi < 0 && m.gi !== -5);
     const rem = Math.max(solvesLeft(u), 0), tot = startCount(u);
