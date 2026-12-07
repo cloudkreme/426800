@@ -1135,12 +1135,14 @@ function trapSolves(t) {                      // jumlah jawaban untuk awalan t y
   if (DCACHE.has(t)) return DCACHE.get(t);
   let lo = 0, hi = WORDS.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < t) lo = mid + 1; else hi = mid; }
-  let n = 0; const ex = [];
+  let n = 0, m = 0; const ex = [];
   for (let i = lo; i < WORDS.length && n < CFG.K && WORDS[i].startsWith(t); i++) {
     const x = WORDS[i]; if (x === t || used.has(x)) continue;
-    if (sendsTrap(x)) { n++; if (ex.length < 3) ex.push(x); }          // simpan 3 contoh supaya bisa dicek
+    m++; if (sendsTrap(x)) { n++; if (ex.length < 3) ex.push(x); }          // simpan 3 contoh supaya bisa dicek
   }
-  const r = { n, ex }; DCACHE.set(t, r); return r;
+  // b = seberapa terpaksa lawan menjebak balik: kalau semua solve yang tersisa berbahaya (mis. arius: ariusi, ariusia) = 1, walau jumlahnya cuma 2. Kalau solve masih banyak, n dibagi K seperti biasa
+  const b = n >= CFG.K ? 1 : m ? n / Math.min(CFG.K, m) : 0;
+  const r = { n, m, b, ex }; DCACHE.set(t, r); return r;
 }
 function tailScan(w) {
   const ts = tailBase(w), SM = getSM();
@@ -1149,14 +1151,14 @@ function tailScan(w) {
     if (!x.ok) return;
     x.reg = SM.has(x.t); x.trap = x.risky || x.reg;
     const d = trapSolves(x.t);
-    x.back = Math.min(1, d.n / CFG.K); x.ex = d.ex;                // 0..1: seberapa pasti lawan bisa menjebak balik dari awalan ini
+    x.back = d.b; x.ex = d.ex;                // 0..1: seberapa pasti lawan bisa menjebak balik dari awalan ini
     if (x.reg) pReg += x.p; if (x.trap) pAny += x.p; if (x.risky && !x.reg) pNew += x.p; pBack += x.p * x.back;
   });
   ts.pReg = pReg; ts.pAny = pAny; ts.pNew = pNew; ts.pBack = pBack;
   return ts;
 }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
-const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : ts.pNew * 0.5 - ts.pBack;      // defensif: utamakan tidak bisa dibalas, lalu bonus kalau kata itu juga menjebak lawan (bobot separuh)
+const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : -ts.pBack;      // defensif: murni seberapa kecil lawan bisa membalas; menjebak lawan hanya jadi penentu terakhir saat keamanannya setara
 function ocrMenu(ev) {      // satu tombol: pilih scan atau ganti area
   showMenu(ev, [{ t: `<span class="ms">document_scanner</span> Scan Awalan<small style="margin-left:auto;padding-left:14px;color:var(--mute)">${ocrFmt(OCR.scan)}</small>`, fn: 'scan()' }, { t: `<span class="ms">crop_free</span> Ganti Area<small style="margin-left:auto;padding-left:14px;color:var(--mute)">${ocrFmt(OCR.region)}</small>`, fn: 'reselect()' }], { left: true, gap: 6 });
 }
@@ -4945,8 +4947,8 @@ function render(res, a, b) {
       for (let k = 0; k < q; k++) sel.push(e.ws[Math.floor(k * st)]);      // tersebar merata di dalam blok
     });
     // urutan kasar yang murah: peluang dibalas ('back') dari ekor 2 huruf, yang di banyak mode paling menentukan kategori dan hanya dihitung sekali per ekor (tersimpan). Kata dengan risiko terendah dihitung dulu, di dalam tiap tingkat urutannya tersebar merata
-    const bkc = new Map(), back2 = t => { let v = bkc.get(t); if (v === undefined) { v = Math.min(1, trapSolves(t).n / CFG.K); bkc.set(t, v); } return v; };
-    const O1 = effOdds(), M1 = Math.min(MAXLEN[GM], 5), strongP = w => { const mL = Math.min(M1, w.length - 1); for (let L = 1; L <= mL; L++) { const t = w.slice(-L); if (!((+O1[L] || 0) > 0) || banSet().has(t) || BL.has(t)) continue; const sl = solvesLeft(t); if (startCount(t) >= 2 && sl >= 0 && sl <= CFG.maxSolve && trapSolves(t).n <= STRB) return L; } return 0; };      // ekor kuat (versi murah) menentukan urutan kasar: 2 huruf dulu, lalu 3, dan seterusnya
+    const bkc = new Map(), back2 = t => { let v = bkc.get(t); if (v === undefined) { v = trapSolves(t).b; bkc.set(t, v); } return v; };
+    const O1 = effOdds(), M1 = Math.min(MAXLEN[GM], 5), strongP = w => { const mL = Math.min(M1, w.length - 1); for (let L = 1; L <= mL; L++) { const t = w.slice(-L); if (!((+O1[L] || 0) > 0) || banSet().has(t) || BL.has(t)) continue; const sl = solvesLeft(t); if (startCount(t) >= 2 && sl >= 0 && sl <= CFG.maxSolve && Math.round(trapSolves(t).b * CFG.K) <= STRB) return L; } return 0; };      // ekor kuat (versi murah) menentukan urutan kasar: 2 huruf dulu, lalu 3, dan seterusnya
     const bucket = new Map(); rest1.forEach(w => { const sp = strongP(w), k = sp ? sp - 10 : (w.length > 2 ? Math.round(back2(w.slice(-2)) * 10) : 0); let l = bucket.get(k); if (!l) bucket.set(k, l = []); l.push(w); });
     const samp1 = []; [...bucket.keys()].sort((p, q) => p - q).forEach(k => { const l = bucket.get(k), K1 = Math.max(1, Math.ceil(l.length / Math.max(RSTEP / 4, 10))); for (let r0 = 0; r0 < K1; r0++) for (let i0 = r0; i0 < l.length; i0 += K1) samp1.push(l[i0]); });
     todo = sel.concat(samp1.slice(0, RBUD));
@@ -5000,7 +5002,7 @@ function render(res, a, b) {
   const catOf = ts => sLen(ts) ? 0 : off ? (ts.pNew - ts.pBack >= 0.3 ? 0 : ts.pNew - ts.pBack > 0 ? 1 : 2) : (ts.pBack === 0 ? 0 : ts.pBack < 0.5 ? 1 : 2);
   const CATS = off ? [['Menjebak Kuat', '#3dffb0', 'grn'], ['Menjebak Sedang', '#ffcc44', 'amb'], ['Lemah', '#ff5f7e', 'red']]
                    : [['Aman', '#3dffb0', 'grn'], ['Bisa dibalas trap', '#ffcc44', 'amb'], ['Berisiko', '#ff5f7e', 'red']];
-  safe.sort((x, y) => catOf(x.ts) - catOf(y.ts) || y.sc - x.sc || (sLen(x.ts) || 99) - (sLen(y.ts) || 99) || y.ts.pNew - x.ts.pNew || abc(x, y));      // kategori dulu, di dalamnya skor gabungan: sedikit dibalas + menjebak lawan
+  safe.sort((x, y) => catOf(x.ts) - catOf(y.ts) || Math.round(y.sc * 20) - Math.round(x.sc * 20) || y.ts.pNew - x.ts.pNew || (sLen(x.ts) || 99) - (sLen(y.ts) || 99) || abc(x, y));      // kategori, lalu keamanan (selisih di bawah 5% dianggap sama), baru peluang menjebak lawan
   const catN = [0, 0, 0]; safe.forEach(x => catN[catOf(x.ts)]++);
   let left = '', lastC = -1;
   safe.slice(0, CAP).forEach(({ w, ts, bn }) => {
