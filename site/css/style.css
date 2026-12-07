@@ -161,7 +161,7 @@ header .usw #usedIn{width:116px;padding-right:28px}
 .kbwhy b{color:var(--text)}
 .kbchk{align-items:flex-start}
 .kbchk input[type=checkbox]{margin:2px 0 0;flex:none}
-#side .pbar{align-items:stretch}
+#side .pbar{align-items:stretch;margin-top:12px}
 #side .pbar #presetSel{height:32px;padding-top:0;padding-bottom:0;box-sizing:border-box}
 #side .pbar > button.sm{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 #btnReset.off{opacity:1}#btnReset.off>*{opacity:.4}
@@ -320,7 +320,7 @@ button.kpill.r.on{background:color-mix(in srgb,#ff5f7e 22%,transparent);border-c
 /* ===== bagian 5 ===== */
 #wrap{flex:1;display:flex;min-height:0}
 /* sidebar tidak pernah menutupi kolom pencarian / hasil: selalu berdampingan, lebarnya ikut layar */
-#side{width:clamp(320px,28vw,380px);flex:none;border-right:1px solid var(--line);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+#side{width:clamp(320px,28vw,380px);flex:none;border-right:1px solid var(--line);overflow-y:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
 #side.hide{display:none}
 main{min-width:0}
 @media (max-width:640px){
@@ -372,7 +372,7 @@ main{min-width:0}
 .w .ext{font-weight:400;color:var(--ec);text-decoration:underline;text-decoration-color:var(--ec);text-decoration-thickness:3.5px;text-underline-offset:4px}
 /* sidebar ringkas: toolbar ikon, baris satu garis, menu ⋯ */
 #side .tb{gap:6px;flex-wrap:wrap}
-#sideStk{position:sticky;top:0;z-index:8;background:var(--bg);margin:0 -12px;padding:0 12px 8px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -12px 0 var(--bg)}
+#sideStk{position:sticky;top:0;z-index:8;background:var(--bg);margin:-8px -12px 0;padding:8px 12px 8px;display:flex;flex-direction:column;gap:10px}
 #sideHead{display:flex;flex-direction:column;gap:10px}
 #side .pend{position:sticky;bottom:-12px;z-index:6;margin:auto -12px -12px;padding:10px 12px;gap:8px;align-items:center;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 16px rgba(0,0,0,.35)}
 #side .pend span{flex:1;font-size:12px;color:var(--mute);font-weight:500}
@@ -427,7 +427,7 @@ header #btnAd .lb{display:none}@media (min-width:1100px){header #btnAd .lb{displ
 #side #grpList .grp.col .hd,#side #grpList .grp.ad.empty .hd{margin-bottom:0;border-bottom:none;border-radius:calc(var(--r-m) - 1px)}
 #side #grpList .grp.col .hd .rkb,#side #grpList .grp.ad.empty .hd .rkb{border-radius:calc(var(--r-m) - 1px) 0 0 calc(var(--r-m) - 1px)}
 #side #grpList .grp .hd.stuck{background:transparent;border-bottom:none;border-radius:var(--r-m) var(--r-m) 0 0!important;margin-left:-1px;margin-right:-1px;padding:1px 7px 1px 1px;min-height:44px}
-#side #grpList .grp .hd.stuck::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:var(--bg);z-index:-2}
+#side #grpList .grp .hd.stuck::before{content:'';position:absolute;left:0;right:0;top:-1px;height:15px;background:var(--bg);z-index:-2}
 #side #grpList .grp .hd.stuck::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--gc) 7%,var(--bg));border-radius:var(--r-m) var(--r-m) 0 0;z-index:-1;border:1px solid color-mix(in srgb,var(--gc) 55%,var(--line));box-sizing:border-box}
 #side #grpList .grp .hd .clr{width:22px;height:22px;border-radius:var(--r-s);padding:0}
 .ctx{display:none;position:fixed;z-index:60;flex-direction:column;gap:2px;min-width:120px;max-width:260px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
@@ -1123,7 +1123,7 @@ header .srch .usw #usedIn{height:100%;box-sizing:border-box}
 header .srch>button,header .srch>input,header .srch>select{height:40px;box-sizing:border-box;border-radius:0;margin:-1px 0 -1px -1px;position:relative;z-index:0}
 header .srch>:first-child{margin-left:0}
 header .srch>input:focus{z-index:3}
-header #modeSel{flex-direction:row;gap:0;min-width:0;padding:0 4px 0 12px}header #modeSel .ms{font-size:18px}
+header #modeSel{flex-direction:row;gap:0;min-width:0;padding:0 6px 0 12px}header #modeSel .ms{font-size:18px}
 header .srch>button{padding:0 14px;display:flex;align-items:center;justify-content:center;gap:4px}
 header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .cfil{display:flex;flex-direction:column;gap:8px;flex:none}
