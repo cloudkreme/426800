@@ -48,7 +48,7 @@
   #out { flex:1; min-height:0; }
   .col h3 { font-size:12px; letter-spacing:0; color:var(--mute); font-weight:500; margin-bottom:8px; }
   .list { display:flex; flex-direction:column; gap:10px; }
-  .w { background:var(--card); border:1px solid var(--line); border-radius:var(--r-s); padding:9px 12px; font-weight:400; font-size:16px; cursor:pointer; user-select:none; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .w { background:var(--card); border:1px solid var(--line); border-radius:var(--r-s); padding:9px 12px; font-weight:400; font-size:14px; cursor:pointer; user-select:none; display:flex; justify-content:space-between; align-items:center; gap:10px; }
   .w:hover { border-color:var(--ok); }
   .w b { color:var(--ok); font-weight:400; }
   .w .end { color:var(--warn); font-weight:400; }
@@ -1181,9 +1181,9 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 /* tidak muat sejajar dengan kata -> turun ke bawah, dipisah garis penuh selebar kotak */
 .w{--cp:9px}.w.lw.dl{--cp:8px}
 .w .tails.wr{flex:0 0 auto;width:calc(100% + 24px);max-width:none;margin:4px -12px calc(var(--cp) * -1);padding:6px 12px 7px;border-top:1px solid var(--line)}   /* ruang di atas dan di bawah ikon sama besar */
-.w .tails.wr .tin{justify-content:flex-end;gap:2px}   /* turun ke bawah pun tetap rata kanan, ukuran seragam paling ringkas */
-.w .tails.wr .rp,.w .tails.wr .tp,.w .tails.wr .tc,.w .tails.wr .lv5{font-size:10px;padding-left:4px;padding-right:4px}
-.w .tails.wr svg{width:15px;height:7px;margin-left:2px!important}
+.w .tails.wr .tin{justify-content:flex-end;gap:3px}   /* turun ke bawah pun tetap rata kanan, ukuran seragam */
+.w .tails.wr .rp,.w .tails.wr .tp,.w .tails.wr .tc,.w .tails.wr .lv5{font-size:11px;padding-left:5px;padding-right:5px}
+.w .tails.wr svg{width:16px;height:8px;margin-left:3px!important}
 .w .tails .tc{flex:none;white-space:nowrap}
 .tc{font-style:normal;font-size:11px;font-weight:500;padding:1px 7px;border-radius:var(--r-m);border:1px solid var(--line)}
 .tc.ok{color:#3dffb0;border-color:rgba(61,255,176,.4);background:rgba(61,255,176,.08)}
