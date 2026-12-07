@@ -1366,7 +1366,7 @@ function dpills(ts) {
     return { u, w, bo, m, pri, col, rem, tot, tk };
   }).sort((a, b) => b.bo - a.bo || b.pri - a.pri || b.w - a.w || a.rem - b.rem || b.u.length - a.u.length);
   if (!tr.length) return '';
-  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">u_turn_left</span><div class="tin">${tr.slice(0, 3).map(({ u, bo, m, pri, col, rem, tot, tk }) => {
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin">${tr.slice(0, 3).map(({ u, bo, m, pri, col, rem, tot, tk }) => {
     const tip = `${pri === 3 ? 'Adaptif' : TIER_NAME[tk]} · ${rem === tot ? tot : rem + '/' + tot} solve`;
     if (bo) return `<i class="tp bounce" oncontextmenu="return false" title="Bolak-balik · ${tip}"><span class="ms">repeat</span>${u}</i>`;
     return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${col}" title="${tip}">${u}</i>`;
