@@ -2066,6 +2066,13 @@ const BR_LOG = [
   { v: '9', d: '2026-11-07', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, update bertanda tangan'] },
 ];
 const WEB_LOG = [
+  { v: '1.34', d: '2026-12-07', t: [
+    'Tampilan diseragamkan: sudut elemen, bobot font, tinggi kontrol sejajar, tombol ikon persegi, dan teks bantu lebih ringkas',
+    'Bar pencarian menyatu tanpa celah dengan border netral; label Instant tampil di layar lebar dan ikut hijau saat aktif',
+    'Grup trap sidebar bergaya tabel tanpa celah dengan edit urutan langsung, jumlah trap setelah nama, dan tombol + di header',
+    'Pil Peluang Spawn dan Trap Untukku selalu tampil di bawah kata pada semua kartu hasil',
+    'Tambah Trap: input akhiran dan tombol Tambah disatukan tanpa kotak tip',
+    'Pembaruan: tab Userscript dengan tombol unduh; modal Panduan dihapus'] },
   { v: '1.33', d: '2026-12-07', t: ['Hasil pencarian internet dan dataset selalu tampil di bawah hasil pencarian'] },
   { v: '1.32', d: '2026-12-07', t: ['Kode aplikasi dipisah dari halaman login dan baru dikirim setelah sesi dan perangkat terverifikasi'] },
   { v: '1.31', d: '2026-11-10', t: [
