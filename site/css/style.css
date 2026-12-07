@@ -1188,6 +1188,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w .tails.wr .tin svg{width:16px;height:8px;margin-left:3px!important}
 .w .tails.wr.dp{display:flex;align-items:center;gap:8px;padding-left:calc(var(--cpx) - 3px);padding-right:calc(var(--cpx) - 2px)}
 .w .tails.wr.dp .tin{flex:1;min-width:0}
+.w .tails.wr.dp .tp{flex:none;white-space:nowrap}
 .w .tails.wr.dp .dpic{flex:none;font-size:16px;color:#ff5f7e;line-height:1;vertical-align:0}
 .w .tails.wr.dp .tp:not(.more):not(.bounce){color:var(--gc);background:transparent;border:1px solid var(--line)}
 .w .tails .tc{flex:none;white-space:nowrap}

@@ -1384,11 +1384,11 @@ function dpills(ts) {
     return { u, w, p, hi, bo, m, pri, col, rem, tot };
   }).sort((a, b) => b.bo - a.bo || b.hi - a.hi || b.pri - a.pri || a.rem - b.rem || b.p - a.p || b.w - a.w || b.u.length - a.u.length);
   if (!tr.length) return '';
-  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin">${tr.slice(0, 3).map(({ u, bo, m, pri, col, rem, tot, p }) => {
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 24).map(({ u, bo, m, pri, col, rem, tot, p }) => {
     const tip = `${pri === 3 ? 'Adaptif · ' : ''}${rem === tot ? tot : rem + '/' + tot} solve · peluang ${pc(p)}`;
     if (bo) return `<i class="tp bounce" oncontextmenu="return false" title="Bolak-balik · ${tip}"><span class="ms">repeat</span>${u}</i>`;
     return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${col}" title="${tip}">${u}</i>`;
-  }).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
+  }).join('')}<i class="tp more" style="display:none">+0</i></div></div>`;      // jumlah pil yang tampil menyesuaikan lebar kotak (fitTails); sisanya jadi +N
 }
 // ofensif: trap baru yang bisa muncul dari kata ini dan belum ada di grupmu (3 terkuat), warna menurut kekuatannya
 const NEWC = ['#fb7185', '#fb7185', '#fbbf24', '#fbbf24', '#4ade80', '#4ade80'];     // tiga warna + batang sinyal: merah lemah (1 batang), kuning sedang (2), hijau kuat (3)
@@ -4836,10 +4836,17 @@ function fitTails() {      // semua pembacaan ukuran dikumpulkan per tahap (buka
   const ts = [...document.querySelectorAll('#out .w .tails')]; if (!ts.length) return;
   const tinOf = t => t.querySelector('.tin');
   ts.forEach(t => { if (!t.classList.contains('btm')) t.classList.remove('wr'); const n = tinOf(t); if (n) n.classList.remove('tt', 't2', 'ov'); });      // bersihkan dulu supaya ukuran pengukuran tidak terpengaruh putaran sebelumnya
+  const dpT = [...document.querySelectorAll('#out .w .tails.dp .tin')];      // Trap Untukku: banyaknya pil mengikuti lebar kotak (layar lebar = lebih banyak pil)
+  if (dpT.length) {
+    dpT.forEach(n => { n.querySelectorAll('.tp').forEach(p => { p.style.display = ''; }); const mo = n.querySelector('.tp.more'); if (mo) mo.textContent = '+' + (+n.dataset.all || 0); });
+    const info = dpT.map(n => { const mo = n.querySelector('.tp.more'); return { n, mo, W: n.clientWidth, g: parseFloat(getComputedStyle(n).columnGap) || 0, ps: [...n.querySelectorAll('.tp:not(.more)')], pw: [...n.querySelectorAll('.tp:not(.more)')].map(p => p.getBoundingClientRect().width), mw: mo ? mo.getBoundingClientRect().width : 0, tot: +n.dataset.all || 0 }; });
+    info.forEach(o => { const fits = k => { let w = o.g * (k - 1); for (let i = 0; i < k; i++) w += o.pw[i]; if (k < o.tot) w += o.g + o.mw; return w <= o.W + 1; }; let k = o.ps.length; while (k > 1 && !fits(k)) k--; o.k = k; });
+    info.forEach(o => { o.ps.forEach((p, i) => { p.style.display = i < o.k ? '' : 'none'; }); if (o.mo) { o.mo.style.display = o.tot > o.k ? '' : 'none'; o.mo.textContent = '+' + (o.tot - o.k); } });
+  }
   const wr = ts.map(t => { if (t.classList.contains('btm')) return true; const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
   const over = n => { const kids = [...n.children]; if (!kids.length) return false; const g = parseFloat(getComputedStyle(n).columnGap) || 0; return kids.reduce((a, c) => a + c.getBoundingClientRect().width, 0) + g * (kids.length - 1) > n.clientWidth + 1; };   // rata kanan: yang meluber terpotong di kiri
-  const cur = ts.filter((t, i) => wr[i]).map(tinOf).filter(Boolean);      // fade kiri bila baris bawah tetap melebihi lebar kotak
+  const cur = ts.filter((t, i) => wr[i] && !t.classList.contains('dp')).map(tinOf).filter(Boolean);      // fade kiri bila baris bawah tetap melebihi lebar kotak
   const ov = cur.map(over); cur.forEach((n, i) => { if (ov[i]) n.classList.add('ov'); });
 }
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
