@@ -1611,8 +1611,7 @@ function dpills(ts) {
     return { u, w, p, hi, bo, m, pri: dg.pri, col: dg.col, lbl: dg.lbl, rem, tot };
   }).sort((a, b) => b.bo - a.bo || b.hi - a.hi || b.pri - a.pri || a.rem - b.rem || b.p - a.p || b.w - a.w || b.u.length - a.u.length).filter(x => x.bo || x.hi);      // peluang kecil tidak ditampilkan: hanya trap dari ekor yang benar-benar mungkin spawn
   if (!tr.length) return '';
-  const icCol = tr[0].bo ? '#ff4769' : tr[0].col;
-  return `<div class="tails wr btm dp"><span class="ms dpic" style="--ic:${icCol}" title="Trap yang bisa dibalikkan lawan ke kamu (warna = tingkat bahaya tertinggi)" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 24).map(({ u, bo, m, col, lbl, rem, tot, p }) => {
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 24).map(({ u, bo, m, col, lbl, rem, tot, p }) => {
     const tip = `${lbl} · ${rem === tot ? tot : rem + '/' + tot} solve · peluang ${pc(p)}`;
     if (bo) return `<i class="tp bounce" oncontextmenu="return false" title="Bolak-balik · ${tip}"><span class="ms">repeat</span>${u}</i>`;
     const rcls = rem <= 0 ? 'tp r0' : rem === 1 ? 'tp r1' : 'tp';
@@ -2158,7 +2157,7 @@ function moveSuffixToGroup(gi, si, v) {
   const hide = () => { cur = null; tip.style.display = 'none'; };
   function show(el) {
     const t = el.getAttribute('data-tip'); if (!t) return hide();
-    cur = el; { const tc = el.getAttribute('data-tipc'); if (tc) { const nl = t.indexOf('\n'), hd = nl < 0 ? (t.indexOf(' ') < 0 ? t : t.slice(0, t.indexOf(' '))) : t.slice(0, nl); tip.innerHTML = `<span style="${/^linear-gradient/.test(tc) ? `background:${esc(tc)};-webkit-background-clip:text;background-clip:text;color:transparent` : `color:${esc(tc)}`};font-weight:500">${esc(hd)}</span>${esc(t.slice(hd.length))}`; } else tip.textContent = t; } tip.style.display = 'block';
+    cur = el; { const tc = el.getAttribute('data-tipc'); if (tc) { const nl = t.indexOf('\n'), hd = nl < 0 ? (t.indexOf(' ') < 0 ? t : t.slice(0, t.indexOf(' '))) : t.slice(0, nl); tip.innerHTML = `<span style="${/^linear-gradient/.test(tc) ? `background:${esc(tc)};-webkit-background-clip:text;background-clip:text;color:transparent` : `color:${esc(tc)}`};font-weight:500">${esc(hd)}</span>${esc(t.slice(hd.length))}`; } else tip.textContent = t; } tip.style.left = '0px'; tip.style.top = '0px'; tip.style.display = 'block';
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     let x = r.left + r.width / 2 - w / 2, y = r.bottom + 7;
     if (y + h > innerHeight - 4) y = r.top - h - 7;                       // tidak muat di bawah -> taruh di atas
