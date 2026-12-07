@@ -5052,7 +5052,7 @@ const BK_ITEMS = {
   kbchk: { name: 'Awalan sudah dicek', sub: 'Eksplor kata baru', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
 };
 function renderBackup() {
-  const ib = (fn, icon, tip) => '<button class="gbtn" onclick="' + fn + '" data-tip="' + tip + '" style="padding:5px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
+  const ib = (fn, icon, tip) => '<button class="gbtn sq" onclick="' + fn + '" data-tip="' + tip + '"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
   const row = (name, sub, cnt, ex, im) => '<tr><td><div style="font-weight:500">' + name + '</div><div style="font-size:11px;color:var(--mute);margin-top:2px">' + sub + '</div></td><td style="text-align:right;color:var(--mute)">' + cnt + '</td><td><div class="arow" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">' + ib(ex, 'upload', 'Ekspor') + ib(im, 'download', 'Impor') + '</div></td></tr>';
   const nTrap = GROUPS.reduce((n, g) => n + g.suffixes.length, 0).toLocaleString('id-ID');
   let h = row('Trap', 'Sidebar trap, beberapa format', nTrap, 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', 'Database kata', BASE.length.toLocaleString('id-ID'), "bkExportMenu(event,'dict')", 'closeBackup();openDict()');

@@ -1,6 +1,6 @@
 <header>
   <div class="row top">
-    <button id="discBack" style="display:none;height:30px;padding:0 8px" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span></div><span class="status" id="status" style="display:none">Bridge offline</span>
+    <button id="discBack" class="sq" style="display:none" onclick="setView('search')" title="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span></div><span class="status" id="status" style="display:none">Bridge offline</span>
     <button id="btnAd" class="gmt" onclick="openAd()" title="Match"><span class="ms">auto_mode</span><span class="lb">Match</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
@@ -327,7 +327,7 @@
 </div>
 <div id="qaModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeAdd()">
   <div class="modal sm">
-    <div class="mhead"><b class="mtitle">Tambah kata</b><button class="sm" onclick="cekOpen('')" title="Tempel hasil cek bot"><span class="ms">fact_check</span></button><button class="sm" onclick="closeAdd();openDb('custom')" title="Buka Database kata"><span class="ms">database</span></button><button class="sm sq" onclick="closeAdd()" title="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><b class="mtitle">Tambah kata</b><button class="sm sq" onclick="cekOpen('')" title="Tempel hasil cek bot"><span class="ms">fact_check</span></button><button class="sm sq" onclick="closeAdd();openDb('custom')" title="Buka Database kata"><span class="ms">database</span></button><button class="sm sq" onclick="closeAdd()" title="Tutup"><span class="ms">close</span></button></div>
     <div class="row" style="gap:6px;align-items:stretch"><input id="qaIn" type="text" placeholder="Ketik kata…" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-size:14px" onkeydown="if(event.key==='Enter')qaAdd();if(event.key==='Escape')closeAdd()"><button onclick="qaAdd()">Tambah</button></div>
     <div class="status" id="qaLast" style="min-height:16px"></div>
   </div>

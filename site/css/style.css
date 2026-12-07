@@ -1057,7 +1057,7 @@ select option{background:#14151c;color:#e6e8f0}
 .top5 li{display:flex;justify-content:space-between;gap:8px}
 .top5 li span:last-child{color:var(--mute);font-variant-numeric:tabular-nums}
 /* status bridge: kotak berisi titik; hijau + latar hijau tipis saat terhubung, abu + redup saat belum */
-.bridge{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--card);opacity:.55;transition:all .2s}
+.bridge{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--card);opacity:.55;transition:all .2s}
 .bridge .dot{width:10px;height:10px}
 #ocrSeg .bridge{position:relative}#ocrSeg .bridge.on{z-index:2}
 #ocrSeg .bridge{border-radius:var(--r-s) 0 0 var(--r-s);height:auto;align-self:stretch}#ocrSeg button{padding:0 10px;display:inline-flex;align-items:center;justify-content:center;height:30px}#ocrSeg button .ms{font-size:18px}
@@ -1821,3 +1821,18 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 #dbpage .dhead > button{height:36px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .dbtools .dbsrch{height:36px}
 .dbtools .dbsrch #dbMode,.dbtools .dbsrch input[type=search],.dbtools #dbSortBtn{height:36px;padding-top:0;padding-bottom:0;box-sizing:border-box}
+/* tombol ikon persegi 1:1 */
+#sideBtn,#moreBtn,#discBack{width:32px;height:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+#sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
+@media (max-width:1099px){header #btnAd{width:32px;padding:0!important;gap:0;justify-content:center}header #btnAd .ms{margin:0}}
+header .srch>button[onclick="undoUsed()"]{width:40px;padding:0}
+@media (max-width:560px){header .srch>#idelBtn{width:40px;padding:0;gap:0}header .srch>#idelBtn .ms{margin:0}}
+#side .tb #viewBtn{width:32px;height:32px;padding:0}
+#side #grpList .grp .sr>.sm{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+#banScanBtn,#banAreaBtn{width:34px;height:34px;padding:0!important}
+#dbpage .dhead>button:not(.splitb){width:36px;height:36px;padding:0}
+#blModal .blstk .row>input{height:38px;padding-top:0;padding-bottom:0;box-sizing:border-box}
+#blModal .blstk .row>button{height:38px}
+#blModal .row>button[onclick^="ctOpen"]{width:38px;height:38px;padding:0;flex:none;display:inline-flex;align-items:center;justify-content:center}
+#cleanModal .cfoot>button[onclick="undoUsed()"],#cleanModal .cfoot>#clnApply{width:38px;padding:0;flex:none}
+#cleanModal .cfoot .msplit #clnMove{width:36px;padding:0;flex:none}
