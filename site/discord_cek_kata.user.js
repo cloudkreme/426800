@@ -76,7 +76,7 @@
           'position:fixed', 'right:16px', 'bottom:16px', 'z-index:99999',
           'display:flex', 'align-items:center', 'gap:10px', 'padding:10px 14px',
           'background:var(--card,#14171d)', 'color:var(--text,#f2f3f5)',
-          'border:1px solid var(--ok,#22c55e)', 'border-radius:3px',
+          'border:1px solid var(--ok,#22c55e)', 'border-radius:5px',
           'box-shadow:0 8px 24px rgba(0,0,0,.5)', 'font-size:12px', 'max-width:400px'
         ].join(';');
         document.body.appendChild(el);
@@ -142,11 +142,11 @@
       const card = document.createElement('div');
       card.style.cssText = [
         'background:var(--card,#14171d)', 'border:1px solid var(--line,#272c38)',
-        'border-radius:3px', 'max-width:600px', 'width:100%', 'max-height:90vh',
+        'border-radius:5px', 'max-width:600px', 'width:100%', 'max-height:90vh',
         'display:flex', 'flex-direction:column', 'gap:12px', 'padding:16px'
       ].join(';');
 
-      const boxCss = 'display:flex;flex-wrap:wrap;gap:6px;max-height:125px;overflow-y:auto;padding:10px;border-radius:3px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)';
+      const boxCss = 'display:flex;flex-wrap:wrap;gap:6px;max-height:125px;overflow-y:auto;padding:10px;border-radius:5px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)';
 
       card.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px">
@@ -187,7 +187,7 @@
           ${trapsValid.length ? `
           <div style="display:flex;flex-direction:column;gap:6px">
             <b style="font-size:12px;color:var(--ok,#22c55e)">Valid (${trapsValid.length})</b>
-            <div style="overflow-y:auto;max-height:26vh;border:1px solid var(--line,#272c38);border-radius:3px;background:var(--bg,#0d1015)">
+            <div style="overflow-y:auto;max-height:26vh;border:1px solid var(--line,#272c38);border-radius:5px;background:var(--bg,#0d1015)">
               <table class="bltab" style="width:100%;border-collapse:collapse;font-size:12px">
                 <thead>
                   <tr>
@@ -201,7 +201,7 @@
                 <tbody id="wh-tr-body-v"></tbody>
               </table>
             </div>
-            <div id="wh-tr-preset-bar" style="display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:3px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)">
+            <div id="wh-tr-preset-bar" style="display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:5px;background:var(--bg,#0d1015);border:1px solid var(--line,#272c38)">
               <div class="trapsel">
                 <label>Mode
                   <select id="wh-pr-mode" class="num gcol">
@@ -225,7 +225,7 @@
           ${trapsInvalid.length ? `
           <div style="display:flex;flex-direction:column;gap:6px">
             <b style="font-size:12px;color:#ff5f7e">Invalid (${trapsInvalid.length})</b>
-            <div style="overflow-y:auto;max-height:22vh;border:1px solid var(--line,#272c38);border-radius:3px;background:var(--bg,#0d1015)">
+            <div style="overflow-y:auto;max-height:22vh;border:1px solid var(--line,#272c38);border-radius:5px;background:var(--bg,#0d1015)">
               <table class="bltab" style="width:100%;border-collapse:collapse;font-size:12px">
                 <thead>
                   <tr>
@@ -348,20 +348,20 @@
         bv.innerHTML = validBaru.length
           ? validBaru.map((w) => {
               const on = selValid.has(w);
-              return `<button data-w="${w}" class="wh-c-v" style="padding:3px 9px;border-radius:2px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid ${on ? 'var(--ok,#22c55e)' : 'var(--line,#272c38)'};background:${on ? 'rgba(34,197,94,.14)' : 'transparent'};color:${on ? 'var(--ok,#22c55e)' : 'var(--mute,#6b7280)'}">${w}</button>`;
+              return `<button data-w="${w}" class="wh-c-v" style="padding:3px 9px;border-radius:4px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid ${on ? 'var(--ok,#22c55e)' : 'var(--line,#272c38)'};background:${on ? 'rgba(34,197,94,.14)' : 'transparent'};color:${on ? 'var(--ok,#22c55e)' : 'var(--mute,#6b7280)'}">${w}</button>`;
             }).join('')
           : '<span style="color:var(--mute,#6b7280);font-size:12px">Kosong</span>';
 
         const be = document.getElementById('wh-tm-box-exist');
         be.innerHTML = sudahAda.length
-          ? sudahAda.map((w) => `<span style="padding:3px 8px;border-radius:2px;font-size:12px;color:var(--mute,#9ca3af);border:1px solid var(--line,#272c38)">${w}</span>`).join('')
+          ? sudahAda.map((w) => `<span style="padding:3px 8px;border-radius:4px;font-size:12px;color:var(--mute,#9ca3af);border:1px solid var(--line,#272c38)">${w}</span>`).join('')
           : '<span style="color:var(--mute,#6b7280);font-size:12px">Kosong</span>';
 
         const bi = document.getElementById('wh-tm-box-invalid');
         bi.innerHTML = rawInvalid.length
           ? rawInvalid.map((w) => {
               const on = selInvalid.has(w);
-              return `<button data-w="${w}" class="wh-c-i" style="padding:3px 9px;border-radius:2px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid ${on ? '#ff5f7e' : 'var(--line,#272c38)'};background:${on ? 'rgba(255,95,126,.14)' : 'transparent'};color:${on ? '#ff5f7e' : 'var(--mute,#6b7280)'}">${w}</button>`;
+              return `<button data-w="${w}" class="wh-c-i" style="padding:3px 9px;border-radius:4px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid ${on ? '#ff5f7e' : 'var(--line,#272c38)'};background:${on ? 'rgba(255,95,126,.14)' : 'transparent'};color:${on ? '#ff5f7e' : 'var(--mute,#6b7280)'}">${w}</button>`;
             }).join('')
           : '<span style="color:var(--mute,#6b7280);font-size:12px">Kosong</span>';
 
@@ -406,7 +406,7 @@
           tbv.innerHTML = sortedValid.map((item) => {
             const checked = selTrapsValid.has(item.t) ? 'checked' : '';
             const pill = item.inGrp
-              ? `<span style="margin-left:6px;padding:1px 6px;border-radius:2px;font-size:10px;font-weight:500;border:1px solid ${item.inGrp.color};color:${item.inGrp.color};white-space:nowrap">#${item.inGrp.idx} ${item.inGrp.name}</span>`
+              ? `<span style="margin-left:6px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:500;border:1px solid ${item.inGrp.color};color:${item.inGrp.color};white-space:nowrap">#${item.inGrp.idx} ${item.inGrp.name}</span>`
               : '';
             return `
               <tr>
@@ -745,7 +745,7 @@
       'position:fixed', 'right:16px', 'bottom:68px', 'z-index:99999',
       'display:none', 'flex-direction:column', 'gap:6px', 'padding:10px 12px',
       'background:#1e1f22', 'color:#f2f3f5', 'border:1px solid #3f4147',
-      'border-radius:3px', 'box-shadow:0 6px 20px rgba(0,0,0,.45)',
+      'border-radius:5px', 'box-shadow:0 6px 20px rgba(0,0,0,.45)',
       'font:12px/1.4 Inter,system-ui,sans-serif', 'min-width:230px'
     ].join(';');
 
@@ -757,8 +757,8 @@
       <div id="wh-tm-stats-w" style="color:#b5bac1;font-size:11px">Kata: 0 valid, 0 tidak valid</div>
       <div id="wh-tm-stats-t" style="color:#b5bac1;font-size:11px;margin-top:-4px">Trap: 0 valid, 0 tidak valid</div>
       <div style="display:flex;gap:6px;margin-top:2px">
-        <button id="wh-tm-send" style="flex:1;background:#23a55a;color:#fff;border:none;border-radius:2px;padding:6px 10px;cursor:pointer;font-weight:500;font-size:11px">Kirim ke 426800</button>
-        <button id="wh-tm-copy" style="background:#5865f2;color:#fff;border:none;border-radius:2px;padding:6px 10px;cursor:pointer;font-weight:500;font-size:11px">Salin</button>
+        <button id="wh-tm-send" style="flex:1;background:#23a55a;color:#fff;border:none;border-radius:4px;padding:6px 10px;cursor:pointer;font-weight:500;font-size:11px">Kirim ke 426800</button>
+        <button id="wh-tm-copy" style="background:#5865f2;color:#fff;border:none;border-radius:4px;padding:6px 10px;cursor:pointer;font-weight:500;font-size:11px">Salin</button>
       </div>
       <div id="wh-tm-toast" style="font-size:11px;color:#3dffb0;min-height:14px;opacity:0;transition:opacity .2s"></div>
     `;
