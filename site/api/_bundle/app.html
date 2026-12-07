@@ -76,12 +76,12 @@
   <div class="modal lg">
     <div class="mtitle ic"><span class="ms">add</span> Tambah Trap</div>
     <div id="trapWhere" class="trapsel"><label>Mode<select id="trapMode" class="num" onchange="trapSetMode(this.value)"></select></label><label>Preset<select id="trapPre" class="num" onchange="trapSetPre(this.value)"></select></label></div>
-    <div class="row" style="align-items:stretch">
-      <input type="text" id="trapIn" placeholder="Akhiran (boleh banyak: yl yn ii)" autocomplete="off" spellcheck="false" style="font-size:15px" oninput="trapPreview()" onkeydown="if(event.key==='Enter')submitTrap()">
+    <div class="row trapin">
+      <input type="text" id="trapIn" placeholder="Akhiran (boleh banyak: yl yn ii)" autocomplete="off" spellcheck="false" oninput="trapPreview()" onkeydown="if(event.key==='Enter')submitTrap()">
       <button onclick="submitTrap()" style="border-color:var(--ok);color:var(--ok)">Tambah</button>
     </div>
-    <label class="status" style="display:flex;flex-direction:column;gap:6px;align-items:stretch">Ke Grup <select id="trapGrp" class="num" style="width:100%;min-width:0;padding:6px 8px"></select></label>
-    <div class="status" id="trapInfo" style="line-height:1.6;min-height:20px"></div>
+    <label class="status" style="display:flex;flex-direction:column;gap:6px;align-items:stretch">Ke Grup <select id="trapGrp" class="num" style="width:100%;min-width:0"></select></label>
+    <div class="status" id="trapInfo" style="line-height:1.6"></div>
     <div class="row"><button onclick="closeAddTrap()" style="margin-left:auto">Tutup</button></div>
   </div>
 </div>

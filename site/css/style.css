@@ -1296,6 +1296,12 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .trapsel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .trapsel label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--mute);min-width:0}
 .trapsel select.num{width:100%;box-sizing:border-box;height:36px;font-size:13px;padding:0 10px}
+#trapModal .trapin{gap:0;align-items:stretch;flex-wrap:nowrap}
+#trapModal .trapin input{flex:1 1 0;min-width:0;height:36px;box-sizing:border-box;font-size:13px;letter-spacing:0;padding:0 10px;border-radius:var(--r-s) 0 0 var(--r-s);position:relative;z-index:0}
+#trapModal .trapin input:focus{z-index:2}
+#trapModal .trapin button{flex:none;height:36px;min-height:36px;box-sizing:border-box;padding:0 14px;font-size:13px;border-radius:0 var(--r-s) var(--r-s) 0;margin-left:-1px;position:relative;z-index:1}
+#trapModal #trapGrp{height:36px;font-size:13px;padding:0 10px;box-sizing:border-box}
+#trapInfo:empty{display:none}
 .cfgg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cfgg .rng .rf{padding:0 8px;gap:6px}
 .cfgg label{min-width:0}.cfgg .num{min-width:0}

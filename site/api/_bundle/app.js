@@ -1686,8 +1686,8 @@ function fillTrapGroups() {
 }
 function openAddTrap(gi) {
   if (typeof gi === 'number') LASTGRP = gi;
-  TRAPTIP = Math.floor(Math.random() * 6); trapFillWhere();
-  fillTrapGroups(); $('trapIn').value = ''; $('trapInfo').innerHTML = trapTip(); $('trapModal').style.display = 'flex';
+  trapFillWhere();
+  fillTrapGroups(); $('trapIn').value = ''; $('trapInfo').innerHTML = ''; $('trapModal').style.display = 'flex';
   setTimeout(() => $('trapIn').focus(), 30);
 }
 function closeAddTrap() { $('trapModal').style.display = 'none'; }
@@ -1697,21 +1697,9 @@ function trapFillWhere() {                          // mode & preset tujuan trap
 }
 function trapSetMode(m) { setGM(m); LASTGRP = 0; trapFillWhere(); fillTrapGroups(); trapPreview(); }
 function trapSetPre(id) { setPreset(id); LASTGRP = 0; trapFillWhere(); fillTrapGroups(); trapPreview(); }
-let TRAPTIP = 0;
-function trapTip() {                                // area di bawah kolom akhiran tidak dibiarkan kosong
-  const tips = [
-    'Pisahkan dengan spasi atau koma. Contoh: yl yn ii.',
-    `Akhiran dengan solve di atas ${CFG.maxSolve} bukan trap. Makin sedikit solve, makin berbahaya.`,
-    'Satu akhiran hanya di satu grup. Menambah ke grup lain berarti memindah.',
-    `Mode ${modeName()} menerima akhiran maksimal ${MAXABS[GM]} huruf${rk() ? `; yang lebih panjang dari ${RNAME[LEN]} redup dan baru aktif di tingkat lebih tinggi` : ''}.`,
-    'Enter untuk menambah. Dialog tetap terbuka.',
-    'Ganti mode atau preset di atas untuk memasukkan ke daftar lain.'
-  ];
-  return `<div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px dashed var(--line);border-radius:var(--r-m);color:var(--mute);font-size:12.5px;line-height:1.55"><span class="ms" style="font-size:18px;margin:0;color:var(--warn)">lightbulb</span><span>${tips[TRAPTIP % tips.length]}</span></div>`;
-}
 function trapPreview() {                            // pratinjau langsung: akhir, solve, dan peringatan untuk tiap akhiran yang diketik
   const parts = [...new Set($('trapIn').value.toLowerCase().split(/[\s,;]+/).map(clean).filter(Boolean))];
-  if (!parts.length) { $('trapInfo').innerHTML = trapTip(); return; }
+  if (!parts.length) { $('trapInfo').innerHTML = ''; return; }
   $('trapInfo').innerHTML = parts.slice(0, 8).map(s => {
     const e = endCount(s), tot = startCount(s), long = s.length > MAXABS[GM], dimmed = !long && s.length > MAXLEN[GM], big = tot > CFG.maxSolve;
     const note = long ? `terlalu panjang (maks ${MAXABS[GM]})` : dimmed ? `redup, aktif di Ranked (${RNAME[s.length] || s.length})` : tot === 0 ? '0 solve, tidak akan muncul' : `${tot} solve` + (big ? ` (di atas ${CFG.maxSolve}: bukan trap)` : '');
@@ -1725,7 +1713,7 @@ function submitTrap() {
   const n = addSuffixesText(gi, $('trapIn').value);
   if (!n) { if (created) GROUPS.pop(); toast('Tidak ada akhiran yang valid'); return; }
   LASTGRP = gi; changed(); toast(`${n} trap → #${gi + 1}`);
-  $('trapIn').value = ''; $('trapInfo').innerHTML = trapTip(); fillTrapGroups(); $('trapIn').focus();   // dialog tetap terbuka untuk input berikutnya
+  $('trapIn').value = ''; $('trapInfo').innerHTML = ''; fillTrapGroups(); $('trapIn').focus();   // dialog tetap terbuka untuk input berikutnya
 }
 
 // ---------- pintasan keyboard (bisa dilihat dan diedit) ----------
