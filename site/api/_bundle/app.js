@@ -4810,8 +4810,8 @@ function fitTails() {      // semua pembacaan ukuran dikumpulkan per tahap (buka
   const wr = ts.map(t => { if (t.classList.contains('btm')) return true; const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
   const over = n => { const kids = [...n.children]; if (!kids.length) return false; const g = parseFloat(getComputedStyle(n).columnGap) || 0; return kids.reduce((a, c) => a + c.getBoundingClientRect().width, 0) + g * (kids.length - 1) > n.clientWidth + 1; };   // rata kanan: yang meluber terpotong di kiri
-  let cur = ts.filter((t, i) => wr[i]).map(t => t.firstElementChild);      // fade kiri hanya untuk baris turun yang masih tidak muat setelah dirapatkan
-  for (const c of ['tt', 't2', 'ov']) { if (!cur.length) break; const ov = cur.map(over); const nx = []; cur.forEach((n, i) => { if (ov[i]) { n.classList.add(c); nx.push(n); } }); cur = nx; }
+  const cur = ts.filter((t, i) => wr[i]).map(t => t.firstElementChild);      // fade kiri bila baris bawah tetap melebihi lebar kotak
+  const ov = cur.map(over); cur.forEach((n, i) => { if (ov[i]) n.classList.add('ov'); });
 }
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
 let CAP = 150, LASTQ = '', AOS = null, RBUD = 1500, RSTEP = 1500, NRSHOW = false, CMPF = false, BTOT = {};      // RBUD = berapa kata yang dihitung dulu kalau hasilnya sangat banyak (mis. awalan satu huruf); NRSHOW = daftar Percuma/Dihindari ditampilkan     // AOS = awalan hasil scan terakhir (untuk pencarian online otomatis)
