@@ -1358,9 +1358,19 @@ function dpills(ts) {
   if (bx.length) { let bw = 0; ts.tails.forEach(x => { if (x.ok && bx.some(b => b.length > x.t.length && b.startsWith(x.t))) bw += x.p; }); if (bw > 0) tally.set(CURA, Math.max(tally.get(CURA) || 0, bw)); }
   // bolak-balik: trap yang dikirim balik lawan SAMA dengan awalan yang sedang kita jawab (esmus -> esmussar -> sardodesmus -> esmus lagi), diprioritaskan
   if (BNC && bncShortOff()) [...tally.keys()].forEach(u => { if (u.length < 3) tally.delete(u); });      // Peringatan Trap balik menyala: dua huruf diabaikan sesuai aturannya (setelah ronde tertentu, bila peluang spawnnya kecil); mati = tidak berubah
-  const tr = [...tally].map(([u, w]) => [u, w, !!CURA && u === CURA]).sort((a, b) => b[2] - a[2] || b[1] - a[1] || b[0].length - a[0].length);
+  const tr = [...tally].map(([u, w]) => {
+    const bo = !!CURA && u === CURA, m = SM.get(u), ad = !!(m && m.gi < 0 && m.gi !== -5);
+    const rem = Math.max(solvesLeft(u), 0), tot = startCount(u), e = endCount(u), tk = tier(e, rem);
+    const pri = ad ? 3 : (rem <= 4 || tk >= 3) ? 2 : 1;      // prioritas: adaptif (3) > merah (2) > kuning (1)
+    const col = pri === 3 ? ADC : pri === 2 ? '#ff5f7e' : '#ffcc44';
+    return { u, w, bo, m, pri, col, rem, tot, tk };
+  }).sort((a, b) => b.bo - a.bo || b.pri - a.pri || b.w - a.w || a.rem - b.rem || b.u.length - a.u.length);
   if (!tr.length) return '';
-  return `<div class="tails wr btm"><div class="tin">${tr.slice(0, 3).map(([u, , bo]) => { if (bo) return `<i class="tp bounce" oncontextmenu="return false"><span class="ms">repeat</span>${u}</i>`; const m = SM.get(u); return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${m ? gcolor(m.gi) : '#ff5f7e'}">${u}</i>`; }).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">u_turn_left</span><div class="tin">${tr.slice(0, 3).map(({ u, bo, m, pri, col, rem, tot, tk }) => {
+    const tip = `${pri === 3 ? 'Adaptif' : TIER_NAME[tk]} · ${rem === tot ? tot : rem + '/' + tot} solve`;
+    if (bo) return `<i class="tp bounce" oncontextmenu="return false" title="Bolak-balik · ${tip}"><span class="ms">repeat</span>${u}</i>`;
+    return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${col}" title="${tip}">${u}</i>`;
+  }).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
 }
 // ofensif: trap baru yang bisa muncul dari kata ini dan belum ada di grupmu (3 terkuat), warna menurut kekuatannya
 const NEWC = ['#fb7185', '#fb7185', '#fbbf24', '#fbbf24', '#4ade80', '#4ade80'];     // tiga warna + batang sinyal: merah lemah (1 batang), kuning sedang (2), hijau kuat (3)
@@ -1492,7 +1502,7 @@ function sideInfo(ts) {
   return '';
 }
 function infoSample(k) {      // contoh pil di sisi kanan tiap pilihan "Info di samping kata"
-  if (k === 'def') return `<i class="tp" style="--gc:#22c55e">urus</i><i class="tp" style="--gc:#ff5f7e">ndik</i>`;
+  if (k === 'def') return `<i class="tp" style="--gc:#ff5f7e">ndik</i><i class="tp" style="--gc:#ffcc44">urus</i>`;
   if (k === 'sum') return dot5('target', DOT_TRAP, '', false, 3, 0.7) + dot5('bolt', DOT_CNT, '', false, 2, 0.35);
   if (k === 'spawn') return `<i class="tc bad">ns${sigSvg(3)}</i><i class="tc ok">ree${sigSvg(1)}</i>`;
   if (k === 'new') return `<i class="tp" style="--gc:${SIG4[2]}">ee${sigSvg(3)}</i><i class="tp" style="--gc:${SIG4[0]}">ree${sigSvg(1)}</i>`;
@@ -4806,11 +4816,12 @@ function search() {
 // layout adaptif info di samping kata: sejajar di kanan kata kalau muat, kalau tidak turun ke bawah dengan garis pemisah
 function fitTails() {      // semua pembacaan ukuran dikumpulkan per tahap (bukan selang-seling dengan penulisan kelas), supaya browser hanya menghitung layout beberapa kali, bukan sekali per baris
   const ts = [...document.querySelectorAll('#out .w .tails')]; if (!ts.length) return;
-  ts.forEach(t => { if (!t.classList.contains('btm')) t.classList.remove('wr'); t.firstElementChild.classList.remove('tt', 't2', 'ov'); });      // bersihkan dulu supaya ukuran pengukuran tidak terpengaruh putaran sebelumnya
+  const tinOf = t => t.querySelector('.tin');
+  ts.forEach(t => { if (!t.classList.contains('btm')) t.classList.remove('wr'); const n = tinOf(t); if (n) n.classList.remove('tt', 't2', 'ov'); });      // bersihkan dulu supaya ukuran pengukuran tidak terpengaruh putaran sebelumnya
   const wr = ts.map(t => { if (t.classList.contains('btm')) return true; const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
   const over = n => { const kids = [...n.children]; if (!kids.length) return false; const g = parseFloat(getComputedStyle(n).columnGap) || 0; return kids.reduce((a, c) => a + c.getBoundingClientRect().width, 0) + g * (kids.length - 1) > n.clientWidth + 1; };   // rata kanan: yang meluber terpotong di kiri
-  const cur = ts.filter((t, i) => wr[i]).map(t => t.firstElementChild);      // fade kiri bila baris bawah tetap melebihi lebar kotak
+  const cur = ts.filter((t, i) => wr[i]).map(tinOf).filter(Boolean);      // fade kiri bila baris bawah tetap melebihi lebar kotak
   const ov = cur.map(over); cur.forEach((n, i) => { if (ov[i]) n.classList.add('ov'); });
 }
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
