@@ -78,11 +78,10 @@ let CFG = Object.assign({ minEnd: 20, trap: 5, maxSolve: 15, strategy: 'def', K:
 
 function buildStats() {
   ENDC = new Map(); STARTC = new Map(); scan_cache = {}; WSET = new Set(WORDS);
-  for (const w of WORDS) {
-    const n = w.length;
-    for (let L = 1; L <= STATL && L <= n; L++) {
-      const s = w.slice(0, L), e = w.slice(n - L);
-      STARTC.set(s, (STARTC.get(s) || 0) + 1);
+  for (let i = 0, wn = WORDS.length; i < wn; i++) {
+    const w = WORDS[i], n = w.length, mx = n < STATL ? n : STATL;
+    for (let L = 1; L <= mx; L++) {
+      const e = w.slice(n - L);
       ENDC.set(e, (ENDC.get(e) || 0) + 1);
     }
   }
@@ -93,15 +92,23 @@ function endCount(s) {
   const self = WSET.has(s) ? 1 : 0;
   if (s.length <= STATL) return (ENDC.get(s) || 0) - self;
   const k = 'e' + s; if (k in scan_cache) return scan_cache[k];
-  let c = 0; for (const w of WORDS) if (w.endsWith(s)) c++;
+  let c = 0;
+  const sl = s.length, c1 = s.charCodeAt(sl - 1), c2 = sl > 1 ? s.charCodeAt(sl - 2) : -1;
+  for (let i = 0, wn = WORDS.length; i < wn; i++) {
+    const w = WORDS[i], wl = w.length;
+    if (wl >= sl && w.charCodeAt(wl - 1) === c1 && (c2 < 0 || w.charCodeAt(wl - 2) === c2) && w.endsWith(s)) c++;
+  }
   return (scan_cache[k] = c - self);
 }
 function startCount(s) {
-  const self = WSET.has(s) ? 1 : 0;
-  if (s.length <= STATL) return (STARTC.get(s) || 0) - self;
-  const k = 's' + s; if (k in scan_cache) return scan_cache[k];
-  let c = 0; for (const w of WORDS) if (w.startsWith(s)) c++;
-  return (scan_cache[k] = c - self);
+  if (!s) return WORDS.length;
+  const hit = STARTC.get(s);
+  if (hit !== undefined) return hit;
+  const lo = bsearchStart(s);
+  const hi = bsearchStart(s.slice(0, -1) + String.fromCharCode(s.charCodeAt(s.length - 1) + 1));
+  const c = hi - lo - (lo < hi && WORDS[lo] === s ? 1 : 0);
+  STARTC.set(s, c);
+  return c;
 }
 // ---- solve yang MASIH TERSISA: kata yang sudah terpakai di match mengurangi jumlah solve sebuah prefix.
 // Kalau semua solve sebuah prefix habis, prefix itu jadi trap (lawan tidak bisa menjawab).
@@ -237,7 +244,7 @@ function adList() {                                  // daftar awalan adaptif, u
     if (rem > 3 || !endOk(t, ec, rem)) continue;
     out.push({ t, rem, ec, last: LS.has(t) });
   }
-  { const have = new Set(out.map(x => x.t)); adBanSet().forEach(t => { if (have.has(t) || ADS.has(t) || BL.has(t) || banSet().has(t) || t.length > M || startCount(t) < 2) return; out.push({ t, rem: solvesLeft(t), ec: endCount(t) }); }); }
+  { const have = new Set(out.map(x => x.t)); ADB.forEach(t => { if (have.has(t) || ADS.has(t) || BL.has(t) || banSet().has(t) || t.length > M || startCount(t) < 2) return; out.push({ t, rem: solvesLeft(t), ec: endCount(t) }); }); }
   out.sort((a, b) => a.rem - b.rem || (a.last ? 1 : 0) - (b.last ? 1 : 0) || b.ec - a.ec || (a.t < b.t ? -1 : 1));      // kesempatan terakhir di bawah trap habis biasa
   return out.map(x => x.t);
 }
@@ -1115,13 +1122,20 @@ function schedWarm() {
   WARM_T = setTimeout(warmBg, 650);
 }
 function warmBg() {
-  const tok = ++WARMTOK, M = MAXLEN[GM], keys = []; let i = 0;
-  for (const [t] of ENDC) if (t.length >= 1 && t.length <= M) keys.push(t);
+  const tok = ++WARMTOK, M = Math.min(MAXLEN[GM], 3), it = ENDC.keys();
+  const sched = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 200 }) : fn => setTimeout(fn, 24);
   (function step() {
     if (tok !== WARMTOK) return;
-    const end = performance.now() + 5;
-    while (i < keys.length && performance.now() < end) { const t = keys[i++]; if (startCount(t) > 1) trapSolves(t); }
-    if (i < keys.length) setTimeout(step, 16);
+    const end = performance.now() + 3;
+    let n = 0;
+    while (n++ < 400) {
+      const r = it.next();
+      if (r.done) return;
+      const t = r.value;
+      if (t.length >= 1 && t.length <= M && startCount(t) > 1) trapSolves(t);
+      if ((n & 31) === 0 && performance.now() >= end) break;
+    }
+    sched(step);
   })();
 }
 function sendsTrapSlow(x) {
@@ -1240,53 +1254,51 @@ function tailOkCached(w, targetL, O, M, ban, SM) {
   if (v === undefined) { v = tailOkFast(w, targetL, O, M, ban, SM); TOKC.set(k, v); }
   return v;
 }
-function ensureTargets(tgts) {      // pindai WORDS hanya untuk target T yang belum ada di TGT_Y (sekali per target, bukan tiap scan!)
-  if (TGT_Y.wlen !== WORDS.length) { TGT_Y.wlen = WORDS.length; TGT_Y.map.clear(); KMC.k = ''; }
-  const miss = [];
-  for (let i = 0; i < tgts.length; i++) if (!TGT_Y.map.has(tgts[i].t)) miss.push(tgts[i].t);
-  if (!miss.length) return;
-  const mset = new Map();
-  const lens = [...new Set(miss.map(t => t.length))];
-  const end2 = new Uint8Array(676);
-  for (let i = 0; i < miss.length; i++) {
-    const s = miss[i], l = s.length, m = new Map();
-    mset.set(s, m); TGT_Y.map.set(s, m);
-    const a = s.charCodeAt(l - 2) - 97, b = s.charCodeAt(l - 1) - 97;
-    if (a >= 0 && a < 26 && b >= 0 && b < 26) end2[a * 26 + b] = 1;
-  }
-  for (let i = 0; i < WORDS.length; i++) {
-    const y = WORDS[i], n = y.length; if (n < 3) continue;
-    const c1 = y.charCodeAt(n - 2) - 97, c2 = y.charCodeAt(n - 1) - 97;
-    if (c1 < 0 || c1 >= 26 || c2 < 0 || c2 >= 26 || !end2[c1 * 26 + c2]) continue;
-    for (let li = 0; li < lens.length; li++) {
-      const L = lens[li]; if (n <= L) continue;
-      const T = y.slice(n - L), byU = mset.get(T); if (!byU) continue;
-      const mxU = Math.min(7, n - 1);
-      for (let pL = 2; pL <= mxU; pL++) {
-        const u = y.slice(0, pL);
-        let arr = byU.get(u);
-        if (!arr) byU.set(u, [y]);
-        else if (arr.length < 8) arr.push(y);
-      }
-    }
-  }
-}
-function getKillerMap() {      // peta awalan u -> { [T]: [y1..y8] }, dibangun instan dari TGT_Y tanpa memindai 800k kata tiap ronde
+function getKillerMap() {      // peta awalan u -> { [T]: [y1..y8] }, diisi on-demand per awalan u via binary search (0 ms cold start, tanpa pindai 800k kata)
   const tgts = comboTargets();
   if (!tgts.length) return null;
-  const tset = new Map(tgts.map(x => [x.t, x]));
+  const tset = new Map(), e2 = new Uint8Array(676);
+  let maxL = 0;
+  for (let i = 0; i < tgts.length; i++) {
+    const x = tgts[i], s = x.t, l = s.length;
+    tset.set(s, x);
+    if (l > maxL) maxL = l;
+    const a = s.charCodeAt(l - 2) - 97, b = s.charCodeAt(l - 1) - 97;
+    if (a >= 0 && a < 26 && b >= 0 && b < 26) e2[a * 26 + b] |= (1 << l);
+  }
   const k = WORDS.length + '|' + tgts.map(x => x.t).join(',');
   if (KMC.k === k) { KMC.tset = tset; return KMC; }
-  ensureTargets(tgts);
-  const km = new Map();
-  for (let i = 0; i < tgts.length; i++) {
-    const T = tgts[i].t, byU = TGT_Y.map.get(T); if (!byU) continue;
-    byU.forEach((arr, u) => {
-      let um = km.get(u); if (!um) { um = Object.create(null); km.set(u, um); }
-      um[T] = arr;
-    });
+  return (KMC = { k, km: new Map(), tset, e2, maxL });
+}
+function killerForU(u, kmObj) {
+  const ul = u.length;
+  if (ul < 2) return null;
+  const km = kmObj.km;
+  if (km.has(u)) return km.get(u);
+  const tset = kmObj.tset, e2 = kmObj.e2, maxL = kmObj.maxL;
+  const lo = bsearchStart(u);
+  const hi = bsearchStart(u.slice(0, -1) + String.fromCharCode(u.charCodeAt(ul - 1) + 1));
+  let um = null;
+  for (let i = lo; i < hi; i++) {
+    const y = WORDS[i], n = y.length;
+    if (n <= ul || n < 3) continue;
+    const c1 = y.charCodeAt(n - 2) - 97, c2 = y.charCodeAt(n - 1) - 97;
+    if (c1 < 0 || c1 >= 26 || c2 < 0 || c2 >= 26) continue;
+    const mask = e2[c1 * 26 + c2];
+    if (!mask) continue;
+    const mx = n - 1 < maxL ? n - 1 : maxL;
+    for (let L = 2; L <= mx; L++) {
+      if (!(mask & (1 << L))) continue;
+      const T = y.slice(n - L);
+      if (!tset.has(T)) continue;
+      if (!um) um = Object.create(null);
+      const arr = um[T];
+      if (!arr) um[T] = [y];
+      else if (arr.length < 8) arr.push(y);
+    }
   }
-  return (KMC = { k, km, tset });
+  km.set(u, um);
+  return um;
 }
 function trapComboOf(t) {      // untuk ekor t (solve terbatas 2..15): target trap apa saja yang terpaksa masuk dari mayoritas jawaban lawan
   if (CMB === 'off') return null;
@@ -1319,7 +1331,7 @@ function trapComboOf(t) {      // untuk ekor t (solve terbatas 2..15): target tr
     const xHit = new Map();      // T -> { pSum, u, y }
     for (let ui = 0; ui < uts.length; ui++) {
       const pu = uts[ui].wgt / sum; if (pu < cut) continue;
-      const um = km.get(uts[ui].u); if (!um) continue;
+      const um = killerForU(uts[ui].u, kmObj); if (!um) continue;
       for (const T in um) {
         const arr = um[T]; let y = '';
         for (let yi = 0; yi < arr.length; yi++) { const z = arr[yi]; if (z !== x && !used.has(z) && tailOkCached(z, T.length, O, M, ban, SM) > 0) { y = z; break; } }
@@ -1369,7 +1381,7 @@ function cbWord(wordHtml, ts, on) {
   const arr = on && ts && ts.combos;
   if (!arr || !arr.length) return `<span>${wordHtml}</span>`;
   const gc1 = g1Col();
-  const csv = arr.slice(0, 24).map(z => {
+  const csv = arr.slice(0, 12).map(z => {
     const col = z.src === 'ad' ? ADC : gc1;
     const lbl = z.pri === 3 ? (z.selfKill ? 'Habis setelah balas' : 'Habis') : z.src === 'ad' ? `Adaptif · sisa ${z.rem}` : `Grup #1 · ${z.rem === z.tot ? z.tot : z.rem + '/' + z.tot} solve`;
     const tip = `Combo 2 langkah (${lbl}) · lewat ${z.tail} (${z.c}/${z.m} jawaban lawan, peluang ${pc(z.p)}) → ${z.x} (${z.u}) → balas ${z.y} → ${z.T}`;
@@ -1564,24 +1576,42 @@ const chips = ts => {
   return `<div class="tails wr btm"><div class="tin">${ok.map(x => `<i class="tc ${x.trap ? 'bad' : 'ok'}${x.back >= 0.5 ? ' cb' : ''}"${x.risky && !x.reg ? ` oncontextmenu="blMenu(event,'${x.t}');return false"` : ''} title="${x.trap ? 'Trap · ' : ''}Peluang ${pc(x.p)}${x.back >= 0.5 ? ' · Counter ' + Math.round(x.back * CFG.K) + (x.back >= 1 ? '+' : '') : ''}">${x.t}${sigSvg(x.p < 0.1 ? 1 : x.p < 0.25 ? 2 : x.p < 0.5 ? 3 : 4)}</i>`).join('')}</div></div>`;
 };
 // defensif: 3 trap paling mungkin yang bisa DIKIRIM LAWAN KE KITA kalau kita menjawab kata ini (lewat jawaban balasannya)
-let BXK = '', BX = [];
+let BXK = '', BX = [], BX_PRE = null;
+const BX_RAW = new Map();
 function bounceList() {                       // jawaban lawan yang mengembalikan awalan yang sedang kita jawab (berakhiran awalan itu dan awalan itu memang trap)
   const key = CURA + '|' + SIG_ST; if (BXK === key) return BX;
+  BX_PRE = null;
   if (CURA && CURA.length <= MAXLEN[GM]) {      // hasil trapTailsOf(x).includes(CURA) hanya bergantung pada apakah kata itu juga berawalan CURA, jadi cukup dihitung dua kali, bukan sekali per kata
     const L = CURA.length, c = CFG[GM], O = effOdds(), SM = getSM(), fNo = tailF(CURA, L, false, c, O, SM), fOwn = tailF(CURA, L, true, c, O, SM);
     if (fNo || fOwn) {
-      const cLast = CURA.charCodeAt(L - 1), cPrev = L > 1 ? CURA.charCodeAt(L - 2) : -1, out = [];
-      for (let i = 0; i < WORDS.length; i++) {
-        const x = WORDS[i], nx = x.length;
-        if (nx <= L || x.charCodeAt(nx - 1) !== cLast || (cPrev >= 0 && x.charCodeAt(nx - 2) !== cPrev)) continue;
-        if (x.endsWith(CURA) && !used.has(x) && (x.startsWith(CURA) ? fOwn : fNo)) out.push(x);
+      const rKey = CURA + '|' + WORDS.length;
+      let raw = BX_RAW.get(rKey);
+      if (!raw) {
+        const cLast = CURA.charCodeAt(L - 1), cPrev = L > 1 ? CURA.charCodeAt(L - 2) : -1;
+        raw = [];
+        for (let i = 0, wn = WORDS.length; i < wn; i++) {
+          const x = WORDS[i], nx = x.length;
+          if (nx <= L || x.charCodeAt(nx - 1) !== cLast || (cPrev >= 0 && x.charCodeAt(nx - 2) !== cPrev)) continue;
+          if (x.endsWith(CURA)) raw.push(x);
+        }
+        if (BX_RAW.size > 60) BX_RAW.clear();
+        BX_RAW.set(rKey, raw);
       }
-      BX = out;
+      const out = [], pre = new Set(), M = MAXLEN[GM];
+      for (let i = 0; i < raw.length; i++) {
+        const x = raw[i];
+        if (!used.has(x) && (x.startsWith(CURA) ? fOwn : fNo)) {
+          out.push(x);
+          const mx = Math.min(M, x.length - 1);
+          for (let k = 1; k <= mx; k++) pre.add(x.slice(0, k));
+        }
+      }
+      BX = out; BX_PRE = pre;
     } else BX = [];
   } else BX = [];
   BXK = key; return BX;
 }
-let CURA = '';                                // awalan yang sedang dicari (untuk mendeteksi trap bolak-balik)
+var CURA = '';                                // awalan yang sedang dicari (untuk mendeteksi trap bolak-balik)
 function dpills(ts) {
   const SM = getSM(), tally = new Map(), pMap = new Map();
   let pMax = 0;
@@ -1595,9 +1625,9 @@ function dpills(ts) {
     });
   });
   const bx = CURA ? bounceList() : [];
-  if (bx.length) {
+  if (bx.length && BX_PRE) {
     let bw = 0;
-    ts.tails.forEach(x => { if (x.ok && bx.some(b => b.length > x.t.length && b.startsWith(x.t))) bw += x.p; });
+    ts.tails.forEach(x => { if (x.ok && BX_PRE.has(x.t)) bw += x.p; });
     if (bw > 0) { tally.set(CURA, Math.max(tally.get(CURA) || 0, bw)); pMap.set(CURA, Math.max(pMap.get(CURA) || 0, Math.min(1, bw))); }
   }
   // bolak-balik: trap yang dikirim balik lawan SAMA dengan awalan yang sedang kita jawab (esmus -> esmussar -> sardodesmus -> esmus lagi), diprioritaskan
@@ -1611,12 +1641,12 @@ function dpills(ts) {
     return { u, w, p, hi, bo, m, pri: dg.pri, col: dg.col, lbl: dg.lbl, rem, tot };
   }).sort((a, b) => b.bo - a.bo || b.hi - a.hi || b.pri - a.pri || a.rem - b.rem || b.p - a.p || b.w - a.w || b.u.length - a.u.length).filter(x => x.bo || x.hi);      // peluang kecil tidak ditampilkan: hanya trap dari ekor yang benar-benar mungkin spawn
   if (!tr.length) return '';
-  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 24).map(({ u, bo, m, col, lbl, rem, tot, p }) => {
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 12).map(({ u, bo, m, col, lbl, rem, tot, p }) => {
     const tip = `${lbl} · ${rem === tot ? tot : rem + '/' + tot} solve · peluang ${pc(p)}`;
     if (bo) return `<i class="tp bounce" oncontextmenu="return false" title="Bolak-balik · ${tip}"><span class="ms">repeat</span>${u}</i>`;
     const rcls = rem <= 0 ? 'tp r0' : rem === 1 ? 'tp r1' : 'tp';
     return `<i class="${rcls}" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${col}" title="${tip}">${u}</i>`;
-  }).join('')}<i class="tp more" style="display:none">+0</i></div></div>`;      // jumlah pil yang tampil menyesuaikan lebar kotak (fitTails); sisanya jadi +N
+  }).join('')}${tr.length > 1 ? `<i class="tp more">+${tr.length}</i>` : ''}</div></div>`;      // jumlah pil yang tampil menyesuaikan lebar kotak (fitTails); sisanya jadi +N
 }
 // ofensif: trap baru yang bisa muncul dari kata ini dan belum ada di grupmu (3 terkuat), warna menurut kekuatannya
 const NEWC = ['#fb7185', '#fb7185', '#fbbf24', '#fbbf24', '#4ade80', '#4ade80'];     // tiga warna + batang sinyal: merah lemah (1 batang), kuning sedang (2), hijau kuat (3)
@@ -1764,10 +1794,45 @@ function setStrat(v) {
 }
 // semua akhiran milik grupmu yang cocok dengan kata (peta akhiran -> {gi, si}), pakai peta supaya cepat
 // semua akhiran di grupmu ikut (termasuk yang 1 solve: kamus bisa belum lengkap); grup yang disembunyikan (g.off) tidak dihitung
-const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM] || capHit(s)) return; m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s), lc = adLast(s); m.set(s, { gi: g, rk: adRk(g) + (lc ? 0.005 : 0), si, suf: s, last: lc }); }); return m; };      // last = kesempatan terakhir (lempar koin): tetap dihitung trap, tampil pudar, di bawah Trap habis biasa
+const sufMap = () => {
+  const m = new Map(), e1 = new Uint8Array(26), e2 = new Uint8Array(676);
+  let has1 = false, maxL = 0;
+  const idx = s => {
+    const L = s.length; if (L > maxL) maxL = L;
+    const c2 = s.charCodeAt(L - 1) - 97;
+    if (c2 < 0 || c2 >= 26) return;
+    if (L === 1) { has1 = true; e1[c2] = 1; }
+    else { const c1 = s.charCodeAt(L - 2) - 97; if (c1 >= 0 && c1 < 26) e2[c1 * 26 + c2] |= (1 << L); }
+  };
+  GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM] || capHit(s)) return; m.set(s, { gi, si, suf: s }); idx(s); }); });
+  adList().forEach((s, si) => { const g = adGi(s), lc = adLast(s); m.set(s, { gi: g, rk: adRk(g) + (lc ? 0.005 : 0), si, suf: s, last: lc }); idx(s); });
+  m._e1 = e1; m._e2 = e2; m._has1 = has1; m._maxL = maxL;
+  return m;
+};      // last = kesempatan terakhir (lempar koin): tetap dihitung trap, tampil pudar, di bawah Trap habis biasa
+const EMPTY_ARR = [];
 function allMatches(w, SM) {
-  const n = w.length, out = [];
-  for (let L = 1; L <= STATL && L < n; L++) { const x = SM.get(w.slice(n - L)); if (x) out.push(x); }
+  const n = w.length; if (n < 2) return EMPTY_ARR;
+  const e2 = SM._e2;
+  if (!e2) {
+    const out = [];
+    for (let L = 1; L <= STATL && L < n; L++) { const x = SM.get(w.slice(n - L)); if (x) out.push(x); }
+    return out;
+  }
+  const c2 = w.charCodeAt(n - 1) - 97, c1 = w.charCodeAt(n - 2) - 97;
+  if (c2 < 0 || c2 >= 26 || c1 < 0 || c1 >= 26) {
+    const out = [];
+    for (let L = 1; L <= STATL && L < n; L++) { const x = SM.get(w.slice(n - L)); if (x) out.push(x); }
+    return out;
+  }
+  const h1 = SM._has1 && SM._e1[c2];
+  let mask = e2[c1 * 26 + c2];
+  if (!mask && !h1) return EMPTY_ARR;
+  const out = [];
+  if (h1) { const x = SM.get(w.slice(n - 1)); if (x) out.push(x); }
+  const mx = n - 1 < SM._maxL ? n - 1 : SM._maxL;
+  for (let L = 2; L <= mx; L++) {
+    if (mask & (1 << L)) { const x = SM.get(w.slice(n - L)); if (x) out.push(x); }
+  }
   return out;
 }
 // satu-satunya solve yang tersisa untuk prefix t (biar kelihatan kata apa itu)
@@ -1922,7 +1987,7 @@ function chevSync() {      // panah tiap dropdown mengikuti warna tulisannya (wa
     if (c === base) sel.style.removeProperty('--chev'); else sel.style.setProperty('--chev', chevOf(c));
   });
 }
-(function () { let t; const go = () => { clearTimeout(t); t = setTimeout(chevSync, 60); }; new MutationObserver(go).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); addEventListener('change', go); addEventListener('load', go); go(); })();
+(function () { let t; const go = () => { clearTimeout(t); t = setTimeout(chevSync, 60); }; new MutationObserver(recs => { const o = $('out'); if (o && recs.every(r => r.target === o || o.contains(r.target))) return; go(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); addEventListener('change', go); addEventListener('load', go); go(); })();
 // Tab di kolom isian: nilai yang berubah sering membuat daftar dirender ulang, sehingga fokus hilang dan Tab tidak ke mana-mana. Di sini fokus dipindahkan setelah render.
 document.addEventListener('keydown', e => {
   const el = e.target;
@@ -2653,7 +2718,7 @@ const OPP_PC = new Map(); let BP_T = 0;      // cache hasil prediksi per kombina
 const DEEP = new Map();
 function deepEnds(b, M) {      // akhiran kata yang berujung b, lebih panjang dari b dan paling panjang M
   const key = b + '|' + M + '|' + WORDS.length; let r = DEEP.get(key); if (r) return r;
-  const s = new Set(); for (const x of WORDS) if (x.length > b.length + 1 && x.endsWith(b)) for (let L = b.length + 1; L <= M && L < x.length; L++) s.add(x.slice(x.length - L));
+  const s = new Set(), bl = b.length, c1 = b.charCodeAt(bl - 1), c2 = bl > 1 ? b.charCodeAt(bl - 2) : -1; for (let i = 0, wn = WORDS.length; i < wn; i++) { const x = WORDS[i], xl = x.length; if (xl > bl + 1 && x.charCodeAt(xl - 1) === c1 && (c2 < 0 || x.charCodeAt(xl - 2) === c2) && x.endsWith(b)) for (let L = bl + 1; L <= M && L < xl; L++) s.add(x.slice(xl - L)); }
   r = [...s]; if (DEEP.size > 60) DEEP.clear(); DEEP.set(key, r); return r;
 }
 function oppPredict(src, wide) {      // ban lawan b = ia ingin awalan "x+b" (satu huruf tambahan di kiri) sampai ke kamu: ban b dan ekor pendeknya menutup awalan yang lebih pendek
@@ -3821,6 +3886,7 @@ async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti 
   if (KBCFG.wiki) jobs.push(kbWiki('https://id.wikipedia.org/w/api.php', p, o.wiki, part).catch(() => o.err.push('Wikipedia')).then(part));
   if (KBCFG.gbif) jobs.push(kbGbif(p, o, part).catch(() => o.err.push('GBIF')).then(part));
   await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 8000))]); o.state = 'done'; part();
+  if (CURA !== p && !document.body.classList.contains('v-kb')) return;
   if (KBCFG.gbif && KBCFG.gbifSp) more.push(kbGbifSp(p, o).catch(() => o.err.push('GBIF')).then(part));
   if (KBCFG.pubchem) more.push(kbPubchem(p, o).catch(() => o.err.push('PubChem')).then(part));
   if (KBCFG.chebi) more.push(kbChebi(p, o).catch(() => o.err.push('ChEBI')).then(part));
@@ -3833,7 +3899,7 @@ async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti 
 }
 const NET_RANK = { GBIF: 0, Wikipedia: 1, Wiktionary: 2, 'Singkatan ID': 3, 'Wilayah ID': 3, 'Leksikon Jawa': 3, 'Google LR': 3, 'Kamus Alay': 3, PubChem: 4, ChEBI: 5, Imbuhan: 999 };
 const NET_COL = { GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', 'Singkatan ID': '#f43f5e', 'Wilayah ID': '#34d399', 'Leksikon Jawa': '#facc15', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
-let NET_TMR = null;
+var NET_TMR = null;
 function renderOnlineRec(a, box) {       // cari online & dataset otomatis; box = elemen #netSec di bawah hasil pencarian (atau null jika menggantikan seluruh #out saat tidak ada solve)
   const target = box || $('out'), embedded = !!box;
   if (!target || !a) return;
@@ -5055,11 +5121,21 @@ function setMode(m) {
   search();
 }
 
-function search() {
+var SRCH_TMR = 0;
+function searchInput() {      // pengetikan manual ditunda tipis supaya huruf yang diketik langsung tampil tanpa macet; scan OCR tetap langsung lewat search()
+  clearTimeout(SRCH_TMR); SRCH_TMR = 0;
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
-  if (!wantA && !wantB) { $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
-  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 150; const isOne = wantA && !wantB && a.length === 1; RBUD = isOne ? 100 : 400; RSTEP = isOne ? 100 : 600; NRSHOW = false; }      // awalan satu huruf: tiap tahap 100 kata; awalan normal: tampilkan batch pertama secepat mungkin
+  if (!wantA && !wantB) { clearTimeout(NET_TMR); clearTimeout(window.__netDef); CURA = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
+  const isOne = (wantA && !wantB && a.length === 1) || (mode === 'end' && b.length === 1);
+  SRCH_TMR = setTimeout(() => { SRCH_TMR = 0; search(); }, isOne ? 90 : 28);
+}
+function search() {
+  if (SRCH_TMR) { clearTimeout(SRCH_TMR); SRCH_TMR = 0; }
+  const a = clean($('a').value), b = clean($('b').value);
+  const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
+  if (!wantA && !wantB) { clearTimeout(NET_TMR); clearTimeout(window.__netDef); CURA = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
+  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = wantA && !wantB && a.length === 1; RBUD = isOne ? 80 : 220; RSTEP = isOne ? 100 : 400; NRSHOW = false; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
   let res;
   if (wantA) {      // binary search di daftar kata terurut: <0,1 ms daripada memindai 800 ribu kata
     res = [];
@@ -5068,35 +5144,96 @@ function search() {
       if (w !== a && !used.has(w) && (!wantB || w.endsWith(b))) res.push(w);
     }
   } else {
-    res = WORDS.filter(w => !used.has(w) && w.endsWith(b));
+    res = [];
+    const bl = b.length, c1 = b.charCodeAt(bl - 1), c2 = bl > 1 ? b.charCodeAt(bl - 2) : -1;
+    for (let i = 0, wn = WORDS.length; i < wn; i++) {
+      const w = WORDS[i], wl = w.length;
+      if (wl < bl || w.charCodeAt(wl - 1) !== c1 || (c2 >= 0 && w.charCodeAt(wl - 2) !== c2)) continue;
+      if (w.endsWith(b) && !used.has(w)) res.push(w);
+    }
   }
   render(res, wantA ? a : '', wantB ? b : '');
 }
 
 // layout adaptif info di samping kata: sejajar di kanan kata kalau muat, kalau tidak turun ke bawah dengan garis pemisah
-function fitTails() {      // semua pembacaan ukuran dikumpulkan per tahap (bukan selang-seling dengan penulisan kelas), supaya browser hanya menghitung layout beberapa kali, bukan sekali per baris
-  const ts = [...document.querySelectorAll('#out .w .tails')]; if (!ts.length) return;
-  const tinOf = t => t.querySelector('.tin');
-  ts.forEach(t => { if (!t.classList.contains('btm')) t.classList.remove('wr'); const n = tinOf(t); if (n) n.classList.remove('tt', 't2', 'ov'); });      // bersihkan dulu supaya ukuran pengukuran tidak terpengaruh putaran sebelumnya
-  const dpT = [...document.querySelectorAll('#out .w .tails.dp .tin, #out .w .tails.cb .tin')];      // Trap Untukku & Combo: banyaknya pil mengikuti lebar kotak (layar lebar = lebih banyak pil)
-  if (dpT.length) {
-    dpT.forEach(n => { n.querySelectorAll('.tp').forEach(p => { p.style.display = ''; }); const mo = n.querySelector('.tp.more'); if (mo) mo.textContent = '+' + (+n.dataset.all || 0); });
-    const g0 = parseFloat(getComputedStyle(dpT[0]).columnGap) || 4;      // baca columnGap sekali saja (sama untuk semua baris .tin)
-    const info = dpT.map(n => { const mo = n.querySelector('.tp.more'), ps = [...n.querySelectorAll('.tp:not(.more)')]; return { n, mo, W: n.clientWidth, g: g0, ps, pw: ps.map(p => p.offsetWidth), mw: mo ? mo.offsetWidth : 0, tot: +n.dataset.all || 0 }; });
-    info.forEach(o => { const fits = k => { let w = o.g * (k - 1); for (let i = 0; i < k; i++) w += o.pw[i]; if (k < o.tot) w += o.g + o.mw; return w <= o.W + 1; }; let k = o.ps.length; while (k > 1 && !fits(k)) k--; o.k = k; });
-    info.forEach(o => { o.ps.forEach((p, i) => { p.style.display = i < o.k ? '' : 'none'; }); if (o.mo) { o.mo.style.display = o.tot > o.k ? '' : 'none'; o.mo.textContent = '+' + (o.tot - o.k); } });
+function fitTails(fresh) {      // semua pembacaan ukuran dikumpulkan per tahap (bukan selang-seling dengan penulisan kelas), supaya browser hanya menghitung layout sekali
+  const outEl = $('out'); if (!outEl) return;
+  const ts = [...outEl.querySelectorAll('.w .tails')]; if (!ts.length) return;
+  const dpT = [...outEl.querySelectorAll('.w .tails.dp .tin, .w .tails.cb .tin')];      // Trap Untukku & Combo: banyaknya pil mengikuti lebar kotak (layar lebar = lebih banyak pil)
+  if (!fresh) {
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i];
+      if (!t.classList.contains('btm')) t.classList.remove('wr');
+      const n = t.querySelector('.tin'); if (n) n.classList.remove('tt', 't2', 'ov');
+    }
+    for (let i = 0; i < dpT.length; i++) {
+      const n = dpT[i], kids = n.children, kn = kids.length;
+      for (let j = 0; j < kn; j++) kids[j].style.display = '';
+      const last = kn ? kids[kn - 1] : null;
+      if (last && last.classList.contains('more')) last.textContent = '+' + (+n.dataset.all || 0);
+    }
   }
-  const wr = ts.map(t => { if (t.classList.contains('btm')) return true; const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
-  ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
-  const cur = ts.filter((t, i) => wr[i] && !t.classList.contains('dp') && !t.classList.contains('cb')).map(tinOf).filter(Boolean);      // fade kiri bila baris bawah tetap melebihi lebar kotak
+  if (dpT.length) {
+    const g0 = parseFloat(getComputedStyle(dpT[0]).columnGap) || 4;      // baca columnGap sekali saja (sama untuk semua baris .tin)
+    const info = new Array(dpT.length);
+    for (let idx = 0; idx < dpT.length; idx++) {
+      const n = dpT[idx], kids = n.children, kn = kids.length;
+      const last = kn ? kids[kn - 1] : null;
+      const mo = last && last.classList.contains('more') ? last : null;
+      const pn = mo ? kn - 1 : kn;
+      const pw = new Array(pn);
+      for (let i = 0; i < pn; i++) pw[i] = kids[i].offsetWidth;
+      info[idx] = { kids, pn, mo, W: n.clientWidth + 1, pw, mw: mo ? mo.offsetWidth : 0, tot: +n.dataset.all || 0, k: pn };
+    }
+    for (let idx = 0; idx < info.length; idx++) {
+      const o = info[idx], pw = o.pw, W = o.W, tot = o.tot, mw = o.mw;
+      let k = o.pn, sum = 0;
+      for (let i = 0; i < k; i++) sum += pw[i];
+      while (k > 1) {
+        const need = sum + g0 * (k - 1) + (k < tot ? g0 + mw : 0);
+        if (need <= W) break;
+        k--; sum -= pw[k];
+      }
+      o.k = k;
+    }
+    for (let idx = 0; idx < info.length; idx++) {
+      const o = info[idx], kids = o.kids, k = o.k;
+      for (let i = 0; i < o.pn; i++) {
+        const want = i < k ? '' : 'none';
+        if (kids[i].style.display !== want) kids[i].style.display = want;
+      }
+      if (o.mo) {
+        if (o.tot > k) {
+          if (o.mo.style.display !== '') o.mo.style.display = '';
+          const txt = '+' + (o.tot - k);
+          if (o.mo.textContent !== txt) o.mo.textContent = txt;
+        } else if (o.mo.style.display !== 'none') {
+          o.mo.style.display = 'none';
+        }
+      }
+    }
+  }
+  const nonBtm = [];
+  for (let i = 0; i < ts.length; i++) if (!ts[i].classList.contains('btm')) nonBtm.push(ts[i]);
+  if (nonBtm.length) {
+    const wr = nonBtm.map(t => { const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
+    nonBtm.forEach((t, i) => t.classList.toggle('wr', wr[i]));
+  }
+  const cur = [];
+  for (let i = 0; i < ts.length; i++) {
+    const t = ts[i];
+    if (t.classList.contains('wr') && !t.classList.contains('dp') && !t.classList.contains('cb')) {
+      const n = t.querySelector('.tin'); if (n) cur.push(n);
+    }
+  }
   if (cur.length) {
     const cg = parseFloat(getComputedStyle(cur[0]).columnGap) || 4;
-    const ov = cur.map(n => { const kids = [...n.children]; if (!kids.length) return false; return kids.reduce((a, c) => a + c.offsetWidth, 0) + cg * (kids.length - 1) > n.clientWidth + 1; });
+    const ov = cur.map(n => { const kids = n.children; if (!kids.length) return false; let s = 0; for (let i = 0; i < kids.length; i++) s += kids[i].offsetWidth; return s + cg * (kids.length - 1) > n.clientWidth + 1; });
     cur.forEach((n, i) => { if (ov[i]) n.classList.add('ov'); });
   }
 }
-(function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
-let CAP = 150, LASTQ = '', AOS = null, RBUD = 1500, RSTEP = 1500, NRSHOW = false, CMPF = false, BTOT = {};      // RBUD = berapa kata yang dihitung dulu kalau hasilnya sangat banyak (mis. awalan satu huruf); NRSHOW = daftar Percuma/Dihindari ditampilkan     // AOS = awalan hasil scan terakhir (untuk pencarian online otomatis)
+(function () { let tm, lw = 0; const go = () => { clearTimeout(tm); tm = setTimeout(() => fitTails(false), 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(es => { const w = Math.round((es[0] && es[0].contentRect && es[0].contentRect.width) || 0); if (w && w !== lw) { lw = w; go(); } }).observe($('out')); })();
+let CAP = 60, LASTQ = '', AOS = null, RBUD = 1500, RSTEP = 1500, NRSHOW = false, CMPF = false, BTOT = {};      // RBUD = berapa kata yang dihitung dulu kalau hasilnya sangat banyak (mis. awalan satu huruf); NRSHOW = daftar Percuma/Dihindari ditampilkan     // AOS = awalan hasil scan terakhir (untuk pencarian online otomatis)
 const TSM = new Map();
 // ---- peringatan trap balik: jawaban yang bisa dibalas lawan dengan trap sisa solve sedikit ditaruh di bawah daftar tidak direkomendasikan, dua kelompok:
 //      Trap Barusan = awalan yang sedang kamu jawab (esmus -> esmussar -> sardodesmus -> esmus), Trap Lain = trap adaptif lain (sisa 3 atau kurang) yang bisa muncul lewat balasan lawan, tidak langsung.
@@ -5146,16 +5283,88 @@ function bncStarts(t) {      // balasan lawan (berakhiran t) dikelompokkan menur
   }
   if (BNCST.size > 120) BNCST.clear(); BNCST.set(key, st); return st;
 }
-function bncTraps(a, b) {
+let BNC_IDX = { k: '', byU: null, tset: null, e1: null, e2: null, has1: false, maxL: 0 };
+function bncTraps(a, b, adl) {
   if (!BNC || !a || b) return [];
-  const out = [], seen = new Set(), sOff = bncShortOff(), add = (t, now) => { if (seen.has(t) || (sOff && t.length < 3)) return; seen.add(t); out.push({ t, now, rem: Math.max(solvesLeft(t), 0), st: bncStarts(t) }); };
+  const out = [], seen = new Set(), sOff = bncShortOff();
+  const add = (t, now) => {
+    if (seen.has(t) || (sOff && t.length < 3)) return;
+    seen.add(t);
+    out.push({ t, now, rem: Math.max(solvesLeft(t), 0) });
+  };
   { const r = Math.max(solvesLeft(a), 0); if (r >= 1 && r <= 3 && endOk(a, endCount(a), r)) add(a, true); }
-  adList().forEach(t => { if (t !== a && Math.max(solvesLeft(t), 0) <= BNCS) add(t, false); });
+  (adl || adList()).forEach(t => { if (t !== a && Math.max(solvesLeft(t), 0) <= BNCS) add(t, false); });
+  if (!out.length) return out;
+  out.sort((p, q) => (q.now ? 1 : 0) - (p.now ? 1 : 0) || p.rem - q.rem);      // prioritas: Trap Barusan dulu, lalu sisa solve tersedikit
+  const k = WORDS.length + '|' + out.map(x => x.t).join(',');
+  if (BNC_IDX.k !== k) {
+    const tset = new Set(), e1 = new Uint8Array(26), e2 = new Uint8Array(676);
+    let has1 = false, maxL = 0;
+    for (let i = 0; i < out.length; i++) {
+      const s = out[i].t, l = s.length;
+      tset.add(s); if (l > maxL) maxL = l;
+      const c2 = s.charCodeAt(l - 1) - 97;
+      if (c2 < 0 || c2 >= 26) continue;
+      if (l === 1) { has1 = true; e1[c2] = 1; }
+      else { const c1 = s.charCodeAt(l - 2) - 97; if (c1 >= 0 && c1 < 26) e2[c1 * 26 + c2] |= (1 << l); }
+    }
+    BNC_IDX = { k, byU: new Map(), tset, e1, e2, has1, maxL };
+  }
   return out;
 }
+function bncForTail(u) {      // cari balasan lawan berawalan u yang berakhir salah satu trap BNCTR via binary search (di-cache per u)
+  const byU = BNC_IDX.byU;
+  if (byU.has(u)) return byU.get(u);
+  const ul = u.length, tset = BNC_IDX.tset, e1 = BNC_IDX.e1, e2 = BNC_IDX.e2, has1 = BNC_IDX.has1, maxL = BNC_IDX.maxL;
+  const lo = bsearchStart(u);
+  const hi = bsearchStart(u.slice(0, -1) + String.fromCharCode(u.charCodeAt(ul - 1) + 1));
+  let map = null;
+  for (let i = lo; i < hi; i++) {
+    const x = WORDS[i], nx = x.length;
+    if (nx <= ul) continue;
+    const c2 = x.charCodeAt(nx - 1) - 97;
+    if (c2 < 0 || c2 >= 26) continue;
+    if (has1 && e1[c2] && nx > 1) {
+      const s1 = x.slice(nx - 1);
+      if (tset.has(s1)) { if (!map) map = Object.create(null); const a = map[s1]; if (!a) map[s1] = [x]; else if (a.length < 4) a.push(x); }
+    }
+    if (nx < 2) continue;
+    const c1 = x.charCodeAt(nx - 2) - 97;
+    if (c1 < 0 || c1 >= 26) continue;
+    const mask = e2[c1 * 26 + c2];
+    if (!mask) continue;
+    const mx = nx - 1 < maxL ? nx - 1 : maxL;
+    for (let L = 2; L <= mx; L++) {
+      if (!(mask & (1 << L))) continue;
+      const T = x.slice(nx - L);
+      if (!tset.has(T)) continue;
+      if (!map) map = Object.create(null);
+      const a = map[T];
+      if (!a) map[T] = [x];
+      else if (a.length < 4) a.push(x);
+    }
+  }
+  byU.set(u, map);
+  return map;
+}
 function bncOf(w, ts) {      // trap terparah yang bisa dikirim balik lawan lewat salah satu ekor kata kita yang bisa muncul, atau null
-  let best = null;
-  for (const T of BNCTR) { for (const x of ts.tails) { if (!x.ok || !(x.p > 0)) continue; const arr = T.st[x.t.length] && T.st[x.t.length].get(x.t); const r = arr && arr.find(z => !used.has(z)); if (r) { if (!best || (T.now && !best.now) || (T.now === best.now && T.rem < best.rem)) best = { t: T.t, now: T.now, rem: T.rem, reply: r }; break; } } }
+  let best = null, bIdx = 1e9;
+  const tails = ts.tails;
+  for (let ti = 0; ti < tails.length; ti++) {
+    const x = tails[ti];
+    if (!x.ok || !(x.p > 0)) continue;
+    const m = bncForTail(x.t);
+    if (!m) continue;
+    for (let i = 0; i < bIdx && i < BNCTR.length; i++) {
+      const T = BNCTR[i], arr = m[T.t];
+      if (!arr) continue;
+      for (let j = 0; j < arr.length; j++) {
+        if (!used.has(arr[j])) { best = { t: T.t, now: T.now, rem: T.rem, reply: arr[j] }; bIdx = i; break; }
+      }
+      if (bIdx === i) break;
+    }
+    if (bIdx === 0) break;
+  }
   return best;
 }
 const bncTip = bn => `Lawan bisa membalas dengan ${bn.reply}, trap ${bn.t} (sisa ${bn.rem} solve) kembali padamu`;
@@ -5192,37 +5401,42 @@ function render(res, a, b) {
   //  nr    = tidak direkomendasikan: tidak ada awalan yang bisa muncul, atau semua awalan yang bisa muncul berbahaya
   //  (ekor yang di kamus 0/1 solve tidak akan muncul di game, jadi tidak dihitung)
   const _p0 = performance.now(); syncCaches();
-  const off = CFG.strategy === 'off', SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = (BNCTR = bncTraps(a, b)).length > 0;
+  const off = CFG.strategy === 'off', ADL = adList(), SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = (BNCTR = bncTraps(a, b, ADL)).length > 0;
   const BIGN = 400, one = !!a && !b && a.length === 1 && res.length > 300; let todo = res, cut = 0;
   CMPF = one; if (!one) BTOT = {};
-  if (one) {      // awalan satu huruf (biasanya trap memakai kata yang diban atau yang solvenya habis): Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus 100 kata contoh yang tersebar merata
-    const SM1 = getSM(), byBlk = new Map(), rest1 = []; BTOT = {};
-    for (const w of res) { const ms1 = allMatches(w, SM1); if (ms1.length) { const bm = ms1.reduce((x, y) => rkOf(y) < rkOf(x) ? y : x); let e = byBlk.get(bm.gi); if (!e) byBlk.set(bm.gi, e = { rk: rkOf(bm), ws: [] }); e.ws.push(w); } else rest1.push(w); }
+  if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
+    const SM1 = SM, byBlk = new Map(), rest1 = []; BTOT = {};
+    for (let i = 0, rn = res.length; i < rn; i++) { const w = res[i], ms1 = allMatches(w, SM1); if (ms1.length) { const bm = ms1.reduce((x, y) => rkOf(y) < rkOf(x) ? y : x); let e = byBlk.get(bm.gi); if (!e) byBlk.set(bm.gi, e = { rk: rkOf(bm), ws: [] }); e.ws.push(w); } else rest1.push(w); }
     const sel = []; let trapTot = 0;
     [...byBlk.entries()].sort((p, q) => p[1].rk - q[1].rk).forEach(([gi, e]) => {
       const tok = cmpTok(gi); BTOT[tok] = e.ws.length; trapTot += e.ws.length;
-      const q = CMPX.has(tok) ? Math.min(e.ws.length, CAP) : Math.min(e.ws.length, Math.max(cmpLimOf(gi) * 4, 20)), st = e.ws.length / q;
+      const q = CMPX.has(tok) ? Math.min(e.ws.length, CAP) : Math.min(e.ws.length, Math.max(cmpLimOf(gi) * 3, 12)), st = e.ws.length / q;
       for (let k = 0; k < q; k++) sel.push(e.ws[Math.floor(k * st)]);      // tersebar merata di dalam blok
     });
-    // urutan kasar yang murah: peluang dibalas ('back') dari ekor 2 huruf, yang di banyak mode paling menentukan kategori dan hanya dihitung sekali per ekor (tersimpan). Kata dengan risiko terendah dihitung dulu, di dalam tiap tingkat urutannya tersebar merata
-    const bkc = new Map(), back2 = t => { let v = bkc.get(t); if (v === undefined) { v = trapSolves(t).b; bkc.set(t, v); } return v; };
-    const O1 = effOdds(), M1 = Math.min(MAXLEN[GM], 5), strongP = w => { const mL = Math.min(M1, w.length - 1); for (let L = 1; L <= mL; L++) { const t = w.slice(-L); if (!((+O1[L] || 0) > 0) || banSet().has(t) || BL.has(t)) continue; const sl = solvesLeft(t); if (startCount(t) >= 2 && sl >= 0 && sl <= CFG.maxSolve && Math.round(trapSolves(t).b * CFG.K) <= STRB) return L; } return 0; };      // ekor kuat (versi murah) menentukan urutan kasar: 2 huruf dulu, lalu 3, dan seterusnya
-    const bucket = new Map(); rest1.forEach(w => { const sp = strongP(w), k = sp ? sp - 10 : (w.length > 2 ? Math.round(back2(w.slice(-2)) * 10) : 0); let l = bucket.get(k); if (!l) bucket.set(k, l = []); l.push(w); });
-    const samp1 = []; [...bucket.keys()].sort((p, q) => p - q).forEach(k => { const l = bucket.get(k), K1 = Math.max(1, Math.ceil(l.length / Math.max(RSTEP / 4, 10))); for (let r0 = 0; r0 < K1; r0++) for (let i0 = r0; i0 < l.length; i0 += K1) samp1.push(l[i0]); });
-    todo = sel.concat(samp1.slice(0, RBUD));
+    // ambil contoh tersebar merata lebih dulu sebelum menilai ekor (hindari 60.000 panggilan trapSolves yang bikin macet 2,5 detik)
+    const poolN = Math.min(rest1.length, Math.max(RBUD * 3, 240)), pool = [];
+    if (poolN === rest1.length) { for (let i = 0; i < poolN; i++) pool.push(rest1[i]); }
+    else { const st1 = rest1.length / poolN; for (let k = 0; k < poolN; k++) pool.push(rest1[Math.floor(k * st1)]); }
+    const bkc = new Map(), back2 = t => { let v = bkc.get(t); if (v === undefined) { const c = DCACHE.get(t); v = c ? c.b : trapSolves(t).b; bkc.set(t, v); } return v; };
+    const O1 = effOdds(), M1 = Math.min(MAXLEN[GM], 5), ban1 = banSet();
+    const strongP = w => { const mL = Math.min(M1, w.length - 1); for (let L = 1; L <= mL; L++) { const t = w.slice(-L); if (!((+O1[L] || 0) > 0) || ban1.has(t) || BL.has(t)) continue; const sl = solvesLeft(t); if (startCount(t) >= 2 && sl >= 0 && sl <= CFG.maxSolve && Math.round(trapSolves(t).b * CFG.K) <= STRB) return L; } return 0; };
+    const bucket = new Map();
+    for (let i = 0; i < pool.length; i++) { const w = pool[i], sp = strongP(w), k = sp ? sp - 10 : (w.length > 2 ? Math.round(back2(w.slice(-2)) * 10) : 0); let l = bucket.get(k); if (!l) bucket.set(k, l = []); l.push(w); }
+    const samp1 = []; [...bucket.keys()].sort((p, q) => p - q).forEach(k => { const l = bucket.get(k); for (let i0 = 0; i0 < l.length; i0++) samp1.push(l[i0]); });
+    const sp1 = samp1.slice(0, RBUD), m1 = Math.max(sel.length, sp1.length); todo = []; for (let k = 0; k < m1; k++) { if (k < sel.length) todo.push(sel[k]); if (k < sp1.length) todo.push(sp1[k]); }
     cut = (trapTot - sel.length) + Math.max(rest1.length - RBUD, 0);
   } else if (res.length > BIGN) {      // hasil sangat banyak: hitung sebagian dulu. Kata berakhiran grup trap dan Adaptif diprioritaskan menurut urutan kolom kanan (Adaptif dulu, lalu grup #1, #2, ...); sisanya contoh yang tersebar merata di seluruh daftar. Sisanya lewat tombol muat lagi
-    const SM0 = getSM(), tw = [], rest = [];
-    for (const w of res) { const ms0 = allMatches(w, SM0); if (ms0.length) { let best = Infinity; ms0.forEach(x => { const k = rkOf(x); if (k < best) best = k; }); tw.push([best, w]); } else rest.push(w); }
+    const SM0 = SM, tw = [], rest = [];
+    for (let i = 0, rn = res.length; i < rn; i++) { const w = res[i], ms0 = allMatches(w, SM0); if (ms0.length) { let best = Infinity; for (let j = 0; j < ms0.length; j++) { const k = rkOf(ms0[j]); if (k < best) best = k; } tw.push([best, w]); } else rest.push(w); }
     tw.sort((p, q) => p[0] - q[0]);
-    const K = Math.max(1, Math.ceil(rest.length / Math.max(RBUD, 400))), samp = [];
-    for (let r0 = 0; r0 < K; r0++) for (let i0 = r0; i0 < rest.length; i0 += K) samp.push(rest[i0]);
-    todo = tw.slice(0, RBUD).map(x => x[1]).concat(samp.slice(0, RBUD));
-    cut = Math.max(tw.length - RBUD, 0) + Math.max(rest.length - RBUD, 0);
+    const K = Math.max(1, Math.ceil(rest.length / Math.max(RBUD, 300))), samp = [];
+    for (let r0 = 0; r0 < K && samp.length < RBUD; r0++) for (let i0 = r0; i0 < rest.length && samp.length < RBUD; i0 += K) samp.push(rest[i0]);
+    const twTop = tw.slice(0, RBUD).map(x => x[1]), m2 = Math.max(twTop.length, samp.length); todo = []; for (let k = 0; k < m2; k++) { if (k < twTop.length) todo.push(twTop[k]); if (k < samp.length) todo.push(samp[k]); }
+    cut = Math.max(tw.length - RBUD, 0) + Math.max(rest.length - samp.length, 0);
   }
-  const tStart = performance.now(); let nDone = 0;
+  const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
-    if (todo.length > 120 && nDone >= 80 && performance.now() - tStart > 80) { cut += todo.length - nDone; break; }      // anggaran waktu 80 ms: tampilan pertama selalu instan saat scan cepat; sisanya lewat muat lagi
+    if (todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
     let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
     const sc = stratScore(ts);
@@ -5279,13 +5493,14 @@ function render(res, a, b) {
   if (safe.length > CAP) left += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(safe.length - CAP).toLocaleString('id-ID')} · tampilkan</div>`;
   // tidak direkomendasikan: bagian terakhir di kolom kiri, gayanya sama dengan kategori lain; saat hasil dipotong, disembunyikan dulu
   if (nr.length && cut && !NRSHOW) left += `<div class="more" style="cursor:pointer" onclick="NRSHOW=true;search()">${off ? 'Percuma' : 'Dihindari'} (${nr.length.toLocaleString('id-ID')}) · tampilkan</div>`;
+  const subCap = CAP <= 40 ? 24 : CAP;
   if (nr.length && (!cut || NRSHOW)) {
     left += `<div class="gh" style="--gc:#7b8094">${off ? 'Percuma' : 'Dihindari'} <span>(${nr.length.toLocaleString('id-ID')})</span></div>` +
-      nr.slice(0, 150).map(x => `<div class="w lw dl${x.bn ? bncCls(x.bn) : ''}" style="opacity:${opacOf('n')}${x.bn ? ';' + bncOpac(x.bn) : ''}"${x.bn ? ` data-tip="${bncTip(x.bn)}"` : ''} onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${x.bn ? bncIc(x.bn) : ''}${cbWord(x.w, x.ts, infoOf() === 'def')}${x.ts ? sideInfo(x.ts) : ''}</div>`).join('') +
-      (nr.length > 150 ? `<div class="more">+${nr.length - 150}</div>` : '');
+      nr.slice(0, subCap).map(x => `<div class="w lw dl${x.bn ? bncCls(x.bn) : ''}" style="opacity:${opacOf('n')}${x.bn ? ';' + bncOpac(x.bn) : ''}"${x.bn ? ` data-tip="${bncTip(x.bn)}"` : ''} onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${x.bn ? bncIc(x.bn) : ''}${cbWord(x.w, x.ts, infoOf() === 'def')}${x.ts ? sideInfo(x.ts) : ''}</div>`).join('') +
+      (nr.length > subCap ? `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(nr.length - subCap).toLocaleString('id-ID')} · tampilkan</div>` : '');
   }
   const bncRow = ({ w, ts, bn }) => `<div class="w lw dl${bncCls(bn)}" style="opacity:${opacOf('n')};${bncOpac(bn)}" data-tip="${bncTip(bn)}" onclick="pick('${w}')">${bncIc(bn)}${cbWord(`<b>${w.slice(0, a.length)}</b>${w.slice(a.length)}`, ts, infoOf() === 'def')}${sideInfo(ts)}</div>`;
-  [[bncN, 'Trap Barusan'], [bncA, 'Trap Lain']].forEach(([l, ttl]) => { if (l.length) left += `<div class="gh" style="--gc:#ff1744">${ttl} <span>(${l.length.toLocaleString('id-ID')})</span></div>` + l.slice(0, 150).map(bncRow).join('') + (l.length > 150 ? `<div class="more">+${l.length - 150}</div>` : ''); });
+  [[bncN, 'Trap Barusan'], [bncA, 'Trap Lain']].forEach(([l, ttl]) => { if (l.length) left += `<div class="gh" style="--gc:#ff1744">${ttl} <span>(${l.length.toLocaleString('id-ID')})</span></div>` + l.slice(0, subCap).map(bncRow).join('') + (l.length > subCap ? `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(l.length - subCap).toLocaleString('id-ID')} · tampilkan</div>` : ''); });
   if (cut) left += `<div class="more" style="cursor:pointer" onclick="RBUD+=RSTEP;search()">+${cut.toLocaleString('id-ID')} kata belum dihitung · muat ${Math.min(cut, RSTEP).toLocaleString('id-ID')} lagi</div>`;
   const nrHtml = '';
 
@@ -5293,7 +5508,7 @@ function render(res, a, b) {
   let right = '';
   if (live.length) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
-    live.slice(0, 120).forEach(({ w, t, ec, p, bn }) => {
+    live.slice(0, Math.min(CAP, 120)).forEach(({ w, t, ec, p, bn }) => {
       const lts = RSHOW.tu ? (TSM.get(w) || tailScan(w)) : null;
       right += `<div class="w g live${bn ? bncCls(bn) : ''}" style="--gc:#e5e7eb${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}${cbWord(`${pre(w, w.length - t.length)}<span class="sfx">${t}</span>`, lts, RSHOW.tu)}${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio tak terhingga · solve habis">Buntu${sigSvg(4)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p), p)])}</div>`;
     });
@@ -5303,7 +5518,7 @@ function render(res, a, b) {
   trap.slice(0, (CMP.on || CMPF) ? trap.length : CAP).forEach(({ w, ms, p, rem, pReg, ts, bn, lcHid }) => {      // Mode Compact: batas per blok yang berlaku, jadi semua grup tetap kebagian
     if (p.gi !== lastG) {
       if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
-      lastG = p.gi; const g = p.gi < 0 ? { name: '', suffixes: adList().filter(t => adGi(t) === p.gi) } : GROUPS[p.gi];
+      lastG = p.gi; const g = p.gi < 0 ? { name: '', suffixes: ADL.filter(t => adGi(t) === p.gi) } : GROUPS[p.gi];
       right += `<div class="gh gg" style="--gc:${gcolor(p.gi)}"><b class="gt">${p.gi < 0 ? `<span class="ms">${p.gi === -1 ? 'whatshot' : 'auto_awesome'}</span> ${p.gi === -1 ? 'Trap habis' : p.gi === -5 ? 'Serangan dari ban' : 'Adaptif · Sisa ' + (-1 - p.gi)}` : '#' + (p.gi + 1) + (g.name ? ' ' + esc(g.name) : '')}</b><span>(${g.suffixes.length}/${Math.max(per[p.gi], BTOT[cmpTok(p.gi)] || 0)})</span></div>`;
     }
     { const lim = cmpLimOf(p.gi), tl = cmpSufs[p.gi].size > 2 ? cmpTrapLim(p.suf) : 0;      // jatah per trap hanya berlaku kalau blok menampilkan lebih dari dua trap; satu atau dua trap tampil semua solvenya
@@ -5331,9 +5546,12 @@ function render(res, a, b) {
   const _p3 = performance.now(); window.__prof = { classify: _p1 - _p0, sort: _p2 - _p1, html: _p3 - _p2 };
   out.innerHTML = `<div class="col"><div class="list">${left || '<div class="more">—</div>'}</div></div>
     <div class="col"><div class="list">${right}</div></div>${a && !b ? '<div id="netSec" class="netcol netsec"></div>' : ''}`;
-  if (a && !b) renderOnlineRec(a, $('netSec'));
   $('count').textContent = res.length.toLocaleString('id-ID') + ' cocok';
-  fitTails(); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(fitTails);
+  fitTails(true); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => fitTails(false));
+  if (a && !b) {
+    clearTimeout(window.__netDef);
+    window.__netDef = setTimeout(() => { if (CURA === a) { const ns = $('netSec'); if (ns) renderOnlineRec(a, ns); } }, 0);
+  }
 }
 
 // ---------- kata terpakai + undo/redo (Ctrl+Z / Ctrl+Y) ----------
