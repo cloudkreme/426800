@@ -1360,14 +1360,14 @@ function dpills(ts) {
   if (BNC && bncShortOff()) [...tally.keys()].forEach(u => { if (u.length < 3) tally.delete(u); });      // Peringatan Trap balik menyala: dua huruf diabaikan sesuai aturannya (setelah ronde tertentu, bila peluang spawnnya kecil); mati = tidak berubah
   const tr = [...tally].map(([u, w]) => {
     const bo = !!CURA && u === CURA, m = SM.get(u), ad = !!(m && m.gi < 0 && m.gi !== -5);
-    const rem = Math.max(solvesLeft(u), 0), tot = startCount(u), e = endCount(u), tk = tier(e, rem);
-    const pri = ad ? 3 : (rem <= 4 || tk >= 3) ? 2 : 1;      // prioritas: adaptif (3) > merah (2) > kuning (1)
+    const rem = Math.max(solvesLeft(u), 0), tot = startCount(u);
+    const pri = ad ? 3 : rem <= 4 ? 2 : 1;      // prioritas: adaptif (3) > merah (1-4 solve, 2) > kuning (sisanya, 1)
     const col = pri === 3 ? ADC : pri === 2 ? '#ff5f7e' : '#ffcc44';
-    return { u, w, bo, m, pri, col, rem, tot, tk };
-  }).sort((a, b) => b.bo - a.bo || b.pri - a.pri || b.w - a.w || a.rem - b.rem || b.u.length - a.u.length);
+    return { u, w, bo, m, pri, col, rem, tot };
+  }).sort((a, b) => b.bo - a.bo || b.pri - a.pri || a.rem - b.rem || b.w - a.w || b.u.length - a.u.length);
   if (!tr.length) return '';
-  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin">${tr.slice(0, 3).map(({ u, bo, m, pri, col, rem, tot, tk }) => {
-    const tip = `${pri === 3 ? 'Adaptif' : TIER_NAME[tk]} · ${rem === tot ? tot : rem + '/' + tot} solve`;
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin">${tr.slice(0, 3).map(({ u, bo, m, pri, col, rem, tot }) => {
+    const tip = `${pri === 3 ? 'Adaptif · ' : ''}${rem === tot ? tot : rem + '/' + tot} solve`;
     if (bo) return `<i class="tp bounce" oncontextmenu="return false" title="Bolak-balik · ${tip}"><span class="ms">repeat</span>${u}</i>`;
     return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${col}" title="${tip}">${u}</i>`;
   }).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
