@@ -1141,7 +1141,7 @@ function trapSolves(t) {                      // jumlah jawaban untuk awalan t y
     m++; if (sendsTrap(x)) { n++; if (ex.length < 3) ex.push(x); }          // simpan 3 contoh supaya bisa dicek
   }
   // b = seberapa terpaksa lawan menjebak balik: kalau semua solve yang tersisa berbahaya (mis. arius: ariusi, ariusia) = 1, walau jumlahnya cuma 2. Kalau solve masih banyak, n dibagi K seperti biasa
-  const b = n >= CFG.K ? 1 : m ? n / Math.min(CFG.K, m) : 0;
+  const b = n >= CFG.K ? 1 : !m ? 0 : n === m ? 1 : n > 0 && m <= 3 ? Math.max(0.75, n / m) : n / Math.min(CFG.K, m);      // solve sedikit (<= 3) dan ada yang berbahaya: lawan pasti memilih yang menjebak, jadi minimal 0,75 (semua berbahaya = 1)
   const r = { n, m, b, ex }; DCACHE.set(t, r); return r;
 }
 function tailScan(w) {
