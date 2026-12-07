@@ -142,9 +142,9 @@
       (su ? '<label class="gl"><span>Username Roblox</span><input id="gUser" type="text" autocomplete="username" maxlength="20" required></label>' : '') +
       '<label class="gl"><span>Email</span><input id="gEmail" type="email" autocomplete="email" required></label>' +
       '<label class="gl"><span>Password' + (su ? ' (min. 8 karakter)' : '') + '</span><input id="gPass" type="password" autocomplete="' + (su ? 'new-password' : 'current-password') + '" required></label>' +
-      (su ? '<label class="gl"><span>Ulangi password</span><input id="gPass2" type="password" autocomplete="new-password" required></label>' : '') +
+      (su ? '<label class="gl"><span>Ulangi Password</span><input id="gPass2" type="password" autocomplete="new-password" required></label>' : '') +
       '<div class="gmsg ' + (msg && msg.ok ? 'gok' : 'gerr') + '" id="gMsg" style="display:' + (msg ? 'block' : 'none') + '">' + esc(msg ? msg.t : '') + '</div>' +
-      '<button class="gbtn pri" id="gGo" type="submit">' + (su ? 'Kirim pendaftaran' : 'Masuk') + '</button></form>' +
+      '<button class="gbtn pri" id="gGo" type="submit">' + (su ? 'Kirim Pendaftaran' : 'Masuk') + '</button></form>' +
       (su ? '<div class="gnote">Pendaftaran perlu disetujui admin. Admin melihat email, jenis perangkat, dan perkiraan provinsimu. Setelah disetujui, kamu hanya bisa masuk dari perangkat ini.</div>'
           : ''));
     const e = g(su ? 'gUser' : 'gEmail'); if (e) e.focus();
@@ -440,10 +440,10 @@
       '<div class="akv"><span>Email</span><b>' + esc(PROFILE.email) + '</b></div>' +
       '<div class="akv"><span>Username Roblox</span><b>' + esc(PROFILE.roblox_username || '—') + '</b></div>' +
       '<div class="akv"><span>Peran</span><b>' + (PROFILE.is_admin ? 'Admin' : 'Anggota') + '</b></div>' +
-      '<div class="akv"><span>Data tersimpan</span><b>' + (state.sync === 'err' ? '<span style="color:#ff5f7e">gagal, akan dicoba lagi</span>' : state.syncAt ? 'tersinkron ' + ago(state.syncAt) : 'tersinkron') + '</b></div></div>';
-    h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir aktif', 'Status'], mine.map(d =>
+      '<div class="akv"><span>Data Tersimpan</span><b>' + (state.sync === 'err' ? '<span style="color:#ff5f7e">gagal, akan dicoba lagi</span>' : state.syncAt ? 'tersinkron ' + ago(state.syncAt) : 'tersinkron') + '</b></div></div>';
+    h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir Aktif', 'Status'], mine.map(d =>
       '<tr><td>' + esc(d.label || 'Perangkat') + (d.device_id === myDev ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
-    h += '<div class="asec"><div class="at">Ganti password</div><div class="arow pwr"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
+    h += '<div class="asec"><div class="at">Ganti Password</div><div class="arow pwr"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
     h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Keluar</button></div>';
     body.innerHTML = h;
   }
@@ -471,11 +471,11 @@
       const btn = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '">' + t + '</button>';
       const ibtn = (cls, fn, icon, tip) => '<button class="gbtn ' + cls + '" onclick="' + fn + '" data-tip="' + tip + '" style="padding:4px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
       const acts = (a, b) => '<td class="stk"><div class="arow" style="flex-wrap:nowrap;gap:6px">' + a + b + '</div></td>';
-      h += '<div class="asec"><div class="at">Pendaftaran baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Mendaftar', 'Aksi'], newReg.map(m => {
+      h += '<div class="asec"><div class="at">Pendaftaran Baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Mendaftar', 'Aksi'], newReg.map(m => {
         const d = (byUser[m.m_id] || [])[0];
         return '<tr><td>' + esc(m.m_email) + '</td><td>' + esc(m.m_roblox || '—') + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td>' + acts(ibtn('ok', "WHA.approve('" + m.m_id + "')", 'check', 'Setujui'), ibtn('bad', "WHA.reject('" + m.m_id + "')", 'close', 'Tolak')) + '</tr>';
       }), 'Tidak ada.') + '</div>';
-      h += '<div class="asec"><div class="at">Menunggu izin <span class="gchip w">' + pendDev.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Diminta', 'Catatan', 'Aksi'], pendDev.map(d =>
+      h += '<div class="asec"><div class="at">Menunggu Izin <span class="gchip w">' + pendDev.length + '</span></div>' + tbl(['Email', 'Perangkat', 'Lokasi', 'Diminta', 'Catatan', 'Aksi'], pendDev.map(d =>
         '<tr><td>' + esc(emailOf(d.user_id)) + '</td><td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + (d.note ? esc(d.note) : '—') + '</td>' + acts(ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan'), ibtn('bad', "WHA.dev('" + d.id + "','denied')", 'close', 'Tolak')) + '</tr>'), 'Tidak ada.') + '</div>';
       const rows = [];
       const small = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '" style="padding:3px 9px;font-size:11px">' + t + '</button>';
@@ -488,12 +488,12 @@
           '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td>' +
           acts(d.status === 'approved' ? ibtn('warn', "WHA.dev('" + d.id + "','revoked')", 'block', 'Cabut izin: perangkat ini tidak bisa masuk sampai diizinkan lagi') : ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan perangkat ini'), del) + '</tr>'));
       });
-      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Cabut izin</b> (ikon blokir): perangkat tidak bisa masuk sampai diizinkan lagi. <b>Hapus akun</b> (ikon sampah): akun, data, dan semua perangkatnya dihapus permanen.</div></div>';
+      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir Aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Cabut izin</b> (ikon blokir): perangkat tidak bisa masuk sampai diizinkan lagi. <b>Hapus akun</b> (ikon sampah): akun, data, dan semua perangkatnya dihapus permanen.</div></div>';
     } else if (ADM.tab === 'bridge') {
-      h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
+      h += '<div class="asec"><div class="at">File Unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
         '<div class="asec"><div class="at">Update Bridge</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna ikut diperbarui.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
     } else {
-      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan semua akun. Impor kamus di Impor & Ekspor hanya mengubah kamus pribadi.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
+      h += '<div class="asec"><div class="at">Kamus Default (Semua Anggota)</div><div class="asub">Kamus bawaan semua akun. Impor kamus di Impor & Ekspor hanya mengubah kamus pribadi.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
     }
     if (tab0 === ADM.tab) body.innerHTML = h;      // abaikan hasil yang terlambat bila tab sudah berpindah
   }

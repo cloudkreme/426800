@@ -150,7 +150,7 @@
 
       card.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px">
-          <b style="font-size:15px;flex:1">Hasil cek bot</b>
+          <b style="font-size:15px;flex:1">Hasil Cek Bot</b>
           <button id="wh-tm-x" class="sm sq" title="Tutup"><span class="ms">close</span></button>
         </div>
 
@@ -165,7 +165,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px">
               <b style="color:var(--ok,#22c55e)">Valid (${validBaru.length})</b>
               <span style="display:flex;gap:6px">
-                <button id="wh-tm-vall" class="sm" style="width:auto;padding:0 8px;height:24px;font-size:11px">Pilih semua</button>
+                <button id="wh-tm-vall" class="sm" style="width:auto;padding:0 8px;height:24px;font-size:11px">Pilih Semua</button>
                 <button id="wh-tm-vclr" class="sm" style="width:auto;padding:0 8px;height:24px;font-size:11px">Kosongkan</button>
               </span>
             </div>
@@ -214,10 +214,10 @@
                 </label>
               </div>
               <div style="display:flex;gap:8px;align-items:flex-end">
-                <label class="status" style="display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:1;min-width:0">Ke grup
+                <label class="status" style="display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:1;min-width:0">Ke Grup
                   <select id="wh-pr-grp" class="num gcol" style="width:100%;min-width:0;padding:6px 8px"></select>
                 </label>
-                <button id="wh-pr-add" style="border-color:var(--ok,#22c55e);color:var(--ok,#22c55e);height:34px;white-space:nowrap">Tambah ke preset</button>
+                <button id="wh-pr-add" style="border-color:var(--ok,#22c55e);color:var(--ok,#22c55e);height:34px;white-space:nowrap">Tambah Ke Preset</button>
               </div>
             </div>
           </div>` : ''}
