@@ -1209,12 +1209,12 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .bansec{display:flex;flex-direction:column;gap:6px}
 .banh{display:flex;align-items:center;gap:8px}.banh b{font-size:13px;flex:none}.banh select{flex:1;min-width:0;font-size:12px;padding:5px 6px}
 .banrow{display:flex;align-items:center;gap:8px}.banrow span{width:16px;text-align:right;color:var(--mute);font-size:12px;font-weight:400}
-.banrow input{flex:1;min-width:0;font-size:14px;height:32px;box-sizing:border-box;font-weight:400;text-transform:uppercase;letter-spacing:.5px;padding:6px 10px}
+.banrow input{flex:1;min-width:0;font-size:14px;height:32px;box-sizing:border-box;font-weight:400;text-transform:lowercase;letter-spacing:0;padding:6px 10px}
 .banrow input::placeholder{text-transform:none;font-weight:400;letter-spacing:0}
 #banBar{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg);cursor:pointer;font-size:12px;color:var(--mute)}
 #banBar:hover{border-color:var(--mute)}#banBar .em{font-weight:500}
 #banBar .bl{font-weight:500;display:inline-flex;align-items:center;gap:4px;margin-right:2px}#banBar .bl .ms{font-size:15px}
-#banBar .bp{font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:uppercase;letter-spacing:.3px;border:1px solid color-mix(in srgb,var(--bc) 55%,transparent);color:var(--bc);background:color-mix(in srgb,var(--bc) 12%,transparent)}
+#banBar .bp{font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:lowercase;border:1px solid color-mix(in srgb,var(--bc) 55%,transparent);color:var(--bc);background:color-mix(in srgb,var(--bc) 12%,transparent)}
 #banBar .bs{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
 #banBar .bp.both{border:1px solid transparent;color:#ffc9a0;background:linear-gradient(90deg,rgba(255,176,32,.18),rgba(255,95,126,.18)) padding-box,linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(90deg,#ffb020,#ff5f7e) border-box}
 #banPred{display:none!important}
@@ -1223,11 +1223,11 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #banBar .bpred .pl{font-weight:500;flex:none}
 #banBar .pchips{display:flex;gap:6px;overflow:hidden;white-space:nowrap;flex:1;min-width:0}
 #banBar .pchips.fade{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
-#banBar .pp{flex:none;font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
+#banBar .pp{flex:none;font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:lowercase;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
 #banBar .pp small{color:var(--mute);font-weight:500;margin-left:3px;text-transform:none}
 #banPred.has{display:flex}
 #banPred .pl{font-weight:500}
-#banPred .pp{font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
+#banPred .pp{font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:lowercase;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
 #banPred .pp small{color:var(--mute);font-weight:500;margin-left:3px;text-transform:none}
 .irow .rsic{margin-left:auto;align-self:center;display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}
 #setModal > div > div:first-child > button.sq:last-child{order:2}
@@ -1639,7 +1639,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 
 .mssg.on{background:color-mix(in srgb,var(--text) 8%,transparent)}
 .mspp{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 4px}
-#msprBody .pp{all:unset;box-sizing:border-box;cursor:pointer;font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:uppercase;letter-spacing:.3px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent)}
+#msprBody .pp{all:unset;box-sizing:border-box;cursor:pointer;font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:lowercase;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent)}
 #msprBody .pp small{color:var(--mute);font-weight:500;margin-left:3px;text-transform:none}
 #msprBody .pp:hover,#msprBody .pp.on{background:color-mix(in srgb,currentColor 14%,transparent)}
 .mspdet{margin-top:6px}
