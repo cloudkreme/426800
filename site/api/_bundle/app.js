@@ -1132,11 +1132,14 @@ function sendsTrapSlow(x) {
 function trapDanger(u, SM, remOv) {
   const m = SM.get(u), ad = !!(m && m.gi < 0 && m.gi !== -5);
   const rem = remOv !== undefined ? Math.max(remOv, 0) : Math.max(solvesLeft(u), 0);
-  if (ad) return { pri: 5, col: ADC, lbl: 'Adaptif', w: 1.0 };
-  if (rem <= 1) return { pri: 4, col: '#ff4769', lbl: rem <= 0 ? 'Habis' : 'Kritis', w: 0.95 };
-  if (rem === 2) return { pri: 3, col: '#ff9f43', lbl: 'Bahaya', w: 0.6 };
-  if (rem <= 4) return { pri: 2, col: '#ffcc44', lbl: 'Waspada', w: 0.3 };
-  return { pri: 1, col: '#9aa3b8', lbl: 'Ringan', w: 0.12 };
+  if (ad && rem <= 0) return { pri: 7, col: ADC, lbl: 'Adaptif · Habis', w: 1.0 };
+  if (rem <= 0) return { pri: 6, col: '#ff4769', lbl: 'Habis', w: 0.96 };
+  if (ad && rem === 1) return { pri: 5, col: ADC, lbl: 'Adaptif · Sisa 1', w: 0.92 };
+  if (rem === 1) return { pri: 4, col: '#ff4769', lbl: 'Kritis', w: 0.85 };
+  if (ad) return { pri: 3, col: ADC, lbl: 'Adaptif', w: 0.72 };
+  if (rem === 2) return { pri: 2, col: '#ff9f43', lbl: 'Bahaya', w: 0.55 };
+  if (rem <= 4) return { pri: 1, col: '#ffcc44', lbl: 'Waspada', w: 0.28 };
+  return { pri: 0, col: '#9aa3b8', lbl: 'Ringan', w: 0.12 };
 }
 const TFM = new Map();
 function sendsTrap(x) {                       // bobot bahaya terbesar (0..1) jika lawan menjawab kata x (0 = tidak menjebak; >0 = menjebak dengan tingkat bahaya tertentu)
@@ -1609,7 +1612,8 @@ function dpills(ts) {
   return `<div class="tails wr btm dp"><span class="ms dpic" style="--ic:${icCol}" title="Trap yang bisa dibalikkan lawan ke kamu (warna = tingkat bahaya tertinggi)" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 24).map(({ u, bo, m, col, lbl, rem, tot, p }) => {
     const tip = `${lbl} · ${rem === tot ? tot : rem + '/' + tot} solve · peluang ${pc(p)}`;
     if (bo) return `<i class="tp bounce" oncontextmenu="return false" title="Bolak-balik · ${tip}"><span class="ms">repeat</span>${u}</i>`;
-    return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${col}" title="${tip}">${u}</i>`;
+    const rcls = rem <= 0 ? 'tp r0' : rem === 1 ? 'tp r1' : 'tp';
+    return `<i class="${rcls}" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${col}" title="${tip}">${u}</i>`;
   }).join('')}<i class="tp more" style="display:none">+0</i></div></div>`;      // jumlah pil yang tampil menyesuaikan lebar kotak (fitTails); sisanya jadi +N
 }
 // ofensif: trap baru yang bisa muncul dari kata ini dan belum ada di grupmu (3 terkuat), warna menurut kekuatannya

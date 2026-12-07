@@ -1190,11 +1190,13 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w.lw.dl .tails.wr + .tails.wr,.w.g .tails.wr + .tails.wr{margin-top:-3px}
 .w.g .tails.wr + .tails.wr{border-top-color:var(--line)}
 .w .tails.wr.dp,.w .tails.wr.cb{display:flex;align-items:center;gap:8px;padding:7px calc(var(--cpx) - 2px) 7px calc(var(--cpx) - 3px)}
-.w .tails.wr.dp .tin,.w .tails.wr.cb .tin{flex:1;min-width:0}
+.w .tails.wr.dp .tin,.w .tails.wr.cb .tin{flex:1;min-width:0;overflow-x:clip;overflow-y:visible}
 .w .tails.wr.dp .tp,.w .tails.wr.cb .tp{flex:none;white-space:nowrap}
 .w .tails.wr.dp .dpic{flex:none;font-size:16px;color:var(--ic,#ff5f7e);line-height:1;vertical-align:0}
 .w .tails.wr.cb .cbic{flex:none;font-size:16px;color:#3dffb0;line-height:1;vertical-align:0}
 .w .tails.wr.dp .tp:not(.more):not(.bounce),.w .tails.wr.cb .tp:not(.more){color:var(--gc);background:transparent;border:1px solid var(--line)}
+.w .tails.wr.dp .tp.r1:not(.bounce){border-color:color-mix(in srgb,var(--gc) 68%,var(--line))}
+.w .tails.wr.dp .tp.r0:not(.bounce){border-color:color-mix(in srgb,var(--gc) 82%,var(--line));box-shadow:0 2px 8px -1px color-mix(in srgb,color-mix(in srgb,var(--gc) 58%,#3a2f4d) 30%,transparent)}
 .w .tails .tc{flex:none;white-space:nowrap}
 .tc{font-style:normal;font-size:11px;font-weight:500;padding:1px 7px;border-radius:var(--r-m);border:1px solid var(--line)}
 .tc.ok{color:#3dffb0;border-color:rgba(61,255,176,.4);background:rgba(61,255,176,.08)}
