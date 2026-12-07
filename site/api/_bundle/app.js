@@ -4790,6 +4790,7 @@ function modeMenu(ev) {
 function setMode(m) {
   mode = m;
   const gl = $('modeGlyph'); if (gl) gl.textContent = { start: 'A···', end: '···Z', both: 'A···Z' }[m];
+  const ms = $('modeSel'); if (ms) ms.classList.toggle('alt', m !== 'start');
   $('a').style.display = m === 'end' ? 'none' : '';
   $('b').style.display = m === 'start' ? 'none' : '';
   $('a').placeholder = 'Awalan...';
