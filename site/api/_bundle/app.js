@@ -1502,7 +1502,7 @@ function sideInfo(ts) {
   return '';
 }
 function infoSample(k) {      // contoh pil di sisi kanan tiap pilihan "Info di samping kata"
-  if (k === 'def') return `<i class="tp" style="--gc:#ff5f7e">ndik</i><i class="tp" style="--gc:#ffcc44">urus</i>`;
+  if (k === 'def') return `<i class="tp" style="--gc:#ff5f7e;color:var(--text);background:transparent;border-color:color-mix(in srgb,#ff5f7e 75%,transparent)">ndik</i><i class="tp" style="--gc:#ffcc44;color:var(--text);background:transparent;border-color:color-mix(in srgb,#ffcc44 75%,transparent)">urus</i>`;
   if (k === 'sum') return dot5('target', DOT_TRAP, '', false, 3, 0.7) + dot5('bolt', DOT_CNT, '', false, 2, 0.35);
   if (k === 'spawn') return `<i class="tc bad">ns${sigSvg(3)}</i><i class="tc ok">ree${sigSvg(1)}</i>`;
   if (k === 'new') return `<i class="tp" style="--gc:${SIG4[2]}">ee${sigSvg(3)}</i><i class="tp" style="--gc:${SIG4[0]}">ree${sigSvg(1)}</i>`;
