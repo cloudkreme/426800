@@ -1156,7 +1156,7 @@ function tailScan(w) {
   return ts;
 }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
-const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : -ts.pBack;
+const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : ts.pNew * 0.5 - ts.pBack;      // defensif: utamakan tidak bisa dibalas, lalu bonus kalau kata itu juga menjebak lawan (bobot separuh)
 function ocrMenu(ev) {      // satu tombol: pilih scan atau ganti area
   showMenu(ev, [{ t: `<span class="ms">document_scanner</span> Scan Awalan<small style="margin-left:auto;padding-left:14px;color:var(--mute)">${ocrFmt(OCR.scan)}</small>`, fn: 'scan()' }, { t: `<span class="ms">crop_free</span> Ganti Area<small style="margin-left:auto;padding-left:14px;color:var(--mute)">${ocrFmt(OCR.region)}</small>`, fn: 'reselect()' }], { left: true, gap: 6 });
 }
@@ -4990,7 +4990,6 @@ function render(res, a, b) {
   live.sort((x, y) => (x.bn ? 1 : 0) - (y.bn ? 1 : 0) || y.p - x.p || y.ec - x.ec || abc(x, y));
   [bncN, bncA].forEach(l => l.sort((x, y) => y.bn.rem - x.bn.rem || y.sc - x.sc || abc(x, y)));      // yang solvenya masih banyak (terang) dulu, yang habis (gelap) paling bawah
   const sLen = ts => strongLen(ts);      // ekor kuat (solve sedikit, balasan lawan sedikit) = langsung kategori teratas, dan paling atas di dalamnya (2 huruf dulu)
-  safe.sort((x, y) => (sLen(x.ts) || 99) - (sLen(y.ts) || 99) || y.sc - x.sc || y.ts.pNew - x.ts.pNew || abc(x, y));
   nr.sort((x, y) => (x.w < y.w ? -1 : 1));
 
   const _p2 = performance.now();
@@ -5001,6 +5000,7 @@ function render(res, a, b) {
   const catOf = ts => sLen(ts) ? 0 : off ? (ts.pNew - ts.pBack >= 0.3 ? 0 : ts.pNew - ts.pBack > 0 ? 1 : 2) : (ts.pBack === 0 ? 0 : ts.pBack < 0.5 ? 1 : 2);
   const CATS = off ? [['Menjebak Kuat', '#3dffb0', 'grn'], ['Menjebak Sedang', '#ffcc44', 'amb'], ['Lemah', '#ff5f7e', 'red']]
                    : [['Aman', '#3dffb0', 'grn'], ['Bisa dibalas trap', '#ffcc44', 'amb'], ['Berisiko', '#ff5f7e', 'red']];
+  safe.sort((x, y) => catOf(x.ts) - catOf(y.ts) || y.sc - x.sc || (sLen(x.ts) || 99) - (sLen(y.ts) || 99) || y.ts.pNew - x.ts.pNew || abc(x, y));      // kategori dulu, di dalamnya skor gabungan: sedikit dibalas + menjebak lawan
   const catN = [0, 0, 0]; safe.forEach(x => catN[catOf(x.ts)]++);
   let left = '', lastC = -1;
   safe.slice(0, CAP).forEach(({ w, ts, bn }) => {
