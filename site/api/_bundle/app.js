@@ -1364,15 +1364,18 @@ function scanCombos(ts) {
   ts.combos = arr;
   ts.cbScore = arr.length ? arr[0].score : 0;
 }
-function cbpills(ts) {
-  const arr = ts && ts.combos;
-  if (!arr || !arr.length) return '';
-  return `<div class="tails wr btm cb"><span class="ms cbic" title="Combo 2 langkah: jawaban lawan mengumpankan awalan untuk menembak trap ini" aria-hidden="true">bolt</span><div class="tin" data-all="${arr.length}">${arr.slice(0, 24).map(z => {
-    const col = z.pri === 3 ? '#3dffb0' : z.pri === 2 ? ADC : '#38bdf8';
-    const lbl = z.pri === 3 ? (z.selfKill ? 'Habis setelah balas' : 'Habis') : z.pri === 2 ? `Adaptif · sisa ${z.rem}` : `Grup #1 · ${z.rem === z.tot ? z.tot : z.rem + '/' + z.tot} solve`;
+const g1Col = () => { const i = GROUPS.findIndex(g => !g.off && g.suffixes.length); return i >= 0 ? gcolor(i) : '#38bdf8'; };
+function cbWord(wordHtml, ts, on) {
+  const arr = on && ts && ts.combos;
+  if (!arr || !arr.length) return `<span>${wordHtml}</span>`;
+  const gc1 = g1Col();
+  const csv = arr.slice(0, 24).map(z => {
+    const col = z.src === 'ad' ? ADC : gc1;
+    const lbl = z.pri === 3 ? (z.selfKill ? 'Habis setelah balas' : 'Habis') : z.src === 'ad' ? `Adaptif · sisa ${z.rem}` : `Grup #1 · ${z.rem === z.tot ? z.tot : z.rem + '/' + z.tot} solve`;
     const tip = `Combo 2 langkah (${lbl}) · lewat ${z.tail} (${z.c}/${z.m} jawaban lawan, peluang ${pc(z.p)}) → ${z.x} (${z.u}) → balas ${z.y} → ${z.T}`;
-    return `<i class="tp" style="--gc:${col}" title="${tip}">${z.T}</i>`;
-  }).join('')}<i class="tp more" style="display:none">+0</i></div></div>`;
+    return `<span style="color:${col}" title="${tip}">${z.T}</span>`;
+  }).join(', ');
+  return `<span class="wcb"><span class="ms cbic" title="Combo 2 langkah: jawaban lawan mengumpankan awalan untuk menembak trap di bawah" aria-hidden="true">bolt</span><span class="wcbm"><span class="wcbw">${wordHtml}</span><span class="wcbl">${csv}</span></span></span>`;
 }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
 const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : -ts.pBack;      // defensif: murni seberapa kecil lawan bisa membalas; menjebak lawan hanya jadi penentu terakhir saat keamanannya setara
@@ -1690,7 +1693,7 @@ let RDRAG = '';
 const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails wr btm"><div class="tin">${h}</div></div>` : ''; };
 function restoreRsh() { const p = RSPREV && typeof RSPREV === 'object' ? RSPREV : { pill: true, ratio: false, trap: true, cnt: true }; RSBASE.forEach(x => { RSHOW[x] = !!p[x]; }); if (!RSBASE.some(x => RSHOW[x])) { RSHOW.pill = true; RSHOW.trap = true; RSHOW.cnt = true; } }
 const RSEX = ['spawn', 'tu'];      // info yang berdiri sendiri: menyalakan salah satunya mematikan semua yang lain
-function rsEx(w) { if (!RSHOW.spawn && !RSHOW.tu) return ''; const ts = TSM.get(w) || tailScan(w); return RSHOW.tu ? (cbpills(ts) + dpills(ts)) : chips(ts); }
+function rsEx(w) { if (!RSHOW.spawn && !RSHOW.tu) return ''; const ts = TSM.get(w) || tailScan(w); return RSHOW.tu ? dpills(ts) : chips(ts); }
 const RSBASE = ['pill', 'ratio', 'trap', 'cnt'];
 let RSPREV = lsGet('wh_rshowp_v1', null);      // konfigurasi info kolom trap sebelum Peluang spawn atau Trap untukku dinyalakan, supaya bisa kembali ke sana
 function rshToggle(k) {
@@ -1740,7 +1743,7 @@ function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awal
 function sideInfo(ts) {
   const m = infoOf();
   if (m === 'spawn') return chips(ts);
-  if (m === 'def') return cbpills(ts) + dpills(ts);
+  if (m === 'def') return dpills(ts);
   if (m === 'new') return npills(ts);
   if (m === 'sum') { const lt = lvl5(ts.pAny), lc = lvl5(ts.pBack); return `<div class="tails wr btm"><div class="tin">${dot5('target', DOT_TRAP, 'Peluang Lawan Kena Trap ' + pc(ts.pAny), false, lt, ts.pAny)}${dot5('bolt', DOT_CNT, 'Peluang Lawan Bisa Counter ' + pc(ts.pBack), false, lc, ts.pBack)}</div></div>`; }
   return '';
@@ -5271,17 +5274,18 @@ function render(res, a, b) {
     const c = catOf(ts), cls = CATS[c][2], opK = c === 0 ? 0 : c - 1;
     if (c !== lastC) { lastC = c; left += `<div class="gh" style="--gc:${CATS[c][1]}">${CATS[c][0]} <span>(${catN[c].toLocaleString('id-ID')})</span></div>`; }
     const mid = w.slice(a.length, w.length - b.length);
-    left += `<div class="w lw dl${c === 3 ? ' mixed' : ''}${bn ? bncCls(bn) : ''}" style="opacity:${opacOf(opK)}${bn ? ';' + bncOpac(bn) : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${(infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${mid}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`}</span>${sideInfo(ts)}</div>`;
+    const wh = (infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${mid}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`;
+    left += `<div class="w lw dl${c === 3 ? ' mixed' : ''}${bn ? bncCls(bn) : ''}" style="opacity:${opacOf(opK)}${bn ? ';' + bncOpac(bn) : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}${cbWord(wh, ts, infoOf() === 'def')}${sideInfo(ts)}</div>`;
   });
   if (safe.length > CAP) left += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(safe.length - CAP).toLocaleString('id-ID')} · tampilkan</div>`;
   // tidak direkomendasikan: bagian terakhir di kolom kiri, gayanya sama dengan kategori lain; saat hasil dipotong, disembunyikan dulu
   if (nr.length && cut && !NRSHOW) left += `<div class="more" style="cursor:pointer" onclick="NRSHOW=true;search()">${off ? 'Percuma' : 'Dihindari'} (${nr.length.toLocaleString('id-ID')}) · tampilkan</div>`;
   if (nr.length && (!cut || NRSHOW)) {
     left += `<div class="gh" style="--gc:#7b8094">${off ? 'Percuma' : 'Dihindari'} <span>(${nr.length.toLocaleString('id-ID')})</span></div>` +
-      nr.slice(0, 150).map(x => `<div class="w lw dl${x.bn ? bncCls(x.bn) : ''}" style="opacity:${opacOf('n')}${x.bn ? ';' + bncOpac(x.bn) : ''}"${x.bn ? ` data-tip="${bncTip(x.bn)}"` : ''} onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${x.bn ? bncIc(x.bn) : ''}<span>${x.w}</span>${x.ts ? sideInfo(x.ts) : ''}</div>`).join('') +
+      nr.slice(0, 150).map(x => `<div class="w lw dl${x.bn ? bncCls(x.bn) : ''}" style="opacity:${opacOf('n')}${x.bn ? ';' + bncOpac(x.bn) : ''}"${x.bn ? ` data-tip="${bncTip(x.bn)}"` : ''} onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${x.bn ? bncIc(x.bn) : ''}${cbWord(x.w, x.ts, infoOf() === 'def')}${x.ts ? sideInfo(x.ts) : ''}</div>`).join('') +
       (nr.length > 150 ? `<div class="more">+${nr.length - 150}</div>` : '');
   }
-  const bncRow = ({ w, ts, bn }) => `<div class="w lw dl${bncCls(bn)}" style="opacity:${opacOf('n')};${bncOpac(bn)}" data-tip="${bncTip(bn)}" onclick="pick('${w}')">${bncIc(bn)}<span><b>${w.slice(0, a.length)}</b>${w.slice(a.length)}</span>${sideInfo(ts)}</div>`;
+  const bncRow = ({ w, ts, bn }) => `<div class="w lw dl${bncCls(bn)}" style="opacity:${opacOf('n')};${bncOpac(bn)}" data-tip="${bncTip(bn)}" onclick="pick('${w}')">${bncIc(bn)}${cbWord(`<b>${w.slice(0, a.length)}</b>${w.slice(a.length)}`, ts, infoOf() === 'def')}${sideInfo(ts)}</div>`;
   [[bncN, 'Trap Barusan'], [bncA, 'Trap Lain']].forEach(([l, ttl]) => { if (l.length) left += `<div class="gh" style="--gc:#ff1744">${ttl} <span>(${l.length.toLocaleString('id-ID')})</span></div>` + l.slice(0, 150).map(bncRow).join('') + (l.length > 150 ? `<div class="more">+${l.length - 150}</div>` : ''); });
   if (cut) left += `<div class="more" style="cursor:pointer" onclick="RBUD+=RSTEP;search()">+${cut.toLocaleString('id-ID')} kata belum dihitung · muat ${Math.min(cut, RSTEP).toLocaleString('id-ID')} lagi</div>`;
   const nrHtml = '';
@@ -5291,7 +5295,8 @@ function render(res, a, b) {
   if (live.length) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
     live.slice(0, 120).forEach(({ w, t, ec, p, bn }) => {
-      right += `<div class="w g live${bn ? bncCls(bn) : ''}" style="--gc:#e5e7eb${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${pre(w, w.length - t.length)}<span class="sfx">${t}</span></span>${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio tak terhingga · solve habis">Buntu${sigSvg(4)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p), p)])}</div>`;
+      const lts = RSHOW.tu ? (TSM.get(w) || tailScan(w)) : null;
+      right += `<div class="w g live${bn ? bncCls(bn) : ''}" style="--gc:#e5e7eb${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}${cbWord(`${pre(w, w.length - t.length)}<span class="sfx">${t}</span>`, lts, RSHOW.tu)}${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:0%" title="Solve Habis">0/${startCount(t)}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[3]};--fl:100%" title="Rasio tak terhingga · solve habis">Buntu${sigSvg(4)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Terpilih ' + pc(p), false, lvl5(p), p)])}</div>`;
     });
   }
   const per = {}; trap.forEach(t => per[t.p.gi] = (per[t.p.gi] || 0) + 1);
@@ -5314,9 +5319,9 @@ function render(res, a, b) {
     const extCol = gcolor(p.gi);
     // akhiran terpanjang (grup lebih penting) diwarnai penuh; akhiran bersarang di grup lain digarisbawahi dengan warna grupnya
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
-    const sfxHtml = nest ? `<span class="sfx ul" style="color:${gcolor(lo.gi)};--uc:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span style="color:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
+    const sfxHtml = nest ? `<span class="sfx" style="color:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span style="color:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
     const tk = tier(endCount(p.suf), rem), totS = startCount(p.suf);
-    right += `<div class="w g${bn ? bncCls(bn) : ''}${rem <= 0 ? ' live' : ''}${p.last ? ' lc' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}"${p.last ? ` title="Kesempatan terakhir (lempar koin, bisa kena atau gagal)${lcHid ? ' · ' + lcHid + ' kata lain berakhiran ini disembunyikan' : ''}"` : ''} style="--gc:${gcolor(p.gi)}${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${pre(w, n - lo.suf.length)}${sfxHtml}</span>${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
+    right += `<div class="w g${bn ? bncCls(bn) : ''}${rem <= 0 ? ' live' : ''}${p.last ? ' lc' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}"${p.last ? ` title="Kesempatan terakhir (lempar koin, bisa kena atau gagal)${lcHid ? ' · ' + lcHid + ' kata lain berakhiran ini disembunyikan' : ''}"` : ''} style="--gc:${gcolor(p.gi)}${bn ? `;${bncOpac(bn)}` : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}${cbWord(`${pre(w, n - lo.suf.length)}${sfxHtml}`, ts, RSHOW.tu)}${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
   });
   if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
   if (!(CMP.on || CMPF) && trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} · tampilkan</div>`;

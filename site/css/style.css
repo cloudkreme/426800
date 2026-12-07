@@ -1193,7 +1193,12 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w .tails.wr.dp .tin,.w .tails.wr.cb .tin{flex:1;min-width:0;overflow-x:clip;overflow-y:visible}
 .w .tails.wr.dp .tp,.w .tails.wr.cb .tp{flex:none;white-space:nowrap}
 .w .tails.wr.dp .dpic{flex:none;font-size:16px;color:var(--ic,#ff5f7e);line-height:1;vertical-align:0}
-.w .tails.wr.cb .cbic{flex:none;font-size:16px;color:#3dffb0;line-height:1;vertical-align:0}
+.w .tails.wr.cb .cbic,.w .wcb>.cbic{flex:none;font-size:16px;color:#3dffb0;line-height:1;vertical-align:0}
+.w .wcb{display:flex;align-items:center;gap:8px;min-width:0}
+.w .wcb:first-child>.cbic{margin-left:-3px}.w.bncw>.bnci:has(+.wcb){align-self:center;margin-top:0}
+.w .wcbm{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 auto}
+.w .wcbw{line-height:1.25;overflow-wrap:anywhere}
+.w .wcbl{display:block;font-size:11.5px;line-height:1.25;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w .tails.wr.dp .tp:not(.more):not(.bounce),.w .tails.wr.cb .tp:not(.more){color:var(--gc);background:transparent;border:1px solid var(--line)}
 .w .tails.wr.dp .tp.r1:not(.bounce){border-color:color-mix(in srgb,var(--gc) 68%,var(--line))}
 .w .tails.wr.dp .tp.r0:not(.bounce){border-color:color-mix(in srgb,var(--gc) 82%,var(--line));box-shadow:0 2px 8px -1px color-mix(in srgb,color-mix(in srgb,var(--gc) 58%,#3a2f4d) 30%,transparent)}
