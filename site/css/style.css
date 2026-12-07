@@ -443,7 +443,8 @@ button.sm{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .ctx .mcolor input{width:36px;height:22px;padding:0;border:none;background:none;cursor:pointer}
 #side #grpList .grp .hd{align-items:center}
 #side #grpList .grp .hd .rkb,#side #grpList .grp .hd .sm{height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;margin:0}
-#side #grpList .grp .hd .rkb{padding:0 12px;font-size:14px;min-width:38px}
+#side #grpList .grp .hd .rkb{padding:0 4px;font-size:14px;min-width:32px;border:none;background:transparent}
+#side #grpList .grp:not(.ad) .hd .rkb:hover{background:color-mix(in srgb,var(--gc) 14%,transparent)}
 #side #grpList .grp .hd .sm{width:32px;padding:0;border:none;background:transparent}
 #side #grpList .grp .hd .nm{height:32px}
 /* warna mode: Normal kuning, Brutal merah */
@@ -1105,7 +1106,7 @@ header .odl input{width:42px;padding:4px 5px;text-align:center}
 header #a, header #b{font-size:18px;padding:7px 10px;min-width:0;width:0;flex:1 1 0%}
 input::placeholder{text-transform:none}
 header #usedIn{flex:none;width:96px;font-size:12px;font-weight:500;padding:7px 8px;letter-spacing:0;border-radius:var(--r-s)}
-header .top{padding:8px 12px;border-bottom:1px solid var(--line);margin:0}
+header .top{padding:12px 12px;border-bottom:1px solid var(--line);margin:0}
 header .srch{align-items:stretch;padding:0;margin:0;gap:0;flex-wrap:nowrap}
 header .srch .usw{align-self:stretch}
 header .srch .usw #usedIn{height:100%;box-sizing:border-box}
@@ -1314,7 +1315,7 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .irow .rp{font-style:normal;font-size:12px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;line-height:1;padding:1px 9px 0;border-radius:var(--r-m);color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%))}
 #stratTabs{display:flex}#stratTabs .dbt{flex:1;justify-content:center}
 #side #grpList .grp.ad.empty{padding-bottom:0!important;overflow:hidden}   /* header persegi dipotong mengikuti lengkung kartu */
-.grp.ad .hd{cursor:default}.grp.ad .hd .rkb{cursor:default;display:inline-flex;align-items:center;justify-content:center;width:41px;min-width:0;padding:0;box-sizing:border-box}.grp.ad .hd .rkb .ms{color:var(--gc);font-size:18px;margin:0}
+.grp.ad .hd{cursor:default}.grp.ad .hd .rkb{cursor:default;display:inline-flex;align-items:center;justify-content:center;width:32px;min-width:32px;padding:0;box-sizing:border-box}.grp.ad .hd .rkb .ms{color:var(--gc);font-size:18px;margin:0}
 .grp.ad .sr{cursor:default}
 .irow{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg);cursor:pointer;color:var(--text);font:inherit;text-transform:none}
 .irow .ms{font-size:18px;width:18px;color:var(--ok);flex:none;margin-top:1px}
