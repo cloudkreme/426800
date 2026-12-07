@@ -1382,7 +1382,7 @@ function dpills(ts) {
     const col = pri === 3 ? ADC : pri === 2 ? '#ff5f7e' : '#ffcc44';
     const p = pMap.get(u) || 0, hi = p >= cut ? 1 : 0;
     return { u, w, p, hi, bo, m, pri, col, rem, tot };
-  }).sort((a, b) => b.bo - a.bo || b.hi - a.hi || b.pri - a.pri || a.rem - b.rem || b.p - a.p || b.w - a.w || b.u.length - a.u.length);
+  }).sort((a, b) => b.bo - a.bo || b.hi - a.hi || b.pri - a.pri || a.rem - b.rem || b.p - a.p || b.w - a.w || b.u.length - a.u.length).filter(x => x.bo || x.hi);      // peluang kecil tidak ditampilkan: hanya trap dari ekor yang benar-benar mungkin spawn
   if (!tr.length) return '';
   return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 24).map(({ u, bo, m, pri, col, rem, tot, p }) => {
     const tip = `${pri === 3 ? 'Adaptif · ' : ''}${rem === tot ? tot : rem + '/' + tot} solve · peluang ${pc(p)}`;
