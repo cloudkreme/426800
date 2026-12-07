@@ -1627,7 +1627,7 @@ function setColorMenu(i, v) {                       // warna dari menu ⚙ grup:
   const el = document.querySelector(`.grp[data-gi="${i}"]`); if (el) el.style.setProperty('--gc', v);
 }
 function setColor(i, v, el) { GROUPS[i].color = v; saveGroups(); el.closest('.grp').style.setProperty('--gc', v); }
-function addGroup() { GROUPS.push({ name: '', color: PALETTE[GROUPS.length % PALETTE.length], suffixes: [] }); changed(); setTimeout(() => $('gi-' + (GROUPS.length - 1))?.focus(), 30); }
+function addGroup() { GROUPS.push({ name: '', color: PALETTE[GROUPS.length % PALETTE.length], suffixes: [] }); changed(); }
 function delGroup(i) { if (!confirm(`Hapus grup #${i + 1}?`)) return; GROUPS.splice(i, 1); changed(); }
 function renameGroup(i) { const v = prompt('Nama grup:', GROUPS[i].name || ''); if (v === null) return; nameGroup(i, v); renderGroups(); }
 function nameGroup(i, v) { GROUPS[i].name = v.trim(); saveGroups(); search(); }
@@ -1684,7 +1684,8 @@ function fillTrapGroups() {
   sel.innerHTML = GROUPS.map((g, i) => `<option value="${i}" data-c="${gcolor(i)}">#${i + 1}${g.name ? ' ' + esc(g.name) : ''} (${g.suffixes.length})</option>`).join('') + '<option value="new">+ Grup Baru</option>';
   sel.value = !GROUPS.length ? 'new' : String(Math.min(LASTGRP, GROUPS.length - 1)); sel.classList.add('gcol'); gcolSync(sel);
 }
-function openAddTrap() {
+function openAddTrap(gi) {
+  if (typeof gi === 'number') LASTGRP = gi;
   TRAPTIP = Math.floor(Math.random() * 6); trapFillWhere();
   fillTrapGroups(); $('trapIn').value = ''; $('trapInfo').innerHTML = trapTip(); $('trapModal').style.display = 'flex';
   setTimeout(() => $('trapIn').focus(), 30);
@@ -2579,6 +2580,7 @@ function renderGroups() {
         <div class="rkb" onclick="editRank(event,'g',${i},0)">#${i + 1}</div>
         <span class="nm nmt${g.name ? '' : ' empty'}"${g.off ? ' data-tip="Dicoret: grup nonaktif"' : ''}>${g.name ? esc(g.name) : 'Tanpa nama'}</span>
         <span class="gn">${g.suffixes.length}</span>
+        <button class="sm" onclick="openAddTrap(${i})" aria-label="Tambah trap"><span class="ms">add</span></button>
         <button class="sm" onclick="groupMenu(event,${i})" aria-label="Pengaturan grup"><span class="ms">settings</span></button>
       </div>
       <div class="srl">${g.suffixes.length ? g.suffixes.map((s, si) => {
@@ -2594,7 +2596,6 @@ function renderGroups() {
           <button class="sm" onclick="rowMenu(event,${i},${si})" aria-label="Menu"><span class="ms">more_horiz</span></button>
         </div>`;
       }).join('') : '<span class="status">kosong</span>'}</div>
-      <div class="add"><input id="gi-${i}" placeholder="+ akhiran (Enter)" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')addSuffixes(${i})"></div>
     </div>`;
   { const lay = adLayout(); let html = '', run = [], first = true;      // blok yang digabung selalu di kotak Adaptif paling atas (sidebar); sisanya mengikuti pengaturan posisi
     const mtoks = lay.filter(t => t[0] !== 'g' && adMerged(t)); if (mtoks.length) { html += adCard(mtoks, true); first = false; }
