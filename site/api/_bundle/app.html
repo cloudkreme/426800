@@ -90,7 +90,7 @@
   <div class="modal lg" style="overflow:hidden;gap:0;padding:0">
     <div class="mtitle ic" style="padding:12px 16px;border-bottom:1px solid var(--line);flex:none"><span class="ms">keyboard</span> Pintasan Keyboard</div>
     <div style="overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;min-height:0">
-      <div class="status" style="line-height:1.5">Klik pintasan, lalu tekan kombinasi baru (wajib Ctrl atau Alt). Backspace mengosongkan, Esc membatalkan.</div>
+      <div class="status" style="line-height:1.5">Klik untuk ubah (wajib Ctrl/Alt). Backspace hapus, Esc batal.</div>
       <div id="scList" style="display:flex;flex-direction:column;gap:6px"></div>
       <div class="row"><button onclick="resetShortcuts()"><span class="ms">restart_alt</span> Bawaan</button><button onclick="closeShortcuts();if(RETSET)openSettings()" style="margin-left:auto">Tutup</button></div>
     </div>
@@ -126,7 +126,7 @@
         <h3>Tambah Kata</h3>
         <textarea id="dbAddIn" rows="6" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();dbAdd()}"></textarea>
         <div class="dbbtns"><button onclick="cekOpen('')" class="dbadd" style="border-color:var(--line);color:var(--text)"><span class="ms">fact_check</span> Tempel Bot</button><button onclick="dbAdd()" class="dbadd"><span class="ms">add</span> Tambah</button></div>
-        <small>Pisahkan dengan spasi, koma, atau baris baru. Enter menambah, Shift+Enter ganti baris.</small>
+        <small>Pisah spasi, koma, atau baris baru. Enter tambah.</small>
         <h3 id="dbTipH" style="display:none">Tips Cari</h3>
         <small id="dbTip" style="display:none"><b>ab*</b> awalan · <b>*an</b> akhiran · <b>a*z</b> awalan dan akhiran · selain itu mencari bagian kata.</small>
       </aside>
@@ -145,7 +145,7 @@
 <div id="bkModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)closeBackup()">
   <div class="modal lg" style="max-height:88vh;overflow-y:auto">
     <div class="mhead"><b class="mtitle ic"><span class="ms">backup</span> Impor &amp; Ekspor</b><button class="sm sq" onclick="closeBackup();if(RETSET)openSettings()" title="Tutup"><span class="ms">close</span></button></div>
-    <div class="status" style="line-height:1.6">Ekspor data ke file, impor kapan saja. Impor digabung dengan data yang ada.</div>
+    <div class="status" style="line-height:1.6">Ekspor ke file atau impor kapan saja (digabung otomatis).</div>
     <div id="bkBody"></div>
     <input type="file" id="bkFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none" onchange="bkImport(this.files[0])">
   </div>
@@ -174,7 +174,7 @@
     <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><span style="font-weight:500">Batas Keyakinan Scan</span><button type="button" class="msdd" id="ocrConfBtn" onclick="ocrConfMenu(event)"></button><small id="ocrConfD" style="color:var(--mute);line-height:1.5"></small></div>
     <div id="brAreas"></div>
     <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
-    <div class="status" style="line-height:1.6;font-size:13px">Program di komputermu yang membaca layar (OCR) dan menangkap shortcut. Tanpa Bridge, pencarian tetap jalan; scan dan shortcut tidak.</div>
+    <div class="status" style="line-height:1.6;font-size:13px">Untuk baca layar (OCR) &amp; shortcut global. Cari tetap jalan tanpanya.</div>
     <ol id="brSteps" style="margin:0;padding-left:20px;font-size:13px;line-height:1.8"></ol>
     <div id="brMsg" class="status" style="min-height:18px"></div>
     <div class="row">
@@ -203,7 +203,7 @@
 <div id="kbIgnModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)kbIgnClose()">
   <div class="modal lg">
     <div class="mhead"><b class="mtitle ic"><span class="ms">visibility_off</span> Kata Diabaikan <span id="kbIgnN" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="kbIgnClose()" title="Tutup"><span class="ms">close</span></button></div>
-    <div class="status" style="line-height:1.5">Kata di sini tidak muncul lagi sebagai kandidat. Klik kata untuk memilih, ikon undo untuk memulihkan.</div>
+    <div class="status" style="line-height:1.5">Tidak muncul lagi sebagai kandidat. Klik untuk pilih, undo pulihkan.</div>
     <div style="display:flex;gap:8px;align-items:stretch"><select id="kbIgnSort" class="num" onchange="KBI.sort=this.value;KBI.all=false;kbIgnList()" style="flex:none;width:auto;min-width:122px;font-size:13px;font-weight:500;border:1px solid var(--line);border-radius:var(--r-s);background-color:var(--bg);color:var(--text);padding:0 12px"><option value="new">Terbaru</option><option value="long">Terpanjang</option><option value="short">Terpendek</option><option value="az">A → Z</option><option value="za">Z → A</option></select><input type="search" id="kbIgnQ" placeholder="Cari kata…" autocomplete="off" spellcheck="false" oninput="KBI.q=this.value;KBI.all=false;kbIgnList()" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r-s);padding:10px 12px;font-size:14px;outline:none;flex:1;min-width:0;text-transform:none;letter-spacing:0;font-weight:500"></div>
     <div class="dbaz" id="kbIgnAZ" style="border:1px solid var(--line);border-radius:var(--r-m)"></div>
     <div id="kbIgnBar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
@@ -219,7 +219,7 @@
     <div id="ctDone" class="kbstat"></div>
     <div id="ctList" style="overflow-y:auto;min-height:40px;display:flex;flex-direction:column;gap:6px"></div>
     <div class="row"><button onclick="ctAll(true)">Pilih Semua</button><button onclick="ctAll(false)">Kosongkan</button><button id="ctAddBtn" onclick="ctAdd()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)" disabled>Tambah</button></div>
-    <div class="status" style="line-height:1.5">Hanya trap “Tidak bisa spawn” yang belum ada di blacklist yang bisa dipilih.</div>
+    <div class="status" style="line-height:1.5">Hanya trap “Tidak bisa spawn” non-blacklist yang bisa dipilih.</div>
   </div>
 </div>
 <div id="cekModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)cekClose()">
@@ -230,7 +230,7 @@
     <div id="cekDone" class="kbstat"></div>
     <div id="cekList" style="overflow-y:auto;min-height:40px;display:flex;flex-direction:column;gap:6px"></div>
     <div class="row"><button onclick="cekAll(true)">Pilih Semua</button><button onclick="cekAll(false)">Kosongkan</button><button id="cekAddBtn" onclick="cekAdd()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)" disabled>Tambah</button></div>
-    <div class="status" style="line-height:1.5">Hanya kata valid yang belum ada di kamus yang bisa dipilih.</div>
+    <div class="status" style="line-height:1.5">Hanya kata valid di luar kamus yang bisa dipilih.</div>
   </div>
 </div>
 <div id="dictModal" class="scrim" style="display:none;z-index:30" onclick="if(event.target===this)closeDict()">
@@ -268,7 +268,7 @@
     <div class="stt sep">Format File</div>
     <div id="expFmt" style="display:flex;flex-direction:column;gap:6px"></div>
     <div class="stt sep">Isi</div>
-    <div class="status" style="line-height:1.5">Semua preset Normal dan Brutal (Teks: hanya preset aktif). Preset kosong dilewati.</div>
+    <div class="status" style="line-height:1.5">Semua preset Normal &amp; Brutal (Teks: preset aktif). Kosong dilewati.</div>
     <label class="status" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="expOff" onchange="expInfo()"> Sertakan juga grup yang disembunyikan</label>
     <div class="status" id="expSummary" style="line-height:1.5"></div>
     <div class="row"><button onclick="closeExport()">Batal</button><button onclick="doExport()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)">Unduh</button></div>
@@ -313,7 +313,7 @@
     <div class="mhead"><b class="mtitle">Strategi</b><button class="sm sq" onclick="closeView()" title="Tutup"><span class="ms">close</span></button></div>
     <div id="viewMain" style="display:flex;flex-direction:column;gap:0">
     <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b><small id="stratNow">Defensif</small></div><span class="ms chev">expand_more</span></div><div class="accb"><div id="stratPick" class="infol"></div><div id="stratBody"></div><div class="vsec"><div class="adolab" id="infoTitle">Info Di Samping Kata</div><div id="infoBody" class="infol"></div></div><div class="vsec"><div class="adolab" id="opacTitle">Opasitas Kategori</div><div id="viewBody"></div></div></div></div>
-    <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info Di Kolom Trap</b><small>Maksimal 3 info di kartu trap.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:10px"><div class="status" style="line-height:1.5">Seret untuk mengatur urutan (atas = kiri). Peluang Spawn dan Trap Untukku (bulatan) tidak bisa digabung dengan info lain.</div><div id="rshBody" class="infol"></div></div></div>
+    <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info Di Kolom Trap</b><small>Maksimal 3 info di kartu trap.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:10px"><div class="status" style="line-height:1.5">Seret urutan (atas = kiri). Peluang Spawn &amp; Trap Untukku tidak bisa digabung.</div><div id="rshBody" class="infol"></div></div></div>
     </div>
     <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0"></div>
   </div>
@@ -360,7 +360,7 @@
     <div class="mhead"><b class="mtitle">Ubah Ban</b><button class="sm sq" onclick="msbClose()" title="Tutup"><span class="ms">close</span></button></div>
     <label class="msf">Ban Kamu<input id="msbMe" type="text" placeholder="contoh: ng ana ria" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msbSave()"></label>
     <label class="msf">Ban Lawan<input id="msbOpp" type="text" placeholder="contoh: ing lah" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msbSave()"></label>
-    <div class="status" style="line-height:1.5">Pisahkan dengan spasi atau koma. Huruf a–z, maks. 8 ban per sisi.</div>
+    <div class="status" style="line-height:1.5">Pisah spasi/koma, huruf a–z, maks. 8 ban per sisi.</div>
     <div style="display:flex;gap:8px"><button onclick="msbSave()" style="flex:1"><span class="ms">check</span> Simpan</button><button onclick="msbClose()">Batal</button></div>
   </div>
 </div>

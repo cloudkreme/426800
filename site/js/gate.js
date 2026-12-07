@@ -206,8 +206,8 @@
     show('<div class="gico"><span class="ms">hourglass_top</span></div>' +
       '<div class="gh">' + (reg ? 'Pendaftaran terkirim' : 'Perangkat baru perlu izin') + '</div>' +
       '<div class="gtxt">' + (reg
-        ? 'Menunggu persetujuan admin. Halaman terbuka sendiri setelah disetujui.'
-        : 'Akun ini hanya bisa dipakai di perangkat yang disetujui. Permintaan untuk <b>' + esc(deviceLabel()) + '</b> sudah dikirim ke admin. Halaman terbuka sendiri setelah disetujui.') + '</div>' +
+        ? 'Menunggu persetujuan admin. Halaman terbuka otomatis.'
+        : 'Permintaan izin untuk <b>' + esc(deviceLabel()) + '</b> dikirim ke admin. Halaman terbuka otomatis.') + '</div>' +
       '<div class="gnote">Masuk sebagai ' + esc(PROFILE.email) + '</div>' +
       '<div class="grow"><button class="gbtn" onclick="WHG.logout()">Keluar</button></div>');
     pollT = setInterval(async () => {
@@ -488,12 +488,12 @@
           '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td>' +
           acts(d.status === 'approved' ? ibtn('warn', "WHA.dev('" + d.id + "','revoked')", 'block', 'Cabut izin: perangkat ini tidak bisa masuk sampai diizinkan lagi') : ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan perangkat ini'), del) + '</tr>'));
       });
-      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir Aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Cabut izin</b> (ikon blokir): perangkat tidak bisa masuk sampai diizinkan lagi. <b>Hapus akun</b> (ikon sampah): akun, data, dan semua perangkatnya dihapus permanen.</div></div>';
+      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir Aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Blokir</b>: cabut izin perangkat. <b>Sampah</b>: hapus akun, data, &amp; semua perangkat permanen.</div></div>';
     } else if (ADM.tab === 'bridge') {
-      h += '<div class="asec"><div class="at">File Unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
-        '<div class="asec"><div class="at">Update Bridge</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna ikut diperbarui.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
+      h += '<div class="asec"><div class="at">File Unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah ada (unggah ulang untuk ganti).' : 'Belum ada file.') + ' ' + BRIDGE_FILE + ' (maks. 50 MB).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
+        '<div class="asec"><div class="at">Update Bridge</div><div class="asub">Buat via tools/sign_update.py lalu unggah update.json ke pengguna.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
     } else {
-      h += '<div class="asec"><div class="at">Kamus Default (Semua Anggota)</div><div class="asub">Kamus bawaan semua akun. Impor kamus di Impor & Ekspor hanya mengubah kamus pribadi.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
+      h += '<div class="asec"><div class="at">Kamus Default (Semua Anggota)</div><div class="asub">Kamus bawaan semua akun (Impor &amp; Ekspor hanya ubah kamus pribadi).</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
     }
     if (tab0 === ADM.tab) body.innerHTML = h;      // abaikan hasil yang terlambat bila tab sudah berpindah
   }
