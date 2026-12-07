@@ -164,7 +164,7 @@ header .usw #usedIn{width:116px;padding-right:28px}
 #side .pbar{align-items:stretch}
 #side .pbar #presetSel{height:32px;padding-top:0;padding-bottom:0;box-sizing:border-box}
 #side .pbar > button.sm{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
-#btnReset.off{opacity:.4}
+#btnReset.off{opacity:1}#btnReset.off>*{opacity:.4}
 #btnReset.on{border-color:color-mix(in srgb,var(--warn) 70%,var(--line));color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card));animation:rstp 2.4s ease-in-out infinite}
 @keyframes rstp{0%,100%{box-shadow:0 0 0 0 rgba(255,204,68,0)}50%{box-shadow:0 0 0 3px rgba(255,204,68,.2)}}
 @media (prefers-reduced-motion:reduce){#btnReset.on{animation:none}}
@@ -899,7 +899,7 @@ main{padding-top:var(--mpt)}
 .bltab th.sel input:checked::after,.bltab td.sel input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
 #blBar{position:sticky;bottom:0;z-index:7}#blBar:empty{display:none}
 #blBar .dbar{position:static;margin:0 -16px -16px;border-radius:0 0 var(--r-m) var(--r-m)}#blBar .dbb{flex:1 1 100%}#blBar .dbp,#blBar .dbx{flex:1 1 0}
-body.v-disc header .row.top{border-bottom:none;padding-bottom:0;margin-bottom:0}
+body.v-disc header .row.top{border-bottom:none;margin-bottom:0}
 .dsticky.stuck{border-radius:0;box-shadow:0 -14px 22px -10px rgba(0,0,0,.85)}
 .dbselbar button,#dbDelSel{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1}.dbselbar button .ms,#dbDelSel .ms{margin:0;font-size:17px}
 .kbstat .kpill.split .ms,.kpill.split>button.tr .ms{color:#ff8da3;margin:0}
@@ -1067,7 +1067,7 @@ header .modes{display:flex;gap:6px}
 header .mt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:64px;padding:4px 12px;border-radius:var(--r-s);line-height:1.1;background:var(--card);color:var(--mute);border:1px solid var(--line)}
 header .mt b{font-size:16px;font-weight:500;letter-spacing:1.5px}
 header .mt small{font-size:9px;font-weight:500;letter-spacing:0;opacity:.85}
-header .mt.active{background:var(--ok);border-color:var(--ok);color:#06110c}
+header .mt.active{background:var(--card);border-color:var(--ok);color:var(--ok)}
 header .mt:not(.active):hover{border-color:var(--mute);color:var(--text)}
 /* pengaturan, pintasan */
 .odds{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
@@ -1090,7 +1090,7 @@ button .ms:only-child,.sm .ms{margin-right:0}
 .tip{display:none;position:fixed;z-index:100;width:max-content;max-width:min(560px,94vw);background:#06070b;color:var(--text);border:1px solid var(--border2,#353650);border-radius:var(--r-s);padding:4px 9px;font-size:12px;font-weight:500;line-height:1.4;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.55);white-space:pre-line;animation:tipin .1s ease-out}
 @keyframes tipin{from{opacity:0}to{opacity:1}}
 /* header ringkas: 2 baris */
-header{padding:8px 12px;gap:6px}
+header{padding:0;gap:0}
 header .row{gap:6px}
 header button{padding:6px 10px;white-space:nowrap}
 header .seg{display:flex}
@@ -1102,16 +1102,19 @@ header .sp{margin-left:auto}
 header .odds{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute)}
 header .odl{display:flex;align-items:center;gap:2px}
 header .odl input{width:42px;padding:4px 5px;text-align:center}
-header #a, header #b{font-size:18px;padding:7px 10px;min-width:90px}
+header #a, header #b{font-size:18px;padding:7px 10px;min-width:0;width:0;flex:1 1 0%}
 input::placeholder{text-transform:none}
 header #usedIn{flex:none;width:96px;font-size:12px;font-weight:500;padding:7px 8px;letter-spacing:0;border-radius:var(--r-s)}
-header .top{padding:0 12px 8px;border-bottom:1px solid var(--line);margin:0 -12px 2px}
-header .srch{align-items:stretch;padding-top:6px}
+header .top{padding:8px 12px;border-bottom:1px solid var(--line);margin:0}
+header .srch{align-items:stretch;padding:0;margin:0;gap:0;flex-wrap:nowrap}
 header .srch .usw{align-self:stretch}
 header .srch .usw #usedIn{height:100%;box-sizing:border-box}
 #impBody{margin:0 -16px;padding:0 16px}
 #impBody .stt.sep{margin-bottom:8px}
-header .srch>button,header .srch>input,header .srch>select{height:40px;box-sizing:border-box}
+header .srch>button,header .srch>input,header .srch>select{height:40px;box-sizing:border-box;border-radius:0;margin:-1px 0 -1px -1px;position:relative;z-index:0}
+header .srch>:first-child{margin-left:0}
+header .srch>#modeSel.active,header .srch>#idelBtn.on,header .srch>#btnReset.on{z-index:2}
+header .srch>input:focus{z-index:3}
 header #modeSel{flex-direction:row;gap:0;min-width:0;padding:0 4px 0 12px}header #modeSel .ms{font-size:18px}
 header .srch>button{padding:0 14px;display:flex;align-items:center;justify-content:center;gap:4px}
 header #count{font-size:12px;color:var(--mute);white-space:nowrap}
@@ -1827,7 +1830,6 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 #sideBtn,#moreBtn,#discBack{width:32px;height:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 #sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
 @media (max-width:1099px){header #btnAd{width:32px;padding:0!important;gap:0;justify-content:center}header #btnAd .ms{margin:0}}
-header .srch>button[onclick="undoUsed()"]{width:40px;padding:0}
 @media (max-width:560px){header .srch>#idelBtn{width:40px;padding:0;gap:0}header .srch>#idelBtn .ms{margin:0}}
 #side .tb #viewBtn{width:32px;height:32px;padding:0}
 #side #grpList .grp .sr>.sm{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:none;background:transparent}
