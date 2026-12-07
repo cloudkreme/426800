@@ -21,20 +21,6 @@
   const META_KEY = 'wh_sync_meta';
   const rawSet = Storage.prototype.setItem;
 
-  // ---------- panduan (selalu tersedia, juga di mode lokal) ----------
-  window.openGuide = function () { g('guideModal').style.display = 'flex'; const q = g('guideQ'); if (q) { q.value = ''; window.guideFilter(''); } };
-  window.closeGuide = function () { g('guideModal').style.display = 'none'; };
-  window.guideFilter = function (q) {
-    q = (q || '').trim().toLowerCase();
-    let hit = 0;
-    document.querySelectorAll('#guideBody details.gd').forEach(d => {
-      const ok = !q || d.textContent.toLowerCase().includes(q);
-      d.style.display = ok ? '' : 'none';
-      if (q && ok) { d.open = true; hit++; } else if (!q) d.open = d.hasAttribute('data-open');
-    });
-    const n = g('guideNone'); if (n) n.style.display = q && !hit ? '' : 'none';
-  };
-
   function startApp(token) {                  // muat HTML & JS aplikasi setelah gerbang lolos (di cloud lewat /api/bundle yang terproteksi sesi Supabase)
     const run = async () => {
       try {
@@ -140,7 +126,7 @@
   function authErr(e) {
     const m = ((e && e.message) || '').toLowerCase();
     if (m.includes('invalid login')) return 'Email atau password salah.';
-    if (m.includes('already registered') || m.includes('already been registered')) return 'Email ini sudah terdaftar. Silakan masuk.';
+    if (m.includes('already registered') || m.includes('already been registered')) return 'Email ini sudah terdaftar. Masuk saja.';
     if (m.includes('rate limit') || m.includes('too many')) return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
     if (m.includes('not confirmed')) return 'Email belum dikonfirmasi.';
     if (m.includes('password')) return 'Password tidak valid atau terlalu lemah.';
@@ -159,7 +145,7 @@
       (su ? '<label class="gl"><span>Ulangi password</span><input id="gPass2" type="password" autocomplete="new-password" required></label>' : '') +
       '<div class="gmsg ' + (msg && msg.ok ? 'gok' : 'gerr') + '" id="gMsg" style="display:' + (msg ? 'block' : 'none') + '">' + esc(msg ? msg.t : '') + '</div>' +
       '<button class="gbtn pri" id="gGo" type="submit">' + (su ? 'Kirim pendaftaran' : 'Masuk') + '</button></form>' +
-      (su ? '<div class="gnote">Pendaftaran harus disetujui admin. Admin akan melihat emailmu, jenis perangkat, dan perkiraan provinsi. Setelah disetujui, kamu hanya bisa masuk dari perangkat ini.</div>'
+      (su ? '<div class="gnote">Pendaftaran perlu disetujui admin. Admin melihat email, jenis perangkat, dan perkiraan provinsimu. Setelah disetujui, kamu hanya bisa masuk dari perangkat ini.</div>'
           : ''));
     const e = g(su ? 'gUser' : 'gEmail'); if (e) e.focus();
   }
@@ -196,7 +182,7 @@
       try { const p = await sb.from('profiles').select('email,roblox_username,status,is_admin').eq('id', SESSION.user.id).maybeSingle(); prof = p.data; } catch (e) {}
       if (!prof) await sleep(700);
     }
-    if (!prof) return errorScr('Profil akun tidak ditemukan. Pastikan skema SQL di Supabase sudah dijalankan.');
+    if (!prof) return errorScr('Profil akun tidak ditemukan. Jalankan skema SQL di Supabase dulu.');
     PROFILE = prof;
     let known = false;
     try { known = localStorage.getItem('wh_dev_reg') === SESSION.user.id; } catch (e) {}
@@ -220,8 +206,8 @@
     show('<div class="gico"><span class="ms">hourglass_top</span></div>' +
       '<div class="gh">' + (reg ? 'Pendaftaran terkirim' : 'Perangkat baru perlu izin') + '</div>' +
       '<div class="gtxt">' + (reg
-        ? 'Admin sudah menerima pendaftaranmu dan akan memeriksanya. Halaman ini otomatis terbuka begitu kamu disetujui; kamu boleh menutup dan kembali lagi nanti.'
-        : 'Akun ini hanya boleh dipakai di perangkat yang sudah disetujui. Permintaan izin untuk <b>' + esc(deviceLabel()) + '</b> sudah dikirim ke admin. Halaman ini otomatis terbuka begitu disetujui.') + '</div>' +
+        ? 'Menunggu persetujuan admin. Halaman terbuka sendiri setelah disetujui.'
+        : 'Akun ini hanya bisa dipakai di perangkat yang disetujui. Permintaan untuk <b>' + esc(deviceLabel()) + '</b> sudah dikirim ke admin. Halaman terbuka sendiri setelah disetujui.') + '</div>' +
       '<div class="gnote">Masuk sebagai ' + esc(PROFILE.email) + '</div>' +
       '<div class="grow"><button class="gbtn" onclick="WHG.logout()">Keluar</button></div>');
     pollT = setInterval(async () => {
@@ -235,8 +221,8 @@
   function blockedScr(kind) {
     const T = {
       rejected: ['Pendaftaran ditolak', 'Admin menolak pendaftaran akun ini.'],
-      denied: ['Izin perangkat ditolak', 'Admin menolak izin untuk perangkat ini. Hubungi admin bila ini keliru.'],
-      revoked: ['Izin perangkat dicabut', 'Izin untuk perangkat ini sudah dicabut oleh admin.']
+      denied: ['Izin perangkat ditolak', 'Admin menolak perangkat ini. Hubungi admin kalau ini keliru.'],
+      revoked: ['Izin perangkat dicabut', 'Admin mencabut izin perangkat ini.']
     }[kind] || ['Akses ditolak', 'Hubungi admin.'];
     show('<div class="gico bad"><span class="ms">block</span></div><div class="gh">' + T[0] + '</div><div class="gtxt">' + T[1] + '</div>' +
       '<div class="grow"><button class="gbtn" onclick="WHG.logout()">Keluar</button></div>');
@@ -403,15 +389,13 @@
     const a = document.createElement('a'); a.href = r.data.signedUrl; a.download = BRIDGE_FILE; document.body.appendChild(a); a.click(); a.remove();
   }
   window.bridgeDl = bridgeDl;
-  function bridgeUi() {                           // tombol di menu Lainnya + di Panduan; hanya ada bila file sudah diunggah admin
+  function bridgeUi() {                           // status unduhan Bridge dibaca modal Pembaruan lewat WH_CLOUD.bridgeOk
     const ok = !!(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
-    const row = g('bridgeRow'); if (row) row.style.display = ok ? '' : 'none';
-    const slot = g('guideBridge'); if (slot) slot.innerHTML = ok ? '<a href="#" onclick="bridgeDl();return false" style="color:var(--ok);text-decoration:underline;cursor:pointer">tautan ini</a>' : '<span style="color:var(--mute)">tautan ini (belum tersedia)</span>';
   }
   function postStart() {
     bridgeUi();
     const row = g('acctRow'); if (row) row.style.display = '';
-    if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; const gh = g('guideHelp'); if (gh) gh.style.display = ''; const gr = g('guideRow'); if (gr) gr.style.display = 'none'; }   // admin: Panduan jadi ikon ? di samping judul
+    if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; }
     if (PROFILE.is_admin) { adminPoll(); adT = setInterval(adminPoll, 12000); }
   }
   let lastPend = -1;
@@ -427,7 +411,7 @@
     lastPend = n;
   }
   async function logout() {
-    if (dirty.size && !confirm('Ada perubahan yang belum tersimpan ke akun. Keluar tetap?')) return;
+    if (dirty.size && !confirm('Ada perubahan yang belum tersimpan. Tetap keluar?')) return;
     try { await flush(); } catch (e) {}
     try { await sb.rpc('device_logout'); } catch (e) {}
     clearInterval(hbT); clearInterval(adT); clearInterval(pollT);
@@ -460,7 +444,7 @@
     h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir aktif', 'Status'], mine.map(d =>
       '<tr><td>' + esc(d.label || 'Perangkat') + (d.device_id === myDev ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
     h += '<div class="asec"><div class="at">Ganti password</div><div class="arow pwr"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
-    h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Log out</button></div>';
+    h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Keluar</button></div>';
     body.innerHTML = h;
   }
   const ADM = { tab: 'user' };
@@ -504,12 +488,12 @@
           '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td>' +
           acts(d.status === 'approved' ? ibtn('warn', "WHA.dev('" + d.id + "','revoked')", 'block', 'Cabut izin: perangkat ini tidak bisa masuk sampai diizinkan lagi') : ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan perangkat ini'), del) + '</tr>'));
       });
-      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Cabut izin</b> (ikon blokir kuning): perangkat tidak bisa masuk sampai diizinkan lagi (ikon centang). <b>Hapus akun</b> (ikon sampah merah): akun dan semua datanya dihapus permanen, termasuk semua perangkatnya.</div></div>';
+      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Cabut izin</b> (ikon blokir): perangkat tidak bisa masuk sampai diizinkan lagi. <b>Hapus akun</b> (ikon sampah): akun, data, dan semua perangkatnya dihapus permanen.</div></div>';
     } else if (ADM.tab === 'bridge') {
       h += '<div class="asec"><div class="at">File unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah diunggah. Unggah lagi untuk mengganti.' : 'Belum ada file.') + ' Pilih ' + BRIDGE_FILE + ' (maks. 50 MB di paket gratis).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
-        '<div class="asec"><div class="at">Update otomatis</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna yang tersambung memperbarui dirinya sendiri.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
+        '<div class="asec"><div class="at">Update Bridge</div><div class="asub">Buat dengan tools/sign_update.py, lalu unggah update.json. Bridge pengguna ikut diperbarui.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
     } else {
-      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan untuk semua akun. Impor Kamus di Impor & Ekspor hanya mengubah kamus pribadi, bukan ini.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
+      h += '<div class="asec"><div class="at">Kamus default (semua anggota)</div><div class="asub">Kamus bawaan semua akun. Impor kamus di Impor & Ekspor hanya mengubah kamus pribadi.</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
     }
     if (tab0 === ADM.tab) body.innerHTML = h;      // abaikan hasil yang terlambat bila tab sudah berpindah
   }
@@ -545,7 +529,7 @@
       if (!f) return toast('Pilih file kamus dulu');
       let words; try { words = extractWords(await f.text(), f.name); } catch (e) { return toast('File tidak valid: ' + e.message); }
       if (!words.length) return toast('Tidak ada kata valid');
-      if (!confirm('Ganti KAMUS DEFAULT untuk SEMUA anggota dengan ' + words.length.toLocaleString('id-ID') + ' kata? Kamus lama dicadangkan.')) return;
+      if (!confirm('Ganti kamus default untuk semua anggota dengan ' + words.length.toLocaleString('id-ID') + ' kata? Kamus lama dicadangkan.')) return;
       try { const n = await publishDict(words, 'replace', [], (i, t) => toast('Mengunggah ' + i + '/' + t + '…')); toast(n.toLocaleString('id-ID') + ' kata tersimpan sebagai default'); loadBase(); } catch (e) { toast('Gagal: ' + ((e && e.message) || e)); }
     },
     defDictRestore: async () => {

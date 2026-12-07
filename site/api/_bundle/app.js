@@ -136,10 +136,10 @@ const ignoredPrefix = t => startCount(t) === 1;
 // ---- MODE ADAPTIF: tiap awalan hasil scan OCR dicatat. Setiap kemunculan = 1 solve awalan itu terpakai di game.
 // Awalan yang solve-nya sisa <= 1 masuk grup "Adaptif" (paling atas, warna khusus). Kalau awalan muncul lagi padahal solve sudah 0,
 // berarti ada yang mati karena trap itu: trap itu tidak akan muncul lagi, jadi dikeluarkan (ADS = trap yang sudah terpakai).
-const ADC = '#e879f9', BANC = '#3b6cff', SERC = '#00e676', PREDC = '#ff5f7e';      // SERC = hijau 'aku menyerang' (beda dari hijau grup), PREDC = merah prediksi lawan      // BANC (biru) sengaja tidak ada di PALETTE grup supaya blok Serangan Dari Ban mudah dibedakan
+const ADC = '#e879f9', BANC = '#3b6cff', SERC = '#00e676', PREDC = '#ff5f7e';      // SERC = hijau 'aku menyerang' (beda dari hijau grup), PREDC = merah prediksi lawan      // BANC (biru) sengaja tidak ada di PALETTE grup supaya blok Serangan dari ban mudah dibedakan
 const AD = Object.assign({ on: true, seen: {}, spent: [], log: [], off: 0, inf: true, im: 'count' }, lsGet('wh_adapt_v1', {}) || {});
 if (!AD.imv) { AD.im = 'count'; AD.imv = 1; }      // bawaan Eliminasi: Hitung Awalan Yang Berulang
-if (AD.mgv !== 2) { AD.mg = {}; AD.mgv = 2; }      // pilihan Gabung/Pisah lama dibuat saat tombolnya belum jelas: direset sekali ke bawaan (semua tergabung kecuali Serangan Dari Ban)
+if (AD.mgv !== 2) { AD.mg = {}; AD.mgv = 2; }      // pilihan Gabung/Pisah lama dibuat saat tombolnya belum jelas: direset sekali ke bawaan (semua tergabung kecuali Serangan dari ban)
 if (!AD.bv) { AD.ban = false; AD.bv = 1; }      // Baca ban-ku mati bawaan (sebelumnya sempat menyala sendiri)
 const INF = { prev: '', ev: [] };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
 if (!Array.isArray(AD.log)) AD.log = [];
@@ -182,7 +182,7 @@ function pvVerdict(t) {      // kekuatan prediksi satu awalan: 4 = muncul 2x ata
 }
 let PVC = { k: '', fc: [1, 1], m: new Map() };
 const trapSeen = t => VALIDM.has(t) || (CONF[t] || 0) > 0;      // awalan yang pernah benar-benar muncul di scan atau ditandai valid
-const endOk = (t, ec, rem) => ec >= CFG.minEnd || (trapSeen(t) && ec >= 1 && ec / Math.max(rem, 0.5) >= CFG.trap);      // awalan yang terbukti muncul boleh melewati Min. Kata Akhir asal rasionya tetap memenuhi syarat (Rasio Minimal)
+const endOk = (t, ec, rem) => ec >= CFG.minEnd || (trapSeen(t) && ec >= 1 && ec / Math.max(rem, 0.5) >= CFG.trap);      // awalan yang terbukti muncul boleh melewati Min. kata akhir asal rasionya tetap memenuhi syarat (Rasio minimal)
 const pvIsTrap = t => endCount(t) >= CFG.minEnd && Math.max(solvesLeft(t), 0) <= CFG.maxSolve;
 function pvCal(t) {      // pengali kalibrasi satu awalan dari data nyata: (muncul + prior) / (diharapkan + prior). Diharapkan dihitung dari peluang per panjang di pengaturan, jadi pengali ini menangkap bedanya tiap awalan (misal trap lebih jarang muncul dari bukan trap). Prior = kecenderungan kelasnya (trap atau bukan trap), supaya awalan yang datanya sedikit tidak melenceng
   const key = EVV + '|' + used.size;
@@ -209,11 +209,11 @@ function confSeen(v) {
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
 const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
-let ADB = new Set();      // awalan hasil tebakan dari ban kamu (diisi tiap adList dihitung): selalu masuk blok Serangan Dari Ban, berapa pun sisa solve-nya
-const adMerged = t => t !== 'a-5' && t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya); Serangan Dari Ban tidak pernah digabung
+let ADB = new Set();      // awalan hasil tebakan dari ban kamu (diisi tiap adList dihitung): selalu masuk blok Serangan dari ban, berapa pun sisa solve-nya
+const adMerged = t => t !== 'a-5' && t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya); Serangan dari ban tidak pernah digabung
 function adMergeTog(t) { if (t === 'a-5') return; AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
 const adGi = t => { const r = solvesLeft(t); return r <= 0 ? -1 : r === 1 ? -2 : r === 2 ? -3 : r === 3 ? -4 : -5; };   // -1 habis, -2 sisa 1, -3 sisa 2, -4 sisa 3, -5 prediksi dari ban kamu (solve masih banyak); sisa solve selalu menang atas tebakan ban, lalu urutannya mengikuti pengaturan Posisi
-const AD_TIER = { '-1': 'Trap Habis', '-2': 'Sisa 1', '-3': 'Sisa 2', '-4': 'Sisa 3', '-5': 'Serangan Dari Ban' };
+const AD_TIER = { '-1': 'Trap habis', '-2': 'Sisa 1', '-3': 'Sisa 2', '-4': 'Sisa 3', '-5': 'Serangan dari ban' };
 // posisi tiap tingkat Adaptif di antara grupmu: nilai k = disisipkan sebelum grup ke-(k+1) (0 = paling atas); bisa diatur di pengaturan Match
 const adBanSet = () => {              // awalan yang diprediksi akan kamu serang, dibaca dari ban kamu (ban b = kamu ingin awalan "x+b" sampai ke lawan)
   if (!AD.ban || !rk() || !BAN.me.filter(Boolean).length) return new Set();
@@ -285,7 +285,7 @@ function msTop() {
 }
 function adBanTog() { AD.ban = !AD.ban; adSave(); renderAd(); renderGroups(); search(); banBar(); }
 const AD_TOK = ['a-1', 'a-2', 'a-3', 'a-4', 'a-5'];
-const AD_NAME = { 'a-1': 'Trap Habis', 'a-2': 'Sisa 1', 'a-3': 'Sisa 2', 'a-4': 'Sisa 3', 'a-5': 'Serangan Dari Ban' };
+const AD_NAME = { 'a-1': 'Trap habis', 'a-2': 'Sisa 1', 'a-3': 'Sisa 2', 'a-4': 'Sisa 3', 'a-5': 'Serangan dari ban' };
 const AD_DESC = { 'a-1': 'Solve awalan ini sudah habis, lawan tidak punya jawaban.', 'a-2': 'Tinggal 1 solve untuk awalan ini.', 'a-3': 'Tinggal 2 solve untuk awalan ini.', 'a-4': 'Tinggal 3 solve untuk awalan ini.', 'a-5': 'Tebakan serangan dari banmu.' };
 function adLayout() {      // urutan blok: token a-1..a-5 (Adaptif) dan g0.. (grup, selalu berurutan, tidak bisa dipindah)
   const G = GROUPS.length, grp = Array.from({ length: G }, (_, i) => 'g' + i);
@@ -340,18 +340,18 @@ function renderAds() {
   const blk1 = t => {
     if (t[0] === 'g') { const g = GROUPS[+t.slice(1)], k = +t.slice(1); return `<div class="adb fix" data-t="${t}" style="--c:${gcolor(k)}" title="Grup tidak bisa dipindah"><span class="adnum">#${k + 1}</span><div><b style="color:${gcolor(k)}">${g.name ? esc(g.name) : 'Tanpa nama'}</b><small class="adws" data-w="${esc(g.suffixes.join('|'))}">${g.suffixes.slice(0, 12).map(esc).join(', ') || 'kosong'}</small></div></div>`; }
     const c = t === 'a-5' ? bc : ADC, on = t !== 'a-5' || ban, m = adMerged(t), i = vis.indexOf(t);
-    const pill = t === 'a-5' ? '' : `<button type="button" class="adpill${m ? ' on' : ''}" onclick="event.stopPropagation();adMergeTog('${t}')" data-tip="${m ? 'Sekarang satu kotak dengan blok Adaptif lain di sidebar. Klik untuk memisahkannya sesuai Posisi.' : 'Sekarang kotak sendiri di sidebar. Klik untuk menggabungkannya ke kotak Adaptif paling atas.'} Di pencarian, blok tetap mengikuti Posisi.">${m ? 'Pisah' : 'Gabung'}</button>`;
+    const pill = t === 'a-5' ? '' : `<button type="button" class="adpill${m ? ' on' : ''}" onclick="event.stopPropagation();adMergeTog('${t}')" data-tip="${m ? 'Gabung dengan blok Adaptif lain. Klik untuk memisah.' : 'Kotak sendiri. Klik untuk gabung ke Adaptif teratas.'} Hasil pencarian tetap mengikuti Posisi.">${m ? 'Pisah' : 'Gabung'}</button>`;
     const ud = m ? '' : `<span class="adud"><button type="button" onclick="adMove('${t}',-1)" title="Naik"${i === 0 ? ' disabled' : ''}><span class="ms">keyboard_arrow_up</span></button><button type="button" onclick="adMove('${t}',1)" title="Turun"${i === vis.length - 1 ? ' disabled' : ''}><span class="ms">keyboard_arrow_down</span></button></span>`;
     return `<div class="adb ab${t.slice(2)}${on ? '' : ' off'}${m ? ' mj' : ''}"${m ? '' : ' draggable="true"'} data-t="${t}" style="--c:${c}">${m ? '' : '<span class="ms">drag_indicator</span>'}<div><b>${AD_NAME[t]}${on ? '' : ' (Mati)'}${pill}</b><small>${AD_DESC[t]}</small></div>${ud}</div>`;
   };
   const blocks = (mj.length ? `<div class="adjoin" style="--c:${ADC}">${mj.map(blk1).join('')}</div>` : '') + vis.map(blk1).join('');
   b.innerHTML = `<section class="adsx accp" data-acc="ada">${head('Mode Adaptif', 'Trap hampir habis naik ke grup Adaptif.', AD.on, 'adToggle()', 'var(--ok)', 'ada')}
     ${AD.on ? `<div class="adopts accb"><div class="adolab">Cakupan Trap</div>${rad(sc === 'mine', "adSc('mine')", 'Hanya trap di grupku', 'Pertimbangkan hanya trap yang sudah ada di grupku.', 'var(--ok)')}${rad(sc === 'valid', "adSc('valid')", 'Plus trap valid di luar grupku', 'Termasuk trap valid yang belum kumasukkan ke grup.', 'var(--ok)')}${rad(sc === 'all', "adSc('all')", 'Semua trap di luar grupku', 'Valid maupun belum valid, yang belum kumasukkan ke grup.', 'var(--ok)')}
-      <div class="adsub">${head('Serangan Dari Ban', 'Tebak serangan dari banmu. Trap yang cocok pindah ke blok ini.', ban, 'adBanTog()', bc)}</div></div>` : ''}</section>
-    <section class="adsx accp" data-acc="eli">${head('Eliminasi Kata Otomatis', 'Tandai kata yang terpakai dari scan berurutan, di latar belakang.', inf, 'adInfToggle()', 'var(--ok)', 'eli')}
+      <div class="adsub">${head('Serangan dari ban', 'Tebak serangan dari banmu. Trap yang cocok pindah ke blok ini.', ban, 'adBanTog()', bc)}</div></div>` : ''}</section>
+    <section class="adsx accp" data-acc="eli">${head('Eliminasi kata terpakai', 'Tandai kata terpakai dari scan berurutan.', inf, 'adInfToggle()', 'var(--ok)', 'eli')}
     ${inf ? `<div class="adopts accb">${rad(im === 'sure', "adIm('sure')", 'Yang pasti saja', 'Hanya kata yang pasti terpakai dari dua scan berurutan.', 'var(--ok)')}${rad(im === 'count', "adIm('count')", 'Hitung awalan yang berulang', 'Eliminasi kata sebanyak awalan itu muncul.', 'var(--ok)')}</div>` : ''}</section>
-    <section class="adsx accp" data-acc="bnc">${head('Peringatan Trap Balik', 'Tandai jawaban yang bisa dibalas trap hampir habis.', BNC, 'bncToggle()', 'var(--ok)', 'bnc')}
-    ${BNC ? `<div class="adopts accb">${rad(BNCM !== 'mark', "bncMode('move')", 'Pindahkan ke bawah', 'Taruh di kelompok Trap Barusan atau Trap Lain.', '#ff1744')}${rad(BNCM === 'mark', "bncMode('mark')", 'Tandai saja', 'Tetap di kategori semula, hanya diberi ikon balik.', '#ff1744')}<div class="kbox"><div><b>Border</b><small>Makin tebal makin sedikit sisa solve. Hanya trap merah-oranye.</small></div>${sw(BNCB, 'bncBorder()', 'var(--ok)')}</div><div class="kbox"><div><b>Ikon Dan Border Muncul Di Sisa</b><small>Hanya merah-oranye. Merah-hijau tetap sisa 3.</small></div><div class="kin"><input class="num" type="number" min="1" max="3" value="${BNCS}" onchange="bncStart(this.value)"><span>solve</span></div></div><div class="kbox"><div><b>Setelah Ronde</b><small>Mulai ronde ini, dua huruf dipantau hanya bila peluang spawnnya cukup. 0 = selalu pantau.</small></div><div class="kin"><input class="num" type="number" min="0" value="${BNCR}" onchange="bncRound(this.value)"><span>ronde</span></div></div><div class="kbox"><div><b>Peluang Dua Huruf</b><small>Peluang minimal dua huruf spawn supaya tetap dipantau. Geser sinyalnya.</small></div><div class="sigsel" id="bncpS" data-tip="Geser ke kiri atau kanan" onpointerdown="bncSigDown(event)" onpointermove="bncSigMove(event)" onpointerup="bncSigUp(event)" onpointercancel="bncSigUp(event)">${bncSigHtml(BNCP)}</div></div><div class="status" style="line-height:1.5">Angka di ikon balik = sisa solve trapnya. <b style="background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-hijau</b>: trap dari awalan yang sedang kamu jawab. <b style="background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-oranye</b>: trap lain lewat balasan lawan.</div></div>` : ''}</section>
+    <section class="adsx accp" data-acc="bnc">${head('Peringatan Trap balik', 'Tandai jawaban yang bisa dibalas trap hampir habis.', BNC, 'bncToggle()', 'var(--ok)', 'bnc')}
+    ${BNC ? `<div class="adopts accb">${rad(BNCM !== 'mark', "bncMode('move')", 'Pindahkan ke bawah', 'Taruh di kelompok Trap Barusan atau Trap Lain.', '#ff1744')}${rad(BNCM === 'mark', "bncMode('mark')", 'Tandai saja', 'Tetap di kategori semula, hanya diberi ikon balik.', '#ff1744')}<div class="kbox"><div><b>Border</b><small>Makin tebal makin sedikit sisa solve. Hanya trap merah-oranye.</small></div>${sw(BNCB, 'bncBorder()', 'var(--ok)')}</div><div class="kbox"><div><b>Ikon Dan Border Muncul Di Sisa</b><small>Hanya merah-oranye. Merah-hijau tetap sisa 3.</small></div><div class="kin"><input class="num" type="number" min="1" max="3" value="${BNCS}" onchange="bncStart(this.value)"><span>solve</span></div></div><div class="kbox"><div><b>Setelah Ronde</b><small>Mulai ronde ini, dua huruf dipantau hanya bila peluang spawnnya cukup. 0 = selalu pantau.</small></div><div class="kin"><input class="num" type="number" min="0" value="${BNCR}" onchange="bncRound(this.value)"><span>ronde</span></div></div><div class="kbox"><div><b>Peluang dua huruf</b><small>Peluang minimal dua huruf spawn supaya tetap dipantau. Geser sinyalnya.</small></div><div class="sigsel" id="bncpS" data-tip="Geser ke kiri atau kanan" onpointerdown="bncSigDown(event)" onpointermove="bncSigMove(event)" onpointerup="bncSigUp(event)" onpointercancel="bncSigUp(event)">${bncSigHtml(BNCP)}</div></div><div class="status" style="line-height:1.5">Angka di ikon balik = sisa solve trapnya. <b style="background:linear-gradient(90deg,#ff1744,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-hijau</b>: trap dari awalan yang sedang kamu jawab. <b style="background:linear-gradient(90deg,#ff1744,#ff9100);-webkit-background-clip:text;background-clip:text;color:transparent">Merah-oranye</b>: trap lain lewat balasan lawan.</div></div>` : ''}</section>
     <section class="adsx accp" data-acc="cmp">${head('Mode Compact', 'Batasi kata yang tampil per grup dan blok Adaptif.', CMP.on, 'cmpToggle()', 'var(--ok)', 'cmp')}
     ${CMP.on ? `<div class="adopts accb">${cmpTable()}</div>` : ''}</section>
     ${AD.on ? `<section class="adsx accp" data-acc="pos"><div class="adsh2"><div class="acct" onclick="accTog('pos')"><b>Posisi</b><small>Seret blok Adaptif ke mana saja di antara grupmu. Grup tidak bisa dipindah.</small></div><span class="ms chev" onclick="accTog('pos')">expand_more</span></div><div class="adlay accb" id="adLay">${blocks}</div></section>` : ''}`;
@@ -482,7 +482,7 @@ function msdAssign(m) {      // kata tiap ronde: dari daftar kata terpakai yang 
   }
   return res;
 }
-async function kbEnsure() { if (!KB.loaded) { try { KB.src = await kbDbAll(); } catch (e) { KB.src = []; } KB.loaded = true; kbBuildIdx(); } }      // basis data unggahan (Eksplor Kata Baru) siap dipakai di mana saja
+async function kbEnsure() { if (!KB.loaded) { try { KB.src = await kbDbAll(); } catch (e) { KB.src = []; } KB.loaded = true; kbBuildIdx(); } }      // basis data unggahan (Eksplor kata baru) siap dipakai di mana saja
 async function msdOnline(ev, i) {      // ronde tanpa tebakan: cari kata di internet (sumber yang sama dengan pencarian saat kamus habis), lalu pilih kandidatnya
   ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return;
   const el = ev.currentTarget, t = (m.log[i] && m.log[i].t) || '', n1 = m.log[i + 1], nx = n1 && n1.t && !(n1.c === 'skip' && !VALIDM.has(n1.t)) ? n1.t : '';
@@ -498,9 +498,9 @@ async function msdOnline(ev, i) {      // ronde tanpa tebakan: cari kata di inte
   if (!cs.length) { toast(nx ? `Tidak ada kata berawalan ${t} dan berakhiran ${nx} di basis data maupun internet` : `Tidak ada kata berawalan ${t} di basis data maupun internet`); return; }
   showMenu({ stopPropagation() { }, currentTarget: el }, cs.map(c => ({ t: `<span><b style="color:var(--ok)">${esc(t)}</b>${esc(c.w.slice(t.length))}</span><small style="margin-left:10px;color:var(--mute)">${c.src.map(kbShort).join(' · ')}</small><small style="margin-left:6px;color:#fbbf24">Unverified</small>`, cls: 'pk', fn: `msdPick(${i},'${c.w}')` })), { left: true, gap: 4, compact: true, maxH: 'min(55vh,400px)' });
 }
-let MSDF = false;      // filter Urutan Scan: hanya ronde yang katanya belum terisi (yang bertitik tiga)
+let MSDF = false;      // filter Urutan scan: hanya ronde yang katanya belum terisi (yang bertitik tiga)
 function msdFilt() { MSDF = !MSDF; msdRender(); }
-let MSQO = false, MSQ = '', MSQM = 'all';      // cari di Urutan Scan: semua / hanya awalan / hanya kata
+let MSQO = false, MSQ = '', MSQM = 'all';      // cari di Urutan scan: semua / hanya awalan / hanya kata
 function msqToggle() { MSQO = !MSQO; if (!MSQO) MSQ = ''; msdRender(); if (MSQO) { const i = $('msqIn'); if (i) i.focus(); } }
 function msqMode(m) { MSQM = m; msdRender(); const i = $('msqIn'); if (i) i.focus(); }
 function msqInput(v) { MSQ = v.trim().toLowerCase(); msdRender(); const i = $('msqIn'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }
@@ -522,7 +522,7 @@ function msdRender() {
     const hl = x => !t ? esc(x) : x.startsWith(t) ? gbt('start') + `<span data-tip="Sisa kata">${esc(x.slice(L))}</span>` : x.endsWith(t) && x.length > L ? `<span data-tip="Sisa kata">${esc(x.slice(0, x.length - L))}</span>` + gbt('end') : esc(x);
     let main;
     if (ed) main = `<input class="msin wd" value="${esc(w || t)}" placeholder="kata atau awalan" spellcheck="false" autocomplete="off" onchange="msdSetCell(${r.i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;
-    else if (w) main = `<span class="msp wd" onclick="wdOpen('${w}')">${hl(w)}</span>${r.a.auto ? '<small class="unc" data-tip="Satu-satunya kata yang cocok, jadi dipasang otomatis">(Prediksi)</small>' : ''}`;
+    else if (w) main = `<span class="msp wd" onclick="wdOpen('${w}')">${hl(w)}</span>${r.a.auto ? '<small class="unc" data-tip="Satu-satunya yang cocok">(Prediksi)</small>' : ''}`;
     else main = `${t ? gb : '<span class="msp wd none">—</span>'}${cand.length ? `<span class="mspd" data-tip="Lihat tebakan kata" onclick="msdPred(event,${r.i})">…</span>` : `<span class="mspd off" data-tip="Belum ada tebakan. Klik untuk cari online" onclick="msdOnline(event,${r.i})">…</span>`}`;
     return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}"><span class="msmain">${main}</span>${sol}</div>`;
   };
@@ -545,11 +545,11 @@ function msdRender() {
   const banRows = BN ? Array.from({ length: BN }, (_, i) => `<tr><td>${bcell('me', bm[i])}</td><td class="r">${bcell('opp', bo[i])}</td></tr>${bm[i] && MSBO.has('me|' + bm[i]) ? blDetail(bm[i], 2) : ''}${bo[i] && MSBO.has('opp|' + bo[i]) ? blDetail(bo[i], 2) : ''}`).join('') : `<tr><td colspan="2" class="mspe">${(m.gm || 'ranked') === 'ranked' ? 'Tidak ada' : 'Mode ini tanpa ban'}</td></tr>`;
   const res = m.res === 'win' ? '<span class="msr g">Win</span>' : m.res === 'lose' ? '<span class="msr r">Lose</span>' : '<span class="msr">Unknown</span>';
   $('msdTitle').innerHTML = `<button type="button" class="msopp" onclick="msprOpen('${esc(m.opp || '')}')" title="Lihat profil lawan">${esc(m.opp || 'Lawan')}</button>${res}`;
-  const pf = msPredFirst(m), fl = m.first === 'me' || m.first === 'opp' ? (m.firstAuto ? '<span class="unc">(Prediksi)</span> ' : '') + (m.first === 'me' ? 'Aku' : 'Lawan') + (pf && pf !== m.first ? ' <button type="button" class="msplk" onclick="msdPredictFirst()" data-tip="Yang kalah menghadapi awalan terakhir. Dengan hasil ini, giliran pertama seharusnya ' + (pf === 'me' ? 'Aku' : 'Lawan') + '">Tidak cocok dengan hasil. Prediksi ulang?</button>' : '') : '<button type="button" class="msplk" onclick="msdPredictFirst()">Belum Diisi. Prediksi?</button>';
+  const pf = msPredFirst(m), fl = m.first === 'me' || m.first === 'opp' ? (m.firstAuto ? '<span class="unc">(Prediksi)</span> ' : '') + (m.first === 'me' ? 'Aku' : 'Lawan') + (pf && pf !== m.first ? ' <button type="button" class="msplk" onclick="msdPredictFirst()" data-tip="Yang kalah menghadapi awalan terakhir. Dari hasil ini, giliran pertama seharusnya ' + (pf === 'me' ? 'Aku' : 'Lawan') + '">Tidak cocok dengan hasil. Prediksi ulang?</button>' : '') : '<button type="button" class="msplk" onclick="msdPredictFirst()">Belum Diisi. Prediksi?</button>';
   const unf = '<span class="unc">Belum Diisi</span>', gml = msModeLbl(m);
-  $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n msmd" style="color:${msModeCol(m)}">${esc(gml)}</td></tr><tr><td>Giliran Pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode Replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde Scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata Terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-Rata Panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? killers.map(t => '<b>' + t + '</b>').join(', ') : '—'}</td></tr></tbody></table>
-    ${(m.gm || 'ranked') === 'ranked' ? `<table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu<button type="button" class="msbedit" onclick="msbEdit()"><span class="ms">edit</span>Edit</button></th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>` : ''}
-    <div class="msbt msurh"><span>Urutan Scan</span><span class="msurr"><button type="button" class="msfilt${MSQO ? ' on' : ''}" onclick="msqToggle()" data-tip="Cari awalan atau kata"><span class="ms">search</span></button><button type="button" class="msfilt${MSDF ? ' on' : ''}" onclick="msdFilt()" data-tip="Tampilkan hanya yang belum terisi (…)"><span class="ms">filter_alt</span>Belum Terisi <b>${n(unfilled)}</b></button><button type="button" class="msplus" onclick="msdAddRow()" title="Tambah ronde"><span class="ms">add</span></button></span></div>
+  $('msdBody').innerHTML = `<table class="bltab mst"><tbody><tr><td>Tanggal</td><td class="n">${msDate(m.ts)}</td></tr><tr><td>Mode</td><td class="n msmd" style="color:${msModeCol(m)}">${esc(gml)}</td></tr><tr><td>Giliran pertama</td><td class="n">${fl}</td></tr><tr><td>Deskripsi</td><td class="n msdv">${m.desc ? esc(m.desc) : unf}</td></tr><tr><td>Kode replay</td><td class="n">${m.replay ? `<code>${esc(m.replay)}</code> <button type="button" class="sm sq msix" onclick="msCopy('${m.id}')" title="Salin"><span class="ms">content_copy</span></button>` : unf}</td></tr><tr><td>Ronde scan</td><td class="n">${n(rows.length)}</td></tr><tr><td>Kata terpakai</td><td class="n">${n(ws.length)}</td></tr><tr><td>Huruf</td><td class="n">${n(tl)}</td></tr><tr><td>Rata-rata panjang</td><td class="n">${ws.length ? (tl / ws.length).toFixed(2) : '0'}</td></tr><tr><td>Trap Pembunuh</td><td class="n" style="color:#ff5f7e">${killers.length ? killers.map(t => '<b>' + t + '</b>').join(', ') : '—'}</td></tr></tbody></table>
+    ${(m.gm || 'ranked') === 'ranked' ? `<table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban kamu<button type="button" class="msbedit" onclick="msbEdit()"><span class="ms">edit</span>Edit</button></th><th class="r">Ban lawan</th></tr></thead><tbody>${banRows}</tbody></table>` : ''}
+    <div class="msbt msurh"><span>Urutan scan</span><span class="msurr"><button type="button" class="msfilt${MSQO ? ' on' : ''}" onclick="msqToggle()" data-tip="Cari awalan atau kata"><span class="ms">search</span></button><button type="button" class="msfilt${MSDF ? ' on' : ''}" onclick="msdFilt()" data-tip="Tampilkan hanya yang belum terisi (…)"><span class="ms">filter_alt</span>Belum terisi <b>${n(unfilled)}</b></button><button type="button" class="msplus" onclick="msdAddRow()" title="Tambah ronde"><span class="ms">add</span></button></span></div>
     ${MSQO ? `<div class="msq"><span class="ms">search</span><input id="msqIn" type="text" value="${esc(MSQ)}" placeholder="${MSQM === 'start' ? 'Cari awalan' : MSQM === 'word' ? 'Cari kata' : 'Cari awalan atau kata'}" autocomplete="off" spellcheck="false" oninput="msqInput(this.value)"><span class="seg">${[['all', 'Semua'], ['start', 'Awalan'], ['word', 'Kata']].map(([k, n2]) => `<button type="button" class="dbt${MSQM === k ? ' active' : ''}" onclick="msqMode('${k}')">${n2}</button>`).join('')}</span></div>` : ''}
     ${rows.length && !shown.length ? `<div class="status">${MSQ ? 'Tidak ada yang cocok.' : 'Semua kata sudah terisi.'}</div>` : rows.length ? `<table class="bltab mst" id="msdTbl"><colgroup><col class="cg"><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : '<div class="status">Belum ada ronde. Klik + untuk menambah.</div>'}`;
   blFitDet();
@@ -576,7 +576,7 @@ function msPredFirst(m) {      // giliran pertama dari pemenang dan proses scan:
 function msdPredictFirst() {
   const m = MATCHES.find(x => x.id === MSD); if (!m) return;
   if (!(m.log || []).length) { toast('Belum ada scan untuk diprediksi'); return; }
-  if (m.res !== 'win' && m.res !== 'lose') { toast('Tetapkan pemenang dulu (Win atau Lose) supaya giliran bisa diprediksi'); return; }
+  if (m.res !== 'win' && m.res !== 'lose') { toast('Tentukan Win atau Lose dulu untuk memprediksi giliran'); return; }
   m.first = msPredFirst(m); m.firstAuto = true;
   msdSaveRender(); toast(`Giliran pertama: ${m.first === 'me' ? 'Aku' : 'Lawan'} (prediksi)`);
 }
@@ -664,7 +664,7 @@ function msprKeep() { const b = $('msprBody'), y = b.scrollTop; msprRender(); b.
 function msprTog(k) { MSPO.has(k) ? MSPO.delete(k) : MSPO.add(k); msprKeep(); }
 function msprMore(k) { MSPX.add(k); msprKeep(); }
 function msprLess(k) { MSPX.delete(k); msprKeep(); }
-function msKillers(m) {      // sama dengan aturan merah di Urutan Scan: kemunculan pertama yang melebihi total solve, atau ditandai Terpakai
+function msKillers(m) {      // sama dengan aturan merah di Urutan scan: kemunculan pertama yang melebihi total solve, atau ditandai Terpakai
   const cnt = {}, out = [];
   (m.log || []).forEach(e => {
     if (!e || !e.t || (e.c === 'skip' && !VALIDM.has(e.t))) return;
@@ -702,8 +702,8 @@ function msprRender() {
   const pbox = (k, title, arr, col, none, ex) => `<section class="msps"><table class="bltab mst msp2"><thead><tr><th class="mspht">${title}${ex || ''}</th></tr></thead><tbody>${arr.length ? `<tr><td class="mspc"><div class="mspp">${arr.map(x => `<button type="button" class="pp${MSPO.has(k + '|' + x.t) ? ' on' : ''}" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" data-tip="${Math.max(solvesLeft(x.t), 0)} solve, ${endCount(x.t)} akhiran" onclick="msprTog('${k}|${x.t}')">${x.t}<small>${Math.max(solvesLeft(x.t), 0)}</small></button>`).join('')}</div></td></tr>${arr.filter(x => MSPO.has(k + '|' + x.t)).map(x => blDetail(x.t, 1)).join('')}` : `<tr><td class="mspe">${none}</td></tr>`}</tbody></table></section>`;
   const noRk = 'Pindah ke mode Ranked untuk melihat ini.';
   $('msprTitle').textContent = opp === '*' ? 'Semua Lawan' : (opp || 'Lawan');
-  $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total Match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Win / Lose</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
-    ${tbl('bo', 'Ban Dia', banTop)}${opp === '*' ? '' : pbox('sg', 'Rekomendasi yang Harus Kuban', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk) + pbox('pr', 'Prediksi Trap Berdasarkan Apa yang Dia Ban', pr, PREDC, ready ? (MSPAF && prAll.length ? 'Semua prediksi tertutup rekomendasi di atas.' : 'Belum ada data ban dia.') : noRk, ready && prAll.length ? `<button type="button" class="msfilt msprf${MSPAF ? ' on' : ''}" onclick="msprAf()" data-tip="Tampilkan hanya trap yang masih lolos kalau semua rekomendasi di atas kamu ban">Setelah Kuban</button>` : '')}${tbl('bm', 'Ban Kamu', top(m => msBans(m).me))}${tbl('ls', 'Trap Pembunuh', killTop)}${tbl('tr', 'Trap Andalan', trapTop)}
+  $('msprBody').innerHTML = `<section class="msps"><table class="bltab mst"><tbody><tr><td>Total match</td><td class="r">${n(ms.length)}</td></tr><tr><td>Win / Lose</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${dec ? Math.round(w / dec * 100) + '%' : '—'}</td></tr><tr><td>Unknown</td><td class="r">${ms.length - dec}</td></tr></tbody></table></section>
+    ${tbl('bo', 'Ban Dia', banTop)}${opp === '*' ? '' : pbox('sg', 'Rekomendasi yang Harus Kuban', sg, '#ffb020', ready ? 'Belum cukup data ban atau trap dia.' : noRk) + pbox('pr', 'Prediksi Trap Berdasarkan Apa yang Dia Ban', pr, PREDC, ready ? (MSPAF && prAll.length ? 'Semua prediksi tertutup rekomendasi di atas.' : 'Belum ada data ban dia.') : noRk, ready && prAll.length ? `<button type="button" class="msfilt msprf${MSPAF ? ' on' : ''}" onclick="msprAf()" data-tip="Trap yang masih lolos jika semua rekomendasi di atas kamu ban">Setelah kuban</button>` : '')}${tbl('bm', 'Ban kamu', top(m => msBans(m).me))}${tbl('ls', 'Trap Pembunuh', killTop)}${tbl('tr', 'Trap Andalan', trapTop)}
     <section class="msps mspm"><div class="msbt" style="margin:0 0 10px">Riwayat Match <small id="msprCnt"></small></div><div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div><div class="msfil3" style="margin-top:8px">${msDD('res','mspr')}${msDD('mode','mspr')}</div><div id="msprList" style="margin-top:10px"></div></section>`;
   msprListRender();
   blFitDet();
@@ -751,7 +751,7 @@ function mslTable(list, fromProfile) {
   const badge = r => r === 'win' ? '<span class="msr g">Win</span>' : r === 'lose' ? '<span class="msr r">Lose</span>' : '<span class="msr">Unknown</span>';
   if (!fromProfile) { MSVIS = a.map(m => m.id); [...MSSEL].forEach(id => { if (!MATCHES.some(m => m.id === id)) MSSEL.delete(id); }); }
   const nsel = fromProfile ? 0 : MSVIS.filter(id => MSSEL.has(id)).length, allsel = !fromProfile && MSVIS.length > 0 && nsel === MSVIS.length;
-  const bar = nsel ? `<div class="fltz"><div class="fltb"><div class="msbulk"><span class="msbn2">${nsel.toLocaleString('id-ID')} dipilih</span><button type="button" class="labcell" onclick="msSelPred()" title="Tebak giliran pertama dari pemenang dan scan, untuk match terpilih"><span class="ms">swap_horiz</span> Prediksi Giliran</button><button type="button" class="labcell del" onclick="msSelDel()"><span class="ms">delete</span> Hapus (${nsel.toLocaleString('id-ID')})</button></div></div></div>` : '';
+  const bar = nsel ? `<div class="fltz"><div class="fltb"><div class="msbulk"><span class="msbn2">${nsel.toLocaleString('id-ID')} dipilih</span><button type="button" class="labcell" onclick="msSelPred()" title="Prediksi giliran pertama untuk match terpilih"><span class="ms">swap_horiz</span> Prediksi Giliran</button><button type="button" class="labcell del" onclick="msSelDel()"><span class="ms">delete</span> Hapus (${nsel.toLocaleString('id-ID')})</button></div></div></div>` : '';
   const selTh = fromProfile ? '' : `<th class="sel"><input type="checkbox" onclick="msSelAll(this.checked)" title="Pilih semua"${allsel ? ' checked' : ''}></th>`;
   return `<table class="bltab mst mslt"><thead><tr>${selTh}${th('p', 'Pemain')}${th('d', 'Waktu')}${th('m', 'Mode')}${th('s', 'Status', 'r')}</tr></thead><tbody>${a.map(m => `<tr onclick="${fromProfile ? 'msprClose();' : ''}msdOpen('${m.id}')">${fromProfile ? '' : `<td class="sel" onclick="event.stopPropagation()"><input type="checkbox" onchange="msSelTog('${m.id}',this.checked)"${MSSEL.has(m.id) ? ' checked' : ''}></td>`}<td class="mspn"><b>${esc(m.opp || 'Lawan')}</b>${m.desc ? `<small>${esc(m.desc)}</small>` : ''}</td><td class="msdt2">${msShort(m.ts)}</td><td class="msmd" style="color:${msModeCol(m)}">${esc(msModeLbl(m))}</td><td class="r">${badge(m.res)}</td></tr>`).join('')}</tbody></table>${bar}`;
 }
@@ -802,7 +802,7 @@ function msStore() {
     const pill = ([w, c], on) => `<button type="button" class="msbp${on ? ' on' : ''}" onclick="msBan('${side}','${w}')">${w}<small>${c}</small></button>`;
     return `<div class="msbc"><input type="search" class="num" placeholder="${title}…" autocomplete="off" spellcheck="false" value="${esc(MSF['q_' + side] || '')}" oninput="MSF['q_${side}']=this.value;msStore();var e=document.getElementById('msq_${side}');e.focus();e.setSelectionRange(e.value.length,e.value.length)" id="msq_${side}"><div class="blch2 msbl2" data-side="${side}"${op ? '' : ` data-total="${total}"`}>${picked.map(w => pill([w, cnt.get(w) || 0], true)).join('')}${rest.map(x => pill(x, false)).join('') || (picked.length ? '' : '<span class="status" style="padding:0">Tidak ada</span>')}${total ? `<button type="button" class="msbmore" onclick="msbExp('${side}')">${op ? 'Sembunyikan' : '+0'}</button>` : ''}</div></div>`;
   };
-  const bans = `<details class="msban"${MSF.banOpenAcc || MSF.banMe.size || MSF.banOpp.size || MSF.res || MSF.mode ? ' open' : ''} ontoggle="MSF.banOpenAcc=this.open"><summary><span class="ms">filter_list</span> Filter${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0) ? ` <b>${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0)}</b>` : ''}${MSF.banMe.size + MSF.banOpp.size || (MSF.q_opp || MSF.q_me) ? '<button type="button" class="sm msrst" onclick="event.preventDefault();event.stopPropagation();msbReset()">Reset Filter</button>' : ''}<span class="ms ch">expand_more</span></summary><div class="msfil3">${msDD('res','ms')}${msDD('mode','ms')}</div><div class="msbg"><div><span class="msbt">Ban Lawan</span>${bcol('opp', MSF.banOpp, 'Cari ban lawan')}</div><div><span class="msbt">Ban Kamu</span>${bcol('me', MSF.banMe, 'Cari ban kamu')}</div></div></details>`;
+  const bans = `<details class="msban"${MSF.banOpenAcc || MSF.banMe.size || MSF.banOpp.size || MSF.res || MSF.mode ? ' open' : ''} ontoggle="MSF.banOpenAcc=this.open"><summary><span class="ms">filter_list</span> Filter${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0) ? ` <b>${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0)}</b>` : ''}${MSF.banMe.size + MSF.banOpp.size || (MSF.q_opp || MSF.q_me) ? '<button type="button" class="sm msrst" onclick="event.preventDefault();event.stopPropagation();msbReset()">Reset filter</button>' : ''}<span class="ms ch">expand_more</span></summary><div class="msfil3">${msDD('res','ms')}${msDD('mode','ms')}</div><div class="msbg"><div><span class="msbt">Ban lawan</span>${bcol('opp', MSF.banOpp, 'Cari ban lawan')}</div><div><span class="msbt">Ban kamu</span>${bcol('me', MSF.banMe, 'Cari ban kamu')}</div></div></details>`;
   body.innerHTML = `<div class="msfil"><input type="search" id="msQ" placeholder="Cari lawan, deskripsi, atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSF.q)}" oninput="MSF.q=this.value;MSF.open='';msStore();var e=document.getElementById('msQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>${bans}<div class="status">${n(list.length)} dari ${n(MATCHES.length)} match</div><div class="mslist">${list.length ? mslTable(list) : `<div class="status">${MATCHES.length ? 'Tidak ada match yang cocok.' : 'Belum ada match. Simpan dengan ' + esc(SC.savematch || 'Alt+S') + '.'}</div>`}</div>`;
   body.querySelectorAll('select.gcol').forEach(gcolSync); msbFit();
 }
@@ -828,7 +828,7 @@ function renderAd() { msTop(); if (ADMAIN === 'store') msStore(); else renderAdN
 function renderAdNow() {
   renderAd0();
   const body = $('adBody'), html = body.innerHTML, head = '', rest = html;
-  const tabs = '<div class="atab"><button class="' + (ADTAB === 'log' ? 'on' : '') + '" onclick="adTab(\'log\')">Urutan Scan</button><button class="' + (ADTAB === 'sum' ? 'on' : '') + '" onclick="adTab(\'sum\')">Ringkasan</button></div>';
+  const tabs = '<div class="atab"><button class="' + (ADTAB === 'log' ? 'on' : '') + '" onclick="adTab(\'log\')">Urutan scan</button><button class="' + (ADTAB === 'sum' ? 'on' : '') + '" onclick="adTab(\'sum\')">Ringkasan</button></div>';
   if (ADTAB === 'sum') { body.innerHTML = head + tabs + rest; return; }
   const L = AD.log || [], off = AD.off || 0;
   const rows = L.map((e, i) => {
@@ -956,8 +956,8 @@ function rndRender() {
   $('rndTog').className = 'irow' + (RND.on ? ' on' : '');
   $('rndTog').innerHTML = `<span class="ms">${RND.on ? 'check' : ''}</span><span><b>Aktif</b><small>Awalan panjang makin sering muncul seiring ronde.</small></span>`;
   $('rndBox').style.display = RND.on ? 'flex' : 'none';
-  $('rndBox').innerHTML = `<div class="kbox"><div><b>Ronde Sekarang</b><small>Naik tiap scan.</small></div><div class="kin step"><button onclick="rndStep(-1)">−</button><input class="num" id="rndN" type="number" min="0" value="${RND.n}" onchange="rndSet(this.value)"><button onclick="rndStep(1)">+</button></div></div>
-    <div class="kbox"><div><b>Penuh Di Ronde</b><small>Ronde saat peluang penuh.</small></div><div class="kin step one"><input class="num" id="rndFull" type="number" min="8" value="${RND.full}" onchange="rndFullSet(this.value)"></div></div>`;
+  $('rndBox').innerHTML = `<div class="kbox"><div><b>Ronde sekarang</b><small>Naik tiap scan.</small></div><div class="kin step"><button onclick="rndStep(-1)">−</button><input class="num" id="rndN" type="number" min="0" value="${RND.n}" onchange="rndSet(this.value)"><button onclick="rndStep(1)">+</button></div></div>
+    <div class="kbox"><div><b>Penuh di ronde</b><small>Ronde saat peluang penuh.</small></div><div class="kin step one"><input class="num" id="rndFull" type="number" min="8" value="${RND.full}" onchange="rndFullSet(this.value)"></div></div>`;
   oddsBar(L => ODDS[om()][L]);
 }
 const pc = p => Math.round(p * 100) + '%';
@@ -1162,7 +1162,7 @@ function ocrMenu(ev) {      // satu tombol: pilih scan atau ganti area
 function setLen(n) {      // panjang awalan Brutal: 5, 6, atau 7 huruf
   if (![5, 6, 7].includes(n)) return;
   const old = LEN, c = CFG.brutal; RANKED = true; lsSet('wh_ranked', true); LEN = n; MAXLEN.brutal = n; lsSet('wh_len', n);
-  if (c && c.maxLen >= old) c.maxLen = n; if (c && c.maxLen > n) c.maxLen = n; lsSet('wh_cfg_v2', CFG);       // batas panjang di Syarat Jadi Trap ikut kalau sebelumnya di batas atas
+  if (c && c.maxLen >= old) c.maxLen = n; if (c && c.maxLen > n) c.maxLen = n; lsSet('wh_cfg_v2', CFG);       // batas panjang di Syarat jadi trap ikut kalau sebelumnya di batas atas
   EO = null; setGM('brutal'); toast(`Ranked (${RNAME[n]})`);
 }
 function setGameMode(m) {      // Normal, Brutal (tanpa ban), atau Ranked (ban, panjang Normal/Legend/Mythic)
@@ -1196,9 +1196,9 @@ function oddsBar(get) {                                          // get(L) = bat
     if (v) v.textContent = Math.round(pct);
     if (t) t.classList.toggle('dis', L > M);
   }
-  const ti = $('oddsTitle'); if (ti) ti.textContent = RND.on ? `Peluang Sekarang · Ronde ${RND.n}` : 'Peluang Sekarang';
+  const ti = $('oddsTitle'); if (ti) ti.textContent = RND.on ? `Peluang sekarang · Ronde ${RND.n}` : 'Peluang sekarang';
   const s = $('oddsSum'); if (s) s.textContent = '';
-  const ms = $('oddsMaxSum'); if (ms) ms.textContent = Math.abs(msum - 100) < 0.05 || msum === 0 ? '' : `Total ${(Math.round(msum * 10) / 10).toLocaleString('id-ID')}% — otomatis dinormalkan`;      // jumlah desimal sering meleset di belakang koma (99,99999…): dibulatkan, dan dianggap 100 kalau selisihnya kecil
+  const ms = $('oddsMaxSum'); if (ms) ms.textContent = Math.abs(msum - 100) < 0.05 || msum === 0 ? '' : `Total ${(Math.round(msum * 10) / 10).toLocaleString('id-ID')}% (dinormalkan)`;      // jumlah desimal sering meleset di belakang koma (99,99999…): dibulatkan, dan dianggap 100 kalau selisihnya kecil
 }
 const oddsFit = el => { el.style.width = (String(el.value === '' ? 0 : el.value).length + 0.3) + 'ch'; };   // lebar kolom = jumlah digit, jadi % ikut bergeser
 function oddsPreview(el) { oddsBar(L => $('od' + L).value); }
@@ -1230,7 +1230,7 @@ const oddsVal = L => (ODP && ODP.m === om()) ? ODP.pct[L] : ODDS[om()][L];
 function oddsObsRender() {
   const el = $('oddsObs'); if (!el) return;
   const m = om(), o = oddsObs(m), rows = [1, 2, 3, 4, 5, 6, 7];      // semua panjang tampil, walau 0%
-  const body = o.total ? `<table class="bltab mst"><thead><tr><th>Panjang</th><th class="r">Muncul</th><th class="r">Peluang</th></tr></thead><tbody>${rows.map(L => `<tr${o.cnt[L] ? '' : ' style="opacity:.5"'}><td>${L} huruf</td><td class="r">${o.cnt[L].toLocaleString('id-ID')}</td><td class="r">${o.pct[L].toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table><small>${o.total.toLocaleString('id-ID')} scan dari ${o.nm.toLocaleString('id-ID')} match. Awalan yang baru muncul di satu match dihitung 0,6×.</small><button type="button" class="oddsapply" onclick="oddsApplyObs()"><span class="ms">calculate</span> Pakai sebagai Batas Maksimal</button><button type="button" class="oddsapply" onclick="btRun()"><span class="ms">science</span> Uji akurasi prediksi</button><div id="btOut">${BTHTML}</div>` : '<small>Belum ada scan tersimpan untuk mode ini.</small>';
+  const body = o.total ? `<table class="bltab mst"><thead><tr><th>Panjang</th><th class="r">Muncul</th><th class="r">Peluang</th></tr></thead><tbody>${rows.map(L => `<tr${o.cnt[L] ? '' : ' style="opacity:.5"'}><td>${L} huruf</td><td class="r">${o.cnt[L].toLocaleString('id-ID')}</td><td class="r">${o.pct[L].toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table><small>${o.total.toLocaleString('id-ID')} scan dari ${o.nm.toLocaleString('id-ID')} match. Awalan yang baru muncul di satu match dihitung 0,6×.</small><button type="button" class="oddsapply" onclick="oddsApplyObs()"><span class="ms">calculate</span> Pakai sebagai Batas maksimal</button><button type="button" class="oddsapply" onclick="btRun()"><span class="ms">science</span> Uji akurasi prediksi</button><div id="btOut">${BTHTML}</div>` : '<small>Belum ada scan tersimpan untuk mode ini.</small>';
   el.innerHTML = `<details class="oddsacc"${OBSOPEN ? ' open' : ''} ontoggle="OBSOPEN=this.open"><summary><span class="ms">calculate</span> Dari match tersimpan<span class="ms ch">expand_more</span></summary><div class="oddsacb">${body}</div></details>`;
 }
 function btRun() {      // uji mundur: untuk tiap ronde yang katanya diketahui, hitung peluang awalan berikutnya dari data match LAIN, lalu cocokkan dengan awalan yang benar-benar muncul
@@ -1286,7 +1286,7 @@ function oddsTrayRender() {
   const adm = !!(window.WH_CLOUD && window.WH_CLOUD.on && window.WH_CLOUD.isAdmin);
   el.innerHTML = `<div class="labtray otray"><button type="button" class="labcell use" onclick="oddsDraftSave(false)">Simpan Pribadi</button>${adm ? '<button type="button" class="labcell use" onclick="oddsDraftSave(true)">Jadikan Default</button>' : ''}<button type="button" class="labcell" onclick="oddsDraftCancel()">Batal</button></div>`;
 }
-function oddsApplyObs() {      // isi kotak Batas Maksimal di atas dengan angka dari match tersimpan; disimpan setelah dikonfirmasi lewat kotak melayang
+function oddsApplyObs() {      // isi kotak Batas maksimal di atas dengan angka dari match tersimpan; disimpan setelah dikonfirmasi lewat kotak melayang
   const m = om(), o = oddsObs(m); if (!o.total) { toast('Belum ada scan tersimpan untuk mode ini'); return; }
   ODP = { m, pct: o.pct }; oddsInputs();
 }
@@ -1306,7 +1306,7 @@ function oddsResetOwn() {
   ODDS_OWN = { normal: {}, brutal: {}, ranked: {} }; lsSet('wh_odds_own_v1', ODDS_OWN); RFULL_OWN = 0; lsSet('wh_rfull_own_v1', 0);
   oddsCompute(); RND.full = rfullEff(); EO = null; oddsInputs(); rndChanged(); toast('Kembali ke default admin');
 }
-let OM = null;                                   // mode yang sedang diedit di popup Peluang Spawn (kosong = mode aktif)
+let OM = null;                                   // mode yang sedang diedit di popup Peluang spawn (kosong = mode aktif)
 const om = () => OM || oddsKey();
 function oddsTab(k) { OM = k; ODP = null; EO = null; oddsInputs(); }
 function oddsTabsRender() {
@@ -1337,7 +1337,7 @@ function strength(e, rem, tot) {                    // satu batang tipis: isi 10
 // merah = awalan trap (lawan sulit menjawab), ↩ = lawan punya banyak jawaban yang bisa menjebak balik kita
 const chips = ts => `<div class="tails"><div class="tin">${ts.tails.filter(x => x.ok).sort((a, b) => a.t.length - b.t.length || a.p - b.p).map(x => x.ok
   ? `<i class="tc ${x.trap ? 'bad' : 'ok'}${x.back >= 0.5 ? ' cb' : ''}"${x.risky && !x.reg ? ` oncontextmenu="blMenu(event,'${x.t}');return false"` : ''} title="${x.trap ? 'Trap · ' : ''}Peluang ${pc(x.p)}${x.back >= 0.5 ? ' · Counter ' + Math.round(x.back * CFG.K) + (x.back >= 1 ? '+' : '') : ''}">${x.t}${sigSvg(x.p < 0.1 ? 1 : x.p < 0.25 ? 2 : x.p < 0.5 ? 3 : 4)}</i>`
-  : `<i class="tc no" title="${x.why === 'solve' ? 'Dicoret: tidak akan muncul karena solve awalan ini 1 atau kurang' : 'Dicoret: peluang munculnya 0%'}">${x.t}</i>`).join('')}</div></div>`;
+  : `<i class="tc no" title="${x.why === 'solve' ? 'Dicoret: solve awalan ini 1 atau kurang' : 'Dicoret: peluang munculnya 0%'}">${x.t}</i>`).join('')}</div></div>`;
 // defensif: 3 trap paling mungkin yang bisa DIKIRIM LAWAN KE KITA kalau kita menjawab kata ini (lewat jawaban balasannya)
 let BXK = '', BX = [];
 function bounceList() {                       // jawaban lawan yang mengembalikan awalan yang sedang kita jawab (berakhiran awalan itu dan awalan itu memang trap)
@@ -1355,7 +1355,7 @@ function dpills(ts) {
   const bx = CURA ? bounceList() : [];
   if (bx.length) { let bw = 0; ts.tails.forEach(x => { if (x.ok && bx.some(b => b.length > x.t.length && b.startsWith(x.t))) bw += x.p; }); if (bw > 0) tally.set(CURA, Math.max(tally.get(CURA) || 0, bw)); }
   // bolak-balik: trap yang dikirim balik lawan SAMA dengan awalan yang sedang kita jawab (esmus -> esmussar -> sardodesmus -> esmus lagi), diprioritaskan
-  if (BNC && bncShortOff()) [...tally.keys()].forEach(u => { if (u.length < 3) tally.delete(u); });      // Peringatan Trap Balik menyala: dua huruf diabaikan sesuai aturannya (setelah ronde tertentu, bila peluang spawnnya kecil); mati = tidak berubah
+  if (BNC && bncShortOff()) [...tally.keys()].forEach(u => { if (u.length < 3) tally.delete(u); });      // Peringatan Trap balik menyala: dua huruf diabaikan sesuai aturannya (setelah ronde tertentu, bila peluang spawnnya kecil); mati = tidak berubah
   const tr = [...tally].map(([u, w]) => [u, w, !!CURA && u === CURA]).sort((a, b) => b[2] - a[2] || b[1] - a[1] || b[0].length - a[0].length);
   if (!tr.length) return '';
   return `<div class="tails"><div class="tin">${tr.slice(0, 3).map(([u, , bo]) => { if (bo) return `<i class="tp bounce" oncontextmenu="return false"><span class="ms">repeat</span>${u}</i>`; const m = SM.get(u); return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${m ? gcolor(m.gi) : '#ff5f7e'}">${u}</i>`; }).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
@@ -1370,9 +1370,9 @@ function npills(ts) {
 }
 // pilihan info di samping kata = sekaligus strategi (tombol di header)
 const INFO_OPTS = [
-  ['def', 'Trap Untukku', 'Trap yang bisa lawan balikkan ke aku.', 'def'],
+  ['def', 'Trap untukku', 'Trap yang bisa lawan balikkan ke aku.', 'def'],
   ['sum', 'Ringkasan', 'Kena dan Dibalik, huruf akhir trap diwarnai.', 'def'],
-  ['spawn', 'Peluang Spawn', 'Awalan yang mungkin muncul untuk lawan.', 'off'],
+  ['spawn', 'Peluang spawn', 'Awalan yang mungkin muncul untuk lawan.', 'off'],
   ['new', 'Trap Baru', 'Tiga trap baru yang bisa muncul, sinyal = kekuatan.', 'off'],
   ['none', 'Bersih', 'Kata saja, tanpa info tambahan.', 'both'],
 ];
@@ -1436,7 +1436,7 @@ function restoreRsh() { const p = RSPREV && typeof RSPREV === 'object' ? RSPREV 
 const RSEX = ['spawn', 'tu'];      // info yang berdiri sendiri: menyalakan salah satunya mematikan semua yang lain
 function rsEx(w) { if (!RSHOW.spawn && !RSHOW.tu) return ''; const ts = TSM.get(w) || tailScan(w); return RSHOW.tu ? dpills(ts) : chips(ts); }
 const RSBASE = ['pill', 'ratio', 'trap', 'cnt'];
-let RSPREV = lsGet('wh_rshowp_v1', null);      // konfigurasi info kolom trap sebelum Peluang Spawn atau Trap Untukku dinyalakan, supaya bisa kembali ke sana
+let RSPREV = lsGet('wh_rshowp_v1', null);      // konfigurasi info kolom trap sebelum Peluang spawn atau Trap untukku dinyalakan, supaya bisa kembali ke sana
 function rshToggle(k) {
   const anyEx = RSEX.some(x => RSHOW[x]);
   if (RSEX.includes(k)) {
@@ -1478,7 +1478,7 @@ const sigSvg = (n, pre) => `<svg viewBox="0 0 19 9" width="19" height="9" aria-h
 function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awalan trap untuk lawan diberi warna yang sama dengan pil "Kena"
   const tr = ts.tails.filter(x => x.ok && x.trap); if (!tr.length || !(ts.pAny > 0)) return null;
   const L = Math.min(w.length, Math.max(...tr.map(x => x.t.length))), c = TRAP4[lvl5(ts.pAny)];
-  let h = ''; for (let i = 0; i < w.length; i++) h += i < na ? `<b>${w[i]}</b>` : i >= w.length - L ? `<span style="color:${c};font-weight:700">${w[i]}</span>` : w[i];
+  let h = ''; for (let i = 0; i < w.length; i++) h += i < na ? `<b>${w[i]}</b>` : i >= w.length - L ? `<span style="color:${c};font-weight:500">${w[i]}</span>` : w[i];
   return h;
 }
 function sideInfo(ts) {
@@ -1504,7 +1504,7 @@ function setStrat(v) {
 }
 // semua akhiran milik grupmu yang cocok dengan kata (peta akhiran -> {gi, si}), pakai peta supaya cepat
 // semua akhiran di grupmu ikut (termasuk yang 1 solve: kamus bisa belum lengkap); grup yang disembunyikan (g.off) tidak dihitung
-const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM] || capHit(s)) return; m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s), lc = adLast(s); m.set(s, { gi: g, rk: adRk(g) + (lc ? 0.005 : 0), si, suf: s, last: lc }); }); return m; };      // last = kesempatan terakhir (lempar koin): tetap dihitung trap, tampil pudar, di bawah Trap Habis biasa
+const sufMap = () => { const m = new Map(); GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM] || capHit(s)) return; m.set(s, { gi, si, suf: s }); }); }); adList().forEach((s, si) => { const g = adGi(s), lc = adLast(s); m.set(s, { gi: g, rk: adRk(g) + (lc ? 0.005 : 0), si, suf: s, last: lc }); }); return m; };      // last = kesempatan terakhir (lempar koin): tetap dihitung trap, tampil pudar, di bawah Trap habis biasa
 function allMatches(w, SM) {
   const n = w.length, out = [];
   for (let L = 1; L <= STATL && L < n; L++) { const x = SM.get(w.slice(n - L)); if (x) out.push(x); }
@@ -1536,7 +1536,7 @@ function setSide(show, store = true) {
   if (store) lsSet('wh_side', show);
 }
 const inPage = () => document.body.classList.contains('v-disc');
-function updSideBtn() { const b = $('sideBtn'); if (b) b.setAttribute('data-tip', 'Customize Trap'), b.removeAttribute('title'); }
+function updSideBtn() { const b = $('sideBtn'); if (b) b.setAttribute('data-tip', 'Atur trap'), b.removeAttribute('title'); }
 function selActive() { const c = document.body.classList; return c.contains('v-db') ? (DB.sel ? DB.sel.size : 0) : c.contains('v-kb') ? 0 : c.contains('v-disc') ? (DISC.sel ? DISC.sel.size : 0) : 0; }
 function sideGuard() { const on = !!selActive(), b = $('sideBtn'); if (b) b.classList.toggle('dis', on); if (on && !$('side').classList.contains('hide')) setSide(false, false); }
 function toggleSide() {
@@ -1699,14 +1699,14 @@ function trapSetPre(id) { setPreset(id); LASTGRP = 0; trapFillWhere(); fillTrapG
 let TRAPTIP = 0;
 function trapTip() {                                // area di bawah kolom akhiran tidak dibiarkan kosong
   const tips = [
-    'Tulis beberapa akhiran sekaligus, pisahkan dengan spasi atau koma. Contoh: yl yn ii.',
+    'Pisahkan dengan spasi atau koma. Contoh: yl yn ii.',
     `Akhiran dengan solve di atas ${CFG.maxSolve} bukan trap. Makin sedikit solve, makin berbahaya.`,
-    'Satu akhiran hanya bisa ada di satu grup. Menambahkannya ke grup lain memindahkannya.',
+    'Satu akhiran hanya di satu grup. Menambah ke grup lain berarti memindah.',
     `Mode ${modeName()} menerima akhiran maksimal ${MAXABS[GM]} huruf${rk() ? `; yang lebih panjang dari ${RNAME[LEN]} redup dan baru aktif di tingkat lebih tinggi` : ''}.`,
-    'Tekan Enter untuk menambah. Dialog tetap terbuka untuk akhiran berikutnya.',
-    'Ubah mode atau preset di bagian atas dialog untuk memasukkan trap ke daftar lain.'
+    'Enter untuk menambah. Dialog tetap terbuka.',
+    'Ganti mode atau preset di atas untuk memasukkan ke daftar lain.'
   ];
-  return `<div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);font-size:12.5px;line-height:1.55"><span class="ms" style="font-size:18px;margin:0;color:var(--warn)">lightbulb</span><span>${tips[TRAPTIP % tips.length]}</span></div>`;
+  return `<div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px dashed var(--line);border-radius:var(--r-m);color:var(--mute);font-size:12.5px;line-height:1.55"><span class="ms" style="font-size:18px;margin:0;color:var(--warn)">lightbulb</span><span>${tips[TRAPTIP % tips.length]}</span></div>`;
 }
 function trapPreview() {                            // pratinjau langsung: akhir, solve, dan peringatan untuk tiap akhiran yang diketik
   const parts = [...new Set($('trapIn').value.toLowerCase().split(/[\s,;]+/).map(clean).filter(Boolean))];
@@ -1736,7 +1736,7 @@ const SC_DEFS = [
   { id: 'len5', label: 'Ranked Normal (5 huruf)', def: 'Alt+5', run: () => setLen(5) },
   { id: 'len6', label: 'Ranked Legend (6 huruf)', def: 'Alt+6', run: () => setLen(6) },
   { id: 'len7', label: 'Ranked Mythic (7 huruf)', def: 'Alt+7', run: () => setLen(7) },
-  { id: 'newstart', label: 'Awalan baru dari game (putus rantai scan)', def: 'Alt+N', run: () => { INF.prev = ''; INF.at = 0; toast('Rantai scan diputus. Scan berikutnya dianggap awalan baru dari game'); } },
+  { id: 'newstart', label: 'Awalan baru dari game (putus rantai scan)', def: 'Alt+N', run: () => { INF.prev = ''; INF.at = 0; toast('Rantai scan diputus. Scan berikutnya dihitung awalan baru'); } },
   { id: 'reset', label: 'Reset terpakai', def: 'Alt+R', run: () => resetUsed() },
   { id: 'savematch', label: 'Simpan match', def: 'Alt+S', run: () => msOpenSave() },
   { id: 'player', label: 'Cari player', def: 'Alt+P', run: () => plOpen() },
@@ -1754,7 +1754,7 @@ function comboOf(e) {                               // ubah kejadian tombol jadi
   parts.push(key); return parts.join('+');
 }
 // ---------- shortcut OCR: global lewat bridge Python, disinkronkan ke bridge.py (config.json) ----------
-const OCR_DEFS = [{ id: 'scan', label: 'Scan OCR', def: '\\' }, { id: 'region', label: 'Pilih Area OCR', def: "'" }, { id: 'scan_ban', label: 'Scan Ban', def: ']' }, { id: 'region_ban', label: 'Pilih Area Ban', def: '[' }];
+const OCR_DEFS = [{ id: 'scan', label: 'Scan OCR', def: '\\' }, { id: 'region', label: 'Pilih area OCR', def: "'" }, { id: 'scan_ban', label: 'Scan ban', def: ']' }, { id: 'region_ban', label: 'Pilih area Ban', def: '[' }];
 const OCR_MC = {};
 let OCR = Object.assign({ scan: '\\', region: "'", scan_ban: ']', region_ban: '[' }, lsGet('wh_ocrkeys_v1', {})), OCR_REC = null, OCR_PEND = false, OCR_MODS = new Set(), OCR_T = 0;
 const ocrFmt = h => (h || '').split('+').map(p => p.length === 1 ? p.toUpperCase() : p.split(' ').map(w => w.replace(/^./, c => c.toUpperCase())).join(' ')).join('+');
@@ -1803,7 +1803,7 @@ function applyShortcutTitles() {
   const set = (id, base, sid) => { const el = $(id); if (!el) return; el.setAttribute('data-tip', base + (SC[sid] ? ` (${SC[sid]})` : '')); el.removeAttribute('title'); };
   set('btnAddWord', 'Tambah kata', 'addWord'); set('btnAddTrap', 'Tambah trap', 'addTrap'); set('btnReset', 'Reset kata terpakai', 'reset');
   const o = (id, base, k) => { const el = $(id); if (!el) return; el.setAttribute('data-tip', base + (OCR[k] ? ` (${ocrFmt(OCR[k])})` : '')); el.removeAttribute('title'); };
-  o('btnScan', 'Scan OCR', 'scan'); o('banScanBtn', 'Scan Ban', 'scan_ban'); o('banAreaBtn', 'Pilih Area Ban', 'region_ban');
+  o('btnScan', 'Scan OCR', 'scan'); o('banScanBtn', 'Scan ban', 'scan_ban'); o('banAreaBtn', 'Pilih area Ban', 'region_ban');
 }
 function renderShortcuts() {
   $('scList').innerHTML = SC_DEFS.map(d => `<div class="srow"><span>${d.label}</span><button class="kbd${SC_REC === d.id ? ' rec' : ''}" onclick="scRecord('${d.id}')">${SC_REC === d.id ? 'Tekan tombol…' : (SC[d.id] || '— kosong —')}</button></div>`).join('') +
@@ -1908,7 +1908,7 @@ function moveSuffixToGroup(gi, si, v) {
   const hide = () => { cur = null; tip.style.display = 'none'; };
   function show(el) {
     const t = el.getAttribute('data-tip'); if (!t) return hide();
-    cur = el; { const tc = el.getAttribute('data-tipc'); if (tc) { const nl = t.indexOf('\n'), hd = nl < 0 ? (t.indexOf(' ') < 0 ? t : t.slice(0, t.indexOf(' '))) : t.slice(0, nl); tip.innerHTML = `<span style="${/^linear-gradient/.test(tc) ? `background:${esc(tc)};-webkit-background-clip:text;background-clip:text;color:transparent` : `color:${esc(tc)}`};font-weight:600">${esc(hd)}</span>${esc(t.slice(hd.length))}`; } else tip.textContent = t; } tip.style.display = 'block';
+    cur = el; { const tc = el.getAttribute('data-tipc'); if (tc) { const nl = t.indexOf('\n'), hd = nl < 0 ? (t.indexOf(' ') < 0 ? t : t.slice(0, t.indexOf(' '))) : t.slice(0, nl); tip.innerHTML = `<span style="${/^linear-gradient/.test(tc) ? `background:${esc(tc)};-webkit-background-clip:text;background-clip:text;color:transparent` : `color:${esc(tc)}`};font-weight:500">${esc(hd)}</span>${esc(t.slice(hd.length))}`; } else tip.textContent = t; } tip.style.display = 'block';
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     let x = r.left + r.width / 2 - w / 2, y = r.bottom + 7;
     if (y + h > innerHeight - 4) y = r.top - h - 7;                       // tidak muat di bawah -> taruh di atas
@@ -2037,191 +2037,179 @@ Object.assign(OPAC.def, (lsGet('wh_opac_v2', {}) || {}).def || {}); Object.assig
 const opacOf = k => Math.max(20, Math.min(100, +OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] || 100)) / 100;
 function renderView() {
   const off = CFG.strategy === 'off';
-  $('opacTitle').textContent = 'Opacity Kategori · ' + (off ? 'Ofensif' : 'Defensif');
-  $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Risiko</b><small>Jumlah balasan lawan yang dianggap pasti membalas.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div><div class="kbox"><div><b>Balasan Ekor Kuat</b><small>Balasan lawan yang masih boleh untuk ekor kuat.</small></div><div class="kin"><input class="num" type="number" min="0" value="${STRB}" onchange="setStrB(this.value)"><span>kata</span></div></div>`;
+  $('opacTitle').textContent = 'Opasitas kategori · ' + (off ? 'Ofensif' : 'Defensif');
+  $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas risiko</b><small>Jumlah balasan lawan yang dianggap pasti membalas.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div><div class="kbox"><div><b>Balasan ekor kuat</b><small>Balasan lawan yang masih boleh untuk ekor kuat.</small></div><div class="kin"><input class="num" type="number" min="0" value="${STRB}" onchange="setStrB(this.value)"><span>kata</span></div></div>`;
   const RSH = [['pill', 'Solve', 'Sisa solve. Menyala mulai sisa 4, makin sedikit makin merah.', C_SOLVE, `<span class="rp rk-pill" style="--gc:${C_SOLVE};--fl:100%">5/5</span>`],
-    ['ratio', 'Rasio', 'Katamu banyak, jawaban lawan sedikit. Makin kuat, makin enak dipakai.', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">Kuat${sigSvg(3)}</span>`],
+    ['ratio', 'Rasio', 'Kata kamu banyak, jawaban lawan sedikit. Makin kuat, makin bagus.', C_RATIO, `<span class="rp rk-ratio" style="--gc:${SIG4[2]};--fl:100%">Kuat${sigSvg(3)}</span>`],
     ['trap', 'Trap', 'Peluang lawan kena trapmu. Hijau tinggi, kuning sedang, redup tidak ada.', '#a3e635', dot5('target', DOT_TRAP, 'Peluang Trap', false, 3, 0.7)],
     ['cnt', 'Risiko', 'Peluang lawan menjebak balik. Hijau kecil, merah besar.', '#fbbf24', dot5('bolt', DOT_CNT, 'Peluang Counter', false, 3, 0.6)]];
   const exi = (k, n, d, col) => `<div class="irow${RSHOW[k] ? ' on' : ''}" role="button" tabindex="0" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${infoSample(k === 'tu' ? 'def' : k)}</span></div>`;
-  const spw = exi('spawn', 'Peluang Spawn', 'Awalan yang bisa muncul beserta peluangnya.', '#4ade80') + exi('tu', 'Trap Untukku', 'Trap yang bisa lawan balikkan ke aku.', '#ff5f7e');
+  const spw = exi('spawn', 'Peluang spawn', 'Awalan yang bisa muncul beserta peluangnya.', '#4ade80') + exi('tu', 'Trap untukku', 'Trap yang bisa lawan balikkan ke aku.', '#ff5f7e');
   $('rshBody').innerHTML = [...RSH].sort((a, b) => RORD.indexOf(a[0]) - RORD.indexOf(b[0])).map(([k, n, d, col, ic]) =>
     `<div class="irow rdrag${RSHOW[k] ? ' on' : ''}" role="button" tabindex="0" draggable="true" data-k="${k}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></div>`).join('').replace(/class="irow rdrag/g, RSEX.some(x => RSHOW[x]) ? 'style="opacity:.5" class="irow rdrag' : 'class="irow rdrag') + spw;
   const SP = [['def', 'Defensif', 'Utamakan kata yang aman dari balasan lawan.'], ['off', 'Ofensif', 'Utamakan kata yang paling menjebak lawan.']];
   $('stratPick').innerHTML = SP.map(([k, n, d]) => `<button class="irow${(k === 'off') === off ? ' on' : ''}" onclick="setStrat('${k}')"><span class="ms">${(k === 'off') === off ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('');
-  $('stratNow').textContent = 'Sekarang: ' + (off ? 'Ofensif' : 'Defensif'); $('infoTitle').textContent = 'Info Di Samping Kata · ' + (off ? 'Ofensif' : 'Defensif');
+  $('stratNow').textContent = 'Sekarang: ' + (off ? 'Ofensif' : 'Defensif'); $('infoTitle').textContent = 'Info di samping kata · ' + (off ? 'Ofensif' : 'Defensif');
   const cur = infoOf();
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span>${infoSample(k) ? `<span class="rsic" style="gap:4px;flex:none">${infoSample(k)}</span>` : ''}</button>`).join('');
-  const names = CFG.strategy === 'off' ? ['Menjebak Kuat', 'Menjebak Sedang', 'Lemah'] : ['Aman', 'Bisa Dibalas Trap', 'Berisiko'];
+  const names = CFG.strategy === 'off' ? ['Menjebak Kuat', 'Menjebak Sedang', 'Lemah'] : ['Aman', 'Bisa dibalas trap', 'Berisiko'];
   $('viewBody').innerHTML = [[0, names[0]], [1, names[1]], [2, names[2]], ['n', CFG.strategy === 'off' ? 'Percuma' : 'Dihindari']].map(([k, n]) =>
     `<label class="orow"><span>${n}</span><input type="range" min="20" max="100" step="5" value="${Math.round(opacOf(k) * 100)}" oninput="setOpac('${k}',this.value)"><em id="opv${k}">${Math.round(opacOf(k) * 100)}%</em></label>`).join('');
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
+// Changelog per komponen. d = tanggal rilis. Bridge: v = nomor versi Bridge (sama dengan konsol dan pembaruan Bridge).
 const BR_LOG = [
-  { v: '21', d: '2026-11-10T11:00:00+08:00', t: ['Scan pertama dan scan sesudah jeda lama (ronde baru, huruf diacak ulang setelah ada yang kalah) dikonfirmasi dengan bacaan kedua dan ketiga sampai dua bacaan berturut-turut sama, supaya tidak terbaca di tengah layar yang masih berganti'] },
-  { v: '20', d: '2026-11-09T20:46:00+08:00', t: ['Scan ban melebar sendiri ke atas atau bawah kalau teks putih menyentuh tepi area (baris ban terpotong), lalu membaca ulang; gambar Last Scanned ban memakai area yang sudah diperluas', 'Scan awalan juga melebar ke atas atau bawah kalau kotak putihnya terpotong di tepi atas atau bawah (selain kiri dan kanan yang sudah ada)'] },
-  { v: '19', d: '2026-11-09T20:25:00+08:00', t: ['Scan yang hasilnya sama dengan scan sebelumnya yang baru saja terjadi menangkap layar ulang sampai sekitar 1 detik, supaya awalan baru terbaca walau layar game belum sempat berganti'] },
-  { v: '18', d: '2026-11-09T02:43:00+08:00', t: ['Area ban menyimpan gambar terakhir yang dibaca, jadi klik area ban di peta membuka Last Scanned', 'Area awalan dan ban bisa diatur lewat angka dimensi dari web (kiri, atas, lebar, tinggi)'] },
-  { v: '17', d: '2026-11-09T01:30:00+08:00', t: ['Popup status Bridge menampilkan peta area yang dipilih di layar, dengan gambar scan terakhir'] },      // v = nomor versi Bridge (sama dengan yang tampil di konsol dan dipakai pembaruan otomatis)
-  { v: '16', d: '2026-11-08T00:10:39+08:00', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar sendiri kalau huruf di tepi terpotong', 'Awalan berhuruf depan J (“jo”, “ja”) terbaca utuh; hasil ragu dibaca ulang'] },
-  { v: '15', d: '2026-11-07T20:57:10+08:00', t: ['Tulisan “NO BANS” di panel ban tidak lagi terbaca sebagai awalan'] },
-  { v: '14', d: '2026-11-07T16:29:44+08:00', t: ['Area scan dan shortcut tersimpan di folder pengguna, tidak hilang saat Bridge diperbarui', 'Penyimpanan pengaturan lebih aman'] },
-  { v: '13', d: '2026-11-07T16:15:43+08:00', t: ['Scan ban jauh lebih cepat dan akurat (potong per kata, baca ulang tiap kata)', 'Judul panel ban disaring lebih rapi', 'Bacaan ragu dibaca ulang diam-diam di latar belakang'] },
-  { v: '12', d: '2026-11-07T15:29:07+08:00', t: ['Mengeklik jendela konsol tidak lagi membekukan Bridge'] },
-  { v: '11', d: '2026-11-07T15:17:41+08:00', t: ['Scan awalan memberi beberapa kemungkinan bacaan', 'Jalur cepat (2 bacaan), baca ulang teliti hanya saat ragu', 'Ban dibaca per sisi (kamu dan lawan)'] },
-  { v: '10', d: '2026-11-07T14:33:47+08:00', t: ['Konsol berwarna dengan banner 426800', 'Peringatan teknis disembunyikan'] },
-  { v: '9', d: '2026-11-07T13:39:41+08:00', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, pembaruan otomatis bertanda tangan'] },
+  { v: '21', d: '2026-11-10', t: ['Scan pertama dan scan setelah jeda lama dibaca ulang sampai dua bacaan sama'] },
+  { v: '20', d: '2026-11-09', t: ['Area scan awalan dan ban melebar saat teks terpotong di tepi', 'Gambar Scan terakhir ban memakai area yang sudah diperluas'] },
+  { v: '19', d: '2026-11-09', t: ['Scan yang hasilnya sama dengan sebelumnya ditangkap ulang sampai 1 detik'] },
+  { v: '18', d: '2026-11-09', t: ['Area ban menyimpan gambar terakhir; klik area ban di peta membuka Scan terakhir', 'Area bisa diatur lewat angka dimensi dari web'] },
+  { v: '17', d: '2026-11-09', t: ['Popup status menampilkan peta area dan gambar scan terakhir'] },
+  { v: '16', d: '2026-11-08', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar saat huruf di tepi terpotong', 'Awalan berhuruf depan J terbaca utuh'] },
+  { v: '15', d: '2026-11-07', t: ['“NO BANS” tidak lagi terbaca sebagai awalan'] },
+  { v: '14', d: '2026-11-07', t: ['Area scan dan shortcut disimpan di folder pengguna, tidak hilang saat update'] },
+  { v: '13', d: '2026-11-07', t: ['Scan ban lebih cepat dan akurat'] },
+  { v: '12', d: '2026-11-07', t: ['Klik jendela konsol tidak lagi membekukan Bridge'] },
+  { v: '11', d: '2026-11-07', t: ['Scan awalan memberi beberapa kandidat bacaan', 'Ban dibaca per sisi (kamu dan lawan)'] },
+  { v: '10', d: '2026-11-07', t: ['Konsol berwarna dengan banner 426800'] },
+  { v: '9', d: '2026-11-07', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, update bertanda tangan'] },
 ];
 const WEB_LOG = [
-  { v: '1.33', d: '2026-12-07T02:36:00+08:00', t: [
-    'Pencarian utama: hasil pencarian internet dan dataset unggahan sekarang selalu tampil di bagian bawah kolom pencarian, bahkan ketika kata di kamus masih memiliki solve (baik dari scan OCR maupun ketik manual)'] },
-  { v: '1.32', d: '2026-12-07T00:50:00+08:00', t: [
-    'Keamanan halaman login: kode HTML dan JavaScript aplikasi utama dipisah dari halaman login (index.html) dan dipindahkan ke bundel terproteksi di server (/api/bundle)',
-    'Pengunjung yang belum login atau belum disetujui admin tidak lagi bisa melihat struktur maupun cara kerja aplikasi lewat View Source (Ctrl+U) atau akses langsung file skrip; kode aplikasi baru dikirim setelah sesi dan perangkat diverifikasi oleh Supabase'] },
-  { v: '1.31', d: '2026-11-10T16:30:00+08:00', t: [
-    'Adaptif: awalan yang muncul lagi tepat setelah solve terakhirnya kamu pakai kini langsung ditandai habis (trap terbunuh), tidak tertinggal di Trap Habis',
-    'Blacklist: awalan di blacklist dianggap tidak bisa spawn sama sekali, jadi tidak lagi ikut peluang spawn atau ekor kuat',
-    'Trap Balik: ikon muncul mulai sisa solve yang bisa diatur, dan dua huruf setelah ronde tertentu hanya dipantau bila peluang spawnnya cukup; pil Trap Untukku ikut aturan dua huruf ini saat Trap Balik menyala',
-    'Posisi: blok yang digabung tampil jadi satu kotak (tombol Pisah); Serangan Dari Ban tidak bisa digabung',
-    'Menu Strategi: pilihan Defensif atau Ofensif jadi bagian akordion pertama (dengan penjelasan) bersama Batas Risiko, bukan tombol di atas; judul Info Di Samping Kata dan Opacity menyebut strategi yang sedang berlaku',
-    'Pengaturan Match pindah ke menu Strategi; semua pengaturan di sana berbentuk akordion, satu bagian terbuka sekali waktu',
-    'Mode Compact: jatah tampil per trap, bisa diatur per trap lewat dropdown di nama kotak grup; kotak angka tanpa bingkai',
-    'Blacklist: tab Unchecked juga memuat awalan Unchecked dari match, dengan hitungan munculnya',
-    'Ekor kuat: boleh punya sampai 3 jawaban lawan yang menjebak balik (bisa diatur di Strategi, Balasan Ekor Kuat); tidak lagi grup terpisah, masuk kategori teratas strategi dan diurutkan paling atas',
-    'Penyimpanan match: tombol Prediksi Giliran di bar pilihan (memprediksi giliran pertama match terpilih, yang diisi manual tidak ditimpa); border bar abu, hanya Hapus yang merah',
-    'Info Di Kolom Trap: keluar dari Peluang Spawn atau Trap Untukku mengembalikan konfigurasi sebelumnya; chip Peluang Spawn diurutkan pendek ke panjang sehingga 2 dan 3 huruf memudar lebih dulu, 6 dan 7 huruf paling tahan',
-    'Eksplor Kata Baru: sumber kata yang sudah diunggah bisa disembunyikan (ikon mata) tanpa dihapus',
-    'Eksplor Kata Baru (dulu Eksplor Solve Baru): mode Akhiran untuk mencari kata baru berakhiran tertentu dari file unggahan, dengan tab Awalan dan Akhiran beserta jumlahnya; istilah solve diganti kata',
-    'Eksplor Solve Baru: sumber opsional PubChem dan ChEBI (nama senyawa kimia), mati secara bawaan; kata yang sama dari beberapa sumber tampil sekali',
-    'Eksplor Kata Baru: sumber opsional Imbuhan yang menebak bentuk kata dari kamusmu dengan imbuhan pilihanmu (akhiran, awalan dengan perubahan bunyi me- dan pe-, dan imbuhan gabungan seperti ke-an dan me-kan), mati secara bawaan dan tidak ada imbuhan terpilih sejak awal; hanya kata dasar yang terbukti bisa berimbuhan yang dipakai; pencarian kata di internet kini juga memakai file txt yang kamu unggah dan kata yang sama persis dengan yang dicari',
-    'Impor dan Ekspor: Valid trap punya barisnya sendiri (sebelumnya hanya Blacklist yang bisa diekspor), jumlah dan isinya sama dengan tab Valid (termasuk yang pernah muncul di scan, bukan hanya yang ditandai manual)',
-    'Pencarian internet saat kata habis: hasil dikelompokkan menurut sumbernya (GBIF, Wikipedia, Wiktionary, file unggahan, PubChem, ChEBI, lalu Imbuhan), dua kolom (juga di layar kecil, pilnya disembunyikan bila tidak muat), dan pil hanya menandai sumber tambahan serta Unverified',
-    'Eksplor Kata Baru: pilihan imbuhan dipindah ke popup (tombol Pilih imbuhan) supaya panel sumber online tetap ringkas',
-    'Blacklist: tooltip kolom Prediksi dipersingkat jadi tiga baris',
-    'Blacklist: kolom Prediksi menampilkan angkanya walau datanya belum cukup (0/0,0 bila belum ada), dengan opacity dipudarkan',
-    'Blacklist: urutan kolom Prediksi menaruh awalan tanpa data di paling bawah, naik atau turun (sebelumnya tanpa data muncul paling atas saat diurutkan turun, sehingga semuanya tampak 0,0)',
-    'Trap Balik: Peluang Dua Huruf berupa sinyal yang digeser (0, 25, 50, 75, 100 persen) dengan warna dan batang mengikuti sinyal peluang lain',
-    'Eksplor Kata Baru: judul rincian jadi Sudah ada dan tombol Dicek serta Pencarian tetap di kanan judul, tidak turun ke baris bawah',
-    'Adaptif: awalan yang sudah pernah muncul di scan tapi hampir tidak ada di kamusmu (mis. nator) kini masuk Adaptif sebagai sisa 1 solve, tidak lagi dilewati atau langsung dianggap habis',
-    'Scan: bacaan alternatif Bridge hanya dipakai bila panjangnya sama, sehingga ii tidak lagi dikoreksi menjadi i',
-    'Menu Strategi: pilihan Peluang Spawn dan Trap Untukku berbentuk bulatan (pilihan tunggal), deskripsi pilihan diringkas jadi satu baris, jarak antar akordion dirapatkan',
-    'Menu Strategi: Info Di Samping Kata dan Opacity Kategori masuk ke dalam akordion Strategi; hanya Info Di Kolom Trap yang terpisah',
-    'Blacklist: tooltip kolom Prediksi menyebut data prediksi yang terkumpul dan yang masih perlu bila datanya belum cukup',
-    'Blacklist: tombol pindah massal berwarna menurut tujuannya (Valid hijau, Blacklist merah)',
-    'Pencarian internet bertingkat: Wiktionary, Wikipedia, dan GBIF genus dan famili dulu (cepat), lalu epitet spesies GBIF, PubChem, dan ChEBI menyusul dan menambah hasil; tiap permintaan dibatasi 6 detik dan penantian total 8 detik; kata yang sudah ditemukan langsung tampil, dan sumber yang terlambat tetap menambah hasil saat selesai',
-    'Pencarian internet saat kata habis: hasil tiap sumber langsung tampil begitu selesai (tidak menunggu yang paling lambat), dan hanya sumber yang dinyalakan yang dicari',
-    'Eksplor Solve Baru: opsi GBIF Termasuk epitet spesies (kata kedua nama ilmiah, mis. aliumbellatus), mati secara bawaan',
-    'Info Di Kolom Trap: pilihan Peluang Spawn dan Trap Untukku, saling mematikan dengan info lain'] },
-  { v: '1.30', d: '2026-11-09T21:19:00+08:00', t: [
-    'Bridge: pilihan Batas keyakinan scan (Tidak Ada, Normal, Ekstrem) di popup Bridge; scan yang ragu dibaca ulang, dan bila tetap ragu tidak dicatat ke kemunculan, prediksi, atau match',
-    'Bridge: Pilih Area membuka dialog Crop di Layar atau Tulis Dimensi tanpa mengubah default; bagian Edit Default Area memakai logo A··· untuk awalan',
-    'Bridge: area scan default disimpan sebagai pecahan layar dan ikut akun, jadi otomatis menyesuaikan ukuran layar baru; saat ukuran layar berubah, area di Bridge ikut disesuaikan',
-    'Pengaturan batas keyakinan scan, shortcut, dan tabel eksperimen ban ikut tersimpan di akun',
-    'Scan ban: peringatan "Area ban mungkin terpotong" kalau ban yang terbaca kurang dari jumlah slot (Legend 7 ban, Mythic 8 ban)',
-    'Toast dan pil Memindai tidak lagi saling menimpa: yang baru muncul di posisi normal, yang lama naik ke atas dengan warna lebih pudar',
-    'Pintasan baru: Alt+B membuka Blacklist Trap, Alt+V membuka daftar Valid untuk menambah trap valid; Tambah kata pindah dari Alt+W ke Alt+K',
-    'Kotak Terpakai diganti tombol Instant Delete: kalau menyala, kolom cari dikosongkan otomatis saat diklik lagi; statusnya ikut tersimpan di akun',
-    'Situs diedit langsung di folder site; update_site.bat tidak lagi menyalin atau menghapus apa pun'] },
-  { v: '1.29', d: '2026-11-09T13:00:00+08:00', t: [
-    'Data kekuatan prediksi awalan kini tersimpan di akun (Supabase), ikut pindah antar perangkat',
-    'Peluang Spawn: tombol Uji akurasi prediksi di Dari match tersimpan. Menguji ronde yang katanya diketahui dari data match lain, membandingkan tanpa dan dengan pengali bukti, dan menyarankan pengali terbaik',
-    'Awalan yang pernah benar-benar muncul di scan (atau ditandai valid) boleh melewati Min. Kata Akhir, asalkan Rasio Minimal tetap terpenuhi, jadi trap valid dengan akhiran sedikit seperti lidae tetap masuk Adaptif dan dikenali sebagai trap tanpa membuat semua awalan jadi trap',
-    'Serangan Dari Ban: trap yang sisa solve-nya 3 atau kurang (mis. lidae saat idae diban) masuk blok Trap Habis atau Sisa 1/2/3 sesuai urutan di Posisi, bukan blok Serangan Dari Ban',
-    'Pengaturan Match, Peringatan Trap Balik (bukan lagi di Strategi, berlaku di Defensif maupun Ofensif, dengan pilihan memindahkan jawaban ke kelompok di bawah atau hanya memberi border): jawaban yang bisa dibalas lawan dengan trap sisa solve 3 atau kurang (trap barusan atau trap adaptif lain) ditaruh di bawah daftar Dihindari dalam dua kelompok, berborder gradien (merah-hijau untuk trap awalan yang sedang kamu jawab, merah-oranye untuk trap lain) yang makin tebal dan menyala menurut sisa solve, mulai sisa 3',
-    'Kolom kiri: kata dengan ekor kuat (solve awalannya sedikit dan tidak ada jawaban lawan yang bisa menjebak balik, mis. ds) dikelompokkan dan selalu paling atas, 2 huruf dulu, lalu 3, 4, dan seterusnya, di semua mode dan strategi',
-    'Pencarian awalan satu huruf (hasil sangat banyak): Mode Compact otomatis aktif, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semua trap kebagian, kata lain dihitung 100 per tahap dimulai dari yang risiko dibalasnya paling kecil (urutan kasar dari ekor 2 huruf), daftar Percuma/Dihindari disembunyikan sampai dibuka, dan ada batas waktu agar tampilan pertama cepat. Mode Compact tidak lagi membuat grup yang di bawah kehabisan jatah',
-    'Pengaturan Match: Mode Compact membatasi jumlah kata yang tampil di tiap grup dan blok Adaptif di kolom kanan (batas bawaan dan batas per blok), sisanya lewat tombol Lihat +N'] },
-  { v: '1.28', d: '2026-11-09T05:23:00+08:00', t: [
-    'Match: profil Semua Lawan (Alt+P, baris teratas) dan tabel Trap Yang Mengalahkanmu, dari awalan terakhir di match yang kalah',
-    'Rincian match, Urutan Scan: kata yang pilihannya cuma satu langsung dipasang (ditandai Prediksi), filter Belum Terisi menampilkan baris sesudahnya sebagai konteks (isinya dipudarkan), dikelompokkan dengan garis pemisah yang lebih tebal, dan seret pindah dimatikan, dan titik tiga yang punya tebakan berwarna putih sedangkan yang tidak punya berwarna abu pudar; awalan yang sama dua kali berturut-turut (mis. ii lalu ii) kini dideteksi sebagai ronde nyata bila hanya satu kata yang cocok (mis. iii), berapa pun jedanya',
-    'Rincian match: Giliran Pertama yang bertentangan dengan hasil diberi peringatan dan tombol Prediksi ulang; mengubah Status ikut memperbarui prediksi otomatisnya; Trap Pembunuh menampilkan semua awalan',
-    'Titik tiga tanpa tebakan mencari kata di basis data unggahan (Eksplor Kata Baru) dan internet lewat menu pilihan; dua scan berurutan yang tidak punya kandidat kamus kini dicocokkan dengan basis data unggahan dan internet, dan kata yang cocok dicatat terpakai',
-    'Rincian match, Urutan Scan: tombol Belum Terisi menyaring ronde yang katanya belum ada (bertitik tiga); titik tiga tanpa tebakan bisa diklik untuk mencari kata di internet; kata hasil deteksi otomatis yang tersimpan di baris sesudahnya kini dikembalikan ke barisnya',
-    'Semua kotak rincian awalan: kata pemicu dan solve yang sudah terpakai tetap tampil di bagian akhir, dipudarkan, dengan tooltip yang menjelaskan alasannya',
-    'Mode Adaptif, tab Ringkasan: kolom Kekuatan (pil Lemah sampai Ganas dihitung dari total solve awal, bukan sisa, jadi trap yang solve-nya habis tidak otomatis terbaca Ganas) dan klik awalan membuka rincian kata pemicu dan solve',
-    'Match: label Pemenang jadi Status; tabel ban di rincian match punya tombol edit di tengah header untuk mengubah Ban Kamu dan Ban Lawan; Batas keyakinan scan berupa dropdown',
-    'Mode Adaptif, tab Ringkasan: awalan yang belum masuk grup Adaptif kini diberi alasannya (misalnya akhiran kurang dari minimal atau di luar Cakupan Trap)'] },
-  { v: '1.27', d: '2026-11-09T02:20:00+08:00', t: [
-    'Match: Alt+P membuka kotak Search Player dengan saran nama dari match tersimpan; pilih untuk membuka profilnya',
-    'Match: profil lawan punya tabel Rekomendasi yang Harus Kuban dan Prediksi Trap Berdasarkan Apa yang Dia Ban (pil seperti sidebar, klik awalan membuka rinciannya); Trap Andalan dipindah ke bawah',
-    'Match: kolom Mode di Ubah match, dialog konfirmasi saat menutup tanpa menyimpan, dan filter Status dan Mode berupa dropdown dengan Ranked per panjang (5, 6, 7)',
-    'Match: titik prediksi kata punya tooltip, kata beda warna di tabel scan menjelaskan sebabnya, dan menu tambah ke grup memakai label adaptif',
-    'Bridge: area awalan dan ban punya tombol Kembalikan ke Default, dan perubahan area lewat Pilih Area tidak mengubah default',
-    'Blacklist Trap: tab Unchecked punya kolom Muncul (merah 0, kuning 1, hijau 2 atau lebih) dan Prediksi (muncul sungguhan dibanding yang diharapkan, dengan sinyal: merah hampir pasti tidak muncul, kuning belum cukup data, lime pernah muncul sekali, hijau beberapa kali); dicatat per ronde nyata, urutan awal dari yang paling merah',
-    'Peluang Spawn: tiap ronde nyata (kata yang dimainkan dan awalan sesudahnya) dicatat, lalu peluang tiap awalan dikalibrasi dari data itu terhadap peluang per panjang di pengaturan, dengan prior menurut kelas trap atau bukan trap. Aktif sejak ronde pertama dan bergeser pelan seiring data bertambah. Dari match tersimpan menghitung awalan yang baru muncul di satu match 0,6x',
-    'Solve baru hilang setelah game benar-benar tahu solve terakhir terpakai, dan Ekspor satu match ke JSON'] },
-  { v: '1.26', d: '2026-11-09T03:30:00+08:00', t: [
-    'Ban: Set to Default berupa tulisan sejajar dengan judul kolom; tombol Salin di tab Default dan penjelasan di atas menu dihapus; tabel Eksperimen hanya berpemisah setelah kolom Awalan dan sebelum kolom tambah; Pakai dan Batal di kotak pilihan berupa sel penuh',
-    'Peluang Spawn: tiap bagian dipisah garis selebar popup; Dari match tersimpan jadi akordion berisi tabel semua panjang 1 sampai 7 huruf (termasuk 0%), penjelasan bahwa hasilnya mengisi Batas Maksimal, dan saklar Simpan sebagai default untuk admin',
-    'Match: bilah hapus massal berupa kotak melayang dengan jumlah terpilih dan tombol Hapus selebar sel',
-    'Match: tooltip ban memakai judul Mixed bergradien dengan penjelasan lebih singkat, dan status trap mengikuti pengaturan trap (akhiran minimal, solve maksimal, rasio, panjang)',
-    'Match: awalan dan kata di tabel urutan scan berupa teks biasa, kotak isian baru muncul saat baris diedit; ada heading # dan garis setelah nomor; kata yang belum diketahui tertulis Belum Diisi'] },
-  { v: '1.25', d: '2026-11-09T02:10:00+08:00', t: [
-    'Peluang: kotak Dari match tersimpan menghitung peluang tiap panjang awalan dari semua scan di match tersimpan mode itu; Pakai angka ini mengisinya untuk akunmu, atau jadi default semua akun bila admin menyalakan saklar default',
-    'Impor dan Ekspor: baris Match tersimpan, ekspor JSON atau CSV ringkasan, impor menggabungkan match baru tanpa menimpa yang sudah ada',
-    'Match: Ubah match punya tab Giliran pertama (Aku, Lawan, Unknown); tabel statistik punya baris Giliran Pertama dengan Belum Diisi. Prediksi? yang menebak dari pemenang dan scan; Trap Pembunuh bisa lebih dari satu',
-    'Match: tabel urutan scan berlebar tetap sehingga muat di popup, kolom Aku dan Lawan saling memakai ruang, kolom seret, edit, dan hapus lebih lega; baris yang sedang diedit berlatar kuning dan tidak membuka rincian; tombol hapus di tab Sekarang memenuhi sel',
-    'Match: klasifikasi ban diganti: defensif bila awalan yang diban itu sendiri trap, ofensif bila diban agar awalan seperti ella dari lla bisa dipakai menyerang, keduanya bila dua-duanya; tooltip menyebut asumsinya',
-    'Match: bilah Hapus untuk pilihan massal melayang di bawah selebar popup, tanpa tombol Batal',
-    'Ban: header tabel Eksperimen jadi Offense, Defense, Mixed dengan kolom terpisah dan sinyal lebih besar; tab Ban punya Set to Default di kolom Kamu; baris Serang dan Prediksi dihitung ulang saat data berubah',
-    'Pengaturan Posisi: nomor grup memakai tanda #, tingkat Adaptif meniru border dan cahaya di hasil pencarian, daftar kata di blok grup dipotong rapi dengan titik-titik',
-    'Kotak di popup kata tidak lagi terpotong; semua coretan (kata terpakai, awalan tidak muncul, grup nonaktif) punya tooltip penjelasan'] },
-  { v: '1.24', d: '2026-11-09T00:30:00+08:00', t: [
-    'Ban: tab Eksperimen berupa tabel sinyal Ofensif, Defensif, dan Campuran yang bisa diurutkan; klik baris membuka pemicu dan solve; pilih maks. 8 ban lalu Pakai membuka popup Tempatkan Ban (ban lama di kiri, ban baru di kanan, seret ke slot kosong atau slot lama) dengan Simpan Perubahan',
-    'Match: pengaturan jadi popup terpisah dengan saklar Mode Adaptif dan Eliminasi Kata Otomatis, garis pemisah selebar popup, tombol X, posisi blok Adaptif diatur dengan seret atau tombol naik-turun, bawaan Eliminasi Hitung awalan yang berulang',
-    'Serangan Dari Ban: blok biru sendiri yang terpisah dari Adaptif, kartunya di sidebar mengikuti posisi di pengaturan; panel Ban punya baris Prediksi (merah, lawan) dan Serang (hijau, kamu)',
-    'Match: tabel urutan scan satu kolom isi dengan edit per baris lewat ikon edit (kuning), hapus (merah), seret baris, tambah ronde, dan tab Giliran pertama (Aku atau Lawan) di Ubah match; deskripsi di Ubah match dihapus',
-    'Match: tabel ban membandingkan akhiran/solve dan menandai ban defensif (hijau), ofensif (merah), atau keduanya (gradien) lengkap dengan tooltip asumsi',
-    'Match: daftar match punya kolom centang, pilih semua, dan hapus massal; waktu menampilkan jam; Filter Ban punya Reset Filter; profil lawan berupa tiga kolom berwarna menurut bahaya trap dengan Jumlah yang bisa diurutkan',
-    'Popup kata: pil kekuatan di samping kata, bagian Kata terkait dua kolom, ikon cari online tanpa label, padding bawah diperbaiki; klik pil Sudah ada kini membuka popup ini',
-    'Blacklist dan Valid: ikon Unchecked berupa tanda tanya saja, nama trap di tab Valid diwarnai menurut kekuatan, Unchecked (sisa/total) berwarna abu',
-    'Perbaikan: klik kata di Solve yang sudah ada tidak bereaksi karena kotak popup kata hilang; tebakan Serangan Dari Ban tidak lagi muncul dobel di Adaptif',
-    'Tombol Lebih sedikit diganti Sembunyikan; kode situs dipisah menjadi index.html, css/style.css, js/gate.js, dan js/app.js'] },
-  { v: '1.23', d: '2026-11-08T23:40:00+08:00', t: [
-    'Popup rincian kata: klik kata di Eksplor Trap, Database Kata, Solve yang sudah ada, dan detail Blacklist/Filter Trap membuka popup berisi awalan yang dipicu beserta solve dan kekuatannya, kata berawalan dan berakhiran (maks. 3 baris, +N membuka semua), tombol Google dan Back',
-    'Match: pengaturan jadi popup terpisah dengan saklar Mode Adaptif dan Eliminasi Kata Otomatis; opsi muncul saat diaktifkan, posisi blok Adaptif diatur dengan drag (grup terkunci)',
-    'Match: Serangan Dari Ban memprediksi serangan dari ban kamu dan memindahkan trap dari grup ke blok sendiri berwarna terpisah; mati bawaan',
-    'Match: daftar match berbentuk tabel (Pemain, Waktu 08/11/26, Status) yang bisa diurutkan; label hasil jadi Semua, Menang, Kalah, Unknown dengan warna masing-masing; Filter Ban satu kolom, maks. 2 baris dengan +N',
-    'Match: detail match satu tabel urutan scan yang digabung dengan kata terpakai, bisa diedit langsung di sel, ada prediksi kata, tambah ronde, dan seret baris; kolom Aku dan Lawan ditentukan dari hasil; Deskripsi dan Kode Replay tampil "Belum Diisi" bila kosong',
-    'Match: tabel ban dan profil lawan (Ban Dia, Ban Kamu, Trap Andalan, daftar match) berbentuk tabel; klik awalan membuka kotak rincian di bawah barisnya',
-    'Awalan yang belum ada di Valid ditandai Unchecked (sisa/total) berwarna abu, dengan pensil untuk menandainya valid; daftar Valid dicek ulang tiap tampil',
-    'Header: Match pindah ke atas (ikon di layar kecil), Strategi ke toolbar grup; Ban, Prediksi, dan toolbar ikut menempel saat scroll',
-    'Eksplor Trap: awalan baris hijau, huruf trap mengikuti warna grup, tooltip kekuatan berwarna; padding kotak detail dikecilkan',
-    'Eksplor Kata Baru: tombol Salin Untuk Bot di kiri dan Cari Online di kanan, label Dicek/Pencarian jadi ikon bila sempit, solve maks. 2 baris, hover pil dapat background tipis; hasil internet berlabel Internet dan Unverified dengan tombol tambah',
-    'Database Kata: kotak pemicu terakhir melebar mengisi sisa kolom, header kata tanpa pil, ikon cari membuka pencarian utama',
-    'Tombol +N tidak lagi bertuliskan lagi; tooltip dan toast muncul dengan fade; menu titik tiga lebih sempit; deskripsi di Blacklist & Valid dihapus; kursor tidak lagi pointer di dalam dan di luar popup'] },
-  { v: '1.22', d: '2026-11-08T22:55:00+08:00', t: ['Match: detail match jadi popup tersendiri dengan tombol Back (Back browser juga kembali ke daftar), berisi tabel statistik, ban, dan urutan scan (kiri aku, kanan lawan) dengan baris Trap pembunuh', 'Match: semua baris tersimpan bisa diedit (awalan, kata terpakai, hapus ronde, tandai valid); ikon pensil di kata tidak valid menandainya valid sekali klik', 'Match: klik nama lawan membuka Profil lawan (win rate, ban yang biasa dipakai, trap andalan)', 'Match: filter ban jadi accordion dua kolom (lawan dan kamu) dengan pencarian dan 8 saran teratas beserta jumlah ban', 'Match: pengaturan dipisah per bagian dengan warna beda; Mode Adaptif punya cakupan (grupku, plus trap valid, semua trap) dan Baca ban-ku; posisi tiap tingkat Adaptif di antara grup bisa diatur dengan gambaran urutan', 'Ban: tab Eksperimen merekomendasikan ban terbaik secara ofensif, defensif, atau campuran', 'Eksplor Trap: awalan baris hijau di jawaban lawan dan kata pemicu, tooltip kekuatan berwarna sinyal, info menjebak balik tetap ada', 'Eksplor Kata Baru: tooltip solve jadi Cari kata di pencarian, border pil kembali semula, tooltip kekuatan berwarna, hover bagian kata dapat background tipis tanpa garis bawah, kolom kiri lebih lebar dan label Dicek/Pencarian jadi ikon saat sempit, gap solve ke garis pemisah dikecilkan', 'Hasil internet: label Internet dan Unverified huruf kapital, tombol tambah ke database di tiap baris', 'Header: Match pindah ke atas (ikon saja di layar kecil), Strategi pindah ke toolbar grup; Ban, Prediksi, dan toolbar ikut menempel saat scroll; sidebar tetap dua kolom sampai 640px', 'Perbaikan: kursor tidak lagi pointer di dalam dan di luar popup, dropdown grup dan kotak pemindah grup hanya berteks warna, gap label Blacklist ditambah'] },
-  { v: '1.21', d: '2026-11-08T22:50:00+08:00', t: ['Kolom isian: Tab dan Enter di daftar ban kini pindah ke kolom berikutnya walau daftar dirender ulang', 'Match (dulu Adaptif): Simpan Match dengan nama lawan, pemenang, deskripsi, dan kode replay; tab Penyimpanan dengan pencarian, filter hasil dan ban, serta word log; popup hanya ditutup lewat tombol X; Alt+S menyimpan match (Fokus ke pencarian pindah ke Alt+F)', 'Kotak kata pemicu dan solve: +N lagi membuka daftar lengkap di tempat, klik sebuah kata membuka pencarian dengan kata itu; nama lawan di Match punya autocomplete dari match tersimpan', 'Semua tombol +N lagi membuka daftar lengkap di tempat (Eksplor Trap, Database Kata, Blacklist, Kata Baru) dengan gaya yang sama; ikon cari di judul bagian membuka pencarian; posisi scroll tetap saat klik baris', 'Popup punya URL sendiri: pindah ke pencarian dari popup lalu tekan Back akan membuka popup itu lagi', 'Match: tombol simpan jadi ikon putih di sebelah ikon pengaturan; Mode Adaptif dan Eliminasi Kata Otomatis (pilihan: yang pasti saja, atau hitung awalan yang berulang) pindah ke panel pengaturan; tinggi popup menyesuaikan isi', 'Blacklist & Valid: label tambah lebih dekat ke kolom, garis abu selebar popup di bawah tab saat discroll, tooltip Tempel Hasil Bot', 'Panduan diperbarui dan dipersingkat (semua bagian tertutup saat dibuka); pil proses scan pindah ke bawah dengan gaya sama seperti toast; Google memakai kata dalam tanda kutip'] },
-  { v: '1.20', d: '2026-11-08T20:40:00+08:00', t: ['Kata diabaikan: filter huruf seperti Database Kata, urutan (Terbaru/Terpanjang/Terpendek/A-Z/Z-A), klik kata untuk memilih, Pilih Semua, Kosongkan Terpilih; ikon undo dipisah garis dan minta konfirmasi', 'Kata Baru: kata ditemukan di kiri dan solve sekarang di kanan; tab pil yang dibuka terisi penuh; teks jumlah di baris cari berkotak', 'Kata Baru: hasil pencarian jadi tab (Ditemukan, Sudah Ada, Baru, Tidak Lolos, Diabaikan, Dibuang); tombol aksi satu baris bila muat, kalau tidak dua baris berimbang', 'Kata Baru: kata ditemukan dikelompokkan menurut sumber (tanpa label sumber di tiap kata), solve dan kata ditemukan maksimal 3 baris dengan +N lagi yang bisa dibuka, tombol tambah dan hapus dipisah garis', 'Kata Baru: garis tepi pil solve dan kandidat berwarna kekuatan rasio baris (tingkatnya ada di tooltip), huruf awalan hijau dan sisanya putih (kata berimbuhan: sisanya kuning), solve yang sudah ada di kiri dan kata ditemukan di kanan, awalan yang diketik persis selalu di atas; tab hasil maksimal tiga per baris', 'Kata Baru: dua kolom dipisah garis vertikal (garis horizontal saat sempit), tab hasil satu baris selama muat, tab dan daftar kata dalam satu kotak dengan garis pemisah antarkategori'] },
-  { v: '1.19', d: '2026-11-08T18:30:00+08:00', t: ['Eksplor Trap: tombol tambah hanya ikon, panah dropdown grup mengikuti warna grup', 'Blacklist & Valid Trap: klik kata membuka kotak kata pemicu dan solve; tiap baris bisa dipindah ke daftar lain', 'Eksplor Trap: jawaban lawan yang bisa menjebak balik didahulukan, huruf akhirnya diwarnai menurut grup trapmu (garis bawah tipis bila kena dua grup), infonya di tooltip', 'Bersihkan Trap: klik baris membuka kotak kata pemicu dan solve di bawahnya', 'Bersihkan Trap: filter jadi accordion (tertutup bawaan, ada ringkasan Default/Aktif)', 'Kotak detail Eksplor Trap, Blacklist & Valid Trap, dan Bersihkan Trap: garis pemisah selebar kotak antara header dan kolom, garis vertikal antara kolom (horizontal saat sempit), kata bisa diklik untuk membuka pencarian dengan tooltip Cari di pencarian; tombol Match berwarna biru langit supaya beda dari Adaptif'] },
-  { v: '1.18', d: '2026-11-08T16:20:00+08:00', t: ['Database Kata: kotak panjang + Semua/Salah satu menyatu, tombol Edit/Hapus jadi titik tiga, kata panjang dipecah per suku kata dengan tanda hubung', 'Database Kata: dropdown Urutan kata: Terbaru (khusus Tambahan), Terpanjang, Terpendek, A-Z, Z-A; dropdown sumber lebih kecil tanpa jumlah; kata berbobot semi-bold', 'Database Kata: Urutan kata pindah ke dalam filter, dengan opsi Paling banyak/sedikit kena saat 2+ panjang dipilih dengan Salah satu (kotak urutan berkedip dua kali sebagai petunjuk); sorotan pencarian tetap tampil saat warna pemicu aktif'] },
-  { v: '1.17', d: '2026-11-08T14:10:00+08:00', t: ['Warna grup jadi 10 warna yang beda jelas (tanpa ungu/pink); warna lama otomatis disesuaikan', 'Pencarian dan Database Kata: kata yang kena beberapa pemicu memakai warna huruf plus garis bawah di seluruh pemicu terpanjang; warna panjang pemicu 2-7 mengikuti warna grup', 'Dropdown panjang huruf (Eksplor Trap, Kata Baru, Bersihkan Trap) dan Grup di Bersihkan Trap berwarna seperti di Database Kata', 'Panah dropdown selalu berwarna sama dengan tulisannya; Brutal & Ranked memakai merah Ranked', 'Tooltip memanjang ke samping (satu baris bila bisa); fade kiri pada pil hanya muncul saat benar-benar tidak muat', 'Strategi Defensif: kategori tengah dinamai Bisa Dibalas Trap', 'Kartu trap di kolom sempit: pil jumlah, Kena, dan Dibalik dirapatkan bertahap (jarak, padding, ukuran huruf) supaya ketiganya terlihat'] },
-  { v: '1.16', d: '2026-11-08T12:46:00+08:00', t: ['Eksplor Trap: tab dan pencarian di atas, filter lengkap jadi accordion overlay (akhiran, solve, rasio, urutan panjang)', 'Eksplor Solve Baru: ikon bohlam untuk solve, filter awalan tanpa kata lebih jelas', 'Database Kata: sorotan warna awalan pemicu per panjang, filter min-maks, accordion overlay', 'Blacklist & Valid Trap: urutan terbaru ditambahkan di atas, kolom input dan tab menempel saat scroll', 'Header memindahkan dropdown mode ke Lainnya saat terlalu penuh; sidebar jadi overlay di layar kecil', 'Adaptif: border makin tebal dan bayangan makin besar tapi lebih redup saat solve makin habis; warnanya tetap ungu', 'Nama menu diperjelas: Peluang Spawn, Syarat Jadi Trap, Impor & Ekspor, Keyboard Shortcuts, Pembaruan'] },
-  { v: '1.15', d: '2026-11-08T04:22:41+08:00', t: ['Mode jadi Normal, Brutal (baru: tanpa ban, maks 5 huruf), dan Ranked (mode lama: ban, tingkat Normal/Legend/Mythic = 5/6/7 huruf)', 'Peluang Spawn bisa diedit terpisah untuk Normal, Brutal, dan Ranked', 'Brutal: awalan 2 huruf (yl, ii) punya batas muncul; setelah penuh tidak ditaruh di kanan lagi', 'Filter Huruf di Database Kata: dua kolom, bisa dipicu lewat N huruf, jumlah huruf min-maks', 'Blacklist Trap bisa diurutkan dan difilter menurut panjang'] },
-  { v: '1.14', d: '2026-11-08T03:59:48+08:00', t: ['Bersihkan jadi Filter Trap: pilih banyak trap lewat filter (rasio jelek, akhir, solve, panjang, grup), lalu pindahkan ke satu grup atau hapus', 'Eksplor Trap bisa memilih banyak baris lalu memasukkannya ke satu grup', 'Scan tanpa hasil langsung mencari kata di internet, bertanda belum terverifikasi', 'Kata terpakai ikut disimpulkan dari beberapa scan yang kandidatnya sama', 'Prediksi ban membuang awalan dengan solve 1 dan lebih mengutamakan akhiran banyak'] },
-  { v: '1.13', d: '2026-11-08T03:59:48+08:00', t: ['Panjang awalan 5, 6, atau 7 huruf lewat dropdown; Alt+5, Alt+6, Alt+7 untuk ganti', 'Trap 5 sampai 7 huruf bisa campur dalam satu grup; yang lebih panjang dari pilihan redup', 'Peluang Spawn punya Batas Maksimal 6 dan 7 huruf', 'Admin bisa menyimpan Batas Maksimal dan Penuh di ronde sebagai default semua akun'] },
-  { v: '1.12', d: '2026-11-08T02:45:57+08:00', t: ['Kotak info kolom trap bisa diseret untuk mengatur urutan pil', 'Muncul catatan: yang paling kiri memudar dulu kalau ruang kurang'] },
-  { v: '1.11', d: '2026-11-08T02:45:57+08:00', t: ['Info kolom trap maksimal 3: Solve, Rasio, Kena, Dibalik', 'Popup Strategi lebih lebar dan teks diringkas', 'Menu Bridge dengan changelog dan unduhan'] },
-  { v: '1.10', d: '2026-11-08T02:45:57+08:00', t: ['Pil bergaya sinyal dan warna bertingkat', 'Solve makin sedikit makin merah', 'Adaptif selalu di paling atas', 'Cari trap di grup, tombol Reset muncul saat ada perubahan'] },
-  { v: '1.9', d: '2026-11-08T02:45:57+08:00', t: ['Impor dan ekspor trap, kamus, dan Backup dalam format Samkat, 426800, CSV, atau teks', 'Impor 426800 memulihkan grup persis'] },
-  { v: '1.8', d: '2026-11-08T02:45:57+08:00', t: ['Shortcut OCR bisa memakai Alt kiri atau kanan', 'Shortcut halaman ber-Alt nonaktif saat Alt dipakai OCR'] },
-  { v: '1.7', d: '2026-11-08T02:45:57+08:00', t: ['Pil info kolom trap: Solve, Rasio, Trap, Counter dengan warna bertingkat', 'Tab Valid di Blacklist Trap bisa ditambah manual', 'Kosongkan ban: semua atau lawan saja'] },
-  { v: '1.6', d: '2026-11-08T02:45:57+08:00', t: ['Mode Adaptif lebih lengkap: log ronde dan koreksi awalan', 'Menu Lainnya dua kolom', 'Sidebar bisa dibuka di semua tampilan'] },
-  { v: '1.5', d: '2026-11-08T02:45:57+08:00', t: ['Baca ulang teliti otomatis dan peringatan kalau Bridge belum terbaru', 'Kata terpakai terisi otomatis dari scan', 'Tabel Anggota di panel Admin'] },
-  { v: '1.4', d: '2026-11-08T02:45:57+08:00', t: ['Tempel hasil bot CEK TRAP untuk menandai trap valid', 'Blacklist Trap', 'Eksplor Solve Baru dengan filter solve'] },
-  { v: '1.3', d: '2026-11-08T02:45:57+08:00', t: ['Scan ban dengan ban default dan tombol Kosongkan', 'Koreksi awalan per ronde'] },
-  { v: '1.2', d: '2026-11-08T02:45:57+08:00', t: ['Bar Ban dan prediksi awalan yang dipakai lawan', 'OCR memilih awalan valid dari beberapa bacaan'] },
-  { v: '1.1', d: '2026-11-08T02:45:57+08:00', t: ['Akun dan Perangkat, ganti password, unggah Bridge', 'Pencarian di Panduan', 'Reset kata terpakai'] },
-  { v: '1.0', d: '2026-11-08T02:45:57+08:00', t: ['Rilis awal: kamus bersama, akun dan perangkat dengan persetujuan admin, grup trap, panduan'] },
+  { v: '1.33', d: '2026-12-07', t: ['Hasil pencarian internet dan dataset selalu tampil di bawah hasil pencarian'] },
+  { v: '1.32', d: '2026-12-07', t: ['Kode aplikasi dipisah dari halaman login dan baru dikirim setelah sesi dan perangkat terverifikasi'] },
+  { v: '1.31', d: '2026-11-10', t: [
+    'Adaptif: awalan yang habis setelah solve terakhir dipakai langsung ditandai habis',
+    'Ekor kuat: sampai 3 jawaban balasan lawan, selalu di kategori teratas',
+    'Trap balik: ambang sisa solve dan peluang dua huruf bisa diatur',
+    'Eksplor kata baru: mode Akhiran, sumber PubChem, ChEBI, dan Imbuhan',
+    'Pencarian internet: hasil dikelompokkan per sumber dan tampil begitu selesai',
+    'Menu Strategi jadi akordion; pengaturan Match pindah ke sini'] },
+  { v: '1.30', d: '2026-11-09', t: [
+    'Bridge: pilihan batas keyakinan scan (Tidak Ada, Normal, Ekstrem)',
+    'Area scan default disimpan sebagai pecahan layar dan ikut akun',
+    'Peringatan saat area ban mungkin terpotong',
+    'Pintasan baru: Alt+B Blacklist, Alt+V Valid; Tambah kata pindah ke Alt+K',
+    'Instant Delete menggantikan kotak Terpakai'] },
+  { v: '1.29', d: '2026-11-09', t: [
+    'Data prediksi awalan tersimpan di akun',
+    'Peluang spawn: uji akurasi prediksi dari match tersimpan',
+    'Awalan yang pernah muncul di scan boleh lolos Min. kata akhir',
+    'Peringatan trap balik: jawaban yang bisa dibalas trap sisa solve 3 atau kurang ditaruh di bawah Dihindari',
+    'Mode Compact: batas tampil per grup'] },
+  { v: '1.28', d: '2026-11-09', t: [
+    'Match: profil Semua lawan (Alt+P) dan tabel Trap yang mengalahkanmu',
+    'Urutan scan: kata yang pilihannya satu langsung dipasang, filter Belum terisi',
+    'Peringatan dan Prediksi ulang untuk Giliran pertama yang bertentangan dengan hasil',
+    'Adaptif, tab Ringkasan: kolom Kekuatan dan alasan awalan belum masuk Adaptif'] },
+  { v: '1.27', d: '2026-11-09', t: [
+    'Match: Alt+P membuka pencarian pemain',
+    'Profil lawan: rekomendasi ban dan prediksi trap dari ban lawan',
+    'Blacklist: kolom Muncul dan Prediksi di tab Unchecked',
+    'Peluang spawn dikalibrasi dari ronde nyata',
+    'Ekspor satu match ke JSON'] },
+  { v: '1.26', d: '2026-11-09', t: [
+    'Peluang spawn: Dari match tersimpan berisi semua panjang 1 sampai 7 huruf; admin bisa menyimpannya sebagai default',
+    'Match: hapus massal lewat bilah melayang',
+    'Status trap di Match mengikuti pengaturan trap'] },
+  { v: '1.25', d: '2026-11-09', t: [
+    'Peluang spawn dihitung dari semua scan di match tersimpan',
+    'Impor dan Ekspor: Match tersimpan (JSON atau CSV)',
+    'Match: tab Giliran pertama, Prediksi, Trap pembunuh bisa lebih dari satu',
+    'Klasifikasi ban: defensif, ofensif, atau keduanya'] },
+  { v: '1.24', d: '2026-11-09', t: [
+    'Ban: tab Eksperimen berupa tabel sinyal; popup Tempatkan ban untuk menyimpan ban baru',
+    'Match: pengaturan jadi popup sendiri; posisi blok Adaptif bisa diseret',
+    'Serangan dari ban jadi blok sendiri, terpisah dari Adaptif',
+    'Match: edit urutan scan per baris, hapus massal'] },
+  { v: '1.23', d: '2026-11-08', t: [
+    'Popup rincian kata dari Eksplor trap, Database kata, dan Blacklist',
+    'Match: daftar berbentuk tabel yang bisa diurutkan; urutan scan bisa diedit langsung',
+    'Serangan dari ban: memprediksi serangan dari ban kamu (mati bawaan)',
+    'Awalan yang belum ada di Valid ditandai Unchecked'] },
+  { v: '1.22', d: '2026-11-08', t: [
+    'Match: detail jadi popup sendiri; semua baris tersimpan bisa diedit',
+    'Profil lawan: win rate, ban yang biasa dipakai, trap andalan',
+    'Mode Adaptif: cakupan (grupku, plus trap valid, semua trap) dan Baca ban-ku',
+    'Ban: tab Eksperimen merekomendasikan ban ofensif, defensif, atau campuran'] },
+  { v: '1.21', d: '2026-11-08', t: [
+    'Match (dulu Adaptif): simpan dengan nama lawan, status, deskripsi, dan kode replay',
+    'Alt+S menyimpan match; Fokus ke pencarian pindah ke Alt+F',
+    'Popup punya URL sendiri, tombol Back kembali ke popup'] },
+  { v: '1.20', d: '2026-11-08', t: [
+    'Kata diabaikan: filter huruf, urutan, pilih banyak',
+    'Kata baru: hasil jadi tab (Ditemukan, Sudah ada, Baru, Tidak lolos, Diabaikan, Dibuang)',
+    'Kata baru: dikelompokkan per sumber'] },
+  { v: '1.19', d: '2026-11-08', t: [
+    'Eksplor trap: jawaban lawan yang bisa menjebak balik didahulukan',
+    'Blacklist dan Valid: klik kata untuk rincian, baris bisa dipindah ke daftar lain',
+    'Bersihkan Trap: filter berupa akordion'] },
+  { v: '1.18', d: '2026-11-08', t: [
+    'Database kata: urutan Terbaru, Terpanjang, Terpendek, A–Z, Z–A',
+    'Opsi Paling banyak atau sedikit kena saat 2+ panjang dipilih',
+    'Kata panjang dipecah per suku kata'] },
+  { v: '1.17', d: '2026-11-08', t: [
+    'Warna grup jadi 10 warna yang jelas berbeda',
+    'Kata yang kena beberapa pemicu: warna huruf plus garis bawah',
+    'Strategi Defensif: kategori tengah bernama Bisa dibalas trap'] },
+  { v: '1.16', d: '2026-11-08', t: [
+    'Eksplor trap: tab dan pencarian di atas, filter jadi akordion',
+    'Database kata: sorotan warna awalan pemicu per panjang',
+    'Layar kecil: sidebar jadi overlay'] },
+  { v: '1.15', d: '2026-11-08', t: [
+    'Mode: Normal, Brutal (tanpa ban, maks 5 huruf), dan Ranked (5, 6, 7 huruf)',
+    'Peluang spawn bisa diedit per mode',
+    'Blacklist bisa diurutkan dan difilter menurut panjang'] },
+  { v: '1.14', d: '2026-11-08', t: [
+    'Filter trap (dulu Bersihkan): pilih banyak trap, lalu pindahkan ke grup atau hapus',
+    'Eksplor trap: pilih banyak baris, masukkan ke satu grup',
+    'Scan tanpa hasil mencari kata di internet, bertanda belum terverifikasi'] },
+  { v: '1.13', d: '2026-11-08', t: ['Panjang awalan 5, 6, atau 7 huruf lewat dropdown (Alt+5, Alt+6, Alt+7)', 'Trap 5 sampai 7 huruf bisa campur dalam satu grup', 'Admin bisa menyimpan Batas maksimal dan Penuh sebagai default'] },
+  { v: '1.12', d: '2026-11-08', t: ['Info kolom trap bisa diseret untuk mengatur urutan pil'] },
+  { v: '1.11', d: '2026-11-08', t: ['Info kolom trap maksimal 3: Solve, Rasio, Kena, Dibalik', 'Menu Bridge dengan changelog dan unduhan'] },
+  { v: '1.10', d: '2026-11-08', t: ['Pil bergaya sinyal dengan warna bertingkat', 'Adaptif selalu di paling atas'] },
+  { v: '1.9', d: '2026-11-08', t: ['Impor dan ekspor trap, kamus, dan backup (Samkat, 426800, CSV, teks)'] },
+  { v: '1.8', d: '2026-11-08', t: ['Shortcut OCR bisa memakai Alt kiri atau kanan'] },
+  { v: '1.7', d: '2026-11-08', t: ['Pil info kolom trap: Solve, Rasio, Trap, Counter', 'Tab Valid bisa ditambah manual', 'Kosongkan ban: semua atau lawan saja'] },
+  { v: '1.6', d: '2026-11-08', t: ['Mode Adaptif lebih lengkap: log ronde dan koreksi awalan', 'Sidebar bisa dibuka di semua tampilan'] },
+  { v: '1.5', d: '2026-11-08', t: ['Kata terpakai terisi dari scan; peringatan kalau Bridge belum terbaru', 'Tabel Anggota di panel Admin'] },
+  { v: '1.4', d: '2026-11-08', t: ['Tempel hasil bot CEK TRAP untuk menandai trap valid', 'Blacklist Trap', 'Eksplor Solve Baru dengan filter solve'] },
+  { v: '1.3', d: '2026-11-08', t: ['Scan ban dengan ban default dan tombol Kosongkan', 'Koreksi awalan per ronde'] },
+  { v: '1.2', d: '2026-11-08', t: ['Bar Ban dan prediksi awalan yang dipakai lawan', 'OCR memilih awalan valid dari beberapa bacaan'] },
+  { v: '1.1', d: '2026-11-08', t: ['Akun dan Perangkat, ganti password, unggah Bridge', 'Reset kata terpakai'] },
+  { v: '1.0', d: '2026-11-08', t: ['Rilis awal: kamus bersama, akun dan perangkat dengan persetujuan admin, grup trap'] },
 ];
+const US_LOG = [
+  { v: '2.4.1', d: '2026-12-07', t: ['Kolom Rasio dan header tabel trap yang bisa diurutkan'] },
+  { v: '2.4.0', d: '2026-12-07', t: ['Mode, Preset, dan Grup sama dengan tampilan 426800', 'Trap yang sudah ada di preset terdeteksi'] },
+  { v: '2.3.2', d: '2026-12-07', t: ['Tabel trap Valid dan Tidak valid dipisah', 'Perbaikan dropdown tertutup elemen lain'] },
+  { v: '2.3.1', d: '2026-12-07', t: ['Jarak di popup review diperlebar'] },
+  { v: '2.3.0', d: '2026-12-07', t: ['Tabel trap dan tombol tambah ke preset', 'Tampilan mengikuti 426800'] },
+  { v: '2.2.0', d: '2026-12-07', t: ['Popup review tiga kotak dan tombol Refresh'] },
+  { v: '2.1.1', d: '2026-12-07', t: ['Perbaikan selector dan posisi hasil Search Discord'] },
+  { v: '2.1.0', d: '2026-12-07', t: ['Rilis awal: kirim hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari Discord ke 426800'] },
+];
+const DL_TABS = [['br', 'Bridge', BR_LOG], ['web', 'Web', WEB_LOG], ['us', 'Userscript', US_LOG]];
 let DLT = 'br';
 function openDl() { DLT = 'br'; renderDl(); $('dlModal').style.display = 'flex'; }
 function closeDl() { $('dlModal').style.display = 'none'; }
 function dlTab(k) { DLT = k; renderDl(); }
 function renderDl() {
-  $('dlTabs').innerHTML = [['br', 'Changelog Bridge'], ['web', 'Changelog Web']].map(([k, n]) => `<button class="dbt${DLT === k ? ' active' : ''}" style="flex:1" onclick="dlTab('${k}')">${n}</button>`).join('');
-  $('dlBody').innerHTML = (DLT === 'br' ? BR_LOG : WEB_LOG).map(e => `<div class="dlg"><div class="dlh"><b>v${esc(e.v)}</b>${e.d ? `<span>${esc(new Date(e.d).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}</div><ul>${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  $('dlTabs').innerHTML = DL_TABS.map(([k, n, log]) => `<button class="dbt${DLT === k ? ' active' : ''}" style="flex:1" onclick="dlTab('${k}')">${n} <b>v${esc(log[0].v)}</b></button>`).join('');
+  const log = DL_TABS.find(x => x[0] === DLT)[2];
+  $('dlBody').innerHTML = log.map(e => `<div class="dlg"><div class="dlh"><b>v${esc(e.v)}</b><span>${esc(new Date(e.d + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }))}</span></div><ul>${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  const b = $('dlBtn');
+  b.style.display = DLT === 'web' ? 'none' : '';
+  b.innerHTML = `<span class="ms">download</span> ${DLT === 'us' ? 'Unduh userscript' : 'Unduh Bridge'}`;
+  b.disabled = DLT === 'br' && !(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
+  b.title = b.disabled ? 'Belum diunggah admin' : '';
+}
+function dlAct() { if (DLT === 'br') bridgeDl(); else if (DLT === 'us') usDl(); }
+async function usDl() {
+  try {
+    const r = await fetch('/discord_cek_kata.user.js', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'discord_cek_kata.user.js';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { toast('Gagal mengunduh userscript'); }
 }
 function irowFit() {      // contoh pil ditaruh di bawah teks (stack) kalau ruang di kanan tidak cukup untuk teks penjelasan
   document.querySelectorAll('#viewModal .irow').forEach(r => {
@@ -2348,7 +2336,7 @@ function blDetail(t, cols) {      // kata yang memicu trap (berakhiran t) dan ka
   const n = x => x.toLocaleString('id-ID');
   const sec = (ttl, list, tot, all, m, chip) => { const key = t + '|' + m, op = BLEXP.has(key), lst = op ? list : list.slice(0, 80), rest = Math.max(all - lst.length, 0); return `<section><div class="blh"><h5>${ttl} <span>(${n(tot)})</span></h5><button type="button" class="blsrch" onclick="blGoSearch('${t}','${m}')" title="Buka di pencarian"><span class="ms">search</span></button></div><div class="blch"${op ? '' : ` data-total="${all}"`}>${lst.length ? lst.map(chip).join('') + (op ? `<button type="button" class="blmore" onclick="blCollapse('${key}')">Sembunyikan</button>` : (all > lst.length || list.length > 0 ? `<button type="button" class="blmore" onclick="blExpand('${key}')">+${n(rest)}</button>` : '')) : '<span class="blno">Tidak ada</span>'}</div></section>`; };
   const fade = (w, why) => used.has(w) ? ` used" data-tip="${why}` : '';
-  return `<tr class="bldet"><td colspan="${cols}"><div class="bldg"><div class="blhd"><b>${t}</b>${bladdBtn(t)}</div>${sec('Kata yang memicu', trig.concat(trigX), nt, nt + ntx, 'end', w => `<span class="bw${fade(w, 'Sudah terpakai, jadi tidak bisa memicu trap ini lagi')}" onclick="blWord('${w}')">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol.concat(solX), ns, ns + nsx, 'start', w => `<span class="bw${fade(w, 'Sudah terpakai, jadi tidak bisa dijawab lagi')}" onclick="blWord('${w}')"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
+  return `<tr class="bldet"><td colspan="${cols}"><div class="bldg"><div class="blhd"><b>${t}</b>${bladdBtn(t)}</div>${sec('Kata yang memicu', trig.concat(trigX), nt, nt + ntx, 'end', w => `<span class="bw${fade(w, 'Sudah terpakai, tidak bisa memicu trap ini')}" onclick="blWord('${w}')">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol.concat(solX), ns, ns + nsx, 'start', w => `<span class="bw${fade(w, 'Sudah terpakai, tidak bisa dijawab')}" onclick="blWord('${w}')"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
 }
 function blFitDet() {
   document.querySelectorAll('#blList .blch[data-total],#clnList .blch[data-total],#msdBody .blch[data-total],#msprBody .blch[data-total],#adBody .blch[data-total],#banBody .blch[data-total]').forEach(c => {
@@ -2380,8 +2368,8 @@ function renderBl() {
   $('blTabs').innerHTML = tabs.map(([k, n, c]) => `<button class="dbt${BLT === k ? ' active' : ''}" onclick="blTab('${k}')">${n} <b>${c.toLocaleString('id-ID')}</b></button>`).join('');
   $('blQ').style.display = BLT === 'bl' ? 'none' : '';
   $('blInLbl').innerHTML = BLT === 'seen' ? 'Tambah ke <b style="color:var(--ok)">Valid</b>' : 'Tambah ke <b style="color:#ff5f7e">Blacklist</b>';
-  $('blNote').textContent = BLT === 'bl' ? 'Trap di sini diabaikan sistem, untuk strategi defensif maupun ofensif. Trap di grupmu tidak terpengaruh.'
-    : BLT === 'new' ? 'Unchecked: tebakan sistem yang belum pernah terlihat di scan, plus awalan dari match yang solve kamusnya 0 atau 1 dan belum Valid (dengan hitungan munculnya, di atas). Banyak tebakan mungkin tidak ada di game.' : 'Valid: trap yang sudah pernah muncul di game, jadi kemungkinan besar nyata. Ketik awalan di atas lalu Tambah untuk memasukkannya ke Valid.';
+  $('blNote').textContent = BLT === 'bl' ? 'Trap di sini diabaikan di semua strategi. Trap di grupmu tidak terpengaruh.'
+    : BLT === 'new' ? 'Unchecked: tebakan yang belum pernah terlihat di scan, plus awalan dari match dengan solve 0 atau 1 yang belum Valid. Banyak yang mungkin tidak ada di game.' : 'Valid: trap yang pernah muncul di game. Ketik awalan di atas, lalu Tambah.';
   if (BLT === 'bl') {
     BL_VIS = a.slice();
     $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('cnt', 'Counter', 'n')}${blth('n', 'Muncul', 'n')}<th></th></tr></thead><tbody>${a.map(t => {
@@ -2392,7 +2380,7 @@ function renderBl() {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = BLCAP;
     const showN = BLT === 'seen'; BL_VIS = list.slice(0, CAPN).map(x => x.t);
     $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('n', 'Muncul', 'n', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n', showN ? 'Kata berakhiran dibagi sisa solve' : 'Muncul sungguhan dibanding yang diharapkan')}<th></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg"${v.lvl === 2 ? ' style="opacity:.5"' : ''} data-tip="${(v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} yang diharapkan` : 'Belum ada data prediksi') + (v.lvl === 2 ? `&#10;Data ${v.q.toFixed(1).replace('.', ',')} dari ${PV_NEED.toFixed(1).replace('.', ',')} yang perlu&#10;Ronde tercatat ${PV._r || 0}${v.o ? `, ${v.o} memuat awalan ini` : ''}` : '')}">${v.h}/${v.e.toFixed(1).replace('.', ',')}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`; })()}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi. Klik untuk menampilkan, atau persempit pencarian.</div>` : ''}`
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[cls4(tier(x.e, x.rem))]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[cls4(tier(x.e, x.rem))]}">${sigSvg(cls4(tier(x.e, x.rem)) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg"${v.lvl === 2 ? ' style="opacity:.5"' : ''} data-tip="${(v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} diharapkan` : 'Belum ada data prediksi') + (v.lvl === 2 ? `&#10;Data ${v.q.toFixed(1).replace('.', ',')} dari ${PV_NEED.toFixed(1).replace('.', ',')} perlu&#10;Ronde tercatat ${PV._r || 0}${v.o ? `, ${v.o} memuat awalan ini` : ''}` : '')}">${v.h}/${v.e.toFixed(1).replace('.', ',')}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`; })()}<td class="x" onclick="event.stopPropagation()">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi. Klik untuk menampilkan, atau persempit pencarian.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
@@ -2518,14 +2506,14 @@ let BANTAB = 'ban';
 function banTab(t) { BANTAB = t; banRender(); }
 function banClearDef() { BAN.def = []; banRender(); banChanged(); toast('Default ban dikosongkan'); }
 function banRender() {
-  const side = (k, title) => `<div class="bansec"><div class="banh"><b>${title}</b>${k === 'me' ? '<button type="button" class="sm bandef" onclick="banSetDef()" title="Simpan ban kamu sekarang sebagai default">Set to Default</button>' : ''}</div>` +
+  const side = (k, title) => `<div class="bansec"><div class="banh"><b>${title}</b>${k === 'me' ? '<button type="button" class="sm bandef" onclick="banSetDef()" title="Simpan ban kamu sekarang sebagai default">Jadikan default</button>' : ''}</div>` +
     Array.from({ length: BAN_SLOTS }, (_, i) => `<label class="banrow"><span>${i + 1}</span><input type="text" maxlength="8" value="${BAN[k][i] || ''}" placeholder="awalan" autocomplete="off" spellcheck="false" onchange="banEdit('${k}',${i},this.value)"></label>`).join('') + `</div>`;
   $('banTabs').innerHTML = [['ban', 'Ban'], ['def', 'Default'], ['lab', 'Eksperimen']].map(([k, l]) => `<button class="${BANTAB === k ? 'on' : ''}" onclick="banTab('${k}')">${l}</button>`).join('');
   $('banBody').innerHTML = BANTAB === 'ban' ? side('me', 'Kamu') + side('opp', 'Lawan') : BANTAB === 'lab' ? banLabHtml() : side('def', 'Default kamu'); if (BANTAB === 'lab') blFitDet();
   $('banActsBan').style.display = BANTAB === 'ban' ? '' : 'none'; $('banActsDef').style.display = BANTAB === 'def' ? '' : 'none';
   if (BANTAB === 'lab') { $('banHint').textContent = ''; return; }
-  $('banHint').textContent = BANTAB === 'def' ? 'Default dipakai kembali sebagai ban kamu setelah reset. Scan ban tidak mengubahnya. Isi lewat Set to Default di tab Ban.'
-    : (BAN_AREA ? 'Area ban sudah dipilih. Pilih area daftar ban saja, tanpa judul. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.');
+  $('banHint').textContent = BANTAB === 'def' ? 'Default jadi ban kamu setelah reset. Scan ban tidak mengubahnya. Isi lewat Jadikan default di tab Ban.'
+    : (BAN_AREA ? 'Area ban sudah dipilih (daftar ban saja, tanpa judul). Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.' : 'Pilih area daftar ban dulu (tanpa judul), lalu scan di awal game. Tiap scan menimpa ban kamu dan lawan. Setelah reset, ban kamu kembali ke Default.');
 }
 function banSetDef() { BAN.def = BAN.me.filter(Boolean).slice(0, BAN_SLOTS); banRender(); banChanged(); toast(BAN.def.length ? 'Default ban diperbarui' : 'Default ban dikosongkan'); }
 let BC_T = 0;
@@ -2567,10 +2555,10 @@ function presetMenu(ev) {
   showMenu(ev, [{ t: '<span class="ms">sort</span> Urutkan semua', fn: 'sortByRatio(-1)' },
     ...(hasPins(-1) ? [{ t: '<span class="ms">history</span> Kembalikan posisi', fn: 'restorePins(-1)' }] : []), '-', { t: '<span class="ms">add</span> Preset baru', fn: 'newPreset()' }, { t: '<span class="ms">content_copy</span> Duplikat preset ini', fn: 'dupPreset()' }, { t: '<span class="ms">edit</span> Ganti nama', fn: 'renamePreset()' }, '-', { t: '<span class="ms">delete</span> Hapus preset ini', fn: 'delPreset()' }]);
 }
-function adCard(tokens, showEmpty) {      // satu kartu: tingkat Adaptif (Trap Habis, Sisa 1-3) atau Serangan Dari Ban
+function adCard(tokens, showEmpty) {      // satu kartu: tingkat Adaptif (Trap habis, Sisa 1-3) atau Serangan dari ban
   if (!AD.on) return '';
   const ban = tokens.length === 1 && tokens[0] === 'a-5', all = adList(), l = all.filter(t => tokens.includes('a' + adGi(t)));
-  if (!l.length && !(showEmpty && !ban) && !(ban && AD.ban)) return '';      // kartu Adaptif pertama dan kartu Serangan Dari Ban (bila aktif) tetap tampil walau kosong, supaya posisinya terlihat
+  if (!l.length && !(showEmpty && !ban) && !(ban && AD.ban)) return '';      // kartu Adaptif pertama dan kartu Serangan dari ban (bila aktif) tetap tampil walau kosong, supaya posisinya terlihat
   const rows = l.map((t, i) => {
     const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t);
     return `<div class="sr${lc ? ' lc' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · muncul ${n}×${lc ? ' · Kesempatan terakhir: sudah memakan korban, tinggal lempar koin' : ''}">
@@ -2580,7 +2568,7 @@ function adCard(tokens, showEmpty) {      // satu kartu: tingkat Adaptif (Trap H
           <button class="sm"${lc ? ' style="visibility:hidden"' : ''} onclick="adDismiss('${t}')" title="Keluarkan dari Adaptif"><span class="ms">close</span></button>
         </div>`;
   }).join('');
-  return `<div class="grp ad${ban ? ' ban' : ''}${rows ? '' : ' empty'}" style="--gc:${ban ? BANC : ADC}"><div class="hd"><div class="rkb" title="${ban ? 'Serangan Dari Ban' : 'Mode Adaptif'}"><span class="ms">${ban ? 'target' : 'auto_awesome'}</span></div><span class="nm nmt">${ban ? 'Serangan Dari Ban' : 'Adaptif'} (${l.length})</span></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
+  return `<div class="grp ad${ban ? ' ban' : ''}${rows ? '' : ' empty'}" style="--gc:${ban ? BANC : ADC}"><div class="hd"><div class="rkb" title="${ban ? 'Serangan dari ban' : 'Mode Adaptif'}"><span class="ms">${ban ? 'target' : 'auto_awesome'}</span></div><span class="nm nmt">${ban ? 'Serangan dari ban' : 'Adaptif'} (${l.length})</span></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
 }
 function renderGroups() {
   const L = $('grpList');
@@ -2588,7 +2576,7 @@ function renderGroups() {
     <div class="grp${g.collapsed ? ' col' : ''}${g.off ? ' off' : ''}" data-gi="${i}" style="--gc:${gcolor(i)}">
       <div class="hd" draggable="true" data-drag="g:${i}:0" title="Klik untuk lipat · seret untuk pindah" style="cursor:pointer" onclick="if(!event.target.closest('button,input,.rkb'))toggleCollapse(${i})">
         <div class="rkb" title="Ubah posisi" onclick="editRank(event,'g',${i},0)">#${i + 1}</div>
-        <span class="nm nmt${g.name ? '' : ' empty'}"${g.off ? ' data-tip="Dicoret: grup ini dinonaktifkan, jadi tidak ikut menandai kata"' : ''}>${g.name ? esc(g.name) : 'Tanpa nama'}</span>
+        <span class="nm nmt${g.name ? '' : ' empty'}"${g.off ? ' data-tip="Dicoret: grup nonaktif"' : ''}>${g.name ? esc(g.name) : 'Tanpa nama'}</span>
         <span class="gn" title="jumlah akhiran">${g.suffixes.length}</span>
         <button class="sm" onclick="groupMenu(event,${i})" title="Pengaturan grup"><span class="ms">settings</span></button>
       </div>
@@ -2612,7 +2600,7 @@ function renderGroups() {
     const flush = () => { if (run.length) { html += adCard(run, first); first = false; run = []; } };
     lay.forEach(t => { if (t[0] === 'g') { flush(); const k = +t.slice(1); if (GROUPS[k]) html += grpHtml(GROUPS[k], k); } else if (adMerged(t)) { } else if (t === 'a-5') { flush(); html += adCard(['a-5'], false); } else run.push(t); });
     flush();
-    L.innerHTML = html + (GROUPS.length ? '' : '<div class="status" style="padding:14px;text-align:center">Belum ada grup. Buat lewat menu Setting.</div>'); }
+    L.innerHTML = html + (GROUPS.length ? '' : '<div class="status" style="padding:14px;text-align:center">Belum ada grup. Klik + untuk membuat.</div>'); }
   clearTimeout(window.BP2); window.BP2 = setTimeout(banPredRender, 150);
   if (window.updSideHead) updSideHead(); else if (window.updStuck) updStuck();
   updPend();
@@ -2798,7 +2786,7 @@ function cleanRender() {
   $('clnWhere').textContent = '';
   { const th = $('clnTrapTh'); if (th) { th.classList.toggle('on', CLN.sk === 'w'); th.innerHTML = 'Trap' + (CLN.sk === 'w' ? `<span class="ms">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''); } }
   $('clnCols').innerHTML = [['g', 'Grup'], ['e', 'Akhir'], ['s', 'Solve'], ['r', 'Rasio']].map(([k, t]) => `<button class="cth cr${CLN.sk === k ? ' on' : ''}" onclick="cleanSort('${k}')">${t}${CLN.sk === k ? `<span class="ms">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button>`).join('');
-  $('clnStats').innerHTML = `<span>${vis.length} trap cocok, ${sel.length} dipilih</span><button class="sm" style="width:auto;padding:0 10px" onclick="cleanPreset('reset')">Reset Filter</button>`;
+  $('clnStats').innerHTML = `<span>${vis.length} trap cocok, ${sel.length} dipilih</span><button class="sm" style="width:auto;padding:0 10px" onclick="cleanPreset('reset')">Reset filter</button>`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
       <b>${r.s}</b><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup baru</option></select><span class="bd cr">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw"><span class="rbar"><b style="width:${r.r === Infinity ? 100 : Math.max(3, Math.log(1 + r.r) / mlog * 100)}%;background:${dTier(r.r).c}"></b></span><span class="rv">${fmtR(r.r)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
@@ -2868,7 +2856,7 @@ function restoreGroups(c, which) {
   return true;
 }
 
-// ---------- Eksplor Trap: tabel trap-ku + kandidat baru dari kamus (rasio = akhir ÷ awal) ----------
+// ---------- Eksplor trap: tabel trap-ku + kandidat baru dari kamus (rasio = akhir ÷ awal) ----------
 const DISC = { tab: 'mine', q: '', key: 'r', dir: -1, len: 0, fOpen: !!lsGet('wh_discf', false), lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, derived: false, one: false, hideUnv: !!lsGet('wh_hideunv', false), open: '', show: 120 };
 const DTIERS = [
   { min: 100, c: 'var(--t4)', n: 'Sangat curang', r: '100 ke atas' },
@@ -3095,7 +3083,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
   const bulk = DISC.sel.size ? `<div class="dbar"><label class="dbg"><span>Masukkan ke (${DISC.sel.size.toLocaleString('id-ID')})</span><select id="dbulkG" class="num" style="--gc:${DISC.bulkG === 'new' ? 'var(--text)' : gcolor(+DISC.bulkG || 0)}" onchange="dbulkCol(this)">${GROUPS.map((x, k) => `<option value="${k}" data-c="${gcolor(k)}"${String(k) === String(DISC.bulkG || 0) ? ' selected' : ''}>#${k + 1}${x.name ? ' ' + esc(x.name) : ''}${x.off ? ' (sembunyi)' : ''}</option>`).join('')}<option value="new"${DISC.bulkG === 'new' ? ' selected' : ''}>＋ Grup baru</option></select></label><div class="dbb"><button class="dbp" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan</button>${(() => { const n = [...DISC.sel].filter(s => GROUPS.some(g => g.suffixes.includes(s))).length; return n ? `<button class="dbd" onclick="discBulkDel()"><span class="ms">delete</span>Hapus</button>` : ''; })()}<button class="dbx" onclick="discSelClear()">Batal</button></div></div>` : '';
   const mainEl = document.querySelector('main'), keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
   el.innerHTML = `
-    <div class="dhead"><h2 class="dtitle">Eksplor Trap</h2>
+    <div class="dhead"><h2 class="dtitle">Eksplor trap</h2>
       <select class="num dsel" onchange="setPreset(this.value)" title="Preset">${PRE[GM].list.map(p => `<option value="${p.id}"${p.id === PRE[GM].active ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
     <p class="dsub">Kalau kata berakhiran potongan ini, lawan harus menjawab dengan kata yang berawalan potongan yang sama. Makin besar rasionya, makin sedikit jawaban lawan.</p>
     <div class="dgrid">
@@ -3207,9 +3195,9 @@ function kbAfxClear() { KBCFG.afx = []; kbSaveCfg(); KB.cc = new Map(); KB.order
 function renderAfx() {
   const on = k => (KBCFG.afx || []).includes(k), btn = (k, t) => `<button type="button" class="kbafc${on(k) ? ' on' : ''}" onclick="kbAfx('${k}')">${t}</button>`;
   const grp = (t, items) => `<div><div class="kbafl">${t}</div><div class="kbafx">${items}</div></div>`;
-  $('afxBody').innerHTML = `<div class="status" style="line-height:1.5">Tiap imbuhan yang dipilih dipasang ke kata dasar dari kamusmu untuk menebak kata baru. me- dan pe- otomatis berubah bunyi (hitung jadi menghitung, pukul jadi memukul).</div>`
+  $('afxBody').innerHTML = `<div class="status" style="line-height:1.5">Tiap imbuhan yang dipilih dipasang ke kata dasar dari kamusmu untuk menebak kata baru. me- dan pe- menyesuaikan bunyi (hitung jadi menghitung, pukul jadi memukul).</div>`
     + grp('Akhiran', AFX_SUF.map(s => btn('-' + s, '-' + s)).join('')) + grp('Awalan', AFX_PRE.map(s => btn(s + '-', s + '-')).join('')) + grp('Gabungan', AFX_CONF.map(s => btn(s, s)).join(''))
-    + `<label class="kbchk tr" title="Hanya kata dasar yang kamusmu sudah punya salah satu bentuk berimbuhannya (nama ilmiah tidak ikut)"><input type="checkbox" ${KBCFG.afxSmart !== false ? 'checked' : ''} onchange="kbCfg('afxSmart',this.checked);renderAfx()"> <span>Hanya kata dasar yang cocok</span></label>`
+    + `<label class="kbchk tr" title="Hanya kata dasar yang bentuk berimbuhannya sudah ada di kamusmu (tanpa nama ilmiah)"><input type="checkbox" ${KBCFG.afxSmart !== false ? 'checked' : ''} onchange="kbCfg('afxSmart',this.checked);renderAfx()"> <span>Hanya kata dasar yang cocok</span></label>`
     + `<div class="row" style="margin-top:2px"><button type="button" class="sm" onclick="kbAfxClear()"${(KBCFG.afx || []).length ? '' : ' disabled'}>Kosongkan</button><button type="button" class="sm" style="margin-left:auto" onclick="closeAfx()">Selesai</button></div>`;
 }
 function openAfx() { renderAfx(); $('afxModal').style.display = 'flex'; }
@@ -3657,7 +3645,7 @@ function kbIgnOpen() { KBI.q = ''; KBI.all = false; KBI.sel = new Set(); $('kbIg
 function kbIgnClose() { $('kbIgnModal').style.display = 'none'; }
 const KBI = { q: '', fa: new Set(), fz: new Set(), open: !!lsGet('wh_kbignaz', false), all: false, sel: new Set(), sort: 'az' };
 function kbIgnRender() { const so = $('kbIgnSort'); if (so) so.value = KBI.sort; kbIgnAz(); kbIgnList(); }
-function kbIgnAz() {                              // filter huruf awalan/akhiran, desain sama dengan Database Kata
+function kbIgnAz() {                              // filter huruf awalan/akhiran, desain sama dengan Database kata
   const all = [...KBIGN], L = 'abcdefghijklmnopqrstuvwxyz'.split(''), A = {}, Z = {};
   all.forEach(w => { A[w[0]] = (A[w[0]] || 0) + 1; Z[w[w.length - 1]] = (Z[w[w.length - 1]] || 0) + 1; });
   const sum = (KBI.fa.size || KBI.fz.size) ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();kbIgnAzReset()">Aktif</b>' : 'Default';
@@ -3677,7 +3665,7 @@ function kbIgnList() {
   KBI.sel.forEach(w => { if (!KBIGN.has(w)) KBI.sel.delete(w); });
   $('kbIgnN').textContent = all.length ? (rows.length === all.length ? `(${n(all.length)})` : `(${n(rows.length)} dari ${n(all.length)})`) : '';
   const ns = KBI.sel.size;
-  $('kbIgnBar').innerHTML = all.length ? `<button class="kbbtn" onclick="kbIgnSelAll()"${rows.length ? '' : ' disabled'}><span class="ms">select_all</span> Pilih Semua${rows.length ? ` (${n(rows.length)})` : ''}</button>` + (ns ? `<button class="kbbtn" onclick="kbIgnSelNone()"><span class="ms">deselect</span> Batalkan Pilihan</button><button class="kbbtn pri" onclick="kbIgnSelRestore()"><span class="ms">undo</span> Kosongkan Terpilih (${n(ns)})</button>` : '') : '';
+  $('kbIgnBar').innerHTML = all.length ? `<button class="kbbtn" onclick="kbIgnSelAll()"${rows.length ? '' : ' disabled'}><span class="ms">select_all</span> Pilih semua${rows.length ? ` (${n(rows.length)})` : ''}</button>` + (ns ? `<button class="kbbtn" onclick="kbIgnSelNone()"><span class="ms">deselect</span> Batalkan Pilihan</button><button class="kbbtn pri" onclick="kbIgnSelRestore()"><span class="ms">undo</span> Kosongkan Terpilih (${n(ns)})</button>` : '') : '';
   $('kbIgnList').innerHTML = rows.length
     ? rows.slice(0, CAP).map(w => `<span class="igc${KBI.sel.has(w) ? ' sel' : ''}"><button type="button" class="igw" onclick="kbIgnSel('${w}')">${w}</button><button type="button" class="iga" onclick="kbIgnUndo('${w}')" title="Pulihkan"><span class="ms">undo</span></button></span>`).join('') + (rows.length > CAP ? `<button class="kbbtn" onclick="KBI.all=true;kbIgnList()">+${n(rows.length - CAP)}</button>` : '')
     : `<span class="status">${all.length ? 'Tidak ada yang cocok.' : 'Belum ada.'}</span>`;
@@ -3937,9 +3925,9 @@ function kbRender(keep, focusId) {
   const opt = (v, t, cur, c) => `<option value="${v}"${c ? ` data-c="${c}"` : ''}${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
   const lens = [0]; for (let L = 2; L <= M; L++) lens.push(L);
   const chk = (k, label, cls, tip) => `<label class="kbchk${cls ? ' ' + cls : ''}" title="${esc(tip || label)}"><input type="checkbox" ${KBCFG[k] ? 'checked' : ''} onchange="kbCfg('${k}',this.checked)"> <span>${label}</span></label>`;
-  const srcs = KB.src.map(x => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" style="font-size:18px;margin:0;color:${x.kind === 'tumbuhan' ? '#22c55e' : x.kind === 'campuran' ? 'var(--warn)' : 'var(--mute)'}" title="${x.kind === 'tumbuhan' ? 'Nama ilmiah' : x.kind === 'campuran' ? 'Campuran' : 'Kata umum'}">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button class="sm sq" onclick="kbSrcHide('${x.id}')" data-tip="${KBHIDE.has(x.id) ? 'Disembunyikan. Klik untuk memakainya lagi' : 'Sembunyikan (tidak dipakai, tanpa dihapus)'}"><span class="ms">${KBHIDE.has(x.id) ? 'visibility_off' : 'visibility'}</span></button><button class="sm sq" onclick="kbSrcDel('${x.id}')" data-tip="Hapus sumber ini"><span class="ms">delete</span></button></div>`).join('') || '<div class="kbnote">Belum ada file. Unggah daftar kata untuk mendapat kandidat.</div>';
+  const srcs = KB.src.map(x => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" style="font-size:18px;margin:0;color:${x.kind === 'tumbuhan' ? '#22c55e' : x.kind === 'campuran' ? 'var(--warn)' : 'var(--mute)'}" title="${x.kind === 'tumbuhan' ? 'Nama ilmiah' : x.kind === 'campuran' ? 'Campuran' : 'Kata umum'}">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button class="sm sq" onclick="kbSrcHide('${x.id}')" data-tip="${KBHIDE.has(x.id) ? 'Disembunyikan. Klik untuk memakainya lagi' : 'Sembunyikan (tidak dihapus)'}"><span class="ms">${KBHIDE.has(x.id) ? 'visibility_off' : 'visibility'}</span></button><button class="sm sq" onclick="kbSrcDel('${x.id}')" data-tip="Hapus sumber ini"><span class="ms">delete</span></button></div>`).join('') || '<div class="kbnote">Belum ada file. Unggah daftar kata untuk mendapat kandidat.</div>';
   el.innerHTML = `
-    <div class="dhead"><h2 class="dtitle">Eksplor Kata Baru</h2></div>
+    <div class="dhead"><h2 class="dtitle">Eksplor kata baru</h2></div>
     <p class="dsub">Cari kata baru berawalan atau berakhiran tertentu dari file yang kamu unggah atau dari sumber online (online hanya untuk awalan), lalu tambahkan ke kata tambahan.</p>
     <div class="kbgrid">
       <div class="panel">
@@ -3965,10 +3953,10 @@ function kbRender(keep, focusId) {
       </div>
       <aside class="kbside">
         <div class="panel"><h3>Sumber Kata</h3>${srcs}
-          <div style="margin-top:8px"><label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--ok);color:var(--ok);border-radius:8px;font-size:13px"><span class="ms" style="margin:0;font-size:18px">upload_file</span> Unggah file<input type="file" id="kbFile" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv" style="display:none" onchange="kbPick(this.files[0])"></label></div>
+          <div style="margin-top:8px"><label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--ok);color:var(--ok);border-radius:var(--r-s);font-size:13px"><span class="ms" style="margin:0;font-size:18px">upload_file</span> Unggah file<input type="file" id="kbFile" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv" style="display:none" onchange="kbPick(this.files[0])"></label></div>
           <p class="kbnote">.txt, .csv, .json, .tsv</p></div>
         <div class="panel"><h3>Sumber online</h3>
-          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF', 'tr', 'GBIF: Global Biodiversity Information Facility')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub tr') + chk('gbifSp', 'Termasuk epitet spesies', 'sub tr', 'Epitet spesies = kata kedua nama ilmiah, mis. aliumbellatus dari Lupinus aliumbellatus') : ''}${chk('pubchem', 'PubChem: nama senyawa', 'tr', 'PubChem: nama senyawa kimia')}${chk('chebi', 'ChEBI: nama senyawa', 'tr', 'ChEBI: nama senyawa kimia (lewat EBI)')}${chk('singkatan', 'Wiktionary: singkatan', 'tr', 'Lampiran Daftar singkatan dan akronim dalam bahasa Indonesia di Wiktionary')}${chk('wilayah', 'Wilayah: desa & kecamatan', 'tr', 'Daftar desa, kecamatan, kabupaten, provinsi Indonesia dari cahyadsn/wilayah')}${chk('javlex', 'Wiktionary Jawa', 'tr', 'Kosakata bahasa Jawa dari jv.wiktionary.org')}${chk('glr', 'Google LR: Jawa & Sunda', 'tr', 'Korpus bahasa daerah Jawa & Sunda dari github.com/google/language-resources')}${chk('alay', 'Kamus Alay: singkatan', 'tr', 'Singkatan & padanan kata dari github.com/nasalsabila/kamus-alay')}${chk('affix', 'Imbuhan: tebakan dari kamus', 'tr', 'Tebak bentuk kata dari kamusmu + imbuhan pilihanmu')}${KBCFG.affix ? `<button type="button" class="kbbtn kbafo" onclick="openAfx()"><span class="ms">tune</span> Pilih imbuhan (${(KBCFG.afx || []).length})</button>` : ''}
+          ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF', 'tr', 'GBIF: Global Biodiversity Information Facility')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub tr') + chk('gbifSp', 'Termasuk epitet spesies', 'sub tr', 'Epitet spesies = kata kedua nama ilmiah, mis. aliumbellatus dari Lupinus aliumbellatus') : ''}${chk('pubchem', 'PubChem: nama senyawa', 'tr', 'PubChem: nama senyawa kimia')}${chk('chebi', 'ChEBI: nama senyawa', 'tr', 'ChEBI: nama senyawa kimia (lewat EBI)')}${chk('singkatan', 'Wiktionary: singkatan', 'tr', 'Daftar singkatan dan akronim Indonesia di Wiktionary')}${chk('wilayah', 'Wilayah: desa & kecamatan', 'tr', 'Daftar desa, kecamatan, kabupaten, provinsi Indonesia dari cahyadsn/wilayah')}${chk('javlex', 'Wiktionary Jawa', 'tr', 'Kosakata bahasa Jawa dari jv.wiktionary.org')}${chk('glr', 'Google LR: Jawa & Sunda', 'tr', 'Korpus bahasa daerah Jawa & Sunda dari github.com/google/language-resources')}${chk('alay', 'Kamus Alay: singkatan', 'tr', 'Singkatan & padanan kata dari github.com/nasalsabila/kamus-alay')}${chk('affix', 'Imbuhan: tebakan dari kamus', 'tr', 'Tebak bentuk kata dari kamusmu + imbuhan pilihanmu')}${KBCFG.affix ? `<button type="button" class="kbbtn kbafo" onclick="openAfx()"><span class="ms">tune</span> Pilih imbuhan (${(KBCFG.afx || []).length})</button>` : ''}
           </div>
         <div class="panel"><h3>Penyaring game <span class="ms kbq" data-tip="• Panjang 3–15 huruf.&#10;• Tanpa pola asing (ph, th, ck, gh, q, x, dll) dan akhiran Inggris/Latin (-tion, -ment, -ous, dll).&#10;• Nama ilmiah: hanya panjang dan famili (-aceae).">help</span></h3>
           ${chk('filt', 'Terapkan kriteria bentuk kata', 'tr')}${chk('strict2', 'Tolak akhiran dua konsonan', 'tr', 'Tolak akhiran dua konsonan selain ng, ks, rs, ns, st, rt, rk')}          </div>
@@ -3985,7 +3973,7 @@ function kbRender(keep, focusId) {
 // ---------- tempel hasil cek bot ("CEK KATA"): saring yang Valid, pilih, lalu tambahkan ----------
 const CEK = { items: [], sel: new Set() };
 const CT = { items: [], sel: new Set(), done: null };
-function ctParse(text) {       // "🔹Trap: IULUS" ... "🔹Status: :checkmark: Bisa Spawn" / ":error: Tidak Bisa Spawn"
+function ctParse(text) {       // "🔹Trap: IULUS" ... "🔹Status: :checkmark: Bisa spawn" / ":error: Tidak bisa spawn"
   const out = new Map(), re = /Trap\s*:\s*([A-Za-z]{1,8})[\s\S]{0,80}?Status\s*:[^\n]*?(tidak\s*bisa\s*spawn|bisa\s*spawn)/gi; let m;
   while ((m = re.exec(String(text)))) { const w = m[1].toLowerCase(); if (!out.has(w)) out.set(w, !/tidak/i.test(m[2])); }
   return [...out].map(([w, spawn]) => ({ w, spawn }));
@@ -4043,7 +4031,7 @@ function cekRender() {
     const exists = WSET.has(x.w), dis = !x.ok || exists;
     return `<label class="cekrow${dis ? ' off' : ''}"><input type="checkbox"${dis ? ' disabled' : ''}${CEK.sel.has(x.w) ? ' checked' : ''} onchange="cekToggle('${x.w}',this.checked)"><b>${x.w}</b>${!x.ok ? '<span class="kpill r">tidak valid</span>' : exists ? '<span class="kpill">sudah ada</span>' : '<span class="kpill g">valid</span>'}</label>`;
   };
-  $('cekList').innerHTML = it.length ? [...fresh, ...have, ...bad].map(row).join('') : '<div class="kbno"><span class="ms">content_paste</span><div><b>Belum ada hasil</b><span>Kata yang valid otomatis disaring.</span></div></div>';
+  $('cekList').innerHTML = it.length ? [...fresh, ...have, ...bad].map(row).join('') : '<div class="kbno"><span class="ms">content_paste</span><div><b>Belum ada hasil</b><span>Hanya kata valid yang bisa dipilih.</span></div></div>';
   const n = CEK.sel.size, b = $('cekAddBtn'); b.textContent = n ? `Tambah ${n} kata` : 'Tambah'; b.disabled = !n;
   const dn = CEK.done && !it.length ? CEK.done : null;                      // ringkasan setelah menambah, sampai balasan berikutnya ditempel
   $('cekDone').innerHTML = dn ? `<span class="kpill g">✓ ${dn.length} kata ditambahkan</span><span>${dn.slice(0, 8).join(', ')}${dn.length > 8 ? ` +${dn.length - 8}` : ''}</span>` : '';
@@ -4057,7 +4045,7 @@ function cekAdd() {
   CEK.done = list; CEK.items = []; CEK.sel = new Set(); $('cekIn').value = '';     // tetap di dialog ini untuk balasan bot berikutnya
   cekRender(); $('cekIn').focus();
 }
-document.addEventListener('paste', e => {                           // tempel balasan bot di mana saja (atau di kolom Tambah Kata) -> buka daftar pilihan
+document.addEventListener('paste', e => {                           // tempel balasan bot di mana saja (atau di kolom Tambah kata) -> buka daftar pilihan
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
   if (typing && !['qaIn', 'dbAddIn', 'blIn'].includes(t.id)) return;
   const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
@@ -4232,7 +4220,7 @@ function impRender() {
   const body = $('impBody');
   const tm = IMP.presets[IMP.sel] ? IMP.presets[IMP.sel].mode : GM, tmn = tm === 'brutal' ? 'Brutal' : 'Normal';
   const hasExisting = GSTORE[tm].some(g => g.suffixes.length), nat = !!(IMP.presets[IMP.sel] && IMP.presets[IMP.sel].native);
-  let h =`<label style="border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)">${IMP.fname ? '<span class="ms">description</span> <b style="color:var(--text)">' + esc(IMP.fname) + '</b> — klik untuk ganti file' : 'Pilih file trap (.json Samkat atau 426800, .csv, .txt)'}<input type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" style="display:none" onchange="impPick(this.files[0])"></label>`;
+  let h =`<label style="border:2px dashed var(--line);border-radius:var(--r-m);padding:16px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)">${IMP.fname ? '<span class="ms">description</span> <b style="color:var(--text)">' + esc(IMP.fname) + '</b> — klik untuk ganti file' : 'Pilih file trap (.json Samkat atau 426800, .csv, .txt)'}<input type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" style="display:none" onchange="impPick(this.files[0])"></label>`;
   if (IMP.raw) {
     h += `<div><div class="stt sep">1 · Pilih preset yang mau diimpor</div>` + IMP.presets.map((p, i) =>
       `<label class="opt${IMP.sel === i ? ' on' : ''}" style="margin-bottom:6px${p.segs.length ? '' : ';opacity:.4'}"><input type="radio" name="impP" ${IMP.sel === i ? 'checked' : ''} ${p.segs.length ? '' : 'disabled'} onchange="impSet('sel',${i})"><span><b>${p.mode === 'brutal' ? 'Brutal' : 'Normal'} · ${esc(p.name)}</b><small>${p.segs.length} akhiran</small></span></label>`).join('') + '</div>';
@@ -4306,10 +4294,10 @@ function buildExport() {
   }));
   return { out, info, total: info.reduce((n, i) => n + i.count, 0) };
 }
-const EXPF = [['samkat', 'Samkat (.json)', 'Bobot dibuat dari urutan. Cocok untuk situs kamus lain yang memakai format Samkat; info grup ikut disimpan supaya impor ke 426800 tetap persis.'],
-  ['native', '426800 (.json) · persis', 'Grup, nama, warna, urutan, dan grup tersembunyi tetap utuh. Paling pas untuk pindah perangkat atau berbagi dengan pengguna 426800.'],
-  ['csv', 'CSV (.csv)', 'Kolom mode, preset, grup, akhiran, bobot untuk semua preset. Bisa dibuka di spreadsheet atau dibaca situs lain.'],
-  ['txt', 'Teks (.txt)', 'Satu akhiran per baris, urut dari atas, hanya preset aktif di mode yang sedang dipakai.']];
+const EXPF = [['samkat', 'Samkat (.json)', 'Bobot dibuat dari urutan. Cocok untuk situs lain berformat Samkat; info grup ikut disimpan.'],
+  ['native', '426800 (.json) · persis', 'Grup, nama, warna, urutan, dan grup tersembunyi tetap utuh. Untuk pindah perangkat atau berbagi.'],
+  ['csv', 'CSV (.csv)', 'Kolom mode, preset, grup, akhiran, bobot untuk semua preset. Bisa dibuka di spreadsheet.'],
+  ['txt', 'Teks (.txt)', 'Satu akhiran per baris, hanya preset aktif di mode ini.']];
 let EXP = { fmt: lsGet('wh_expfmt_v1', 'samkat') }; if (!EXPF.some(f => f[0] === EXP.fmt)) EXP.fmt = 'samkat';
 function expFmtSet(k) { EXP.fmt = k; lsSet('wh_expfmt_v1', k); expFmtRender(); expInfo(); }
 function expFmtRender() {
@@ -4323,7 +4311,7 @@ function expInfo() {
     const t = i.mode === 'brutal' ? 'Brutal' : 'Normal';
     if (!i.count) return `<b>${t} · ${esc(i.name)}</b>: kosong, dilewati.`;
     return `<b>${t} · ${esc(i.name)}</b>: ${i.count} akhiran` + (i.skippedOff ? ` (${i.skippedOff} dilewati: grup disembunyikan)` : '') + ' · ' + (i.replaced ? 'menggantikan preset bernama sama di file' : 'preset baru');
-  }).join('<br>') + (EXP.fmt === 'samkat' || EXP.fmt === 'csv' ? `<br><span style="color:var(--mute)">Bobot dibuat otomatis dari nomor urut (paling atas = terbesar).${hasRaw && EXP.fmt === 'samkat' ? ' Preset lain dari file impor tetap utuh.' : ''}</span>` : '');
+  }).join('<br>') + (EXP.fmt === 'samkat' || EXP.fmt === 'csv' ? `<br><span style="color:var(--mute)">Bobot dibuat dari nomor urut (paling atas = terbesar).${hasRaw && EXP.fmt === 'samkat' ? ' Preset lain dari file impor tetap utuh.' : ''}</span>` : '');
 }
 function doExport() {
   const f = EXP.fmt, incOff = $('expOff').checked, day = stampS();
@@ -4467,14 +4455,14 @@ function dbAzRender(src) {
     const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), AR = azRows(L), row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">HAPUS PILIHAN</a>` : ''}</div><div class="azgx">${AR.map(rw => `<div class="azr" style="grid-template-columns:repeat(${AR.n},minmax(0,1fr))">${rw.map((c, ci) => `<button${ci === 0 && rw.length < AR.n ? ` style="grid-column-start:${1 + (AR.n - rw.length) / 2}"` : ''} class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div>`).join('')}</div></div>`;
     const num = (k, ph) => `<input type="number" min="0" placeholder="${ph}" value="${DB[k]}" onchange="dbEx('${k}',this.value)">`;
     const trl = DB.tr.size && DB.tr.size < 6 ? [...DB.tr].sort((x, y) => x - y).join(', ') + ' huruf' : 'Semua';
-    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label class="azm" title="Menentukan arah filter pemicu dan kotak solve saat kata diklik.&#10;Tidak mengubah hasil pencarian."><span>Arah pemicu &amp; solve</span><span class="seg" style="display:flex"><button type="button" class="dbt${DB.pm === 'akhiran' ? '' : ' active'}" onclick="dbPm('awalan')" title="Menentukan arah filter pemicu dan kotak solve saat kata diklik.&#10;Tidak mengubah hasil pencarian.">Awalan</button><button type="button" class="dbt${DB.pm === 'akhiran' ? ' active' : ''}" onclick="dbPm('akhiran')" title="Menentukan arah filter pemicu dan kotak solve saat kata diklik.&#10;Tidak mengubah hasil pencarian.">Akhiran</button></span></label><label>Panjang kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label>${DB.pm === 'akhiran' ? 'Akhiran yang bisa spawn' : 'Awalan hasil spawn'}<span class="azrow"><button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button>${DB.tr.size >= 2 ? `<button type="button" class="azmt${DB.tm === 'and' ? ' on' : ''}" onclick="dbTm('${DB.tm === 'and' ? 'or' : 'and'}')" title="Klik untuk ganti">${DB.tm === 'and' ? 'Semua' : 'Salah satu'}</button>` : ''}</span></label>${(() => { const cu = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort, adv = DB.tr.size >= 2 && DB.tm !== 'and', o = (v, t) => `<option value="${v}"${cu === v ? ' selected' : ''}>${t}</option>`; return `<label class="azs" title="${adv ? 'Paling banyak kena: kata yang kena semua pemicu dulu, lalu dua, lalu satu. Paling sedikit kena: kebalikannya.' : 'Urutan kata di daftar'}">Urutan kata<select id="dbSort" class="num" onchange="dbSetSort(this.value)">${DB.tab === 'custom' ? o('new', 'Terbaru') : ''}${adv ? o('most', 'Paling banyak kena') + o('least', 'Paling sedikit kena') : ''}${o('long', 'Terpanjang')}${o('short', 'Terpendek')}${o('az', 'A → Z')}${o('za', 'Z → A')}</select></label>`; })()}<small class="azhint">${(() => { const Ls = [...DB.tr].sort((x, y) => y - x); if (!Ls.length) return ''; const ak = DB.pm === 'akhiran', run = Ls.length >= 3 && Ls.every((x, i) => i === 0 || Ls[i - 1] - x === 1), lab = Ls.length === 1 ? Ls[0] : run ? `${Ls[Ls.length - 1]}–${Ls[0]}` : (Ls.slice(0, -1).join(', ') + (Ls.length > 2 ? ',' : '') + ' dan ' + Ls[Ls.length - 1]), base = ak ? 'akhiran' : 'awalan', pre = Ls.length === 1 ? base[0].toUpperCase() + base.slice(1) : (DB.tm === 'and' ? '<b>Semua</b> ' : '<b>Salah satu</b> ') + base; return `${pre} <b>${lab}</b> huruf ${ak ? 'bisa spawn' : 'jadi hasil spawn'}`; })()}</small></div></div>`;
+    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">HAPUS PILIHAN</a>' : ''}</div><div class="azfil"><label class="azm" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian."><span>Arah pemicu &amp; solve</span><span class="seg" style="display:flex"><button type="button" class="dbt${DB.pm === 'akhiran' ? '' : ' active'}" onclick="dbPm('awalan')" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian.">Awalan</button><button type="button" class="dbt${DB.pm === 'akhiran' ? ' active' : ''}" onclick="dbPm('akhiran')" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian.">Akhiran</button></span></label><label>Panjang kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label>${DB.pm === 'akhiran' ? 'Akhiran yang bisa spawn' : 'Awalan hasil spawn'}<span class="azrow"><button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button>${DB.tr.size >= 2 ? `<button type="button" class="azmt${DB.tm === 'and' ? ' on' : ''}" onclick="dbTm('${DB.tm === 'and' ? 'or' : 'and'}')" title="Klik untuk ganti">${DB.tm === 'and' ? 'Semua' : 'Salah satu'}</button>` : ''}</span></label>${(() => { const cu = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort, adv = DB.tr.size >= 2 && DB.tm !== 'and', o = (v, t) => `<option value="${v}"${cu === v ? ' selected' : ''}>${t}</option>`; return `<label class="azs" title="${adv ? 'Paling banyak kena: kena semua pemicu dulu, lalu dua, lalu satu. Paling sedikit kena: kebalikannya.' : 'Urutan kata di daftar'}">Urutan kata<select id="dbSort" class="num" onchange="dbSetSort(this.value)">${DB.tab === 'custom' ? o('new', 'Terbaru') : ''}${adv ? o('most', 'Paling banyak kena') + o('least', 'Paling sedikit kena') : ''}${o('long', 'Terpanjang')}${o('short', 'Terpendek')}${o('az', 'A → Z')}${o('za', 'Z → A')}</select></label>`; })()}<small class="azhint">${(() => { const Ls = [...DB.tr].sort((x, y) => y - x); if (!Ls.length) return ''; const ak = DB.pm === 'akhiran', run = Ls.length >= 3 && Ls.every((x, i) => i === 0 || Ls[i - 1] - x === 1), lab = Ls.length === 1 ? Ls[0] : run ? `${Ls[Ls.length - 1]}–${Ls[0]}` : (Ls.slice(0, -1).join(', ') + (Ls.length > 2 ? ',' : '') + ' dan ' + Ls[Ls.length - 1]), base = ak ? 'akhiran' : 'awalan', pre = Ls.length === 1 ? base[0].toUpperCase() + base.slice(1) : (DB.tm === 'and' ? '<b>Semua</b> ' : '<b>Salah satu</b> ') + base; return `${pre} <b>${lab}</b> huruf ${ak ? 'bisa spawn' : 'jadi hasil spawn'}`; })()}</small></div></div>`;
     body = `<div class="azbody">${row('a', A, DB.fa, 'Awalan')}${row('z', Z, DB.fz, 'Akhiran')}${ex}</div>`;
   }
   $('dbAZ').innerHTML = `<button class="azacc${DB.azOpen ? ' open' : ''}" onclick="dbAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>${body}`;
 }
 let DBUNDO = [];
 const DB_CAP = 600;
-const QA_TIP = 'Bisa banyak sekaligus, pisahkan dengan spasi atau koma. Tekan Enter untuk menambah. Tempel balasan bot cek kata untuk menyaring yang valid.';
+const QA_TIP = 'Pisahkan dengan spasi atau koma. Enter untuk menambah. Tempel balasan bot cek kata untuk menyaring yang valid.';
 function openAdd() { $('qaLast').textContent = QA_TIP; $('qaModal').style.display = 'flex'; setTimeout(() => $('qaIn').focus(), 30); }   // tombol "Kata" dan shortcut-nya: popup kecil, bukan halaman database
 function closeAdd() { $('qaModal').style.display = 'none'; }
 function qaAdd() {
@@ -4617,13 +4605,13 @@ function dbRender() {
   const { vis, total } = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
   { const sel = $('dbSrc'), n = a => a.length.toLocaleString('id-ID'); if (sel) { sel.innerHTML = `<option value="custom">Tambahan</option><option value="base">Default</option><option value="all">Semua</option>`; sel.value = DB.tab; } }
-  $('dbAddIn').placeholder = custom ? 'Ketik satu kata atau banyak sekaligus, dipisah spasi, koma, atau baris baru.' : 'Ketik satu kata atau banyak sekaligus untuk kamus dasar, dipisah spasi, koma, atau baris baru.';
+  $('dbAddIn').placeholder = custom ? 'Ketik satu atau beberapa kata, pisahkan dengan spasi, koma, atau baris baru.' : 'Ketik satu atau beberapa kata untuk kamus dasar, pisahkan dengan spasi, koma, atau baris baru.';
   if (DB.tab === 'all') $('dbAddIn').placeholder = 'Kata baru masuk ke kata tambahan. Pisahkan dengan spasi, koma, atau baris baru.';
   $('dbCount').textContent = `${total.toLocaleString('id-ID')} kata${total > DB_CAP ? ` · ${DB_CAP} teratas` : ''}`;
   const key = [DB.tab, DB.sort, DB.qm, $('dbSearch').value, $('dbSearch2').value, [...fa], [...fz], [...DB.tr], DB.pm, DB.ts, DB.tm, DB.lmin, DB.lmax, DB.umin, DB.umax, src.length].join('|'), sc = $('dbList').scrollTop;
   if (key !== DB.key) { DB.key = key; DB.shown = DB_CHUNK; }                                            // kueri baru: mulai dari bagian pertama; edit/hapus: pertahankan posisi
   DB.Q = Q; DB.custom = custom; DB.shown = Math.min(Math.max(DB.shown, DB_CHUNK), vis.length);
-  $('dbList').innerHTML = vis.length ? vis.slice(0, DB.shown).map(w => dbRowHtml(w)).join('') : `<div class="more">${custom && !CUSTOM.length ? 'Belum ada kata tambahan. Tambahkan lewat panel Tambah Kata.' : 'Tidak ada kata yang cocok.'}</div>`;
+  $('dbList').innerHTML = vis.length ? vis.slice(0, DB.shown).map(w => dbRowHtml(w)).join('') : `<div class="more">${custom && !CUSTOM.length ? 'Belum ada kata tambahan. Tambahkan lewat panel Tambah kata.' : 'Tidak ada kata yang cocok.'}</div>`;
   $('dbList').scrollTop = sc;
   if (DB.editing) { const el = $('dbEditIn'); if (el) { el.focus(); el.select(); } }
   dbFitWords(); dbFitDet(); dbSelInfo();
@@ -4831,7 +4819,7 @@ const TSM = new Map();
 // ---- peringatan trap balik: jawaban yang bisa dibalas lawan dengan trap sisa solve sedikit ditaruh di bawah daftar tidak direkomendasikan, dua kelompok:
 //      Trap Barusan = awalan yang sedang kamu jawab (esmus -> esmussar -> sardodesmus -> esmus), Trap Lain = trap adaptif lain (sisa 3 atau kurang) yang bisa muncul lewat balasan lawan, tidak langsung.
 //      Makin sedikit sisa solve trapnya, makin gelap barisnya; semuanya diberi border merah. ----
-let BNCP = Math.min(100, Math.max(0, +lsGet('wh_bncp_v1', 75) || 0));      // setelah ronde BNCR, dua huruf hanya dipantau kalau peluang spawn dua huruf (dari Peluang Spawn) setidaknya sebesar ini (persen)
+let BNCP = Math.min(100, Math.max(0, +lsGet('wh_bncp_v1', 75) || 0));      // setelah ronde BNCR, dua huruf hanya dipantau kalau peluang spawn dua huruf (dari Peluang spawn) setidaknya sebesar ini (persen)
 const bncPSig = v => v <= 0 ? 0 : v <= 25 ? 1 : v <= 50 ? 2 : v <= 75 ? 3 : 4;      // 0-4 batang sinyal, sama seperti sinyal di tempat lain
 const bncSigCol = n => n <= 0 ? '#8b92a5' : SIG4[Math.min(n, 4) - 1];      // warna sinyal sama dengan sinyal peluang lain: merah (1 batang) sampai hijau (4 batang)
 function bncSigHtml(v) { const n = bncPSig(v), c = bncSigCol(n); return `<svg viewBox="0 0 19 9" width="80" height="38" aria-hidden="true" style="color:${c}">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg><em style="color:${c}">${v}%</em>`; }      // bentuk sinyal sama dengan sigSvg (empat batang sama tinggi), hanya diperbesar
@@ -4985,7 +4973,7 @@ function render(res, a, b) {
   // kiri: dikelompokkan menurut kategori (defensif: aman / campuran / berisiko; ofensif: menjebak kuat / sedang / lemah)
   const catOf = ts => sLen(ts) ? 0 : off ? (ts.pNew - ts.pBack >= 0.3 ? 0 : ts.pNew - ts.pBack > 0 ? 1 : 2) : (ts.pBack === 0 ? 0 : ts.pBack < 0.5 ? 1 : 2);
   const CATS = off ? [['Menjebak Kuat', '#3dffb0', 'grn'], ['Menjebak Sedang', '#ffcc44', 'amb'], ['Lemah', '#ff5f7e', 'red']]
-                   : [['Aman', '#3dffb0', 'grn'], ['Bisa Dibalas Trap', '#ffcc44', 'amb'], ['Berisiko', '#ff5f7e', 'red']];
+                   : [['Aman', '#3dffb0', 'grn'], ['Bisa dibalas trap', '#ffcc44', 'amb'], ['Berisiko', '#ff5f7e', 'red']];
   const catN = [0, 0, 0]; safe.forEach(x => catN[catOf(x.ts)]++);
   let left = '', lastC = -1;
   safe.slice(0, CAP).forEach(({ w, ts, bn }) => {
@@ -5021,7 +5009,7 @@ function render(res, a, b) {
     if (p.gi !== lastG) {
       if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
       lastG = p.gi; const g = p.gi < 0 ? { name: '', suffixes: adList().filter(t => adGi(t) === p.gi) } : GROUPS[p.gi];
-      right += `<div class="gh gg" style="--gc:${gcolor(p.gi)}"><b class="gt">${p.gi < 0 ? `<span class="ms">${p.gi === -1 ? 'whatshot' : 'auto_awesome'}</span> ${p.gi === -1 ? 'Trap Habis' : p.gi === -5 ? 'Serangan Dari Ban' : 'Adaptif · Sisa ' + (-1 - p.gi)}` : '#' + (p.gi + 1) + (g.name ? ' ' + esc(g.name) : '')}</b><span>(${g.suffixes.length}/${Math.max(per[p.gi], BTOT[cmpTok(p.gi)] || 0)})</span></div>`;
+      right += `<div class="gh gg" style="--gc:${gcolor(p.gi)}"><b class="gt">${p.gi < 0 ? `<span class="ms">${p.gi === -1 ? 'whatshot' : 'auto_awesome'}</span> ${p.gi === -1 ? 'Trap habis' : p.gi === -5 ? 'Serangan dari ban' : 'Adaptif · Sisa ' + (-1 - p.gi)}` : '#' + (p.gi + 1) + (g.name ? ' ' + esc(g.name) : '')}</b><span>(${g.suffixes.length}/${Math.max(per[p.gi], BTOT[cmpTok(p.gi)] || 0)})</span></div>`;
     }
     { const lim = cmpLimOf(p.gi), tl = cmpSufs[p.gi].size > 2 ? cmpTrapLim(p.suf) : 0;      // jatah per trap hanya berlaku kalau blok menampilkan lebih dari dua trap; satu atau dua trap tampil semua solvenya
       cmpSufN[p.suf] = (cmpSufN[p.suf] || 0) + 1; let over = !!(tl && cmpSufN[p.suf] > tl);      // jatah per trap dulu, lalu batas per blok (yang lolos jatah trap saja yang dihitung ke blok)
@@ -5042,7 +5030,7 @@ function render(res, a, b) {
   if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
   if (!(CMP.on || CMPF) && trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} · tampilkan</div>`;
   const nTrap = trap.length + live.length;
-  if (!nTrap) right = `<div class="more">${GROUPS.some(g => g.suffixes.length) ? 'Tidak ada kata yang berakhiran akhiran grupmu.' : 'Buat grup dulu lewat sidebar, atau buka Eksplor Trap di Pengaturan.'}</div>`;
+  if (!nTrap) right = `<div class="more">${GROUPS.some(g => g.suffixes.length) ? 'Tidak ada kata yang berakhiran akhiran grupmu.' : 'Buat grup dulu lewat sidebar, atau buka Eksplor trap di Pengaturan.'}</div>`;
 
   out.className = 'cols';
   const _p3 = performance.now(); window.__prof = { classify: _p1 - _p0, sort: _p2 - _p1, html: _p3 - _p2 };
@@ -5057,17 +5045,17 @@ function render(res, a, b) {
 const USED_UNDO = [], USED_REDO = [];
 const BK = { cur: '' };
 const BK_ITEMS = {
-  custom: { name: 'Kata tambahan', sub: 'Database Kata', file: 'kata-tambahan', get: () => CUSTOM, re: /^[a-z]{2,}$/ },
-  bl: { name: 'Blacklist trap', sub: 'Blacklist & Valid Trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
-  valid: { name: 'Valid trap', sub: 'Blacklist & Valid Trap', file: 'valid-trap', get: () => validAll(), re: /^[a-z]{1,15}$/ },
-  kbign: { name: 'Kata diabaikan', sub: 'Eksplor Kata Baru', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
-  kbchk: { name: 'Awalan sudah dicek', sub: 'Eksplor Kata Baru', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
+  custom: { name: 'Kata tambahan', sub: 'Database kata', file: 'kata-tambahan', get: () => CUSTOM, re: /^[a-z]{2,}$/ },
+  bl: { name: 'Blacklist trap', sub: 'Blacklist & valid trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
+  valid: { name: 'Valid trap', sub: 'Blacklist & valid trap', file: 'valid-trap', get: () => validAll(), re: /^[a-z]{1,15}$/ },
+  kbign: { name: 'Kata diabaikan', sub: 'Eksplor kata baru', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
+  kbchk: { name: 'Awalan sudah dicek', sub: 'Eksplor kata baru', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
 };
 function renderBackup() {
   const ib = (fn, icon, tip) => '<button class="gbtn" onclick="' + fn + '" data-tip="' + tip + '" style="padding:5px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
-  const row = (name, sub, cnt, ex, im) => '<tr><td><div style="font-weight:600">' + name + '</div><div style="font-size:11px;color:var(--mute);margin-top:2px">' + sub + '</div></td><td style="text-align:right;color:var(--mute)">' + cnt + '</td><td><div class="arow" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">' + ib(ex, 'upload', 'Ekspor') + ib(im, 'download', 'Impor') + '</div></td></tr>';
+  const row = (name, sub, cnt, ex, im) => '<tr><td><div style="font-weight:500">' + name + '</div><div style="font-size:11px;color:var(--mute);margin-top:2px">' + sub + '</div></td><td style="text-align:right;color:var(--mute)">' + cnt + '</td><td><div class="arow" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end">' + ib(ex, 'upload', 'Ekspor') + ib(im, 'download', 'Impor') + '</div></td></tr>';
   const nTrap = GROUPS.reduce((n, g) => n + g.suffixes.length, 0).toLocaleString('id-ID');
-  let h = row('Trap', 'Sidebar trap, beberapa format', nTrap, 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', 'Database Kata', BASE.length.toLocaleString('id-ID'), "bkExportMenu(event,'dict')", 'closeBackup();openDict()');
+  let h = row('Trap', 'Sidebar trap, beberapa format', nTrap, 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', 'Database kata', BASE.length.toLocaleString('id-ID'), "bkExportMenu(event,'dict')", 'closeBackup();openDict()');
   h += Object.keys(BK_ITEMS).map(k => row(BK_ITEMS[k].name, BK_ITEMS[k].sub, BK_ITEMS[k].get().length.toLocaleString('id-ID'), "bkExportMenu(event,'" + k + "')", "bkPick('" + k + "')")).join('');
   h += row('Match tersimpan', 'Match', MATCHES.length.toLocaleString('id-ID'), 'bkMatchMenu(event)', "bkPick('matches')");
   $('bkBody').innerHTML = '<div class="atw"><table class="atb" style="min-width:0"><thead><tr><th>Data</th><th style="text-align:right">Jumlah</th><th></th></tr></thead><tbody>' + h + '</tbody></table></div>';
@@ -5223,15 +5211,15 @@ function toastGone(e) { e._gone = true; e.style.opacity = 0; setTimeout(() => { 
 let ws;
 const BR_TIPS = {
   on: [
-    ['Hasil scan kosong atau salah', 'Pilih ulang area: kotak putih awalan harus utuh di dalamnya, sedikit lebih lebar dari kotak. Jangan sertakan latar game. Lalu scan lagi.'],
+    ['Hasil scan kosong atau salah', 'Pilih ulang area: kotak putih awalan harus utuh di dalamnya, sedikit lebih lebar dari kotak, tanpa latar game. Lalu scan lagi.'],
     ['Huruf pertama atau terakhir salah (G jadi S, R jadi N)', 'Biasanya huruf di tepi terpotong. Perlebar area sedikit ke kiri dan kanan, lalu scan lagi.'],
-    ['Scan tidak bereaksi saat bermain', 'Pastikan jendela Bridge (start.bat) tetap terbuka dan game berjalan Windowed atau Borderless. Fullscreen eksklusif tidak bisa ditangkap.'],
-    ['Shortcut tidak jalan di dalam game', 'Jalankan start.bat sebagai administrator kalau game berjalan sebagai admin. Cek juga Lainnya → Keyboard Shortcuts kalau tombolnya bentrok.'],
-    ['Scan ban salah baca', 'Buka popup Ban, pilih Area Ban sampai kolom YOU dan OPPONENT masuk semua, lalu Scan Ban lagi. Ban bisa juga diisi manual.'],
-    ['Bridge terasa lama atau versinya lama', 'Tutup Bridge lalu jalankan start.bat lagi. Pembaruan terpasang otomatis saat start.']
+    ['Scan tidak bereaksi saat bermain', 'Jendela Bridge (start.bat) harus terbuka dan game berjalan Windowed atau Borderless. Fullscreen eksklusif tidak bisa ditangkap.'],
+    ['Shortcut tidak jalan di dalam game', 'Jalankan start.bat sebagai administrator kalau game berjalan sebagai admin. Cek juga Lainnya → Pintasan keyboard kalau tombolnya bentrok.'],
+    ['Scan ban salah baca', 'Buka popup Ban, pilih area ban sampai kolom YOU dan OPPONENT masuk semua, lalu scan lagi. Ban juga bisa diisi manual.'],
+    ['Bridge terasa lama atau versinya lama', 'Tutup Bridge lalu jalankan start.bat lagi. Pembaruan terpasang saat start.']
   ],
   off: [
-    ['Tombol Periksa tidak berhasil', 'Pastikan start.bat masih terbuka. Kalau browser menanyakan akses jaringan lokal, pilih Izinkan. Brave atau pemblokir iklan bisa memblokir koneksi lokal, matikan untuk situs ini.'],
+    ['Tombol Periksa tidak berhasil', 'start.bat harus tetap terbuka. Kalau browser menanyakan akses jaringan lokal, pilih Izinkan. Brave atau pemblokir iklan bisa memblokir koneksi lokal; matikan untuk situs ini.'],
     ['install.bat gagal', 'Butuh Python 3.10 sampai 3.14. Saat memasang Python, centang "Add Python to PATH", lalu jalankan install.bat lagi.'],
     ['Bridge tertutup sendiri', 'Jangan klik di dalam jendela Bridge. Kalau tertutup juga, jalankan start.bat lagi dan lihat pesan terakhir di jendelanya.']
   ]
@@ -5282,7 +5270,7 @@ function arReset() {
   ['scan', 'ban'].forEach(k => { const v = arAbs(k, S); if (v && !arSame(A[k], v)) { send({ type: 'set_region', which: k, ...v }); n++; } });
   toast(n ? 'Area dikembalikan ke default' : 'Area sudah sama dengan default');
 }
-function brAreasRender() {      // peta area baca di layar; info muncul saat kotak di-hover, klik area membuka Last Scanned; di bawahnya pengaturan dimensi
+function brAreasRender() {      // peta area baca di layar; info muncul saat kotak di-hover, klik area membuka Scan terakhir; di bawahnya pengaturan dimensi
   const el = $('brAreas'); if (!el) return;
   const A = BRAREAS; if (!A) { el.innerHTML = '<div class="stt sep brah">Area Dipilih</div><div class="status">Info area belum dikirim Bridge. Perbarui Bridge ke versi terbaru untuk melihatnya.</div>'; return; }
   const S = A.screen || { left: 0, top: 0, width: 1920, height: 1080 }, sw = Math.max(3, Math.round(S.width / 260)), pad = Math.round(S.width / 40);
@@ -5292,13 +5280,13 @@ function brAreasRender() {      // peta area baca di layar; info muncul saat kot
   el.innerHTML = `<div class="stt sep brah">Area Dipilih</div><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${S.width}" height="${S.height}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="${sw}" data-tip="Layar ${S.width} × ${S.height} px" style="pointer-events:stroke"/>${box('Ban', A.ban, '#ffb020', 'ban', "lsOpen('ban')")}${box('Awalan', A.scan, '#3dffb0', 'scan', "lsOpen('scan')")}</svg>
     <div class="stt sep brah" style="margin-top:14px">Edit Default Area</div><div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="bgl">A···</span><span>Edit Default Awalan<small>${dim(D('scan'))}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">block</span><span>Edit Default Ban<small>${dim(D('ban'))}</small></span></button></div><button type="button" class="brreset" onclick="arReset()"><span class="ms">crop_free</span> Kembalikan ke Default</button>`;
 }
-function lsOpen(kind) { const A = BRAREAS, img = A && (kind === 'ban' ? A.ban_img : A.scan_img); $('lsSub').textContent = kind === 'ban' ? 'Ban' : 'Awalan'; $('lsBody').innerHTML = img ? `<img alt="Last Scanned" src="${img}" style="width:100%;max-width:100%;image-rendering:pixelated;object-fit:contain;display:block">` : `<div class="status">${kind === 'ban' ? 'Belum ada scan ban. Scan ban sekali supaya gambarnya tersimpan.' : 'Belum ada scan.'}</div>`; $('lsModal').style.display = 'flex'; }
+function lsOpen(kind) { const A = BRAREAS, img = A && (kind === 'ban' ? A.ban_img : A.scan_img); $('lsSub').textContent = kind === 'ban' ? 'Ban' : 'Awalan'; $('lsBody').innerHTML = img ? `<img alt="Scan terakhir" src="${img}" style="width:100%;max-width:100%;image-rendering:pixelated;object-fit:contain;display:block">` : `<div class="status">${kind === 'ban' ? 'Belum ada scan ban. Scan ban sekali supaya gambarnya tersimpan.' : 'Belum ada scan.'}</div>`; $('lsModal').style.display = 'flex'; }
 function lsClose() { $('lsModal').style.display = 'none'; }
 // ---- edit area: tulis dimensi atau crop di layar ----
 let AREDIT = '', AREMODE = 'def';      // def = ubah area default (tersimpan di akun), cur = ubah area yang dipakai Bridge sekarang (default tidak berubah)
 function arPick() {
   const A = BRAREAS || {}; AREMODE = 'cur'; AREDIT = 'scan';
-  $('arTitle').textContent = 'Pilih Area';
+  $('arTitle').textContent = 'Pilih area';
   arBody(A.scan || { left: 0, top: 0, width: 0, height: 0 });
   $('arModal').style.display = 'flex';
 }
@@ -5326,7 +5314,7 @@ function brRefresh() {
   if (ws && ws.readyState === 1) { closeBr(); toast('Bridge terhubung'); return; }
   m.textContent = 'Memeriksa…'; btn.disabled = true;
   let done = false, t;
-  const end = ok => { if (done) return; done = true; clearTimeout(t); btn.disabled = false; if (ok) { m.textContent = 'Terhubung.'; setTimeout(closeBr, 700); } else m.textContent = 'Belum terhubung. Pastikan jendela start.bat terbuka, lalu coba lagi.'; };
+  const end = ok => { if (done) return; done = true; clearTimeout(t); btn.disabled = false; if (ok) { m.textContent = 'Terhubung.'; setTimeout(closeBr, 700); } else m.textContent = 'Belum terhubung. Buka jendela start.bat, lalu coba lagi.'; };
   try {
     const s = new WebSocket('ws://127.0.0.1:6789');
     t = setTimeout(() => { try { s.close(); } catch (e) {} end(false); }, 2500);
@@ -5379,7 +5367,7 @@ async function infOnline(prev, v) {      // dua scan berurutan tanpa kandidat ka
     if (cs.length !== 1) return;
     const w = cs[0].w; used.add(w); USED_UNDO.push({ add: [w] }); USED_REDO.length = 0;
     const k = AD.log.findIndex((e, j) => j > 0 && e.t === v && AD.log[j - 1].t === prev && !e.w); if (k >= 0) { AD.log[k].w = w; adSave(); }
-    usedChanged(); toast(`Terpakai otomatis (di luar kamus): ${w}`);
+    usedChanged(); toast(`Ditandai terpakai (di luar kamus): ${w}`);
   } catch (e) { }
 }
 function infRun(prev, v) {
@@ -5392,7 +5380,7 @@ function infRun(prev, v) {
   const hits = infSolve(); if (!hits.length) return;
   USED_UNDO.push({ add: hits }); USED_REDO.length = 0;
   const e = AD.log[AD.log.length - 1]; if (e && e.t === v && hits.length === 1) { e.w = hits[0]; adSave(); }
-  usedChanged(); toast(hits.length === 1 ? `Terpakai otomatis: ${hits[0]}` : `Terpakai otomatis: ${hits.slice(0, 3).join(', ')}${hits.length > 3 ? ' +' + (hits.length - 3) : ''}`);
+  usedChanged(); toast(hits.length === 1 ? `Ditandai terpakai: ${hits[0]}` : `Ditandai terpakai: ${hits.slice(0, 3).join(', ')}${hits.length > 3 ? ' +' + (hits.length - 3) : ''}`);
 }
 // N kejadian yang kandidatnya hanya N kata yang sama berarti tiap kejadian memakai satu kata berbeda, jadi semua kata itu terpakai (mis. arjo lalu gun, arjo lalu ngun, kandidatnya arjowilangun dan arjowinangun)
 function infSolve() {
@@ -5421,10 +5409,10 @@ function infCountRun(v) {      // awalan v sudah dijawab n kali = n kata berbeda
   const C = []; for (const w of WORDS) { if (w !== v && w.startsWith(v) && !used.has(w)) { C.push(w); if (C.length > m) return; } }
   if (!C.length) return;
   C.forEach(w => used.add(w)); USED_UNDO.push({ add: C }); USED_REDO.length = 0; usedChanged();
-  toast(`Terpakai otomatis (${n}× dijawab): ${C.slice(0, 3).join(', ')}${C.length > 3 ? ' +' + (C.length - 3) : ''}`);
+  toast(`Ditandai terpakai (${n}× dijawab): ${C.slice(0, 3).join(', ')}${C.length > 3 ? ' +' + (C.length - 3) : ''}`);
 }
 function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAd(); }
-const OCR_LV = [[0, 'Tidak Ada', 'Semua scan dicatat, seyakin apa pun bacaannya.'], [0.7, 'Normal', 'Scan yang meragukan dibaca ulang. Kalau tetap ragu, tidak dicatat, tapi hasilnya tetap tampil di pencarian.'], [0.9, 'Ekstrem', 'Hanya scan yang sangat pasti yang dicatat. Banyak scan normal pun bisa tidak dicatat.']];
+const OCR_LV = [[0, 'Tidak Ada', 'Semua scan dicatat, seyakin apa pun bacaannya.'], [0.7, 'Normal', 'Scan yang meragukan dibaca ulang. Kalau tetap ragu, tidak dicatat tapi tetap tampil di pencarian.'], [0.9, 'Ekstrem', 'Hanya scan yang sangat pasti dicatat. Banyak scan normal bisa terlewat.']];
 let OCRC = (v => v <= 0 ? 0 : v < 0.8 ? 0.7 : 0.9)(+lsGet('wh_ocrconf_v1', 0) || 0);      // batas keyakinan scan: 0 = tidak ada, 0,7 = normal, 0,9 = ekstrem (angka lama dari slider dibulatkan ke pilihan terdekat)
 const OCR_COL = { 0: '#8b92a5', 0.7: '#ffcc44', 0.9: '#ff5f7e' };
 function ocrConfMenu(ev) { showMenu(ev, OCR_LV.map(([v, n]) => ({ t: `<span style="margin-right:22px">${n}</span><span class="ms" style="margin-left:auto;width:16px;margin-right:-4px;font-size:16px;color:currentColor">${v === OCRC ? 'check' : ''}</span>`, fn: `setOcrConf(${v})`, cls: v === OCRC ? 'on' : '', oc: OCR_COL[v] })), { left: true, gap: 8, compact: true }); }
@@ -5477,7 +5465,7 @@ function onBridgeMsg(m) {
       { const bx = $('bridgeBox'); if (bx) { bx.setAttribute('data-tip', 'Status Bridge OCR · v' + BRV); bx.removeAttribute('title'); } }
       if (BRV < BRIDGE_LATEST && !window.__brOld) { window.__brOld = 1; toast(`Bridge v${BRV} usang, jalankan ulang start.bat`); }
       const need = BRV < BRIDGE_LATEST, why = t => { try { console.warn('[Bridge update]', t); } catch (e) { } if (need) toast('Pembaruan Bridge gagal: ' + t); };      // kalau Bridge usang tapi pembaruan tidak jalan, alasannya ditampilkan (tidak diam-diam)
-      if (need && !m.updatable) why('Bridge ini tidak bisa diperbarui otomatis (folder berisi index.html, atau versinya terlalu lama). Unduh ulang paketnya.');
+      if (need && !m.updatable) why('Bridge ini tidak bisa diperbarui (folder berisi index.html, atau versinya terlalu lama). Unduh ulang paketnya.');
       if (m.updatable) {      // pengecekan pembaruan Bridge; ditunda sampai koneksi cloud siap (tab baru dari start.bat sering tersambung sebelum login selesai)
         let tries = 0; const tryUpd = () => {
           if (!(window.WH_CLOUD && WH_CLOUD.fetchBridgeUpdate)) { if (++tries < 40) setTimeout(tryUpd, 1500); else why('koneksi akun belum siap, muat ulang situs'); return; }

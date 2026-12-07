@@ -19,3 +19,8 @@ last_ban.png
 .venv/
 *.log
 ocr_log/
+
+.vercel
+.env*
+
+supabase/.temp/
