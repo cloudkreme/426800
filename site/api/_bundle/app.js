@@ -1237,7 +1237,7 @@ function getKillerMap() {      // peta awalan u -> { [T]: [y1, y2, y3] } kata ek
   }
   return (KMC = { k, km, tset });
 }
-function comboOf(t) {      // untuk ekor t (solve terbatas 2..15): target trap apa saja yang terpaksa masuk dari mayoritas jawaban lawan
+function trapComboOf(t) {      // untuk ekor t (solve terbatas 2..15): target trap apa saja yang terpaksa masuk dari mayoritas jawaban lawan
   if (CMB === 'off') return null;
   if (CBC.has(t)) return CBC.get(t);
   const kmObj = getKillerMap();
@@ -1302,7 +1302,7 @@ function scanCombos(ts) {
   const cut = Math.max(0.12, pm * 0.3), map = new Map();
   ts.tails.forEach(x => {
     if (!x.ok || x.p < cut) return;
-    const list = comboOf(x.t); if (!list) return;
+    const list = trapComboOf(x.t); if (!list) return;
     list.forEach(z => {
       const sc = x.p * z.ratio * (z.pri === 3 ? 1.5 : z.pri === 2 ? 1.2 : 1);
       const prev = map.get(z.T);
