@@ -1147,7 +1147,7 @@ function trapDanger(u, SM, remOv) {
   const m = SM.get(u), ad = !!(m && m.gi < 0 && m.gi !== -5);
   const rem = remOv !== undefined ? Math.max(remOv, 0) : Math.max(solvesLeft(u), 0);
   if (ad && rem <= 0) return { pri: 7, col: '#ffffff', lbl: 'Adaptif · Habis', w: 1.0 };
-  if (rem <= 0) return { pri: 6, col: '#ff4769', lbl: 'Habis', w: 0.96 };
+  if (rem <= 0) return { pri: 6, col: '#ffffff', lbl: 'Habis', w: 0.96 };
   if (ad && rem === 1) return { pri: 5, col: ADC, lbl: 'Adaptif · Sisa 1', w: 0.92 };
   if (rem === 1) return { pri: 4, col: '#ff4769', lbl: 'Kritis', w: 0.85 };
   if (ad) return { pri: 3, col: ADC, lbl: 'Adaptif', w: 0.72 };
@@ -1382,7 +1382,7 @@ function cbWord(wordHtml, ts, on) {
   if (!arr || !arr.length) return `<span>${wordHtml}</span>`;
   const gc1 = g1Col();
   const csv = arr.slice(0, 12).map(z => {
-    const col = z.src === 'ad' ? (z.pri === 3 ? '#ffffff' : ADC) : gc1;
+    const col = z.pri === 3 ? '#ffffff' : z.src === 'ad' ? ADC : gc1;
     const lbl = z.pri === 3 ? (z.selfKill ? 'Habis setelah balas' : 'Habis') : z.src === 'ad' ? `Adaptif · sisa ${z.rem}` : `Grup #1 · ${z.rem === z.tot ? z.tot : z.rem + '/' + z.tot} solve`;
     const tip = `Combo 2 langkah (${lbl}) · lewat ${z.tail} (${z.c}/${z.m} jawaban lawan, peluang ${pc(z.p)}) → ${z.x} (${z.u}) → balas ${z.y} → ${z.T}`;
     return `<span style="color:${col}" title="${tip}">${z.T}</span>`;
