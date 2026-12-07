@@ -47,8 +47,8 @@
   html { color-scheme:dark; }
   #out { flex:1; min-height:0; }
   .col h3 { font-size:12px; letter-spacing:0; color:var(--mute); font-weight:500; margin-bottom:8px; }
-  .list { display:flex; flex-direction:column; gap:10px; }
-  .w { background:var(--card); border:1px solid var(--line); border-radius:var(--r-s); padding:9px 12px; font-weight:400; font-size:14px; cursor:pointer; user-select:none; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .list { display:flex; flex-direction:column; gap:8px; }
+  .w { background:var(--card); border:1px solid var(--line); border-radius:var(--r-s); padding:6px 10px; font-weight:400; font-size:14px; cursor:pointer; user-select:none; display:flex; justify-content:space-between; align-items:center; gap:10px; }
   .w:hover { border-color:var(--ok); }
   .w b { color:var(--ok); font-weight:400; }
   .w .end { color:var(--warn); font-weight:400; }
@@ -381,7 +381,7 @@ main{min-width:0}
 #side .tb .pri{padding:6px 10px}
 #side .tb .pri{border-color:var(--ok);color:var(--ok);flex:1 1 auto}
 /* kartu trap: kalau badge tidak muat, turun ke baris bawah (jangan memeras kata jadi satu huruf per baris) */
-.w.g{flex-wrap:wrap;row-gap:4px}
+.w.g{flex-wrap:wrap;row-gap:2px}
 .w.g > span:first-of-type{flex:1 1 auto;min-width:0}
 .w.g > .bd{flex:0 1 auto;min-width:0;margin-left:auto;text-align:right;display:inline-flex;align-items:center;gap:5px;opacity:1}
 .w.g .rp{font-style:normal;font-size:11px;font-weight:400;display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;line-height:1;padding:1px 7px 0;border-radius:var(--r-m);font-variant-numeric:tabular-nums;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:linear-gradient(to right,color-mix(in srgb,var(--gc) 22%,transparent) var(--fl,100%),color-mix(in srgb,var(--gc) 4%,transparent) var(--fl,100%));white-space:nowrap}
@@ -1179,8 +1179,8 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w .tails .tin.tt{gap:2px}.w .tails .tin.tt .rp,.w .tails .tin.tt .tp,.w .tails .tin.tt .tc{padding-left:5px;padding-right:5px}
 .w .tails .tin.ov{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent)}
 /* tidak muat sejajar dengan kata -> turun ke bawah, dipisah garis penuh selebar kotak */
-.w{--cp:9px}.w.lw.dl{--cp:8px}
-.w .tails.wr{flex:0 0 auto;width:calc(100% + 24px);max-width:none;margin:4px -12px calc(var(--cp) * -1);padding:6px 12px 7px;border-top:1px solid var(--line)}   /* ruang di atas dan di bawah ikon sama besar */
+.w{--cp:6px;--cpx:10px}.w.lw.dl{--cp:6px;--cpx:10px}
+.w .tails.wr{flex:0 0 auto;width:calc(100% + var(--cpx) * 2);max-width:none;margin:3px calc(var(--cpx) * -1) calc(var(--cp) * -1);padding:5px var(--cpx);border-top:1px solid var(--line)}   /* ruang di atas dan di bawah ikon sama besar */
 .w .tails.wr .tin{justify-content:flex-end;gap:3px}   /* turun ke bawah pun tetap rata kanan, ukuran seragam */
 .w .tails.wr .rp,.w .tails.wr .tp,.w .tails.wr .tc,.w .tails.wr .lv5{font-size:11px;padding-left:5px;padding-right:5px}
 .w .tails.wr .tin svg{width:16px;height:8px;margin-left:3px!important}
@@ -1341,7 +1341,7 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .irow small{display:block;font-size:11px;color:var(--mute);font-weight:400;line-height:1.35;margin-top:1px}
 .irow.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--bg))}
 .tc small{font-size:10px;font-weight:500;opacity:.75;margin-left:4px}
-.w.lw.dl{padding:8px 12px;row-gap:4px;flex-wrap:wrap}
+.w.lw.dl{padding:6px 10px;row-gap:2px;flex-wrap:wrap}
 .w.lw.dl>span:first-of-type{flex:1 1 auto;min-width:0}
 .w .tails .tp,.w .tails .rp{flex:none;white-space:nowrap}
 .w.g .rp.dim{background:var(--card);border-color:color-mix(in srgb,var(--mute) 20%,transparent);color:color-mix(in srgb,var(--mute) 50%,transparent)}   /* solve masih banyak: pil menyatu dengan kotak, hampir tak terlihat */
@@ -1752,7 +1752,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .w.bncw>.bnci{align-self:flex-start;margin-top:.15em}
 #plList.mssgl{position:static;margin-top:0;box-shadow:none;border-radius:var(--r-s);background:transparent;z-index:auto}
 .w.bncw::before{border-radius:var(--r-s)}
-.w.g.bncw{border-width:2px;border-color:var(--gc);padding:8px 11px}
+.w.g.bncw{border-width:2px;border-color:var(--gc);padding:5px 9px;--cp:5px;--cpx:9px}
 .w.g.bncw::before{border-radius:var(--r-s)}
 
 .adjoin{display:flex;flex-direction:column;border:1px solid color-mix(in srgb,var(--c) 55%,var(--line));border-radius:var(--r-m);overflow:hidden;background:color-mix(in srgb,var(--c) 9%,var(--bg))}
