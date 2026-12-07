@@ -1335,9 +1335,11 @@ function strength(e, rem, tot) {                    // satu batang tipis: isi 10
 // kartu ekor: awalan apa saja yang mungkin muncul untuk lawan (merah = trap, hijau = aman, coret = tidak akan muncul)
 // angka kecil di kotak = peluang spawn itu yang dipilih game untuk kata ini
 // merah = awalan trap (lawan sulit menjawab), ↩ = lawan punya banyak jawaban yang bisa menjebak balik kita
-const chips = ts => `<div class="tails"><div class="tin">${ts.tails.filter(x => x.ok).sort((a, b) => a.t.length - b.t.length || a.p - b.p).map(x => x.ok
-  ? `<i class="tc ${x.trap ? 'bad' : 'ok'}${x.back >= 0.5 ? ' cb' : ''}"${x.risky && !x.reg ? ` oncontextmenu="blMenu(event,'${x.t}');return false"` : ''} title="${x.trap ? 'Trap · ' : ''}Peluang ${pc(x.p)}${x.back >= 0.5 ? ' · Counter ' + Math.round(x.back * CFG.K) + (x.back >= 1 ? '+' : '') : ''}">${x.t}${sigSvg(x.p < 0.1 ? 1 : x.p < 0.25 ? 2 : x.p < 0.5 ? 3 : 4)}</i>`
-  : `<i class="tc no" title="${x.why === 'solve' ? 'Dicoret: solve awalan ini 1 atau kurang' : 'Dicoret: peluang munculnya 0%'}">${x.t}</i>`).join('')}</div></div>`;
+const chips = ts => {
+  const ok = ts.tails.filter(x => x.ok).sort((a, b) => a.t.length - b.t.length || a.p - b.p);
+  if (!ok.length) return '';
+  return `<div class="tails wr btm"><div class="tin">${ok.map(x => `<i class="tc ${x.trap ? 'bad' : 'ok'}${x.back >= 0.5 ? ' cb' : ''}"${x.risky && !x.reg ? ` oncontextmenu="blMenu(event,'${x.t}');return false"` : ''} title="${x.trap ? 'Trap · ' : ''}Peluang ${pc(x.p)}${x.back >= 0.5 ? ' · Counter ' + Math.round(x.back * CFG.K) + (x.back >= 1 ? '+' : '') : ''}">${x.t}${sigSvg(x.p < 0.1 ? 1 : x.p < 0.25 ? 2 : x.p < 0.5 ? 3 : 4)}</i>`).join('')}</div></div>`;
+};
 // defensif: 3 trap paling mungkin yang bisa DIKIRIM LAWAN KE KITA kalau kita menjawab kata ini (lewat jawaban balasannya)
 let BXK = '', BX = [];
 function bounceList() {                       // jawaban lawan yang mengembalikan awalan yang sedang kita jawab (berakhiran awalan itu dan awalan itu memang trap)
@@ -1358,7 +1360,7 @@ function dpills(ts) {
   if (BNC && bncShortOff()) [...tally.keys()].forEach(u => { if (u.length < 3) tally.delete(u); });      // Peringatan Trap balik menyala: dua huruf diabaikan sesuai aturannya (setelah ronde tertentu, bila peluang spawnnya kecil); mati = tidak berubah
   const tr = [...tally].map(([u, w]) => [u, w, !!CURA && u === CURA]).sort((a, b) => b[2] - a[2] || b[1] - a[1] || b[0].length - a[0].length);
   if (!tr.length) return '';
-  return `<div class="tails"><div class="tin">${tr.slice(0, 3).map(([u, , bo]) => { if (bo) return `<i class="tp bounce" oncontextmenu="return false"><span class="ms">repeat</span>${u}</i>`; const m = SM.get(u); return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${m ? gcolor(m.gi) : '#ff5f7e'}">${u}</i>`; }).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
+  return `<div class="tails wr btm"><div class="tin">${tr.slice(0, 3).map(([u, , bo]) => { if (bo) return `<i class="tp bounce" oncontextmenu="return false"><span class="ms">repeat</span>${u}</i>`; const m = SM.get(u); return `<i class="tp" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--gc:${m ? gcolor(m.gi) : '#ff5f7e'}">${u}</i>`; }).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
 }
 // ofensif: trap baru yang bisa muncul dari kata ini dan belum ada di grupmu (3 terkuat), warna menurut kekuatannya
 const NEWC = ['#fb7185', '#fb7185', '#fbbf24', '#fbbf24', '#4ade80', '#4ade80'];     // tiga warna + batang sinyal: merah lemah (1 batang), kuning sedang (2), hijau kuat (3)
@@ -4797,8 +4799,8 @@ function search() {
 // layout adaptif info di samping kata: sejajar di kanan kata kalau muat, kalau tidak turun ke bawah dengan garis pemisah
 function fitTails() {      // semua pembacaan ukuran dikumpulkan per tahap (bukan selang-seling dengan penulisan kelas), supaya browser hanya menghitung layout beberapa kali, bukan sekali per baris
   const ts = [...document.querySelectorAll('#out .w .tails')]; if (!ts.length) return;
-  ts.forEach(t => { t.classList.remove('wr'); t.firstElementChild.classList.remove('tt', 't2', 'ov'); });      // bersihkan dulu supaya ukuran pengukuran tidak terpengaruh putaran sebelumnya
-  const wr = ts.map(t => { const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
+  ts.forEach(t => { if (!t.classList.contains('btm')) t.classList.remove('wr'); t.firstElementChild.classList.remove('tt', 't2', 'ov'); });      // bersihkan dulu supaya ukuran pengukuran tidak terpengaruh putaran sebelumnya
+  const wr = ts.map(t => { if (t.classList.contains('btm')) return true; const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
   const over = n => { const kids = [...n.children]; if (!kids.length) return false; const g = parseFloat(getComputedStyle(n).columnGap) || 0; return kids.reduce((a, c) => a + c.getBoundingClientRect().width, 0) + g * (kids.length - 1) > n.clientWidth + 1; };   // rata kanan: yang meluber terpotong di kiri
   let cur = ts.filter((t, i) => wr[i]).map(t => t.firstElementChild);      // fade kiri hanya untuk baris turun yang masih tidak muat setelah dirapatkan
