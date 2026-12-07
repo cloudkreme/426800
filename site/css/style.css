@@ -161,7 +161,9 @@ header .usw #usedIn{width:116px;padding-right:28px}
 .kbwhy b{color:var(--text)}
 .kbchk{align-items:flex-start}
 .kbchk input[type=checkbox]{margin:2px 0 0;flex:none}
-#side .pbar button[title="Kelola preset"]{width:32px;padding:0;box-sizing:border-box}
+#side .pbar{align-items:stretch}
+#side .pbar #presetSel{height:32px;padding-top:0;padding-bottom:0;box-sizing:border-box}
+#side .pbar button[title="Kelola preset"]{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 #btnReset.off{opacity:.4}
 #btnReset.on{border-color:color-mix(in srgb,var(--warn) 70%,var(--line));color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card));animation:rstp 2.4s ease-in-out infinite}
 @keyframes rstp{0%,100%{box-shadow:0 0 0 0 rgba(255,204,68,0)}50%{box-shadow:0 0 0 3px rgba(255,204,68,.2)}}
@@ -477,7 +479,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .kin.step button{flex:none;width:30px;height:100%;padding:0;border:none;border-radius:0;background:transparent;color:var(--text);font-size:16px;line-height:1}
 .kin.step button:first-child{border-right:1px solid var(--line)}.kin.step button:last-child{border-left:1px solid var(--line)}
 .kin.step button:hover{background:rgba(255,255,255,.06)}
-.kin.step .num{flex:1;width:auto;min-width:0;padding:0;font-size:14px}
+.kin.step .num{flex:1;width:auto;min-width:0;height:100%;padding:0;font-size:14px;box-sizing:border-box}
 .kin.step.one .num{width:100%}
 .otile.dis{opacity:.35;pointer-events:none}
 .menu{display:flex;flex-direction:column;gap:8px}
@@ -1235,7 +1237,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .irow.rdrag.dragging{opacity:.4}
 .irow.rdrag.dropb{box-shadow:0 -3px 0 var(--ok)}
 .irow.rdrag.dropa{box-shadow:0 3px 0 var(--ok)}
-.hb{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;font-size:12px;font-weight:500}
+.hb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;font-size:12px;font-weight:500;box-sizing:border-box}
 .hb .ms{font-size:17px;margin:0}
 #gmSet{border-color:#ffcc44;color:#ffcc44;background:rgba(255,204,68,.1);gap:2px}#gmSet.bru{border-color:#ff5f7e;color:#ff5f7e;background:rgba(255,95,126,.1)}#gmSet.ora{border-color:#ff9f43;color:#ff9f43;background:rgba(255,159,67,.1)}
 body.hdr-tight #gmDrop{display:none!important}
@@ -1813,3 +1815,9 @@ b,strong{font-weight:500}
 button,select,input,textarea{transition:border-color .12s,background-color .12s,color .12s}
 .modal .row{align-items:center}
 #dlBtn:disabled{opacity:.45;cursor:default}
+/* penyeragaman tinggi kontrol sejajar */
+.modal .row > button:not(.sq):not(.sm):not(.dbt):not(.gbtn):not(.splitb){min-height:34px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+#banActsBan > button{height:34px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+#dbpage .dhead > button{height:36px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.dbtools .dbsrch{height:36px}
+.dbtools .dbsrch #dbMode,.dbtools .dbsrch input[type=search],.dbtools #dbSortBtn{height:36px;padding-top:0;padding-bottom:0;box-sizing:border-box}
