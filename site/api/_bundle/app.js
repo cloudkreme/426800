@@ -1368,7 +1368,7 @@ function npills(ts) {
   const tr = ts.tails.filter(x => x.ok && x.risky && !x.reg).map(x => { const rem = Math.max(solvesLeft(x.t), 0); return { x, k: tier(endCount(x.t), rem), r: rem <= 0 ? 1e9 : endCount(x.t) / rem }; })
     .sort((a, b) => b.r * evF(b.x.t) - a.r * evF(a.x.t) || b.x.p - a.x.p);
   if (!tr.length) return '';
-  return `<div class="tails"><div class="tin">${tr.slice(0, 3).map(({ x, k }) => `<i class="tp" oncontextmenu="blMenu(event,'${x.t}');return false" style="--gc:${SIG4[cls4(k)]}">${x.t}${sigSvg(cls4(k) + 1)}</i>`).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
+  return `<div class="tails wr btm"><div class="tin">${tr.slice(0, 3).map(({ x, k }) => `<i class="tp" oncontextmenu="blMenu(event,'${x.t}');return false" style="--gc:${SIG4[cls4(k)]}">${x.t}${sigSvg(cls4(k) + 1)}</i>`).join('')}${tr.length > 3 ? `<i class="tp more">+${tr.length - 3}</i>` : ''}</div></div>`;
 }
 // pilihan info di samping kata = sekaligus strategi (tombol di header)
 const INFO_OPTS = [
@@ -1433,7 +1433,7 @@ let RDRAG = '';
   });
   document.addEventListener('dragend', () => { RDRAG = ''; clr(); });
 })();
-const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails"><div class="tin">${h}</div></div>` : ''; };
+const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails wr btm"><div class="tin">${h}</div></div>` : ''; };
 function restoreRsh() { const p = RSPREV && typeof RSPREV === 'object' ? RSPREV : { pill: true, ratio: false, trap: true, cnt: true }; RSBASE.forEach(x => { RSHOW[x] = !!p[x]; }); if (!RSBASE.some(x => RSHOW[x])) { RSHOW.pill = true; RSHOW.trap = true; RSHOW.cnt = true; } }
 const RSEX = ['spawn', 'tu'];      // info yang berdiri sendiri: menyalakan salah satunya mematikan semua yang lain
 function rsEx(w) { if (!RSHOW.spawn && !RSHOW.tu) return ''; const ts = TSM.get(w) || tailScan(w); return RSHOW.tu ? dpills(ts) : chips(ts); }
@@ -1488,7 +1488,7 @@ function sideInfo(ts) {
   if (m === 'spawn') return chips(ts);
   if (m === 'def') return dpills(ts);
   if (m === 'new') return npills(ts);
-  if (m === 'sum') { const lt = lvl5(ts.pAny), lc = lvl5(ts.pBack); return `<div class="tails"><div class="tin">${dot5('target', DOT_TRAP, 'Peluang Lawan Kena Trap ' + pc(ts.pAny), false, lt, ts.pAny)}${dot5('bolt', DOT_CNT, 'Peluang Lawan Bisa Counter ' + pc(ts.pBack), false, lc, ts.pBack)}</div></div>`; }
+  if (m === 'sum') { const lt = lvl5(ts.pAny), lc = lvl5(ts.pBack); return `<div class="tails wr btm"><div class="tin">${dot5('target', DOT_TRAP, 'Peluang Lawan Kena Trap ' + pc(ts.pAny), false, lt, ts.pAny)}${dot5('bolt', DOT_CNT, 'Peluang Lawan Bisa Counter ' + pc(ts.pBack), false, lc, ts.pBack)}</div></div>`; }
   return '';
 }
 function infoSample(k) {      // contoh pil di sisi kanan tiap pilihan "Info di samping kata"
@@ -2070,7 +2070,7 @@ const WEB_LOG = [
     'Tampilan diseragamkan: sudut elemen, bobot font, tinggi kontrol sejajar, tombol ikon persegi, dan teks bantu lebih ringkas',
     'Bar pencarian menyatu tanpa celah dengan border netral; label Instant tampil di layar lebar dan ikut hijau saat aktif',
     'Grup trap sidebar bergaya tabel tanpa celah dengan edit urutan langsung, jumlah trap setelah nama, dan tombol + di header',
-    'Pil Peluang Spawn dan Trap Untukku selalu tampil di bawah kata pada semua kartu hasil',
+    'Semua pil info di kartu hasil selalu tampil di bawah kata dengan ukuran ringkas seragam; pil ban/prediksi huruf kecil dan status Win/Lose tanpa kotak',
     'Tambah Trap: input akhiran dan tombol Tambah disatukan tanpa kotak tip',
     'Pembaruan: tab Userscript dengan tombol unduh; modal Panduan dihapus'] },
   { v: '1.33', d: '2026-12-07', t: ['Hasil pencarian internet dan dataset selalu tampil di bawah hasil pencarian'] },
