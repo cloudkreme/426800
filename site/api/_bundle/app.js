@@ -4918,7 +4918,7 @@ function cmpDef(v) { CMP.def = Math.max(0, Math.round(+v || 0)); cmpSave(); rend
 function cmpLim(t, v) { if (v === '' || v == null) delete CMP.lim[t]; else CMP.lim[t] = Math.max(0, Math.round(+v || 0)); cmpSave(); search(); }
 let STRB = Math.max(0, Math.round(+lsGet('wh_strongb_v1', 3)) || 0);      // ekor kuat boleh punya paling banyak segini jawaban lawan yang menjebak balik
 function setStrB(v) { STRB = Math.max(0, Math.round(+v) || 0); lsSet('wh_strongb_v1', STRB); search(); }
-const strongLen = ts => { let m = 0; for (const x of ts.tails) if (x.ok && x.rem <= CFG.maxSolve && Math.round((x.back || 0) * CFG.K) <= STRB && (!m || x.L < m)) m = x.L; return m; };      // panjang ekor terpendek yang kuat: solve-nya sedikit dan tidak ada jawaban lawan yang bisa menjebak balik (mis. ds); 0 = tidak ada
+const strongLen = ts => { let pm = 0; for (const x of ts.tails) if (x.ok && x.p > pm) pm = x.p; const cut = Math.max(0.12, pm * 0.3); let m = 0; for (const x of ts.tails) if (x.ok && x.p >= cut && x.rem <= CFG.maxSolve && Math.round((x.back || 0) * CFG.K) <= STRB && (!m || x.L < m)) m = x.L; return m; };      // hanya ekor yang benar-benar mungkin spawn di ronde ini (bukan ekor 3% yang kebetulan kuat) yang menentukan kategori Aman      // panjang ekor terpendek yang kuat: solve-nya sedikit dan tidak ada jawaban lawan yang bisa menjebak balik (mis. ds); 0 = tidak ada
 function stampS() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }      // nama file ekspor memuat waktu supaya tidak dianggap duplikat
 function render(res, a, b) {
   const out = $('out'); CURA = a;
