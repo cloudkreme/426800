@@ -907,9 +907,9 @@ def do_scan():
             return
         now = time.time()
         dt = now - _last_scan["t"]
-        # jika layar persis sama dengan scan barusan (< 2,5 dtk), tunggu sebentar lewat selisih piksel (0,1 ms, tanpa beban OCR) sampai layar benar-benar berganti
-        if _last_scan["text"] and dt < 2.5 and _gray_diff(gray, _last_scan["gray"]) < 3.0:
-            for _ in range(11):                         # maks ~0,4 dtk; batal instan jika tombol scan ditekan lagi
+        # jika layar persis sama dengan scan barusan (< 4 dtk), tunggu sebentar lewat selisih piksel (0,1 ms, tanpa beban OCR) sampai layar benar-benar berganti
+        if _last_scan["text"] and dt < 4.0 and _gray_diff(gray, _last_scan["gray"]) < 3.0:
+            for _ in range(29):                         # maks ~1,0 dtk; batal instan jika tombol scan ditekan lagi
                 time.sleep(0.035)
                 if my_id != _scan_seq:
                     return
