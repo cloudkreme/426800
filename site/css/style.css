@@ -1838,3 +1838,39 @@ header .srch>button[onclick="undoUsed()"]{width:40px;padding:0}
 #blModal .row>button[onclick^="ctOpen"]{width:38px;height:38px;padding:0;flex:none;display:inline-flex;align-items:center;justify-content:center}
 #cleanModal .cfoot>button[onclick="undoUsed()"],#cleanModal .cfoot>#clnApply{width:38px;padding:0;flex:none}
 #cleanModal .cfoot .msplit #clnMove{width:36px;padding:0;flex:none}
+/* sel aksi tabel full-height dengan pemisah vertikal */
+th.tact,td.tact{padding:0!important;width:1%;white-space:nowrap;border-left:1px solid var(--line);vertical-align:middle}
+th.tact:not(:empty){text-align:center;padding:9px 10px!important}
+td.tact{height:1px}
+.atb th.stk.tact{border-left:0;box-shadow:inset 1px 0 0 var(--line);text-align:center;padding:9px 10px!important}
+.atb td.stk.tact{border-left:0;box-shadow:inset 1px 0 0 var(--line);padding:0 0 0 1px!important}
+.tacts{display:flex;align-items:stretch;height:100%;min-height:42px}
+.bltab .tacts{min-height:38px}
+.dtable .tacts{min-height:40px}
+.tacts>button,.tacts>.tact-sp{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:46px;min-width:46px;flex:1 0 46px;align-self:stretch;background:transparent;border-radius:0;color:var(--mute);cursor:pointer;transition:background-color .12s,color .12s}
+.bltab .tacts>button,.bltab .tacts>.tact-sp,.dtable .tacts>button{width:42px;min-width:42px;flex:1 0 42px}
+.tacts>.tact-sp{cursor:default;pointer-events:none}
+.tacts>button+button,.tacts>.tact-sp+button,.tacts>button+.tact-sp{border-left:1px solid var(--line)}
+.tacts>button .ms{font-size:19px;margin:0}
+.tacts>button:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.tacts>button.pri{color:var(--text)}
+.tacts>button.pri:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.tacts>button.ok{color:var(--ok)}
+.tacts>button.ok:hover{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.tacts>button.warn{color:var(--warn)}
+.tacts>button.warn:hover{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+.tacts>button.bad{color:#ff5f7e}
+.tacts>button.bad:hover{background:color-mix(in srgb,#ff5f7e 14%,transparent);color:#ff5f7e}
+.tacts>button.acc{color:var(--gc)}
+.tacts>button.acc:hover{background:color-mix(in srgb,var(--gc) 16%,transparent);color:var(--gc)}
+.tacts>button.acc .ms{font-size:20px}
+.dtable td.act.tact{padding:0!important;width:42px;text-align:center}
+.dtable td.act.tact button{width:42px;min-width:42px;height:auto;align-self:stretch;border:0;border-radius:0;background:transparent;color:var(--mute)}
+.dtable td.act.tact button:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.dtable td.act.tact button.acc{background:transparent;border:0;color:var(--gc)}
+.dtable td.act.tact button.acc:hover{background:color-mix(in srgb,var(--gc) 16%,transparent);color:var(--gc)}
+.dtable td.act.tact button .ms{font-size:19px}
+.dtable td.act.tact button.acc .ms{font-size:20px}
+@media (max-width:760px){.dtable th.tact,.dtable td.act.tact{width:38px}.dtable td.act.tact button{width:38px;min-width:38px;flex:1 0 38px;height:auto}}
+#msdTbl td.x,.adt td.x,.bltab.adsm td.x,.labt td.x{height:1px}
+.msx2{height:100%}

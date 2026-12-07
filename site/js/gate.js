@@ -429,7 +429,7 @@
   const dtf = x => { if (!x) return '—'; const d = new Date(x), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + '.' + p(d.getMinutes()); };
   const locf = d => d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : '—';
   window.fpName = inp => { const t = inp.parentNode.querySelector('span'); t.textContent = inp.files[0] ? inp.files[0].name : 'Pilih file'; };
-  const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th' + (x === 'Aksi' ? ' class="stk"' : '') + '>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
+  const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th' + (x === 'Aksi' ? ' class="stk tact"' : '') + '>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
   async function acctRender() {
     const body = g('acctBody'); if (!body || !SESSION) return;
     const uid = SESSION.user.id, myDev = deviceId();
@@ -469,8 +469,8 @@
       const pendDev = devs.filter(d => d.status === 'pending' && d.user_id !== uid && (members.find(m => m.m_id === d.user_id) || {}).m_status === 'approved');
       const others = members.filter(m => m.m_id !== uid && m.m_status !== 'pending');
       const btn = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '">' + t + '</button>';
-      const ibtn = (cls, fn, icon, tip) => '<button class="gbtn ' + cls + '" onclick="' + fn + '" data-tip="' + tip + '" style="padding:4px 8px;display:inline-flex;align-items:center"><span class="ms" style="font-size:18px">' + icon + '</span></button>';
-      const acts = (a, b) => '<td class="stk"><div class="arow" style="flex-wrap:nowrap;gap:6px">' + a + b + '</div></td>';
+      const ibtn = (cls, fn, icon, tip) => '<button type="button" class="' + cls + '" onclick="' + fn + '" data-tip="' + tip + '"><span class="ms">' + icon + '</span></button>';
+      const acts = (a, b) => '<td class="stk tact"><div class="tacts">' + (a || '<span class="tact-sp"></span>') + b + '</div></td>';
       h += '<div class="asec"><div class="at">Pendaftaran Baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Mendaftar', 'Aksi'], newReg.map(m => {
         const d = (byUser[m.m_id] || [])[0];
         return '<tr><td>' + esc(m.m_email) + '</td><td>' + esc(m.m_roblox || '—') + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td>' + acts(ibtn('ok', "WHA.approve('" + m.m_id + "')", 'check', 'Setujui'), ibtn('bad', "WHA.reject('" + m.m_id + "')", 'close', 'Tolak')) + '</tr>';
