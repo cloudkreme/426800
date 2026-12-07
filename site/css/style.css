@@ -745,7 +745,7 @@ body #blBar .dbp{flex:1 1 auto;padding:0 12px}body #blBar .dbx{flex:0 0 auto;min
 .msh{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}.msh:hover{background:rgba(255,255,255,.03)}
 .mso{font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msdt{font-size:11px;color:var(--mute);white-space:nowrap}
 .msh .ch{font-size:20px;margin:0;color:var(--mute);transition:transform .15s}.msc.open .msh .ch{transform:rotate(180deg)}
-.msr{font-size:11px;font-weight:400;padding:1px 9px;border-radius:var(--r-s);border:1px solid var(--line);color:var(--mute);white-space:nowrap}.msr.g{color:var(--ok);border-color:var(--ok)}.msr.r{color:#ff8da3;border-color:#ff5f7e}
+.msr{font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap}.msr.g{color:var(--ok)}.msr.r{color:#ff8da3}
 .msd{display:flex;flex-direction:column;gap:12px;padding:4px 12px 12px;border-top:1px solid var(--line);padding-top:12px;cursor:default}
 .msdesc{font-size:13px;color:var(--text);line-height:1.5;white-space:pre-wrap;word-break:break-word}.msdesc.sm1{padding:0 12px 10px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msrp{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}.msrp code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-s);padding:4px 8px}
