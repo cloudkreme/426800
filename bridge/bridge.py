@@ -72,7 +72,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 21
+BRIDGE_VERSION = 22
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not (HERE / "index.html").exists()
 _updated = False
@@ -608,14 +608,116 @@ def do_reselect_ban():
 # ---------- OCR ----------
 ALLOW = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"  # game selalu huruf besar -> I tidak tertukar dengan l
 
+_torch = None
+_fast_model = None
+_fast_conv = None
+_fast_inv_mask = None
+_FAST_IMGH = 64
+_ocr_lock = threading.Lock()
+_scan_seq = 0
+_scan_seq_lock = threading.Lock()
+_mss_tls = threading.local()
 
-def _read(img):
-    """Baca satu baris teks tanpa detektor (jauh lebih cepat). Kembalikan (teks, keyakinan)."""
+
+def _get_sct():
+    """Satu instansi mss per thread supaya tidak membuka/menutup handle layar di tiap scan."""
+    sct = getattr(_mss_tls, "sct", None)
+    if sct is None:
+        sct = mss.mss()
+        _mss_tls.sct = sct
+    return sct
+
+
+def _init_fast_ocr():
+    """Siapkan jalur inferensi PyTorch langsung (tanpa DataLoader/PIL EasyOCR) ~3-4x lebih cepat."""
+    global _torch, _fast_model, _fast_conv, _fast_inv_mask
+    try:
+        import torch as _t
+        _torch = _t
+        try:
+            _t.set_num_threads(min(4, os.cpu_count() or 4))      # 4 thread lebih cepat daripada 6+ untuk gambar baris kecil
+        except Exception:
+            pass
+        m = getattr(reader, "recognizer", None)
+        c = getattr(reader, "converter", None)
+        if m is not None and c is not None and hasattr(c, "character"):
+            inv = _t.ones(len(c.character), dtype=_t.bool)
+            inv[0] = False
+            for idx, ch in enumerate(c.character):
+                if ch in ALLOW:
+                    inv[idx] = False
+            _fast_model = m
+            _fast_conv = c
+            _fast_inv_mask = inv
+    except Exception:
+        _fast_model = None
+
+
+def _fast_read_batch(imgs):
+    """Baca satu atau beberapa potongan abu-abu sekaligus langsung lewat model PyTorch (tanpa overhead DataLoader)."""
+    if not imgs:
+        return []
+    if _fast_model is None or _torch is None:
+        return [_read_slow(im) for im in imgs]
+    resized, max_w = [], 0
+    for im in imgs:
+        if im is None or im.size == 0 or im.shape[0] < 1 or im.shape[1] < 1:
+            resized.append(np.full((_FAST_IMGH, 16), 255, np.uint8))
+            if 16 > max_w:
+                max_w = 16
+            continue
+        h, w = im.shape[:2]
+        nw = max(1, int(round(w * (_FAST_IMGH / h))))
+        r = cv2.resize(im, (nw, _FAST_IMGH), interpolation=cv2.INTER_LINEAR)
+        resized.append(r)
+        if nw > max_w:
+            max_w = nw
+    bs = len(resized)
+    batch = np.zeros((bs, 1, _FAST_IMGH, max_w), dtype=np.float32)
+    for bi, r in enumerate(resized):
+        nw = r.shape[1]
+        arr = (r.astype(np.float32) * (1.0 / 127.5)) - 1.0
+        batch[bi, 0, :, :nw] = arr
+        if nw < max_w:
+            batch[bi, 0, :, nw:] = arr[:, -1:]
+    with _ocr_lock, _torch.inference_mode():
+        t = _torch.from_numpy(batch)
+        preds = _fast_model(t, _torch.zeros((bs, 26), dtype=_torch.long)).softmax(dim=2)
+        preds[:, :, _fast_inv_mask] = 0.0
+        preds = preds / preds.sum(dim=2, keepdim=True).clamp_min(1e-9)
+        probs, indices = preds.max(dim=2)
+    chars_tbl = _fast_conv.character
+    out = []
+    for bi in range(bs):
+        chars, c_probs, prev = [], [], 0
+        for idx, pr in zip(indices[bi].tolist(), probs[bi].tolist()):
+            if idx != 0 and idx != prev:
+                chars.append(chars_tbl[idx])
+                c_probs.append(pr)
+            prev = idx
+        txt = re.sub(r"[^a-z]", "", "".join(chars).lower())
+        if c_probs:
+            conf = float(np.prod(c_probs) ** (2.0 / np.sqrt(len(c_probs))))
+            if conf > 1.0:
+                conf = 1.0
+        else:
+            conf = 0.0
+        out.append((txt, conf))
+    return out
+
+
+def _read_slow(img):
     h, w = img.shape
-    res = reader.recognize(img, horizontal_list=[[0, w, 0, h]], free_list=[], allowlist=ALLOW, detail=1)
+    with _ocr_lock:
+        res = reader.recognize(img, horizontal_list=[[0, w, 0, h]], free_list=[], allowlist=ALLOW, detail=1)
     txt = "".join(r[1] for r in res)
     conf = min((r[2] for r in res), default=0.0)
     return re.sub(r"[^a-z]", "", txt.lower()), conf
+
+
+def _read(img):
+    """Baca satu baris teks tanpa detektor (jalur langsung PyTorch). Kembalikan (teks, keyakinan)."""
+    return _fast_read_batch([img])[0]
 
 
 def crop_box(gray):
@@ -634,8 +736,8 @@ def crop_box(gray):
 
 def _prep(gray, height):
     s = max(1.0, height / gray.shape[0])
-    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)
-    return cv2.copyMakeBorder(g, 8, 8, 8, 8, cv2.BORDER_REPLICATE)
+    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_LINEAR) if s > 1.0 else gray
+    return cv2.copyMakeBorder(g, 4, 4, 4, 4, cv2.BORDER_REPLICATE)
 
 
 _last_gray = None
@@ -705,43 +807,56 @@ def _grab_expanded(sct, ex):
     return np.array(sct.grab({"left": l, "top": tp, "width": max(r - l, 1), "height": max(b - tp, 1)}))[:, :, :3]
 
 
-def grab_and_ocr():
-    """Jalur cepat: 2 pembacaan (normal + terbalik). Kembalikan (teks terbaik, [alternatif])."""
-    global _last_gray
-    with mss.mss() as sct:
-        gray = find_prompt(sct)
-    cv2.imwrite(str(HERE / "last_ocr.png"), gray)  # persis apa yang dibaca OCR
-    _last_gray = gray
-    g = _prep(gray, 64)
-    reads = [_read(g), _read(255 - g)]
-    if reads[0][0] != reads[1][0] or min(r[1] for r in reads) < 0.9:   # dua bacaan tidak sepakat: tambah dua bacaan lagi dengan ukuran lain
+def _ocr_gray(gray):
+    """Jalur super cepat: 1 lintasan polaritas utama (~45 ms); hanya tambah polaritas kedua / ukuran lain bila ragu (< 0,85)."""
+    g = cv2.copyMakeBorder(gray, 4, 4, 4, 4, cv2.BORDER_REPLICATE)
+    bright = float(gray.mean()) >= 128.0
+    p1 = (255 - g) if bright else g
+    r1 = _fast_read_batch([p1])[0]
+    if r1[0] and r1[1] >= 0.85:
+        return r1[0], [], r1[1]
+    p2 = g if bright else (255 - g)
+    r2 = _fast_read_batch([p2])[0]
+    reads = [r1, r2]
+    if r1[0] != r2[0] or max(r1[1], r2[1]) < 0.8:
         g2 = _prep(gray, 80)
-        reads += [_read(g2), _read(255 - g2)]
+        reads += _fast_read_batch([g2, 255 - g2])
     return _rank(reads)
 
 
+def grab_and_ocr():
+    """Tangkap area dan baca secepat mungkin."""
+    global _last_gray
+    gray = find_prompt(_get_sct())
+    _last_gray = gray
+    return _ocr_gray(gray)
+
+
 def deep_ocr():
-    """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi (lebih lambat; hanya bila hasil cepat tidak masuk akal)."""
+    """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi dalam satu batch PyTorch."""
     if _last_gray is None:
         return "", [], 0.0
-    reads = []
-    g48 = _prep(_last_gray, 48)
+    g64 = _prep(_last_gray, 64)
     g80 = _prep(_last_gray, 80)
-    for im in (g48, g80, cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1], _prep(_last_gray, 120)):
-        reads.append(_read(im))
-        reads.append(_read(255 - im))
+    otsu = cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+    imgs = [g64, 255 - g64, g80, 255 - g80, otsu, 255 - otsu]
+    reads = _fast_read_batch(imgs)
     text, alts = _vote(reads)
     return text, alts, max((r[1] for r in reads if r[0] == text), default=0.0)
 
 
 def do_deep(silent=False):
+    my_seq = _scan_seq
     if not silent:
         broadcast({"type": "scanning", "what": "ocr"})
     try:
         text, alts, conf = deep_ocr()
     except Exception as e:  # noqa: BLE001
-        broadcast({"type": "toast", "message": f"OCR error: {e}"})
+        if not silent:
+            broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
+    if silent and my_seq != _scan_seq:
+        return                                          # sudah ada scan baru: abaikan hasil teliti lama
     log("ok", f"OCR (teliti): {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
     broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "deep": True})
 
@@ -749,60 +864,96 @@ def do_deep(silent=False):
 _ocr_n = 0
 
 
-def _save_log(text):
-    """Simpan potongan yang dibaca OCR + hasilnya ke folder ocr_log (40 terakhir) supaya kesalahan baca bisa dianalisis."""
+def _save_log_async(gray, text):
+    """Simpan last_ocr.png dan ocr_log di latar belakang sesudah hasil dikirim ke browser (tidak menambah jeda scan)."""
     global _ocr_n
     try:
+        dst = HERE / "last_ocr.png"
+        cv2.imwrite(str(dst), gray)
         d = HERE / "ocr_log"
         d.mkdir(exist_ok=True)
         _ocr_n += 1
-        src = HERE / "last_ocr.png"
-        if src.exists():
-            (d / f"{_ocr_n % 40:02d}_{text or 'kosong'}.png").write_bytes(src.read_bytes())
-            for old in d.glob(f"{_ocr_n % 40:02d}_*.png"):
-                if old.name != f"{_ocr_n % 40:02d}_{text or 'kosong'}.png":
-                    old.unlink()
+        idx = _ocr_n % 40
+        out = d / f"{idx:02d}_{text or 'kosong'}.png"
+        out.write_bytes(dst.read_bytes())
+        for old in d.glob(f"{idx:02d}_*.png"):
+            if old.name != out.name:
+                old.unlink()
     except Exception:
         pass
 
 
-_last_scan = {"text": "", "t": 0.0}
+def _gray_diff(a, b):
+    if a is None or b is None:
+        return 999.0
+    if a.shape != b.shape:
+        b = cv2.resize(b, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_AREA)
+    return float(np.abs(a.astype(np.int16) - b.astype(np.int16)).mean())
+
+
+_last_scan = {"text": "", "t": 0.0, "gray": None}
 
 
 def do_scan():
+    global _scan_seq, _last_gray
+    with _scan_seq_lock:
+        _scan_seq += 1
+        my_id = _scan_seq
     broadcast({"type": "scanning", "what": "ocr"})
     try:
-        text, alts, conf = grab_and_ocr()
-        # scan pertama, atau sesudah jeda lama (ronde baru, ada yang kalah dan huruf diacak ulang): layar game bisa masih bergerak, jadi bacaan dikonfirmasi dulu.
-        # Dua bacaan berturut-turut harus sama; kalau belum, ambil yang terbaru dan cek lagi (maksimal 3 kali tunggu, sekitar 0,6 detik)
-        if text and (not _last_scan["text"] or time.time() - _last_scan["t"] > 3):
-            for wait in (0.12, 0.2, 0.3):
-                time.sleep(wait)
-                t2, a2, c2 = grab_and_ocr()
-                if not t2 or t2 == text:
+        sct = _get_sct()
+        gray = find_prompt(sct)
+        if my_id != _scan_seq:
+            return
+        now = time.time()
+        dt = now - _last_scan["t"]
+        # jika layar persis sama dengan scan barusan (< 2,5 dtk), tunggu sebentar lewat selisih piksel (0,1 ms, tanpa beban OCR) sampai layar benar-benar berganti
+        if _last_scan["text"] and dt < 2.5 and _gray_diff(gray, _last_scan["gray"]) < 3.0:
+            for _ in range(11):                         # maks ~0,4 dtk; batal instan jika tombol scan ditekan lagi
+                time.sleep(0.035)
+                if my_id != _scan_seq:
+                    return
+                g2 = find_prompt(sct)
+                if _gray_diff(g2, _last_scan["gray"]) >= 3.0:
+                    gray = g2
                     break
-                log("ok", f"Layar belum stabil: {text} -> {t2}")
-                text, alts, conf = t2, a2, c2
-        # hasil sama dengan scan sebelumnya yang baru saja terjadi: bisa jadi layar game belum sempat berganti. Tangkap ulang sebentar (hanya di kasus ini)
-        if text and text == _last_scan["text"] and time.time() - _last_scan["t"] < 5:
-            for wait in (0.15, 0.25, 0.3, 0.3):      # total sekitar 1 detik
-                time.sleep(wait)
-                t2, a2, c2 = grab_and_ocr()
-                if t2 and t2 != text:
-                    text, alts, conf = t2, a2, c2
-                    log("ok", f"Layar baru berganti: {text}")
-                    break
+        _last_gray = gray
+        text, alts, conf = _ocr_gray(gray)
+        if my_id != _scan_seq:
+            return
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
+    prev_dt = time.time() - _last_scan["t"]
+    was_empty = not _last_scan["text"]
     _last_scan["text"] = text or ""
     _last_scan["t"] = time.time()
-    _save_log(text)
+    _last_scan["gray"] = gray
     log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
     if text:
         broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2)})
     else:
         broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
+    threading.Thread(target=_save_log_async, args=(gray.copy(), text), daemon=True).start()
+    # jeda lama (> 5 dtk) atau scan pertama: hasil sudah dikirim instan; cek sekali lagi di latar belakang kalau animasi layar baru selesai
+    if text and (was_empty or prev_dt > 5.0):
+        time.sleep(0.12)
+        if my_id != _scan_seq:
+            return
+        try:
+            g2 = find_prompt(sct)
+            if _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
+                t2, a2, c2 = _ocr_gray(g2)
+                if my_id == _scan_seq and t2 and t2 != text:
+                    _last_gray = g2
+                    _last_scan["text"] = t2
+                    _last_scan["t"] = time.time()
+                    _last_scan["gray"] = g2
+                    log("ok", f"Layar selesai berganti: {text} -> {t2}")
+                    broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2)})
+                    threading.Thread(target=_save_log_async, args=(g2.copy(), t2), daemon=True).start()
+        except Exception:
+            pass
 
 
 # ---------- websocket ----------
@@ -985,6 +1136,7 @@ if __name__ == "__main__":
     MODELS = HERE / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
     kw = {"model_storage_directory": str(MODELS)} if MODELS.exists() and any(MODELS.glob("*.pth")) else {}
     reader = easyocr.Reader(["en"], gpu=False, verbose=False, **kw)
+    _init_fast_ocr()
     try:
         _read(np.full((64, 160), 255, np.uint8))  # pemanasan model supaya scan pertama tidak lambat
     except Exception:
