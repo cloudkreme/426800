@@ -444,7 +444,7 @@ button.sm{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 #side #grpList .grp .hd{align-items:center}
 #side #grpList .grp .hd .rkb,#side #grpList .grp .hd .sm{height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;margin:0}
 #side #grpList .grp .hd .rkb{padding:0 12px;font-size:14px;min-width:38px}
-#side #grpList .grp .hd .sm{width:32px;padding:0}
+#side #grpList .grp .hd .sm{width:32px;padding:0;border:none;background:transparent}
 #side #grpList .grp .hd .nm{height:32px}
 /* warna mode: Normal kuning, Brutal merah */
 #gmDrop{display:none;align-items:center;gap:2px;border-color:#ffcc44;color:#ffcc44;background:rgba(255,204,68,.1)}#gmDrop.bru{border-color:#ff5f7e;color:#ff5f7e;background:rgba(255,95,126,.1)}#gmDrop{padding:0 4px 0 10px!important;gap:0!important;height:30px;box-sizing:border-box}#gmDrop .ms,header #modeSel .ms{font-size:18px;margin:0!important}
@@ -1369,7 +1369,7 @@ details.nr .w{margin-top:6px}
 .grp .sm{padding:3px 8px;font-size:12px}
 .grp .clr{width:30px;height:26px;padding:0;border:1px solid var(--line);border-radius:var(--r-s);background:transparent;cursor:pointer}
 .grp .srl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:4px;min-width:0}.grp .srl>.sr{min-width:0}
-.grp .sr{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;padding:7px 8px;border-radius:var(--r-s);background:color-mix(in srgb,var(--gc) 9%,var(--card));border:1px solid color-mix(in srgb,var(--gc) 25%,var(--line))}
+.grp .sr{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;padding:7px 8px;border-radius:var(--r-s);background:transparent;border:1px solid color-mix(in srgb,var(--gc) 25%,var(--line))}
 .grp .rk{color:var(--gc);font-weight:500;font-size:13px}
 .grp .sw b{display:block;font-size:16px;font-weight:500}
 .grp .sw small{display:block;color:var(--mute);font-size:11px;margin-top:1px}
@@ -1830,7 +1830,9 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 header .srch>button[onclick="undoUsed()"]{width:40px;padding:0}
 @media (max-width:560px){header .srch>#idelBtn{width:40px;padding:0;gap:0}header .srch>#idelBtn .ms{margin:0}}
 #side .tb #viewBtn{width:32px;height:32px;padding:0}
-#side #grpList .grp .sr>.sm{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+#side #grpList .grp .sr>.sm{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:none;background:transparent}
+#side #grpList .grp .hd .sm:hover,#side #grpList .grp .sr>.sm:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}
+#side #grpList .grp:not(.ad) .sr:hover{border-color:color-mix(in srgb,var(--gc) 45%,var(--line))}
 #banScanBtn,#banAreaBtn{width:34px;height:34px;padding:0!important}
 #dbpage .dhead>button:not(.splitb){width:36px;height:36px;padding:0}
 #blModal .blstk .row>input{height:38px;padding-top:0;padding-bottom:0;box-sizing:border-box}
