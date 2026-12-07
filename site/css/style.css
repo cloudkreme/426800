@@ -1389,7 +1389,7 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .sb.t5{--bc:color-mix(in srgb,var(--bg0) 55%,#fff)}
 .legend{grid-column:1/-1;font-size:12px;color:var(--mute);line-height:1.6;border:1px solid var(--line);border-radius:var(--r-m);padding:8px 12px}
 .legend b{color:var(--text)}
-.w.g.live{border-color:color-mix(in srgb,var(--gc) 72%,var(--line));box-shadow:0 5px 18px color-mix(in srgb,color-mix(in srgb,var(--gc) 75%,#6b3fa0) 40%,transparent)}
+.w.g.live{border-color:color-mix(in srgb,var(--gc) 72%,var(--line));box-shadow:0 5px 20px color-mix(in srgb,color-mix(in srgb,var(--gc) 78%,#6b3fa0) 48%,transparent),0 0 8px color-mix(in srgb,var(--gc) 10%,transparent)}
 .vt.active{border-color:var(--ok);color:var(--ok)}
 body.v-disc .srch{display:none}
 details.nr{margin-top:12px;border:1px dashed var(--line);border-radius:var(--r-m);padding:8px 10px}
