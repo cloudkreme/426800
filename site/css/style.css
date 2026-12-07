@@ -165,7 +165,7 @@ header .usw #usedIn{width:116px;padding-right:28px}
 #side .pbar #presetSel{height:32px;padding-top:0;padding-bottom:0;box-sizing:border-box}
 #side .pbar > button.sm{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 #btnReset.off{opacity:1}#btnReset.off>*{opacity:.4}
-#btnReset.on{border-color:color-mix(in srgb,var(--warn) 70%,var(--line));color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card));animation:rstp 2.4s ease-in-out infinite}
+#btnReset.on{border-color:var(--line);color:var(--warn);background:var(--card);animation:none}
 @keyframes rstp{0%,100%{box-shadow:0 0 0 0 rgba(255,204,68,0)}50%{box-shadow:0 0 0 3px rgba(255,204,68,.2)}}
 @media (prefers-reduced-motion:reduce){#btnReset.on{animation:none}}
 .arow:has(.fpk){align-items:stretch;flex-wrap:nowrap}
@@ -361,7 +361,7 @@ main{min-width:0}
 .grp .hd:active{cursor:grabbing}
 .grp .hd .nmt{cursor:pointer;border:none;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.grp .hd .nmt.empty{color:var(--mute);font-weight:400}
 .grp .hd .grip{color:var(--gc);opacity:.8;font-size:16px;line-height:1;user-select:none}
-.grp .hd .gn{font-size:11px;color:var(--mute);min-width:16px;text-align:right}
+.grp .hd .gn{font-size:11px;font-weight:400;color:var(--mute);opacity:.8;flex:none;margin-right:auto;min-width:0;text-align:left;padding-top:1px}
 .grp .hd .rkb{cursor:pointer}
 .grp.col .srl,.grp.col .add,#grpList.dragging-g .srl,#grpList.dragging-g .add{display:none}
 #grpList.dragging-g .grp{padding:0}
@@ -452,7 +452,8 @@ button.sm{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 #side #grpList .grp:not(.ad) .hd .rkb:hover{background:color-mix(in srgb,var(--gc) 14%,transparent)}
 #side #grpList .grp .hd .sm{width:32px;height:32px;padding:0;border:none;background:transparent}
 #side #grpList .grp .hd .sm+.sm{margin-left:-4px}
-#side #grpList .grp .hd .nm{height:32px;margin-left:2px}
+#side #grpList .grp .hd .sm[onclick^="openAddTrap"] .ms{font-size:22px}
+#side #grpList .grp .hd .nm{flex:0 1 auto;display:block;height:32px;line-height:32px;padding:0 0 0 4px;margin-left:2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* warna mode: Normal kuning, Brutal merah */
 #gmDrop{display:none;align-items:center;gap:2px;border-color:#ffcc44;color:#ffcc44;background:rgba(255,204,68,.1)}#gmDrop.bru{border-color:#ff5f7e;color:#ff5f7e;background:rgba(255,95,126,.1)}#gmDrop{padding:0 4px 0 10px!important;gap:0!important;height:30px;box-sizing:border-box}#gmDrop .ms,header #modeSel .ms{font-size:18px;margin:0!important}
 #gmSeg{display:none!important}#gmDrop{display:inline-flex}
@@ -1121,7 +1122,6 @@ header .srch .usw #usedIn{height:100%;box-sizing:border-box}
 #impBody .stt.sep{margin-bottom:8px}
 header .srch>button,header .srch>input,header .srch>select{height:40px;box-sizing:border-box;border-radius:0;margin:-1px 0 -1px -1px;position:relative;z-index:0}
 header .srch>:first-child{margin-left:0}
-header .srch>#btnReset.on{z-index:2}
 header .srch>input:focus{z-index:3}
 header #modeSel{flex-direction:row;gap:0;min-width:0;padding:0 4px 0 12px}header #modeSel .ms{font-size:18px}
 header .srch>button{padding:0 14px;display:flex;align-items:center;justify-content:center;gap:4px}
@@ -1838,7 +1838,7 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 #sideBtn,#moreBtn,#discBack{width:32px;height:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 #sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
 @media (max-width:1099px){header #btnAd{width:32px;padding:0!important;gap:0;justify-content:center}header #btnAd .ms{margin:0}}
-header .srch>#idelBtn{width:40px;padding:0;gap:0}header .srch>#idelBtn .ms{margin:0}@media (min-width:1100px){header .srch>#idelBtn{width:auto;padding:0 14px;gap:6px}}
+header .srch>#idelBtn{width:40px;min-width:40px;flex:0 0 40px;padding:0;gap:0}header .srch>#idelBtn .ms{margin:0}@media (min-width:1100px){header .srch>#idelBtn{width:auto;min-width:0;flex:none;padding:0 14px;gap:6px}}
 #side .tb #viewBtn{width:32px;height:32px;padding:0}
 #side #grpList .grp .sr>.sm{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:none;background:transparent}
 #side #grpList .grp .hd .sm:hover,#side #grpList .grp .sr>.sm:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}
