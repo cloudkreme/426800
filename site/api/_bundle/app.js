@@ -1092,9 +1092,9 @@ function counterTraps(t) {                    // kalau lawan menjawab dengan awa
 }
 function syncCaches() {
   EO = null;                       // kosongkan cache kalau ada yang berubah (grup, kata terpakai, peluang, mode, pengaturan)
-  const sig = [GM, MAXLEN[GM], RANKED, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[oddsKey()]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', EVV, CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
+  const sig = [GM, MAXLEN[GM], RANKED, CMB, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, JSON.stringify(ODDS[oddsKey()]), [...banSet()].join(','), RND.on ? RND.n + '/' + RND.full : '', EVV, CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
     GROUPS.map(g => g.off ? '' : g.suffixes.join(',')).join(';')].join('|');
-  if (sig !== SIG) { SIG = sig; SMC = null; DCACHE = new Map(); CTC.clear(); TSM.clear(); TFM.clear(); warmBg(); }
+  if (sig !== SIG) { SIG = sig; SMC = null; DCACHE = new Map(); CTC.clear(); CBC.clear(); TSM.clear(); TFM.clear(); warmBg(); }
 }
 // pemanasan di latar belakang: hitung "jawaban yang bisa menjebak" untuk semua awalan sedikit demi sedikit,
 // supaya ketikan pertama di pencarian tidak menunggu
@@ -1155,7 +1155,173 @@ function tailScan(w) {
     if (x.reg) pReg += x.p; if (x.trap) pAny += x.p; if (x.risky && !x.reg) pNew += x.p; pBack += x.p * x.back;
   });
   ts.pReg = pReg; ts.pAny = pAny; ts.pNew = pNew; ts.pBack = pBack;
+  scanCombos(ts);
   return ts;
+}
+// ---- COMBO 2 LANGKAH (Ofensif): lacak mundur dari trap target (Adaptif / Grup #1) ----
+// Alur: kamu kirim kata w -> lawan dapat ekor t -> mayoritas jawaban lawan x memberi awalan u -> kamu balas y -> lawan kena target T
+let CMB = lsGet('wh_cmb_v1', 'ad'); if (!['ad', 'ad1', 'off'].includes(CMB)) CMB = 'ad';
+function setCmb(v) { if (!['ad', 'ad1', 'off'].includes(v)) return; CMB = v; lsSet('wh_cmb_v1', CMB); KMC.k = ''; CBC.clear(); TSM.clear(); renderView(); search(); }
+const CBC = new Map();
+let KMC = { k: '', km: null, tset: null };
+function comboTargets() {
+  if (CMB === 'off') return [];
+  const O = effOdds(), M = MAXLEN[GM], ban = banSet(), out = [], seen = new Set();
+  const add = (t, src) => {
+    if (!t || seen.has(t) || t.length < 2 || t.length > M || ban.has(t) || BL.has(t) || capHit(t)) return;
+    if (AD.on && ADS.has(t) && !adLast(t)) return;
+    if (!((+O[t.length] || 0) > 0)) return;
+    const tot = startCount(t); if (tot <= 1 && !(tot === 1 && getSM().has(t))) return;
+    seen.add(t);
+    const rem = Math.max(solvesLeft(t), 0);
+    const pri = rem <= 0 ? 3 : src === 'ad' ? 2 : 1;      // 3 = habis (DOR), 2 = adaptif (sisa 1-3), 1 = grup #1
+    out.push({ t, src, rem, tot, pri });
+  };
+  adList().forEach(t => add(t, 'ad'));
+  if (CMB === 'ad1') { const g1 = GROUPS.find(g => !g.off && g.suffixes.length); if (g1) g1.suffixes.forEach(t => add(t, 'g1')); }
+  return out;
+}
+function tailOkFast(w, targetL, O, M, ban, SM) {      // cek cepat apakah ekor panjang targetL punya peluang spawn signifikan pada kata w
+  const n = w.length, mx = Math.min(M, n - 1);
+  let sum = 0, pm = 0, tb = 0, has2 = false;
+  for (let L = mx; L >= 1; L--) {
+    if (L === 1 && has2) continue;
+    const b = (+O[L] || 0); if (b <= 0) continue;
+    const t = w.slice(n - L);
+    if (capHit(t) || ban.has(t) || BL.has(t) || (AD.on && ADS.has(t) && !adLast(t))) continue;
+    const tot = startCount(t); if (tot <= 1 && !(tot === 1 && SM.has(t))) continue;
+    if (L === 2) has2 = true;
+    const wgt = b * evF(t); if (wgt <= 0) continue;
+    sum += wgt; if (wgt > pm) pm = wgt;
+    if (L === targetL) tb = wgt;
+  }
+  if (!sum || !tb) return 0;
+  const p = tb / sum, cut = Math.max(0.12, (pm / sum) * 0.3);
+  return p >= cut ? p : 0;
+}
+function getKillerMap() {      // peta awalan u -> { [T]: [y1, y2, y3] } kata eksekusi yang bisa langsung menembak trap target T
+  const tgts = comboTargets();
+  if (!tgts.length) return null;
+  const k = [GM, MAXLEN[GM], RANKED, CMB, RND.on ? RND.n + '/' + RND.full : '', WORDS.length, JSON.stringify(ODDS[oddsKey()]), [...banSet()].join(','), [...BL].join(','), tgts.map(x => x.t + ':' + x.rem + ':' + x.pri).join(',')].join('|');
+  if (KMC.k === k) return KMC;
+  const O = effOdds(), M = MAXLEN[GM], ban = banSet(), SM = getSM();
+  const tset = new Map(tgts.map(x => [x.t, x]));
+  const lens = [...new Set(tgts.map(x => x.t.length))];
+  const end2 = new Uint8Array(676);
+  tgts.forEach(x => { const s = x.t, l = s.length; const a = s.charCodeAt(l - 2) - 97, b = s.charCodeAt(l - 1) - 97; if (a >= 0 && a < 26 && b >= 0 && b < 26) end2[a * 26 + b] = 1; });
+  const uLens = []; for (let L = 2; L <= M; L++) if ((+O[L] || 0) > 0) uLens.push(L);
+  const km = new Map();
+  for (let i = 0; i < WORDS.length; i++) {
+    const y = WORDS[i], n = y.length; if (n < 3 || used.has(y)) continue;
+    const c1 = y.charCodeAt(n - 2) - 97, c2 = y.charCodeAt(n - 1) - 97;
+    if (c1 < 0 || c1 >= 26 || c2 < 0 || c2 >= 26 || !end2[c1 * 26 + c2]) continue;
+    for (let li = 0; li < lens.length; li++) {
+      const L = lens[li]; if (n <= L) continue;
+      const T = y.slice(n - L); if (!tset.has(T)) continue;
+      let need = false;
+      for (let ui = 0; ui < uLens.length; ui++) {
+        const pL = uLens[ui]; if (pL >= n) break;
+        const um = km.get(y.slice(0, pL));
+        if (!um || !um[T] || um[T].length < 3) { need = true; break; }
+      }
+      if (!need) continue;
+      if (!tailOkFast(y, L, O, M, ban, SM)) continue;
+      for (let ui = 0; ui < uLens.length; ui++) {
+        const pL = uLens[ui]; if (pL >= n) break;
+        const u = y.slice(0, pL);
+        let um = km.get(u); if (!um) { um = Object.create(null); km.set(u, um); }
+        let arr = um[T];
+        if (!arr) um[T] = [y]; else if (arr.length < 3) arr.push(y);
+      }
+    }
+  }
+  return (KMC = { k, km, tset });
+}
+function comboOf(t) {      // untuk ekor t (solve terbatas 2..15): target trap apa saja yang terpaksa masuk dari mayoritas jawaban lawan
+  if (CMB === 'off') return null;
+  if (CBC.has(t)) return CBC.get(t);
+  const kmObj = getKillerMap();
+  if (!kmObj) { CBC.set(t, null); return null; }
+  const remT = solvesLeft(t);
+  if (remT < 2 || remT > 15) { CBC.set(t, null); return null; }
+  let lo = 0, hi = WORDS.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < t) lo = mid + 1; else hi = mid; }
+  const xs = [];
+  for (let i = lo; i < WORDS.length && WORDS[i].startsWith(t); i++) { const x = WORDS[i]; if (x !== t && !used.has(x)) xs.push(x); }
+  if (!xs.length) { CBC.set(t, null); return null; }
+  const O = effOdds(), M = MAXLEN[GM], ban = banSet(), SM = getSM(), km = kmObj.km, tset = kmObj.tset;
+  const hit = new Map();
+  for (let xi = 0; xi < xs.length; xi++) {
+    const x = xs[xi], nx = x.length, mx = Math.min(M, nx - 1);
+    const uts = []; let sum = 0, pm = 0, has2 = false;
+    for (let L = mx; L >= 1; L--) {
+      if (L === 1 && has2) continue;
+      const b = (+O[L] || 0); if (b <= 0) continue;
+      const u = x.slice(nx - L);
+      if (capHit(u) || ban.has(u) || BL.has(u) || (AD.on && ADS.has(u) && !adLast(u))) continue;
+      const tot = startCount(u); if (tot <= 1 && !(tot === 1 && SM.has(u))) continue;
+      if (L === 2) has2 = true;
+      const wgt = b * evF(u); if (wgt <= 0) continue;
+      sum += wgt; if (wgt > pm) pm = wgt;
+      uts.push({ u, wgt });
+    }
+    if (!sum) continue;
+    const cut = Math.max(0.12, (pm / sum) * 0.3);
+    const xHit = new Map();      // T -> { pSum, u, y }
+    for (let ui = 0; ui < uts.length; ui++) {
+      const pu = uts[ui].wgt / sum; if (pu < cut) continue;
+      const um = km.get(uts[ui].u); if (!um) continue;
+      for (const T in um) {
+        const y = um[T].find(z => z !== x && !used.has(z)); if (!y) continue;
+        const cur = xHit.get(T);
+        if (!cur) xHit.set(T, { pSum: pu, u: uts[ui].u, y });
+        else cur.pSum += pu;
+      }
+    }
+    xHit.forEach((v, T) => {
+      if (v.pSum < 0.35) return;      // peluang munculnya awalan umpan harus nyata
+      const e = hit.get(T) || { c: 0, x, u: v.u, y: v.y };
+      e.c++; hit.set(T, e);
+    });
+  }
+  const out = [];
+  hit.forEach((e, T) => {
+    const ratio = e.c / xs.length;
+    if (ratio < 0.65) return;      // minimal 65% jawaban lawan masuk jalur combo (mis. 2/3, 3/4, 2/2)
+    const info = tset.get(T); if (!info) return;
+    const selfKill = info.rem === 1 && e.y.startsWith(T);
+    const pri = (info.rem <= 0 || selfKill) ? 3 : info.pri;
+    out.push({ T, pri, rem: info.rem, tot: info.tot, src: info.src, c: e.c, m: xs.length, ratio, x: e.x, u: e.u, y: e.y, selfKill });
+  });
+  const res = out.length ? out.sort((a, b) => b.pri - a.pri || b.ratio - a.ratio || b.c - a.c || a.rem - b.rem) : null;
+  CBC.set(t, res); return res;
+}
+function scanCombos(ts) {
+  if (CMB === 'off') { ts.combos = []; ts.cbScore = 0; return; }
+  let pm = 0; ts.tails.forEach(x => { if (x.ok && x.p > pm) pm = x.p; });
+  const cut = Math.max(0.12, pm * 0.3), map = new Map();
+  ts.tails.forEach(x => {
+    if (!x.ok || x.p < cut) return;
+    const list = comboOf(x.t); if (!list) return;
+    list.forEach(z => {
+      const sc = x.p * z.ratio * (z.pri === 3 ? 1.5 : z.pri === 2 ? 1.2 : 1);
+      const prev = map.get(z.T);
+      if (!prev || sc > prev.score) map.set(z.T, Object.assign({ tail: x.t, p: x.p, score: sc }, z));
+    });
+  });
+  const arr = [...map.values()].sort((a, b) => b.pri - a.pri || b.score - a.score || b.ratio - a.ratio || a.rem - b.rem || b.T.length - a.T.length);
+  ts.combos = arr;
+  ts.cbScore = arr.length ? arr[0].score : 0;
+}
+function cbpills(ts) {
+  const arr = ts && ts.combos;
+  if (!arr || !arr.length) return '';
+  return `<div class="tails wr btm cb"><span class="ms cbic" title="Combo 2 langkah: jawaban lawan mengumpankan awalan untuk menembak trap ini" aria-hidden="true">bolt</span><div class="tin" data-all="${arr.length}">${arr.slice(0, 24).map(z => {
+    const col = z.pri === 3 ? '#3dffb0' : z.pri === 2 ? ADC : '#38bdf8';
+    const lbl = z.pri === 3 ? (z.selfKill ? 'Habis setelah balas' : 'Habis') : z.pri === 2 ? `Adaptif · sisa ${z.rem}` : `Grup #1 · ${z.rem === z.tot ? z.tot : z.rem + '/' + z.tot} solve`;
+    const tip = `Combo 2 langkah (${lbl}) · lewat ${z.tail} (${z.c}/${z.m} jawaban lawan, peluang ${pc(z.p)}) → ${z.x} (${z.u}) → balas ${z.y} → ${z.T}`;
+    return `<i class="tp" style="--gc:${col}" title="${tip}">${z.T}</i>`;
+  }).join('')}<i class="tp more" style="display:none">+0</i></div></div>`;
 }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
 const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : -ts.pBack;      // defensif: murni seberapa kecil lawan bisa membalas; menjebak lawan hanya jadi penentu terakhir saat keamanannya setara
@@ -1400,7 +1566,7 @@ function npills(ts) {
 }
 // pilihan info di samping kata = sekaligus strategi (tombol di header)
 const INFO_OPTS = [
-  ['def', 'Trap Untukku', 'Trap yang bisa lawan balikkan ke aku.', 'def'],
+  ['def', 'Trap Untukku', 'Combo 2 langkah & trap yang bisa lawan balikkan.', 'both'],
   ['sum', 'Ringkasan', 'Kena dan Dibalik, huruf akhir trap diwarnai.', 'def'],
   ['spawn', 'Peluang Spawn', 'Awalan yang mungkin muncul untuk lawan.', 'off'],
   ['new', 'Trap Baru', 'Tiga trap baru yang bisa muncul, sinyal = kekuatan.', 'off'],
@@ -1408,7 +1574,7 @@ const INFO_OPTS = [
 ];
 // strategi dipilih lewat tab (defensif / ofensif); tiap strategi mengingat pilihan info-nya sendiri
 if (CFG.strategy !== 'off') CFG.strategy = 'def';
-const INFOS = Object.assign({ def: 'def', off: 'new' }, lsGet('wh_info_v2', null) || (() => { const o = INFO_OPTS.find(x => x[0] === lsGet('wh_info_v1', '')); return o && o[3] !== 'both' ? { [o[3]]: o[0] } : {}; })());
+const INFOS = Object.assign({ def: 'def', off: 'def' }, lsGet('wh_info_v2', null) || (() => { const o = INFO_OPTS.find(x => x[0] === lsGet('wh_info_v1', '')); return o && o[3] !== 'both' ? { [o[3]]: o[0] } : {}; })());
 const infoOf = () => INFOS[CFG.strategy === 'off' ? 'off' : 'def'];
 const infoOpts = () => INFO_OPTS.filter(o => o[3] === 'both' || o[3] === (CFG.strategy === 'off' ? 'off' : 'def'));
 if (!infoOpts().some(o => o[0] === infoOf())) INFOS[CFG.strategy] = infoOpts()[0][0];
@@ -1464,7 +1630,7 @@ let RDRAG = '';
 const rstats = a => { const h = a.filter(Boolean).join(''); return h ? `<div class="tails wr btm"><div class="tin">${h}</div></div>` : ''; };
 function restoreRsh() { const p = RSPREV && typeof RSPREV === 'object' ? RSPREV : { pill: true, ratio: false, trap: true, cnt: true }; RSBASE.forEach(x => { RSHOW[x] = !!p[x]; }); if (!RSBASE.some(x => RSHOW[x])) { RSHOW.pill = true; RSHOW.trap = true; RSHOW.cnt = true; } }
 const RSEX = ['spawn', 'tu'];      // info yang berdiri sendiri: menyalakan salah satunya mematikan semua yang lain
-function rsEx(w) { if (!RSHOW.spawn && !RSHOW.tu) return ''; const ts = TSM.get(w) || tailScan(w); return RSHOW.tu ? dpills(ts) : chips(ts); }
+function rsEx(w) { if (!RSHOW.spawn && !RSHOW.tu) return ''; const ts = TSM.get(w) || tailScan(w); return RSHOW.tu ? (cbpills(ts) + dpills(ts)) : chips(ts); }
 const RSBASE = ['pill', 'ratio', 'trap', 'cnt'];
 let RSPREV = lsGet('wh_rshowp_v1', null);      // konfigurasi info kolom trap sebelum Peluang spawn atau Trap untukku dinyalakan, supaya bisa kembali ke sana
 function rshToggle(k) {
@@ -1514,7 +1680,7 @@ function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awal
 function sideInfo(ts) {
   const m = infoOf();
   if (m === 'spawn') return chips(ts);
-  if (m === 'def') return dpills(ts);
+  if (m === 'def') return cbpills(ts) + dpills(ts);
   if (m === 'new') return npills(ts);
   if (m === 'sum') { const lt = lvl5(ts.pAny), lc = lvl5(ts.pBack); return `<div class="tails wr btm"><div class="tin">${dot5('target', DOT_TRAP, 'Peluang Lawan Kena Trap ' + pc(ts.pAny), false, lt, ts.pAny)}${dot5('bolt', DOT_CNT, 'Peluang Lawan Bisa Counter ' + pc(ts.pBack), false, lc, ts.pBack)}</div></div>`; }
   return '';
@@ -1528,8 +1694,10 @@ function infoSample(k) {      // contoh pil di sisi kanan tiap pilihan "Info di 
 }
 function setInfo(k) { INFOS[CFG.strategy === 'off' ? 'off' : 'def'] = k; lsSet('wh_info_v2', INFOS); renderView(); search(); }
 function setStrat(v) {
+  const prev = infoOf();
   CFG.strategy = v; lsSet('wh_cfg_v2', CFG);
-  if (!infoOpts().some(o => o[0] === infoOf())) INFOS[v] = infoOpts()[0][0];
+  if (prev === 'def') INFOS[v] = 'def';
+  else if (!infoOpts().some(o => o[0] === infoOf())) INFOS[v] = infoOpts()[0][0];
   lsSet('wh_info_v2', INFOS); viewIco(); renderView(); search();
 }
 // semua akhiran milik grupmu yang cocok dengan kata (peta akhiran -> {gi, si}), pakai peta supaya cepat
@@ -2066,8 +2234,10 @@ function renderView() {
   const spw = exi('spawn', 'Peluang Spawn', 'Awalan yang bisa muncul beserta peluangnya.', '#4ade80') + exi('tu', 'Trap Untukku', 'Trap yang bisa lawan balikkan ke aku.', '#ff5f7e');
   $('rshBody').innerHTML = [...RSH].sort((a, b) => RORD.indexOf(a[0]) - RORD.indexOf(b[0])).map(([k, n, d, col, ic]) =>
     `<div class="irow rdrag${RSHOW[k] ? ' on' : ''}" role="button" tabindex="0" draggable="true" data-k="${k}" style="--ok:${col}" onclick="rshToggle('${k}')"><span class="ms">${RSHOW[k] ? 'check' : ''}</span><span><b>${n}</b><small>${d}</small></span><span class="rsic">${ic}</span></div>`).join('').replace(/class="irow rdrag/g, RSEX.some(x => RSHOW[x]) ? 'style="opacity:.5" class="irow rdrag' : 'class="irow rdrag') + spw;
-  const SP = [['def', 'Defensif', 'Utamakan kata yang aman dari balasan lawan.'], ['off', 'Ofensif', 'Utamakan kata yang paling menjebak lawan.']];
+  const SP = [['def', 'Utamakan Defensif', 'Hybrid paling atas, lalu kata yang paling aman dari balasan lawan.'], ['off', 'Utamakan Ofensif', 'Hybrid paling atas, lalu kata dengan combo 2 langkah / menjebak.']];
   $('stratPick').innerHTML = SP.map(([k, n, d]) => `<button class="irow${(k === 'off') === off ? ' on' : ''}" onclick="setStrat('${k}')"><span class="ms">${(k === 'off') === off ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('');
+  const CM = [['ad', 'Adaptif saja', 'Incar trap Adaptif (sisa 0–3 solve). Awal game fokus bertahan.'], ['ad1', 'Adaptif + Grup #1', 'Incar trap Adaptif sekaligus trap di grup #1 sejak awal game.'], ['off', 'Mati', 'Sembunyikan strip combo 2 langkah.']];
+  if ($('cmbPick')) $('cmbPick').innerHTML = CM.map(([k, n, d]) => `<button class="irow${CMB === k ? ' on' : ''}" onclick="setCmb('${k}')"><span class="ms">${CMB === k ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('');
   $('stratNow').textContent = 'Sekarang: ' + (off ? 'Ofensif' : 'Defensif'); $('infoTitle').textContent = 'Info Di Samping Kata · ' + (off ? 'Ofensif' : 'Defensif');
   const cur = infoOf();
   $('infoBody').innerHTML = infoOpts().map(([k, n, d]) => `<button class="irow${cur === k ? ' on' : ''}" onclick="setInfo('${k}')"><span class="ms">${cur === k ? 'radio_button_checked' : 'radio_button_unchecked'}</span><span><b>${n}</b><small>${d}</small></span>${infoSample(k) ? `<span class="rsic" style="gap:4px;flex:none">${infoSample(k)}</span>` : ''}</button>`).join('');
@@ -4836,7 +5006,7 @@ function fitTails() {      // semua pembacaan ukuran dikumpulkan per tahap (buka
   const ts = [...document.querySelectorAll('#out .w .tails')]; if (!ts.length) return;
   const tinOf = t => t.querySelector('.tin');
   ts.forEach(t => { if (!t.classList.contains('btm')) t.classList.remove('wr'); const n = tinOf(t); if (n) n.classList.remove('tt', 't2', 'ov'); });      // bersihkan dulu supaya ukuran pengukuran tidak terpengaruh putaran sebelumnya
-  const dpT = [...document.querySelectorAll('#out .w .tails.dp .tin')];      // Trap Untukku: banyaknya pil mengikuti lebar kotak (layar lebar = lebih banyak pil)
+  const dpT = [...document.querySelectorAll('#out .w .tails.dp .tin, #out .w .tails.cb .tin')];      // Trap Untukku & Combo: banyaknya pil mengikuti lebar kotak (layar lebar = lebih banyak pil)
   if (dpT.length) {
     dpT.forEach(n => { n.querySelectorAll('.tp').forEach(p => { p.style.display = ''; }); const mo = n.querySelector('.tp.more'); if (mo) mo.textContent = '+' + (+n.dataset.all || 0); });
     const info = dpT.map(n => { const mo = n.querySelector('.tp.more'); return { n, mo, W: n.clientWidth, g: parseFloat(getComputedStyle(n).columnGap) || 0, ps: [...n.querySelectorAll('.tp:not(.more)')], pw: [...n.querySelectorAll('.tp:not(.more)')].map(p => p.getBoundingClientRect().width), mw: mo ? mo.getBoundingClientRect().width : 0, tot: +n.dataset.all || 0 }; });
@@ -4846,7 +5016,7 @@ function fitTails() {      // semua pembacaan ukuran dikumpulkan per tahap (buka
   const wr = ts.map(t => { if (t.classList.contains('btm')) return true; const w = t.previousElementSibling; return !!w && t.offsetTop > w.offsetTop + 2; });
   ts.forEach((t, i) => t.classList.toggle('wr', wr[i]));
   const over = n => { const kids = [...n.children]; if (!kids.length) return false; const g = parseFloat(getComputedStyle(n).columnGap) || 0; return kids.reduce((a, c) => a + c.getBoundingClientRect().width, 0) + g * (kids.length - 1) > n.clientWidth + 1; };   // rata kanan: yang meluber terpotong di kiri
-  const cur = ts.filter((t, i) => wr[i] && !t.classList.contains('dp')).map(tinOf).filter(Boolean);      // fade kiri bila baris bawah tetap melebihi lebar kotak
+  const cur = ts.filter((t, i) => wr[i] && !t.classList.contains('dp') && !t.classList.contains('cb')).map(tinOf).filter(Boolean);      // fade kiri bila baris bawah tetap melebihi lebar kotak
   const ov = cur.map(over); cur.forEach((n, i) => { if (ov[i]) n.classList.add('ov'); });
 }
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(fitTails, 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(go).observe($('out')); })();
@@ -4980,19 +5150,19 @@ function render(res, a, b) {
     if (ms.length) {
       const p = ms.reduce((x, y) => (rkOf(y) < rkOf(x) || (rkOf(y) === rkOf(x) && y.si < x.si)) ? y : x);   // grup & urutan paling prioritas
       // pReg = peluang lawan mendapat salah satu awalan trapmu (jumlah peluang semua ekor yang cocok dengan grupmu)
-      trap.push({ w, ms, p, rem: solvesAfter(p.suf, w), pReg: ts.pReg, ts, sc, bn: bnOn ? bncOf(w, ts) : null });
+      trap.push({ w, ms, p, rem: solvesAfter(p.suf, w), pReg: ts.pReg, ts, sc, hy: (strongLen(ts) > 0 || ts.pBack < 0.25) && (ts.cbScore > 0 || (off && ts.pReg >= 0.5)), bn: bnOn ? bncOf(w, ts) : null });
     } else if (!ts.nValid) nr.push({ w, ts, why: 'tidak ada awalan yang bisa muncul' });
     else if (ts.live) live.push({ w, t: ts.live.t, ec: ts.live.ec, p: ts.live.p, bn: bnOn ? bncOf(w, ts) : null });
     // defensif: lawan hampir pasti bisa menjebak balik -> jangan diarahkan
     else if (!off && ts.pBack >= 0.6) { const bw = bnOn ? bncOf(w, ts) : null; if (bw && BNCM !== 'mark') (bw.now ? bncN : bncA).push({ w, ts, sc, bn: bw }); else nr.push({ w, ts, why: '', bn: bw }); }
-    // ofensif: peluang menjebak kecil DAN gampang dibalas -> jangan diarahkan
-    else if (off && ts.pAny < 0.2 && ts.pBack >= 0.5) { const bw = bnOn ? bncOf(w, ts) : null; if (bw && BNCM !== 'mark') (bw.now ? bncN : bncA).push({ w, ts, sc, bn: bw }); else nr.push({ w, ts, why: '', bn: bw }); }
+    // ofensif: peluang menjebak kecil (dan tanpa combo) DAN gampang dibalas -> jangan diarahkan
+    else if (off && !ts.cbScore && ts.pAny < 0.2 && ts.pBack >= 0.5) { const bw = bnOn ? bncOf(w, ts) : null; if (bw && BNCM !== 'mark') (bw.now ? bncN : bncA).push({ w, ts, sc, bn: bw }); else nr.push({ w, ts, why: '', bn: bw }); }
     else { const bw = bnOn ? bncOf(w, ts) : null; if (bw && BNCM !== 'mark') (bw.now ? bncN : bncA).push({ w, ts, sc, bn: bw }); else safe.push({ w, ts, sc, bn: bw }); }
   }
   const _p1 = performance.now();
-  // urutan mengikuti strategi. Di kolom kanan, urutan grup tetap yang utama; di dalam grup, skor strategi lalu peluang memicu trapmu
+  // urutan mengikuti strategi. Di kolom kanan, urutan grup tetap yang utama; di dalam grup, Hybrid paling atas lalu prioritas strategi
   const abc = (x, y) => (x.w < y.w ? -1 : 1);
-  trap.sort((x, y) => rkOf(x.p) - rkOf(y.p) || (x.bn ? 1 : 0) - (y.bn ? 1 : 0) || y.sc - x.sc || y.pReg - x.pReg || y.ms.length - x.ms.length || x.p.si - y.p.si || abc(x, y));
+  trap.sort((x, y) => rkOf(x.p) - rkOf(y.p) || (x.bn ? 1 : 0) - (y.bn ? 1 : 0) || (y.hy ? 1 : 0) - (x.hy ? 1 : 0) || (off ? (y.ts.cbScore - x.ts.cbScore || y.pReg - x.pReg || y.sc - x.sc) : (Math.round(y.sc * 20) - Math.round(x.sc * 20) || y.ts.cbScore - x.ts.cbScore || y.pReg - x.pReg)) || y.ms.length - x.ms.length || x.p.si - y.p.si || abc(x, y));
   { const lcN = {}, lcSeen = new Set(); trap.forEach(x => { if (x.p.last) lcN[x.p.suf] = (lcN[x.p.suf] || 0) + 1; });      // kesempatan terakhir: hanya SATU kata (yang terbaik menurut urutan) per trap yang ditampilkan, sisanya disembunyikan
     const keep = trap.filter(x => { if (!x.p.last) return true; if (lcSeen.has(x.p.suf)) return false; lcSeen.add(x.p.suf); x.lcHid = lcN[x.p.suf] - 1; return true; });
     trap.length = 0; keep.forEach(x => trap.push(x)); }
@@ -5005,18 +5175,24 @@ function render(res, a, b) {
   const pre = (w, cut) => a && cut >= a.length ? `<b>${a}</b>${w.slice(a.length, cut)}` : w.slice(0, Math.max(cut, 0));
 
   // ---- kiri ----
-  // kiri: dikelompokkan menurut kategori (defensif: aman / campuran / berisiko; ofensif: menjebak kuat / sedang / lemah)
-  const catOf = ts => sLen(ts) ? 0 : off ? (ts.pNew - ts.pBack >= 0.3 ? 0 : ts.pNew - ts.pBack > 0 ? 1 : 2) : (ts.pBack === 0 ? 0 : ts.pBack < 0.5 ? 1 : 2);
-  const CATS = off ? [['Menjebak Kuat', '#3dffb0', 'grn'], ['Menjebak Sedang', '#ffcc44', 'amb'], ['Lemah', '#ff5f7e', 'red']]
-                   : [['Aman', '#3dffb0', 'grn'], ['Bisa dibalas trap', '#ffcc44', 'amb'], ['Berisiko', '#ff5f7e', 'red']];
-  safe.sort((x, y) => catOf(x.ts) - catOf(y.ts) || Math.round(y.sc * 20) - Math.round(x.sc * 20) || y.ts.pNew - x.ts.pNew || (sLen(x.ts) || 99) - (sLen(y.ts) || 99) || abc(x, y));      // kategori, lalu keamanan (selisih di bawah 5% dianggap sama), baru peluang menjebak lawan
-  const catN = [0, 0, 0]; safe.forEach(x => catN[catOf(x.ts)]++);
+  // kiri: Hybrid (aman + combo/menjebak) selalu paling atas di kedua strategi; di bawahnya mengikuti prioritas Defensif atau Ofensif
+  const defOk = ts => sLen(ts) > 0 || ts.pBack < 0.25;
+  const offOk = ts => ts.cbScore > 0 || (off && ts.pNew >= 0.3);
+  const catOf = ts => (defOk(ts) && offOk(ts)) ? 0 : off ? (offOk(ts) ? 1 : (defOk(ts) || ts.pNew - ts.pBack > 0) ? 2 : 3) : (defOk(ts) ? 1 : ts.pBack < 0.5 ? 2 : 3);
+  const CATS = off ? [['Hybrid', '#38bdf8', 'hyb'], ['Menyerang', '#3dffb0', 'grn'], ['Menjebak Sedang', '#ffcc44', 'amb'], ['Lemah', '#ff5f7e', 'red']]
+                   : [['Hybrid', '#38bdf8', 'hyb'], ['Aman', '#3dffb0', 'grn'], ['Bisa dibalas trap', '#ffcc44', 'amb'], ['Berisiko', '#ff5f7e', 'red']];
+  safe.sort((x, y) => {
+    const cx = catOf(x.ts), cy = catOf(y.ts); if (cx !== cy) return cx - cy;
+    if (cx === 0 || off) return (y.ts.cbScore - x.ts.cbScore) || (Math.round(y.sc * 20) - Math.round(x.sc * 20)) || (y.ts.pNew - x.ts.pNew) || abc(x, y);
+    return (Math.round(y.sc * 20) - Math.round(x.sc * 20)) || (y.ts.cbScore - x.ts.cbScore) || (y.ts.pNew - x.ts.pNew) || ((sLen(x.ts) || 99) - (sLen(y.ts) || 99)) || abc(x, y);
+  });
+  const catN = [0, 0, 0, 0]; safe.forEach(x => catN[catOf(x.ts)]++);
   let left = '', lastC = -1;
   safe.slice(0, CAP).forEach(({ w, ts, bn }) => {
-    const c = catOf(ts), cls = CATS[c][2];
+    const c = catOf(ts), cls = CATS[c][2], opK = c === 0 ? 0 : c - 1;
     if (c !== lastC) { lastC = c; left += `<div class="gh" style="--gc:${CATS[c][1]}">${CATS[c][0]} <span>(${catN[c].toLocaleString('id-ID')})</span></div>`; }
     const mid = w.slice(a.length, w.length - b.length);
-    left += `<div class="w lw dl${c === 2 ? ' mixed' : ''}${bn ? bncCls(bn) : ''}" style="opacity:${opacOf(c)}${bn ? ';' + bncOpac(bn) : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${(infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${mid}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`}</span>${sideInfo(ts)}</div>`;
+    left += `<div class="w lw dl${c === 3 ? ' mixed' : ''}${bn ? bncCls(bn) : ''}" style="opacity:${opacOf(opK)}${bn ? ';' + bncOpac(bn) : ''}"${bn ? ` data-tip="${bncTip(bn)}"` : ''} onclick="pick('${w}')">${bn ? bncIc(bn) : ''}<span>${(infoOf() === 'sum' && sumWord(w, ts, a.length)) || `<b>${w.slice(0, a.length)}</b>${mid}<span class="end">${b ? w.slice(w.length - b.length) : ''}</span>`}</span>${sideInfo(ts)}</div>`;
   });
   if (safe.length > CAP) left += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(safe.length - CAP).toLocaleString('id-ID')} · tampilkan</div>`;
   // tidak direkomendasikan: bagian terakhir di kolom kiri, gayanya sama dengan kategori lain; saat hasil dipotong, disembunyikan dulu
