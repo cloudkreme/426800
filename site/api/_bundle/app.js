@@ -4033,7 +4033,7 @@ function oodRender() {
   ab.disabled = !sel.size;
   ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
   const cb = $('oodCopyBtn'), list = sel.size ? ws.filter(w => sel.has(w)) : ws, tot = Math.ceil(list.length / 15);
-  cb.innerHTML = `<span class="ms">content_copy</span> Salin sk cek${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
+  cb.innerHTML = `<span class="ms">content_copy</span> Salin Untuk Bot${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
 }
 function oodCopyBot() {
   const ws = OOD_UI.words, list = OOD_UI.sel.size ? ws.filter(w => OOD_UI.sel.has(w)) : ws;
