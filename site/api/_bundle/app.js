@@ -14,7 +14,7 @@ function rebuild() {
   WORDS = [...new Set([...BASE, ...CUSTOM])].sort();
   $('count').textContent = WORDS.length.toLocaleString('id-ID') + ' kata';
   $('customN').textContent = CUSTOM.length;
-  buildStats(); rebuildUsed(); syncCaches(); renderCustom(); renderGroups(); search(); refreshDisc();
+  buildStats(); rebuildUsed(); syncCaches(); if (typeof oodSeed === "function") oodSeed(); renderCustom(); renderGroups(); search(); refreshDisc();
 }
 
 // ---------- statistik trap (akhir ÷ awal) ----------
@@ -221,7 +221,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
+const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
 let ADB = new Set();      // awalan hasil tebakan dari ban kamu (diisi tiap adList dihitung): selalu masuk blok Serangan dari ban, berapa pun sisa solve-nya
 const adMerged = t => t !== 'a-5' && t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya); Serangan dari ban tidak pernah digabung
 function adMergeTog(t) { if (t === 'a-5') return; AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
@@ -290,7 +290,7 @@ function adSeen(v) {
   if (AD.inf !== false && AD.im === 'count' && prevE && prevE.c === 'seen' && prevE.t) setTimeout(() => infCountRun(prevE.t), 350);      // eliminasi awalan berulang ditunda satu scan: awalan yang baru discan belum dijawab
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
 }
-function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.off = 0; INF.prev = ''; adSave(); }
+function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.ood = []; AD.off = 0; INF.prev = ''; adSave(); }
 let ADTAB = 'log';
 // ================================ Match: simpan hasil sebelum direset ================================
 // ban hanya ada di mode Ranked; match Normal/Brutal dianggap tanpa ban walau tersimpan dengan ban sisa
@@ -444,6 +444,7 @@ function msSubmit() {
   msPersist(); msClose(); toast(wasEdit ? 'Match diperbarui' : 'Match disimpan'); MSEDIT = '';
   if ($('msdModal').style.display === 'flex') msdRender();
   if ($('adModal').style.display === 'flex') { if (!wasEdit && ADMAIN === 'now') ADMAIN = 'store'; renderAd(); }
+  if (!wasEdit) oodPromptIfAny();
 }
 function msDel(id) { const m = MATCHES.find(x => x.id === id); if (!m || !confirm(`Hapus match melawan ${m.opp || 'Lawan'}? Tidak bisa dikembalikan.`)) return; MATCHES = MATCHES.filter(x => x.id !== id); msPersist(); renderAd(); }
 function msTogOpen(id) { msdOpen(id); }
@@ -3926,8 +3927,127 @@ async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti 
   if (KBCFG.singkatan) more.push(kbSingkatan(p, o).catch(() => o.err.push('Singkatan ID')).then(part));
   if (more.length) { o.more = true; part(); await Promise.race([Promise.all(more), new Promise(r => setTimeout(r, 7000))]); o.more = false; part(); }
 }
-const NET_RANK = { GBIF: 0, Wikipedia: 1, Wiktionary: 2, 'Singkatan ID': 3, 'Wilayah ID': 3, 'Leksikon Jawa': 3, 'Google LR': 3, 'Kamus Alay': 3, PubChem: 4, ChEBI: 5, Imbuhan: 999 };
-const NET_COL = { GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', 'Singkatan ID': '#f43f5e', 'Wilayah ID': '#34d399', 'Leksikon Jawa': '#facc15', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
+// ---- Kata di luar kamus yang pernah terdeteksi OCR (disimpan permanen sampai ditambahkan ke kamus) ----
+const OOD_RAW = lsGet('wh_ood_v1', null);
+const OOD = Object.assign({}, OOD_RAW || {});
+let OOD_SEEDED = false;
+const OOD_PROMPTED = new Set();
+const oodSave = () => lsSet('wh_ood_v1', OOD);
+function oodRecord(w, inMatch) {
+  w = clean(w); if (!w || w.length < 2 || WSET.has(w)) return;
+  const cur = OOD[w];
+  OOD[w] = { n: (cur && cur.n ? cur.n : 0) + 1, ts: Date.now() };
+  oodSave();
+  if (inMatch) {
+    if (!Array.isArray(AD.ood)) AD.ood = [];
+    if (!AD.ood.includes(w)) { AD.ood.push(w); adSave(); }
+  }
+}
+function oodDrop(ws) {
+  let ch = false, ach = false;
+  ws.forEach(w => {
+    if (OOD[w]) { delete OOD[w]; ch = true; }
+    if (Array.isArray(AD.ood) && AD.ood.includes(w)) { AD.ood = AD.ood.filter(x => x !== w); ach = true; }
+  });
+  if (ch) oodSave();
+  if (ach) adSave();
+}
+function oodSeed() {
+  if (!WSET.size) return;
+  let ch = false, ach = false;
+  // Bersihkan kata yang sudah masuk kamus
+  Object.keys(OOD).forEach(w => { if (WSET.has(w)) { delete OOD[w]; ch = true; } });
+  // Pastikan log match saat ini ikut tercatat
+  if (!Array.isArray(AD.ood)) AD.ood = [];
+  (AD.log || []).forEach(e => {
+    const w = e && e.w ? clean(e.w) : '';
+    if (w && w.length >= 2 && !WSET.has(w)) {
+      if (!OOD[w]) { OOD[w] = { n: 1, ts: Date.now() }; ch = true; }
+      if (!AD.ood.includes(w)) { AD.ood.push(w); ach = true; }
+    }
+  });
+  // Pertama kali: impor kata di luar kamus dari match tersimpan
+  if (!OOD_SEEDED && OOD_RAW === null) {
+    OOD_SEEDED = true;
+    (MATCHES || []).forEach(m => {
+      const ts = m && m.ts ? Date.parse(m.ts) || Date.now() : Date.now();
+      const ws = new Set();
+      ((m && m.log) || []).forEach(e => { if (e && e.w) ws.add(clean(e.w)); });
+      ws.forEach(w => {
+        if (w && w.length >= 2 && !WSET.has(w)) {
+          const cur = OOD[w];
+          OOD[w] = { n: (cur ? cur.n : 0) + 1, ts: Math.max(cur ? cur.ts : 0, ts) };
+          ch = true;
+        }
+      });
+    });
+  } else OOD_SEEDED = true;
+  if (ch || OOD_RAW === null) oodSave();
+  if (ach) adSave();
+}
+function oodMatchWords() {
+  const out = [], seen = new Set();
+  const add = w => { w = clean(w); if (w && w.length >= 2 && !WSET.has(w) && !seen.has(w)) { seen.add(w); out.push(w); } };
+  (AD.ood || []).forEach(add);
+  (AD.log || []).forEach(e => { if (e && e.w) add(e.w); });
+  return out;
+}
+function oodPending() { return oodMatchWords().filter(w => !OOD_PROMPTED.has(w)); }
+let OOD_UI = { words: [], sel: new Set(), cp: 0 };
+function oodPromptIfAny(list) {
+  const ws = (list || oodPending()).filter(w => w && !WSET.has(w));
+  if (!ws.length) return;
+  ws.forEach(w => OOD_PROMPTED.add(w));
+  oodOpen(ws);
+}
+function oodOpen(words) {
+  OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0 };
+  oodRender();
+  $('oodModal').style.display = 'flex';
+}
+function oodClose() { $('oodModal').style.display = 'none'; }
+function oodToggle(w) {
+  if (OOD_UI.sel.has(w)) OOD_UI.sel.delete(w); else OOD_UI.sel.add(w);
+  OOD_UI.cp = 0; oodRender();
+}
+function oodToggleAll() {
+  if (OOD_UI.sel.size === OOD_UI.words.length) OOD_UI.sel.clear();
+  else OOD_UI.words.forEach(w => OOD_UI.sel.add(w));
+  OOD_UI.cp = 0; oodRender();
+}
+function oodRender() {
+  const ws = OOD_UI.words, sel = OOD_UI.sel, allOn = ws.length > 0 && sel.size === ws.length;
+  $('oodCnt').textContent = `${ws.length} kata`;
+  $('oodTogBtn').textContent = allOn ? 'Hapus pilihan' : 'Pilih semua';
+  $('oodSelInfo').textContent = `${sel.size}/${ws.length} dipilih`;
+  $('oodList').innerHTML = ws.map(w => {
+    const on = sel.has(w), n = (OOD[w] && OOD[w].n) || 1;
+    return `<label class="oodit${on ? ' on' : ''}"><input type="checkbox"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"><b>${esc(w)}</b>${n > 1 ? `<small>${n}× terscan</small>` : ''}</label>`;
+  }).join('');
+  const ab = $('oodAddBtn');
+  ab.disabled = !sel.size;
+  ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
+  const cb = $('oodCopyBtn'), list = sel.size ? ws.filter(w => sel.has(w)) : ws, tot = Math.ceil(list.length / 15);
+  cb.innerHTML = `<span class="ms">content_copy</span> Salin sk cek${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
+}
+function oodCopyBot() {
+  const ws = OOD_UI.words, list = OOD_UI.sel.size ? ws.filter(w => OOD_UI.sel.has(w)) : ws;
+  if (!list.length) { toast('Tidak ada kata untuk disalin'); return; }
+  const SZ = 15, tot = Math.ceil(list.length / SZ), i = OOD_UI.cp % tot;
+  const batch = list.slice(i * SZ, i * SZ + SZ), text = 'sk cek ' + batch.join(' ');
+  const done = () => { OOD_UI.cp = (i + 1) % tot; toast(`Disalin ${batch.length} kata` + (tot > 1 ? ` (${i + 1}/${tot})` : '')); oodRender(); };
+  const fallback = () => { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); done(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+function oodAddSelected() {
+  const sel = OOD_UI.words.filter(w => OOD_UI.sel.has(w) && !WSET.has(w));
+  if (!sel.length) { oodClose(); return; }
+  oodDrop(sel);
+  oodClose();
+  dbRun([{ tab: 'custom', remove: [], add: sel }], `${sel.length.toLocaleString('id-ID')} kata ditambahkan`);
+}
+const NET_RANK = { 'Pernah Terscan': -1, GBIF: 0, Wikipedia: 1, Wiktionary: 2, 'Singkatan ID': 3, 'Wilayah ID': 3, 'Leksikon Jawa': 3, 'Google LR': 3, 'Kamus Alay': 3, PubChem: 4, ChEBI: 5, Imbuhan: 999 };
+const NET_COL = { 'Pernah Terscan': '#3dffb0', GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', 'Singkatan ID': '#f43f5e', 'Wilayah ID': '#34d399', 'Leksikon Jawa': '#facc15', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
 var NET_TMR = null;
 function renderOnlineRec(a, box) {       // cari online & dataset otomatis; box = elemen #netSec di bawah hasil pencarian (atau null jika menggantikan seluruh #out saat tidak ada solve)
   const target = box || $('out'), embedded = !!box;
@@ -3947,22 +4067,29 @@ function renderOnlineRec(a, box) {       // cari online & dataset otomatis; box 
     else NET_TMR = setTimeout(() => { if (CURA === a && !KBO[a]) kbFindQ(a, again).then(again, () => {}); }, 400);
   }
   const ld = (canNet && (!o || o.state === 'load' || !!o.more)) || !KB.loaded;
-  const all = kbCands(a, true).filter(c => !c.bad);      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
+  const oodHits = Object.keys(OOD)
+    .filter(w => w.length > a.length && w.startsWith(a) && !WSET.has(w))
+    .sort((x, y) => (used.has(x) ? 1 : 0) - (used.has(y) ? 1 : 0) || ((OOD[y].n || 0) - (OOD[x].n || 0)) || ((OOD[y].ts || 0) - (OOD[x].ts || 0)) || (x < y ? -1 : 1));
+  const oodSet = new Set(oodHits);
+  const all = kbCands(a, true).filter(c => !c.bad && !oodSet.has(c.w));      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
+  const total = oodHits.length + all.length;
   if (!embedded) {
-    if (ld && !all.length) { target.className = 'empty'; target.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet &amp; dataset…'; return; }
-    if (!all.length) { target.className = 'empty'; target.textContent = 'Tidak ada kata cocok, dan internet maupun dataset tidak menemukan kandidat.' + (o && o.err && o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
+    if (ld && !total) { target.className = 'empty'; target.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet &amp; dataset…'; return; }
+    if (!total) { target.className = 'empty'; target.textContent = 'Tidak ada kata cocok, dan internet maupun dataset tidak menemukan kandidat.' + (o && o.err && o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
     target.className = 'netcol';
   } else {
-    if (ld && !all.length) { target.innerHTML = '<div class="gh" style="--gc:#38bdf8"><span class="ms" style="font-size:16px;vertical-align:-3px">public</span> Internet &amp; Dataset <span class="netspin"></span></div><div class="status" style="padding:4px">Mencari kandidat di internet &amp; dataset…</div>'; return; }
-    if (!all.length) { target.innerHTML = `<div class="gh" style="--gc:#38bdf8"><span class="ms" style="font-size:16px;vertical-align:-3px">public</span> Internet &amp; Dataset <span>(0)</span></div><div class="status" style="padding:4px">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di internet maupun dataset.'}${o && o.err && o.err.length ? ' (gagal: ' + esc(o.err.join(', ')) + ')' : ''}</div>`; return; }
+    if (ld && !total) { target.innerHTML = '<div class="status netld"><span class="netspin"></span> Mencari kandidat di internet &amp; dataset…</div>'; return; }
+    if (!total) { target.innerHTML = `<div class="status netld">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di internet maupun dataset.'}${o && o.err && o.err.length ? ' (gagal: ' + esc(o.err.join(', ')) + ')' : ''}</div>`; return; }
   }
   const rank = s => NET_RANK[s] !== undefined ? NET_RANK[s] : 3, groups = new Map();
+  if (oodHits.length) groups.set('Pernah Terscan', oodHits.map(w => ({ w, src: ['Pernah Terscan'], used: used.has(w) })));
   all.forEach(c => { const g = c.src.slice().sort((x, y) => rank(x) - rank(y))[0] || 'Lainnya'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });      // satu kata masuk kelompok sumber terprioritas; sumber lainnya jadi pil
   const order = [...groups.keys()].sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1));
-  const row = (c, g) => { const other = c.src.filter(s => s !== g); return `<div class="w lw dl net" onclick="pick('${c.w}')"><span><b>${c.w.slice(0, a.length)}</b>${c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<i class="tp" style="--gc:#38bdf8" title="Juga ditemukan di sumber ini">${other.map(kbShort).join(' · ')}</i>` : ''}<i class="tp" style="--gc:#fbbf24">Unverified</i><button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
-  target.innerHTML = `<div class="gh" style="--gc:#38bdf8"><span class="ms" style="font-size:16px;vertical-align:-3px">public</span> Internet &amp; Dataset <span>(${all.length})</span>${ld ? ' <span class="netspin"></span>' : ''}</div>` +
-    order.map(g => { const l = groups.get(g).slice(0, g === 'Imbuhan' ? 20 : 60); return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)} <span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : ''); }).join('') +
-    `<div class="status" style="padding:10px 4px;line-height:1.5">Dari sumber eksternal (belum tentu diterima game). Klik salin &amp; tandai terpakai.</div>`;
+  const row = (c, g) => { const other = c.src.filter(s => s !== g); return `<div class="w lw dl net${c.used ? ' oodused' : ''}" onclick="pick('${c.w}')"><span><b>${c.w.slice(0, a.length)}</b>${c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<i class="tp" style="--gc:#38bdf8" title="Juga ditemukan di sumber ini">${other.map(kbShort).join(' · ')}</i>` : ''}<button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
+  target.innerHTML = order.map((g, gi) => {
+    const l = groups.get(g).slice(0, g === 'Imbuhan' ? 24 : 60);
+    return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)}${gi === 0 && ld ? ' <span class="netspin"></span>' : ''}<span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : '');
+  }).join('') + `<div class="status netft">Sumber eksternal (belum tentu diterima game). Klik untuk salin &amp; tandai terpakai.</div>`;
 }
 async function kbFind(p) {
   if (!KBCFG.wikt && !KBCFG.wiki && !KBCFG.gbif && !KBCFG.pubchem && !KBCFG.chebi && !KBCFG.glr && !KBCFG.alay && !KBCFG.wilayah && !KBCFG.javlex && !KBCFG.singkatan) { toast('Nyalakan minimal satu sumber online'); return; }
@@ -3989,7 +4116,7 @@ async function kbFind(p) {
 }
 
 // ---- aksi pada kandidat ----
-function kbAdd(w) { dbRun([{ tab: 'custom', remove: [], add: [w] }], `“${w}” ditambahkan`); }
+function kbAdd(w) { oodDrop([w]); dbRun([{ tab: 'custom', remove: [], add: [w] }], `“${w}” ditambahkan`); }
 function kbAddAll(p) {
   const ok = kbCands(p, false, KB.mode).filter(x => !x.bad).map(x => x.w); if (!ok.length) { toast('Tidak ada kandidat yang lolos'); return; }
   if (!confirm(`Tambahkan ${ok.length.toLocaleString('id-ID')} kata berawalan “${p}” ke kata tambahan?`)) return;
@@ -5707,14 +5834,16 @@ function pick(w) {
 function resetUsed() {
   const hadAd = Object.keys(AD.seen).length || ADS.size;
   if (!used.size && !hadAd && !RND.n && !BAN.opp.some(Boolean)) return;
-  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
+  const pendOod = oodPending();
+  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
   const hasDef = BAN.def.some(Boolean);
-  used.clear(); INF.ev = []; adReset(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
+  used.clear(); INF.ev = []; adReset(); OOD_PROMPTED.clear(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
+  if (pendOod.length) oodPromptIfAny(pendOod);
 }
 function undoUsed() {
   const a = USED_UNDO.pop(); if (!a) { toast('Tidak ada yang dibatalkan'); return; }
   if (a.cleanup) { if (restoreGroups(a.cleanup, 'before')) toast('Dibatalkan'); USED_REDO.push(a); return; }
-  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.log = a.ad.log || []; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
+  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.log = a.ad.log || []; AD.ood = a.ad.ood || []; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
   USED_REDO.push(a);
   toast(a.add ? 'Dibatalkan' : `${a.clear.length} kata dipulihkan`); usedChanged();
 }
@@ -5909,6 +6038,7 @@ async function infOnline(prev, v) {      // dua scan berurutan tanpa kandidat ka
     if (cs.length !== 1) return;
     const w = cs[0].w; used.add(w); USED_UNDO.push({ add: [w] }); USED_REDO.length = 0;
     const k = AD.log.findIndex((e, j) => j > 0 && e.t === v && AD.log[j - 1].t === prev && !e.w); if (k >= 0) { AD.log[k].w = w; adSave(); }
+    oodRecord(w, true);
     usedChanged(); toast(`Ditandai terpakai (di luar kamus): ${w}`);
   } catch (e) { }
 }
