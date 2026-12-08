@@ -267,58 +267,100 @@ _cmd_preview_fn = None
 _cmd_seq = 0
 _cmd_opened_at = 0.0
 _cmd_closed_at = 0.0
+_cmd_want_open = False
 _cmd_want_close = False
 _cmd_want_pin_sync = False
 _cmd_want_focus = False
+_cmd_open_prev_hwnd = 0
+_cmd_own_hwnds: set[int] = set()
 _cmd_inbox: list = []
 _cmd_lock = threading.RLock()
 
+_ui_started = False
+_ui_ready = threading.Event()
+_ui_lock = threading.Lock()
+
+
+def _ensure_ui():
+    """Pastikan satu thread Tk persisten (Command Palette + Catatan) sudah dipanaskan agar muncul instan (<15ms)."""
+    global _ui_started
+    if _ui_started:
+        return
+    with _ui_lock:
+        if _ui_started:
+            return
+        _ui_started = True
+        threading.Thread(target=_ui_loop, name="bridge-ui", daemon=True).start()
+
+
+def _capture_fg_hwnd() -> int:
+    if os.name != "nt":
+        return 0
+    try:
+        import ctypes
+        fg = int(ctypes.windll.user32.GetForegroundWindow() or 0)
+        return 0 if fg in _cmd_own_hwnds else fg
+    except Exception:
+        return 0
+
 
 def _cmd_close_req():
-    global _cmd_want_close
+    global _cmd_want_close, _cmd_want_open
     with _cmd_lock:
-        if _cmd_open:
+        if _cmd_open or _cmd_want_open:
+            _cmd_want_open = False
             _cmd_want_close = True
 
 
 def _cmd_toggle_pin():
-    """Toggle Always On Top (Pin) untuk Command Palette; jika belum terbuka, langsung buka dalam mode Pin."""
-    global _cmd_pinned, _cmd_want_pin_sync
+    """Toggle Always On Top (Pin) untuk Command Palette; jika belum terbuka, langsung buka instan dalam mode Pin."""
+    global _cmd_pinned, _cmd_want_pin_sync, _cmd_want_open, _cmd_want_close, _cmd_open_prev_hwnd, _cmd_opened_at
     now = time.monotonic()
+    fg = _capture_fg_hwnd()
     with _cmd_lock:
-        if _cmd_open:
+        if _cmd_open or _cmd_want_open:
             if now - _cmd_opened_at < 0.25:
                 return
             _cmd_pinned = not _cmd_pinned
             _cmd_want_pin_sync = True
             return
-        if now - _cmd_closed_at < 0.20:
+        if now - _cmd_closed_at < 0.15:
             return
         _cmd_pinned = True
-    threading.Thread(target=do_cmd_overlay, daemon=True).start()
+        _cmd_open_prev_hwnd = fg
+        _cmd_want_close = False
+        _cmd_want_open = True
+        _cmd_opened_at = now
+    _ensure_ui()
 
 
 def _cmd_focus_req():
     """Fokuskan keyboard ke Command Palette (saat terbuka/Always On Top)."""
     global _cmd_want_focus
     with _cmd_lock:
-        if _cmd_open:
+        if _cmd_open or _cmd_want_open:
             _cmd_want_focus = True
 
 
 def _cmd_trigger():
-    """Buka atau tutup overlay Command Palette dengan debounce agar hotkey global + pemicu web tidak saling menimpa."""
-    global _cmd_pinned, _cmd_want_close
+    """Buka atau tutup overlay Command Palette secara instan dengan debounce hotkey global + pemicu web."""
+    global _cmd_pinned, _cmd_want_open, _cmd_want_close, _cmd_open_prev_hwnd, _cmd_opened_at
     now = time.monotonic()
+    fg = _capture_fg_hwnd()
     with _cmd_lock:
-        if _cmd_open:
+        if _cmd_open or _cmd_want_open:
             if now - _cmd_opened_at > 0.35:
+                _cmd_want_open = False
                 _cmd_want_close = True
             return
-        if now - _cmd_closed_at < 0.20:
+        if now - _cmd_closed_at < 0.15:
             return
         _cmd_pinned = False
-    threading.Thread(target=do_cmd_overlay, daemon=True).start()
+        _cmd_open_prev_hwnd = fg
+        _cmd_want_close = False
+        _cmd_want_open = True
+        _cmd_opened_at = now
+    _ensure_ui()
 
 
 def _fire(fn, name=""):
@@ -1310,13 +1352,28 @@ _BROWSER_EXES = {
 }
 
 
+_rbx_hwnd_cache = 0
+_rbx_miss_at = 0.0
+
+
 def _find_roblox_hwnd() -> int:
-    """Cari jendela Roblox yang sedang terbuka dan tidak diminimize agar overlay selalu tampil di atas Roblox."""
+    """Cari jendela Roblox yang sedang terbuka dengan cache cepat (~0.05ms) agar overlay muncul instan."""
+    global _rbx_hwnd_cache, _rbx_miss_at
     if os.name != "nt":
         return 0
     try:
         import ctypes
         u32 = ctypes.windll.user32
+        ch = _rbx_hwnd_cache
+        if ch:
+            if u32.IsWindow(ch) and u32.IsWindowVisible(ch) and not u32.IsIconic(ch):
+                exe, title = _hwnd_info(ch)
+                if ("roblox" in exe or (exe not in _NON_GAME_EXES and "roblox" in title.lower())) and _hwnd_rect(ch):
+                    return ch
+            _rbx_hwnd_cache = 0
+        now = time.monotonic()
+        if now - _rbx_miss_at < 1.5:
+            return 0
         found = [0]
 
         @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
@@ -1332,6 +1389,11 @@ def _find_roblox_hwnd() -> int:
             return True
 
         u32.EnumWindows(_cb, 0)
+        if found[0]:
+            _rbx_hwnd_cache = found[0]
+            _rbx_miss_at = 0.0
+        else:
+            _rbx_miss_at = now
         return found[0]
     except Exception:
         return 0
@@ -1377,34 +1439,62 @@ def _mix_hex(c1: str, c2: str, t: float) -> str:
         return c2
 
 
-def do_cmd_overlay():
-    """Command Palette mengambang terpadu (font Inter, desain sama dengan web, highlight NLP, mode Always On Top & fokus Tab)."""
-    global _cmd_open, _cmd_pinned, _cmd_root, _cmd_preview_fn, _cmd_seq, _cmd_opened_at, _cmd_closed_at
-    global _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus
-    with _cmd_lock:
-        if _cmd_open:
-            return
-        _cmd_open = True
-        _cmd_want_close = False
-        _cmd_want_pin_sync = False
-        _cmd_want_focus = False
-        _cmd_inbox.clear()
-        _cmd_opened_at = time.monotonic()
-    prev_hwnd = [0]
-    if os.name == "nt":
-        try:
-            import ctypes
-            prev_hwnd[0] = int(ctypes.windll.user32.GetForegroundWindow() or 0)
-        except Exception:
-            prev_hwnd[0] = 0
-    restore_prev = [False]
+def _fmt_hk(hk_str: str) -> str:
+    return "+".join(p.upper() if len(p) == 1 else p.title() for p in (hk_str or "ctrl+alt+t").split("+"))
 
-    def _run_tk():
-        global _cmd_preview_fn, _cmd_root
+
+def do_cmd_overlay():
+    """Kompatibilitas: buka/tutup overlay Command Palette melalui thread Tk persisten."""
+    _cmd_trigger()
+
+
+# ---------- overlay catatan match (Always On Top sampai reset / tutup) ----------
+_note_open = False
+_note_items: list[str] = []
+_note_dirty = False
+_note_want_open = False
+_note_want_close = False
+_note_pos = None
+_note_lock = threading.RLock()
+
+
+def _note_sync(notes, show: bool = True):
+    """Perbarui atau tampilkan kartu Catatan Always On Top secara instan tanpa mencuri fokus dari Roblox."""
+    global _note_items, _note_dirty, _note_want_open, _note_want_close
+    clean_items = [str(x).strip() for x in (notes or []) if str(x).strip()]
+    with _note_lock:
+        _note_items = clean_items
+        if not show or not clean_items:
+            _note_want_open = False
+            if _note_open:
+                _note_want_close = True
+            return
+        if _note_open:
+            _note_dirty = True
+            return
+        _note_want_close = False
+        _note_dirty = False
+        _note_want_open = True
+    _ensure_ui()
+
+
+def do_note_overlay():
+    """Kompatibilitas: pastikan thread UI persisten aktif untuk menampilkan Catatan."""
+    _ensure_ui()
+
+
+def _ui_loop():
+    """Satu thread Tk persisten (dipanaskan sekali saat Bridge mulai) untuk Command Palette (<15ms) & kartu Catatan."""
+    global _cmd_open, _cmd_pinned, _cmd_root, _cmd_preview_fn, _cmd_seq, _cmd_opened_at, _cmd_closed_at
+    global _cmd_want_open, _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus, _cmd_open_prev_hwnd
+    global _note_open, _note_dirty, _note_want_open, _note_want_close, _note_pos
+    global _ui_started
+    try:
         import tkinter as tk
         from tkinter import font as tkfont
 
         root = tk.Tk()
+        root.withdraw()
         _cmd_root = root
         root.overrideredirect(True)
         root.attributes("-topmost", True)
@@ -1424,30 +1514,13 @@ def do_cmd_overlay():
         C_TEXT = "#eceef5"
         C_MUTE = "#7b8094"
         C_OK = "#3dffb0"
+        C_NOTE = "#38bdf8"
 
         root.configure(bg=_mix_hex(C_OK, C_LINE, 0.32))
-
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         top_h, bot_h = 60, 50
         bh = top_h + bot_h + 3
-        # Prioritas posisi: 1) Jendela Roblox bila sedang terbuka; 2) Desktop tengah-atas (JANGAN menempel di jendela browser web 426800)
-        rbx_hwnd = _find_roblox_hwnd()
-        rc = _hwnd_rect(rbx_hwnd) if rbx_hwnd else None
-        if not rc and prev_hwnd[0]:
-            pexe, ptitle = _hwnd_info(prev_hwnd[0])
-            if pexe not in _BROWSER_EXES and "426800" not in ptitle.lower():
-                cand = _hwnd_rect(prev_hwnd[0])
-                if cand and cand[2] >= 800:
-                    rc = cand
-        if rc:
-            wl, wt, ww, wh = rc
-            bw = min(680, max(540, ww - 40))
-            bx = max(12, min(sw - bw - 12, wl + (ww - bw) // 2))
-            by = max(14, min(sh - bh - 16, wt + 42))
-        else:
-            bw = min(680, sw - 40)
-            bx, by = (sw - bw) // 2, max(36, int(sh * 0.05))
-        root.geometry(f"{bw}x{bh}+{bx}+{by}")
+        bar_rect = [0, 0, min(680, sw - 40), bh]
 
         box = tk.Frame(root, bg=C_CARD, bd=0, highlightthickness=0)
         box.pack(fill="both", expand=True, padx=1, pady=1)
@@ -1462,10 +1535,10 @@ def do_cmd_overlay():
         prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19), pady=0)
         prompt.pack(side="left", padx=(0, 10), pady=(0, 4))
 
-        pin_hk = "+".join(p.upper() if len(p) == 1 else p.title() for p in HOTKEYS.get("cmd_pin", "ctrl+alt+t").split("+"))
+        pin_hk = [_fmt_hk(HOTKEYS.get("cmd_pin", "ctrl+alt+t"))]
         pin_wrap = tk.Frame(top_in, bg=C_LINE, padx=1, pady=1, cursor="hand2")
         pin_wrap.pack(side="right", padx=(10, 0))
-        pin_lbl = tk.Label(pin_wrap, text=f"Pin · {pin_hk}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 8), padx=8, pady=3, cursor="hand2")
+        pin_lbl = tk.Label(pin_wrap, text=f"Pin · {pin_hk[0]}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 8), padx=8, pady=3, cursor="hand2")
         pin_lbl.pack()
 
         ent = tk.Text(
@@ -1486,7 +1559,6 @@ def do_cmd_overlay():
         bot.pack(fill="both", expand=True)
         bot.pack_propagate(False)
 
-        # Baris shorthand saat kosong (tanpa copywriting berlebih)
         hints = tk.Frame(bot, bg=C_BG)
         hints.pack(fill="x", expand=True, padx=16)
         HINT_ITEMS = [
@@ -1505,19 +1577,18 @@ def do_cmd_overlay():
             ent.focus_set()
             on_change()
 
-        for sh, lbl, col, pf in HINT_ITEMS:
+        for sh_k, lbl, col, pf in HINT_ITEMS:
             item = tk.Frame(hints, bg=C_BG, cursor="hand2")
             item.pack(side="left", padx=(0, 10))
             kb_wrap = tk.Frame(item, bg=_mix_hex(col, C_LINE, 0.45), padx=1, pady=1, cursor="hand2")
             kb_wrap.pack(side="left", padx=(0, 5))
-            kb = tk.Label(kb_wrap, text=sh, bg=_mix_hex(col, C_CARD, 0.14), fg=col, font=(f_semi, 9), padx=6, pady=2, cursor="hand2")
+            kb = tk.Label(kb_wrap, text=sh_k, bg=_mix_hex(col, C_CARD, 0.14), fg=col, font=(f_semi, 9), padx=6, pady=2, cursor="hand2")
             kb.pack()
             tx = tk.Label(item, text=lbl, bg=C_BG, fg=C_MUTE, font=(f_reg, 9), cursor="hand2")
             tx.pack(side="left")
             for w in (item, kb_wrap, kb, tx):
                 w.bind("<Button-1>", lambda _e, v=pf: fill_sh(v))
 
-        # Baris pratinjau saat mengetik (desain identik dengan .cmdprev di web)
         prev = tk.Frame(bot, bg=C_BG)
         badge_wrap = tk.Frame(prev, bg=_mix_hex(C_OK, C_LINE, 0.50), padx=1, pady=1)
         badge_wrap.pack(side="left", padx=(0, 10))
@@ -1536,7 +1607,17 @@ def do_cmd_overlay():
         def get_text() -> str:
             return ent.get("1.0", "end-1c").replace("\r", "").replace("\n", "")
 
+        bar_vis = [False]
         focused_now = [True]
+        prev_hwnd = [0]
+        t0 = [0.0]
+        was_fg = [False]
+        btn_was_down = [False]
+        bar_styled = [False]
+        bar_top_hwnd = [0]
+        deb = [None]
+        last_q = [""]
+        scan_chars: set[str] = set()
 
         def is_pinned() -> bool:
             with _cmd_lock:
@@ -1544,12 +1625,13 @@ def do_cmd_overlay():
 
         def sync_pin_ui():
             p = is_pinned()
+            hk = pin_hk[0]
             if p:
                 pin_wrap.configure(bg=_mix_hex(C_OK, C_LINE, 0.55))
-                pin_lbl.configure(text=f"Pinned · {pin_hk}", bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
+                pin_lbl.configure(text=f"Pinned · {hk}", bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
             else:
                 pin_wrap.configure(bg=C_LINE)
-                pin_lbl.configure(text=f"Pin · {pin_hk}", bg=C_CARD, fg=C_MUTE)
+                pin_lbl.configure(text=f"Pin · {hk}", bg=C_CARD, fg=C_MUTE)
             try:
                 root.attributes("-alpha", 0.98 if (focused_now[0] or not p) else 0.86)
             except Exception:
@@ -1597,8 +1679,7 @@ def do_cmd_overlay():
             badge_wrap.configure(bg=_mix_hex(col, C_LINE, 0.50))
             badge.configure(text=str(m.get("badge") or ""), fg=col, bg=_mix_hex(col, C_BG, 0.14))
             lbl_t.configure(text=str(m.get("title") or "")[:64], bg=pbg)
-            sub_txt = str(m.get("sub") or "")[:44]
-            lbl_s.configure(text=sub_txt, bg=pbg)
+            lbl_s.configure(text=str(m.get("sub") or "")[:44], bg=pbg)
             if m.get("ok"):
                 go_wrap.configure(bg=_mix_hex(col, C_LINE, 0.45))
                 go_lbl.configure(fg=col, bg=pbg)
@@ -1625,8 +1706,6 @@ def do_cmd_overlay():
                     pass
 
         _cmd_preview_fn = apply_prev
-        deb = [None]
-        last_q = [""]
 
         def on_change(_e=None):
             raw_all = ent.get("1.0", "end-1c")
@@ -1647,6 +1726,7 @@ def do_cmd_overlay():
                     root.after_cancel(deb[0])
                 except Exception:
                     pass
+                deb[0] = None
             if not raw_all.strip():
                 apply_prev({"empty": True})
                 return
@@ -1656,26 +1736,134 @@ def do_cmd_overlay():
 
             def send_it():
                 global _cmd_seq
+                deb[0] = None
+                if not bar_vis[0]:
+                    return
                 _cmd_seq += 1
                 broadcast({"type": "cmd_preview", "id": _cmd_seq, "q": get_text()})
 
-            deb[0] = root.after(22, send_it)
+            deb[0] = root.after(8, send_it)
 
-        t0 = time.monotonic()
-        own_hwnds: set[int] = set()
-        was_fg = [False]
-        btn_was_down = [False]
-
-        def close_bar(back=True):
-            restore_prev[0] = back
+        def grab_focus():
             try:
-                root.destroy()
+                root.attributes("-topmost", True)
+                if not bar_styled[0]:
+                    root.update_idletasks()
+                hwnd = int(root.winfo_id())
+                if os.name == "nt":
+                    import ctypes
+                    par = int(ctypes.windll.user32.GetParent(hwnd) or 0)
+                    th = par or hwnd
+                    bar_top_hwnd[0] = th
+                    _cmd_own_hwnds.add(hwnd)
+                    if par:
+                        _cmd_own_hwnds.add(par)
+                    if not bar_styled[0]:
+                        try:
+                            val = ctypes.c_int(3)  # DWMWCP_ROUNDSMALL (~5px)
+                            ctypes.windll.dwmapi.DwmSetWindowAttribute(th, 33, ctypes.byref(val), ctypes.sizeof(val))
+                        except Exception:
+                            pass
+                        bar_styled[0] = True
+                    _focus_hwnd(th)
+                root.lift()
+                root.focus_force()
+                ent.focus_force()
+                ent.mark_set("insert", "end")
+                focused_now[0] = True
+                sync_pin_ui()
             except Exception:
                 pass
 
+        def hide_bar(back=True):
+            global _cmd_open, _cmd_pinned, _cmd_want_open, _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus, _cmd_closed_at
+            if deb[0] is not None:
+                try:
+                    root.after_cancel(deb[0])
+                except Exception:
+                    pass
+                deb[0] = None
+            bar_vis[0] = False
+            try:
+                root.withdraw()
+            except Exception:
+                pass
+            with _cmd_lock:
+                _cmd_open = False
+                _cmd_pinned = False
+                _cmd_want_open = False
+                _cmd_want_close = False
+                _cmd_want_pin_sync = False
+                _cmd_want_focus = False
+                _cmd_inbox.clear()
+                _cmd_closed_at = time.monotonic()
+            if back and prev_hwnd[0] and prev_hwnd[0] not in _cmd_own_hwnds:
+                _focus_hwnd(prev_hwnd[0])
+
+        def show_bar(open_prev: int):
+            global _cmd_open, _cmd_opened_at
+            prev_hwnd[0] = open_prev or _find_roblox_hwnd()
+            pin_hk[0] = _fmt_hk(HOTKEYS.get("cmd_pin", "ctrl+alt+t"))
+            scan_chars.clear()
+            scan_chars.update(
+                HOTKEYS[k] for k in ("scan", "scan_ban")
+                if len(HOTKEYS.get(k, "")) == 1 and not HOTKEYS[k].isalnum() and HOTKEYS[k] != " "
+            )
+            rbx_hwnd = _find_roblox_hwnd()
+            rc = _hwnd_rect(rbx_hwnd) if rbx_hwnd else None
+            if not rc and prev_hwnd[0]:
+                pexe, ptitle = _hwnd_info(prev_hwnd[0])
+                if pexe not in _BROWSER_EXES and "426800" not in ptitle.lower():
+                    cand = _hwnd_rect(prev_hwnd[0])
+                    if cand and cand[2] >= 800:
+                        rc = cand
+            if rc:
+                wl, wt, ww, _wh = rc
+                bw = min(680, max(540, ww - 40))
+                bx = max(12, min(sw - bw - 12, wl + (ww - bw) // 2))
+                by = max(14, min(sh - bh - 16, wt + 42))
+            else:
+                bw = min(680, sw - 40)
+                bx, by = (sw - bw) // 2, max(36, int(sh * 0.05))
+            bar_rect[:] = [bx, by, bw, bh]
+
+            if deb[0] is not None:
+                try:
+                    root.after_cancel(deb[0])
+                except Exception:
+                    pass
+                deb[0] = None
+            ent.delete("1.0", "end")
+            for tg in list(ent.tag_names()):
+                if tg.startswith("hi_"):
+                    ent.tag_delete(tg)
+            last_q[0] = ""
+            ph.place(x=3, rely=0.5, anchor="w")
+            show_hints()
+
+            root.geometry(f"{bw}x{bh}+{bx}+{by}")
+            root.deiconify()
+            grab_focus()
+
+            now = time.monotonic()
+            bar_vis[0] = True
+            t0[0] = now
+            was_fg[0] = False
+            if os.name == "nt":
+                try:
+                    import ctypes
+                    u32 = ctypes.windll.user32
+                    btn_was_down[0] = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
+                except Exception:
+                    btn_was_down[0] = False
+            with _cmd_lock:
+                _cmd_open = True
+                _cmd_opened_at = now
+                _cmd_inbox.clear()
+
         def return_focus_prev():
             tgt = prev_hwnd[0] or _find_roblox_hwnd()
-            if tgt and tgt not in own_hwnds:
+            if tgt and tgt not in _cmd_own_hwnds:
                 _focus_hwnd(tgt)
             focused_now[0] = False
             sync_pin_ui()
@@ -1694,7 +1882,7 @@ def do_cmd_overlay():
                 on_change()
                 return_focus_prev()
                 return "break"
-            close_bar(True)
+            hide_bar(True)
             return "break"
 
         def on_escape(_e=None):
@@ -1705,16 +1893,10 @@ def do_cmd_overlay():
                 else:
                     return_focus_prev()
                 return "break"
-            close_bar(True)
+            hide_bar(True)
             return "break"
 
         go_lbl.bind("<Button-1>", on_enter)
-
-        # Jangan masukkan karakter hotkey scan (mis. \ atau ]) ke kotak ketik saat scan sambil mengetik
-        scan_chars = {
-            HOTKEYS[k] for k in ("scan", "scan_ban")
-            if len(HOTKEYS.get(k, "")) == 1 and not HOTKEYS[k].isalnum() and HOTKEYS[k] != " "
-        }
 
         def on_key(e):
             if e.char and e.char.lower() in scan_chars and not (e.state & 0x4):
@@ -1730,56 +1912,247 @@ def do_cmd_overlay():
         ent.bind("<Escape>", on_escape)
         root.bind("<Escape>", on_escape)
 
-        def grab_focus():
+        if os.name != "nt":
+            def on_blur(_e=None):
+                if not bar_vis[0] or time.monotonic() - t0[0] < 0.25 or is_pinned():
+                    return
+                try:
+                    if root.focus_get() is None:
+                        hide_bar(False)
+                except Exception:
+                    pass
+            root.bind("<FocusOut>", on_blur)
+
+        # ---- Kartu Catatan Match Persisten (Toplevel di thread Tk yang sama) ----
+        note_win = tk.Toplevel(root)
+        note_win.withdraw()
+        note_win.overrideredirect(True)
+        note_win.attributes("-topmost", True)
+        try:
+            note_win.attributes("-alpha", 0.94)
+        except Exception:
+            pass
+        note_win.configure(bg=_mix_hex(C_NOTE, C_LINE, 0.48))
+
+        nw = 296
+        note_vis = [False]
+        note_xy = [max(12, sw - nw - 24), 56]
+        note_styled = [False]
+
+        nbox = tk.Frame(note_win, bg=C_CARD, bd=0, highlightthickness=0)
+        nbox.pack(fill="both", expand=True, padx=1, pady=1)
+
+        nhdr = tk.Frame(nbox, bg=C_BG, height=30, cursor="fleur")
+        nhdr.pack(fill="x")
+        nhdr.pack_propagate(False)
+
+        nttl = tk.Label(nhdr, text="Catatan", bg=C_BG, fg=C_NOTE, font=(f_semi, 9), padx=10, cursor="fleur")
+        nttl.pack(side="left")
+        ncnt = tk.Label(nhdr, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 8), cursor="fleur")
+        ncnt.pack(side="left")
+
+        def hide_note(by_user=False):
+            global _note_open, _note_dirty, _note_want_open, _note_want_close
+            note_vis[0] = False
             try:
-                root.attributes("-topmost", True)
-                root.update_idletasks()
-                hwnd = int(root.winfo_id())
-                if os.name == "nt":
-                    import ctypes
-                    par = int(ctypes.windll.user32.GetParent(hwnd) or 0)
-                    th = par or hwnd
-                    own_hwnds.add(hwnd)
-                    if par:
-                        own_hwnds.add(par)
+                note_win.withdraw()
+            except Exception:
+                pass
+            with _note_lock:
+                _note_open = False
+                _note_dirty = False
+                _note_want_open = False
+                _note_want_close = False
+            if by_user and clients:
+                broadcast({"type": "match_notes_closed"})
+
+        nxbtn = tk.Label(nhdr, text="×", bg=C_BG, fg=C_MUTE, font=(f_semi, 12), padx=10, pady=0, cursor="hand2")
+        nxbtn.pack(side="right")
+        nxbtn.bind("<Button-1>", lambda _e: hide_note(True))
+        nxbtn.bind("<Enter>", lambda _e: nxbtn.configure(fg="#ff5f7e"))
+        nxbtn.bind("<Leave>", lambda _e: nxbtn.configure(fg=C_MUTE))
+
+        tk.Frame(nbox, bg=C_LINE, height=1).pack(fill="x")
+        nbody = tk.Frame(nbox, bg=C_CARD, padx=10, pady=8)
+        nbody.pack(fill="both", expand=True)
+
+        ndrag = {"x": 0, "y": 0}
+
+        def start_ndrag(e):
+            ndrag["x"] = e.x_root - note_win.winfo_x()
+            ndrag["y"] = e.y_root - note_win.winfo_y()
+
+        def do_ndrag(e):
+            global _note_pos
+            px = max(8, min(sw - nw - 8, e.x_root - ndrag["x"]))
+            py = max(8, min(sh - 60, e.y_root - ndrag["y"]))
+            note_win.geometry(f"+{px}+{py}")
+            note_xy[0], note_xy[1] = px, py
+            with _note_lock:
+                _note_pos = (px, py)
+
+        for w in (nhdr, nttl, ncnt):
+            w.bind("<ButtonPress-1>", start_ndrag)
+            w.bind("<B1-Motion>", do_ndrag)
+
+        def apply_note_styles():
+            if os.name != "nt":
+                return
+            try:
+                import ctypes
+                u32 = ctypes.windll.user32
+                note_win.update_idletasks()
+                hwnd = int(note_win.winfo_id())
+                th = int(u32.GetParent(hwnd) or 0) or hwnd
+                GWL_EXSTYLE = -20
+                ex = u32.GetWindowLongW(th, GWL_EXSTYLE)
+                u32.SetWindowLongW(th, GWL_EXSTYLE, ex | 0x08000000 | 0x00000080)
+                if not note_styled[0]:
                     try:
-                        val = ctypes.c_int(3)  # DWMWCP_ROUNDSMALL (~5px)
+                        val = ctypes.c_int(3)
                         ctypes.windll.dwmapi.DwmSetWindowAttribute(th, 33, ctypes.byref(val), ctypes.sizeof(val))
                     except Exception:
                         pass
-                    _focus_hwnd(th)
-                root.lift()
-                root.focus_force()
-                ent.focus_force()
-                ent.mark_set("insert", "end")
-                focused_now[0] = True
-                sync_pin_ui()
+                    note_styled[0] = True
+                u32.SetWindowPos(th, -1, 0, 0, 0, 0, 0x0010 | 0x0002 | 0x0001)
             except Exception:
                 pass
 
+        def render_notes():
+            with _note_lock:
+                items = list(_note_items)
+                sp = _note_pos
+            for child in nbody.winfo_children():
+                child.destroy()
+            shown = items[-8:]
+            ncnt.configure(text=f"({len(items)})" if len(items) > 1 else "")
+            for idx, txt in enumerate(shown):
+                if idx > 0:
+                    tk.Frame(nbody, bg=_mix_hex(C_LINE, C_CARD, 0.7), height=1).pack(fill="x", pady=5)
+                row = tk.Frame(nbody, bg=C_CARD)
+                row.pack(fill="x")
+                if len(shown) > 1:
+                    tk.Label(row, text="•", bg=C_CARD, fg=C_NOTE, font=(f_semi, 9), anchor="nw", padx=0).pack(side="left", padx=(0, 6), anchor="n")
+                tk.Label(
+                    row, text=txt, bg=C_CARD, fg=C_TEXT, font=(f_reg, 9),
+                    justify="left", anchor="w", wraplength=nw - (36 if len(shown) > 1 else 24),
+                ).pack(side="left", fill="x", expand=True)
+            note_win.update_idletasks()
+            nh = min(max(66, nbox.winfo_reqheight() + 2), max(220, int(sh * 0.45)))
+            if sp:
+                note_xy[0] = max(8, min(sw - nw - 8, int(sp[0])))
+                note_xy[1] = max(8, min(sh - nh - 8, int(sp[1])))
+            note_win.geometry(f"{nw}x{nh}+{note_xy[0]}+{note_xy[1]}")
+
+        def show_note():
+            global _note_open, _note_dirty, _note_want_open, _note_want_close
+            with _note_lock:
+                if not _note_items:
+                    _note_want_open = False
+                    return
+                sp = _note_pos
+            if sp:
+                note_xy[0] = max(8, min(sw - nw - 8, int(sp[0])))
+                note_xy[1] = max(8, min(sh - 80, int(sp[1])))
+            else:
+                rbx = _find_roblox_hwnd()
+                rc = _hwnd_rect(rbx) if rbx else None
+                if rc:
+                    wl, wt, ww, _wh = rc
+                    note_xy[0] = max(12, min(sw - nw - 12, wl + ww - nw - 16))
+                    note_xy[1] = max(14, min(sh - 120, wt + 42))
+                else:
+                    note_xy[0] = max(12, sw - nw - 24)
+                    note_xy[1] = 56
+            render_notes()
+            apply_note_styles()
+            note_win.deiconify()
+            apply_note_styles()
+            note_vis[0] = True
+            with _note_lock:
+                _note_open = True
+                _note_want_open = False
+                _note_want_close = False
+                _note_dirty = False
+
+        # Panaskan jendela & style sekali di awal agar show pertama juga instan
+        root.update_idletasks()
+        apply_note_styles()
+        _ui_ready.set()
+
+        u32_ref = None
+        POINT_cls = None
         if os.name == "nt":
             import ctypes
-            u32 = ctypes.windll.user32
+            u32_ref = ctypes.windll.user32
 
-            class POINT(ctypes.Structure):
+            class _POINT(ctypes.Structure):
                 _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
 
-            btn_was_down[0] = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
+            POINT_cls = _POINT
 
-            def poll_outside():
-                try:
-                    if not root.winfo_exists():
-                        return
-                except Exception:
-                    return
-                if time.monotonic() - t0 >= 0.22:
+        last_outside = [0.0]
+
+        def tick():
+            global _cmd_want_open, _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus, _cmd_open_prev_hwnd
+            global _note_want_open, _note_want_close, _note_dirty
+            # 1) Command Palette events
+            if _cmd_want_open or _cmd_want_close or _cmd_want_pin_sync or _cmd_want_focus or _cmd_inbox:
+                want_o = want_c = want_p = want_f = False
+                open_prev = 0
+                msgs = []
+                with _cmd_lock:
+                    if _cmd_want_close:
+                        want_c = True
+                        _cmd_want_close = False
+                        _cmd_want_open = False
+                    elif _cmd_want_open:
+                        want_o = True
+                        open_prev = _cmd_open_prev_hwnd
+                        _cmd_want_open = False
+                    if _cmd_want_pin_sync:
+                        want_p = True
+                        _cmd_want_pin_sync = False
+                    if _cmd_want_focus:
+                        want_f = True
+                        _cmd_want_focus = False
+                    if _cmd_inbox:
+                        msgs = _cmd_inbox[:]
+                        _cmd_inbox.clear()
+                if want_c and bar_vis[0]:
+                    hide_bar(True)
+                elif want_o and not bar_vis[0]:
+                    show_bar(open_prev)
+                if bar_vis[0]:
+                    if want_p:
+                        sync_pin_ui()
+                    if want_f:
+                        if u32_ref is not None:
+                            try:
+                                fg = int(u32_ref.GetForegroundWindow() or 0)
+                                if fg and fg not in _cmd_own_hwnds:
+                                    prev_hwnd[0] = fg
+                            except Exception:
+                                pass
+                        grab_focus()
+                    for m in msgs:
+                        if m.get("id") == _cmd_seq:
+                            apply_prev(m)
+
+            # 2) Click-outside / focus tracking saat Command Palette terlihat
+            if bar_vis[0] and u32_ref is not None:
+                now = time.monotonic()
+                if now - t0[0] >= 0.22 and now - last_outside[0] >= 0.035:
+                    last_outside[0] = now
                     try:
+                        import ctypes
                         pinned = is_pinned()
-                        fg = int(u32.GetForegroundWindow() or 0)
-                        down = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
+                        fg = int(u32_ref.GetForegroundWindow() or 0)
+                        down = bool((u32_ref.GetAsyncKeyState(0x01) & 0x8000) or (u32_ref.GetAsyncKeyState(0x02) & 0x8000))
+                        bx, by, bw, bht = bar_rect
                         if pinned:
-                            if own_hwnds and fg:
-                                if fg in own_hwnds:
+                            if _cmd_own_hwnds and fg:
+                                if fg in _cmd_own_hwnds:
                                     was_fg[0] = True
                                     if not focused_now[0]:
                                         focused_now[0] = True
@@ -1790,348 +2163,72 @@ def do_cmd_overlay():
                                         focused_now[0] = False
                                         sync_pin_ui()
                             if down and not btn_was_down[0] and not focused_now[0]:
-                                pt = POINT()
-                                if u32.GetCursorPos(ctypes.byref(pt)):
-                                    if bx <= pt.x <= bx + bw and by <= pt.y <= by + bh:
+                                pt = POINT_cls()
+                                if u32_ref.GetCursorPos(ctypes.byref(pt)):
+                                    if bx <= pt.x <= bx + bw and by <= pt.y <= by + bht:
                                         grab_focus()
                             btn_was_down[0] = down
                         else:
-                            if own_hwnds and fg:
-                                if fg in own_hwnds:
+                            if _cmd_own_hwnds and fg:
+                                if fg in _cmd_own_hwnds:
                                     was_fg[0] = True
                                 elif was_fg[0]:
-                                    close_bar(False)
-                                    return
-                            if down and not btn_was_down[0]:
-                                pt = POINT()
-                                if u32.GetCursorPos(ctypes.byref(pt)):
-                                    if not (bx <= pt.x <= bx + bw and by <= pt.y <= by + bh):
-                                        close_bar(False)
-                                        return
+                                    hide_bar(False)
+                            if bar_vis[0] and down and not btn_was_down[0]:
+                                pt = POINT_cls()
+                                if u32_ref.GetCursorPos(ctypes.byref(pt)):
+                                    if not (bx <= pt.x <= bx + bw and by <= pt.y <= by + bht):
+                                        hide_bar(False)
                             btn_was_down[0] = down
                     except Exception:
                         pass
-                try:
-                    root.after(40, poll_outside)
-                except Exception:
-                    pass
 
-            root.after(60, poll_outside)
-        else:
-            def on_blur(_e=None):
-                if time.monotonic() - t0 < 0.25 or is_pinned():
-                    return
-                try:
-                    if root.focus_get() is None:
-                        close_bar(False)
-                except Exception:
-                    pass
-            root.bind("<FocusOut>", on_blur)
+            # 3) Kartu Catatan Always On Top events
+            if _note_want_open or _note_want_close or _note_dirty:
+                nw_o = nw_c = nw_d = False
+                with _note_lock:
+                    if _note_want_close:
+                        nw_c = True
+                        _note_want_close = False
+                        _note_want_open = False
+                    elif _note_want_open:
+                        nw_o = True
+                        _note_want_open = False
+                    if _note_dirty:
+                        nw_d = True
+                        _note_dirty = False
+                if nw_c and note_vis[0]:
+                    hide_note(False)
+                elif nw_o and not note_vis[0]:
+                    show_note()
+                elif nw_d and note_vis[0]:
+                    render_notes()
 
-        def poll_inbox():
-            global _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus
-            try:
-                if not root.winfo_exists():
-                    return
-            except Exception:
-                return
-            msgs = []
-            want_c = False
-            want_p = False
-            want_f = False
-            with _cmd_lock:
-                if _cmd_want_close:
-                    want_c = True
-                    _cmd_want_close = False
-                if _cmd_want_pin_sync:
-                    want_p = True
-                    _cmd_want_pin_sync = False
-                if _cmd_want_focus:
-                    want_f = True
-                    _cmd_want_focus = False
-                if _cmd_inbox:
-                    msgs = _cmd_inbox[:]
-                    _cmd_inbox.clear()
-            if want_c:
-                close_bar(True)
-                return
-            if want_p:
-                sync_pin_ui()
-            if want_f:
-                if os.name == "nt":
-                    try:
-                        import ctypes
-                        fg = int(ctypes.windll.user32.GetForegroundWindow() or 0)
-                        if fg and fg not in own_hwnds:
-                            prev_hwnd[0] = fg
-                    except Exception:
-                        pass
-                grab_focus()
-            for m in msgs:
-                if m.get("id") == _cmd_seq:
-                    apply_prev(m)
-            try:
-                root.after(20, poll_inbox)
-            except Exception:
-                pass
+            root.after(5, tick)
 
-        sync_pin_ui()
-        root.after(15, grab_focus)
-        root.after(20, poll_inbox)
+        root.after(5, tick)
         root.mainloop()
-
-    try:
-        _run_tk()
     except Exception as e:  # noqa: BLE001
-        log("e", f"Overlay Command Palette error: {e}")
+        log("e", f"Overlay UI error: {e}")
     finally:
         _cmd_preview_fn = None
         _cmd_root = None
-        import gc
-        gc.collect()
+        _ui_ready.clear()
+        with _ui_lock:
+            _ui_started = False
         with _cmd_lock:
             _cmd_open = False
             _cmd_pinned = False
+            _cmd_want_open = False
+            _cmd_want_close = False
             _cmd_want_pin_sync = False
             _cmd_want_focus = False
             _cmd_closed_at = time.monotonic()
-        if restore_prev[0] and prev_hwnd[0]:
-            time.sleep(0.03)
-            _focus_hwnd(prev_hwnd[0])
-
-
-# ---------- overlay catatan match (Always On Top sampai reset / tutup) ----------
-_note_open = False
-_note_items: list[str] = []
-_note_dirty = False
-_note_want_close = False
-_note_pos = None
-_note_lock = threading.RLock()
-
-
-def _note_sync(notes, show: bool = True):
-    """Perbarui atau tampilkan kartu Catatan Always On Top tanpa mencuri fokus dari Roblox."""
-    global _note_items, _note_dirty, _note_want_close
-    clean_items = [str(x).strip() for x in (notes or []) if str(x).strip()]
-    need_launch = False
-    with _note_lock:
-        _note_items = clean_items
-        if not show or not clean_items:
-            if _note_open:
-                _note_want_close = True
-            return
-        if _note_open:
-            _note_dirty = True
-            return
-        _note_want_close = False
-        _note_dirty = False
-        need_launch = True
-    if need_launch:
-        threading.Thread(target=do_note_overlay, daemon=True).start()
-
-
-def do_note_overlay():
-    """Kartu catatan match mengambang Always On Top (draggable, tidak mencuri fokus, tutup via x atau reset match)."""
-    global _note_open, _note_dirty, _note_want_close, _note_pos
-    with _note_lock:
-        if _note_open or not _note_items:
-            return
-        _note_open = True
-        _note_dirty = False
-        _note_want_close = False
-
-    user_closed = [False]
-
-    def _run_note_tk():
-        global _note_dirty, _note_want_close, _note_pos
-        import tkinter as tk
-        from tkinter import font as tkfont
-
-        root = tk.Tk()
-        root.overrideredirect(True)
-        root.attributes("-topmost", True)
-        try:
-            root.attributes("-alpha", 0.94)
-        except Exception:
-            pass
-
-        fams = set(tkfont.families(root))
-        f_reg = "Inter" if "Inter" in fams else "Segoe UI"
-        f_semi = "Inter SemiBold" if "Inter SemiBold" in fams else ("Inter Medium" if "Inter Medium" in fams else "Segoe UI Semibold")
-
-        C_BG = "#000000"
-        C_CARD = "#0d0e13"
-        C_LINE = "#22242e"
-        C_TEXT = "#eceef5"
-        C_MUTE = "#7b8094"
-        C_NOTE = "#38bdf8"
-
-        root.configure(bg=_mix_hex(C_NOTE, C_LINE, 0.48))
-
-        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        nw = 296
-        with _note_lock:
-            saved_pos = _note_pos
-        if saved_pos:
-            nx = max(8, min(sw - nw - 8, int(saved_pos[0])))
-            ny = max(8, min(sh - 80, int(saved_pos[1])))
-        else:
-            rbx = _find_roblox_hwnd()
-            rc = _hwnd_rect(rbx) if rbx else None
-            if rc:
-                wl, wt, ww, _wh = rc
-                nx = max(12, min(sw - nw - 12, wl + ww - nw - 16))
-                ny = max(14, min(sh - 120, wt + 42))
-            else:
-                nx = max(12, sw - nw - 24)
-                ny = 56
-
-        box = tk.Frame(root, bg=C_CARD, bd=0, highlightthickness=0)
-        box.pack(fill="both", expand=True, padx=1, pady=1)
-
-        hdr = tk.Frame(box, bg=C_BG, height=30, cursor="fleur")
-        hdr.pack(fill="x")
-        hdr.pack_propagate(False)
-
-        ttl = tk.Label(hdr, text="Catatan", bg=C_BG, fg=C_NOTE, font=(f_semi, 9), padx=10, cursor="fleur")
-        ttl.pack(side="left")
-        cnt = tk.Label(hdr, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 8), cursor="fleur")
-        cnt.pack(side="left")
-
-        def close_by_user(_e=None):
-            user_closed[0] = True
-            try:
-                root.destroy()
-            except Exception:
-                pass
-
-        xbtn = tk.Label(hdr, text="×", bg=C_BG, fg=C_MUTE, font=(f_semi, 12), padx=10, pady=0, cursor="hand2")
-        xbtn.pack(side="right")
-        xbtn.bind("<Button-1>", close_by_user)
-        xbtn.bind("<Enter>", lambda _e: xbtn.configure(fg="#ff5f7e"))
-        xbtn.bind("<Leave>", lambda _e: xbtn.configure(fg=C_MUTE))
-
-        tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
-
-        body = tk.Frame(box, bg=C_CARD, padx=10, pady=8)
-        body.pack(fill="both", expand=True)
-
-        drag = {"x": 0, "y": 0}
-
-        def start_drag(e):
-            drag["x"] = e.x_root - root.winfo_x()
-            drag["y"] = e.y_root - root.winfo_y()
-
-        def do_drag(e):
-            global _note_pos
-            px = max(8, min(sw - nw - 8, e.x_root - drag["x"]))
-            py = max(8, min(sh - 60, e.y_root - drag["y"]))
-            root.geometry(f"+{px}+{py}")
-            with _note_lock:
-                _note_pos = (px, py)
-
-        for w in (hdr, ttl, cnt):
-            w.bind("<ButtonPress-1>", start_drag)
-            w.bind("<B1-Motion>", do_drag)
-
-        cur_xy = [nx, ny]
-
-        def render_notes():
-            with _note_lock:
-                items = list(_note_items)
-            for child in body.winfo_children():
-                child.destroy()
-            shown = items[-8:]
-            cnt.configure(text=f"({len(items)})" if len(items) > 1 else "")
-            for idx, txt in enumerate(shown):
-                if idx > 0:
-                    tk.Frame(body, bg=_mix_hex(C_LINE, C_CARD, 0.7), height=1).pack(fill="x", pady=5)
-                row = tk.Frame(body, bg=C_CARD)
-                row.pack(fill="x")
-                if len(shown) > 1:
-                    tk.Label(row, text="•", bg=C_CARD, fg=C_NOTE, font=(f_semi, 9), anchor="nw", padx=0).pack(side="left", padx=(0, 6), anchor="n")
-                tk.Label(
-                    row, text=txt, bg=C_CARD, fg=C_TEXT, font=(f_reg, 9),
-                    justify="left", anchor="w", wraplength=nw - (36 if len(shown) > 1 else 24),
-                ).pack(side="left", fill="x", expand=True)
-            root.update_idletasks()
-            nh = min(max(66, box.winfo_reqheight() + 2), max(220, int(sh * 0.45)))
-            with _note_lock:
-                sp = _note_pos
-            if sp:
-                cur_xy[0], cur_xy[1] = max(8, min(sw - nw - 8, int(sp[0]))), max(8, min(sh - nh - 8, int(sp[1])))
-            root.geometry(f"{nw}x{nh}+{cur_xy[0]}+{cur_xy[1]}")
-
-        def apply_win_styles():
-            if os.name != "nt":
-                return
-            try:
-                import ctypes
-                u32 = ctypes.windll.user32
-                root.update_idletasks()
-                hwnd = int(root.winfo_id())
-                th = int(u32.GetParent(hwnd) or 0) or hwnd
-                # WS_EX_NOACTIVATE (0x08000000) | WS_EX_TOOLWINDOW (0x00000080): jangan pernah curi fokus dari Roblox
-                GWL_EXSTYLE = -20
-                ex = u32.GetWindowLongW(th, GWL_EXSTYLE)
-                u32.SetWindowLongW(th, GWL_EXSTYLE, ex | 0x08000000 | 0x00000080)
-                try:
-                    val = ctypes.c_int(3)
-                    ctypes.windll.dwmapi.DwmSetWindowAttribute(th, 33, ctypes.byref(val), ctypes.sizeof(val))
-                except Exception:
-                    pass
-                # Pastikan tetap di lapisan HWND_TOPMOST tanpa aktivasi (SWP_NOACTIVATE=0x0010 | SWP_NOMOVE=0x0002 | SWP_NOSIZE=0x0001)
-                u32.SetWindowPos(th, -1, 0, 0, 0, 0, 0x0010 | 0x0002 | 0x0001)
-            except Exception:
-                pass
-
-        def poll_note():
-            global _note_dirty, _note_want_close
-            try:
-                if not root.winfo_exists():
-                    return
-            except Exception:
-                return
-            want_c = False
-            dirty = False
-            with _note_lock:
-                if _note_want_close:
-                    want_c = True
-                    _note_want_close = False
-                if _note_dirty:
-                    dirty = True
-                    _note_dirty = False
-            if want_c:
-                try:
-                    root.destroy()
-                except Exception:
-                    pass
-                return
-            if dirty:
-                render_notes()
-            try:
-                root.after(60, poll_note)
-            except Exception:
-                pass
-
-        render_notes()
-        root.after(15, apply_win_styles)
-        root.after(60, poll_note)
-        root.mainloop()
-
-    try:
-        _run_note_tk()
-    except Exception as e:  # noqa: BLE001
-        log("e", f"Overlay Catatan error: {e}")
-    finally:
-        import gc
-        gc.collect()
         with _note_lock:
             _note_open = False
             _note_dirty = False
+            _note_want_open = False
             _note_want_close = False
-        if user_closed[0] and clients:
-            broadcast({"type": "match_notes_closed"})
 
 
 # ---------- websocket ----------
@@ -2325,6 +2422,7 @@ async def main():
 if __name__ == "__main__":
     banner(BRIDGE_VERSION)
     load_config()
+    _ensure_ui()
     log("i", "Memuat model OCR (pertama kali bisa mengunduh, tunggu sebentar)...")
     MODELS = HERE / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
     kw = {"model_storage_directory": str(MODELS)} if MODELS.exists() and any(MODELS.glob("*.pth")) else {}
