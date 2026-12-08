@@ -351,7 +351,7 @@
 <div id="plModal" class="scrim" style="display:none;z-index:32" onclick="if(event.target===this)plClose()">
   <div class="modal md">
     <div class="mhead"><b class="mtitle">Cari Pemain</b><button class="sm sq" onclick="plClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <input id="plQ" type="text" placeholder="Ketik nama player…" autocomplete="off" spellcheck="false" oninput="PLSEL=0;plRender()" onkeydown="plKey(event)">
+    <input id="plQ" type="text" placeholder="Ketik nama player…" autocomplete="off" spellcheck="false" oninput="const lo=this.value.toLowerCase();if(this.value!==lo){const s=this.selectionStart,e=this.selectionEnd;this.value=lo;try{this.setSelectionRange(s,e);}catch(_){}}PLSEL=0;plRender()" onkeydown="plKey(event)">
     <div class="mssgl" id="plList" style="margin-top:0"></div>
   </div>
 </div>
