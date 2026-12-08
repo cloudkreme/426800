@@ -2909,7 +2909,7 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
   if (!l.length && !done.length && !(showEmpty && !ban) && !(ban && AD.ban)) return '';      // kartu Adaptif pertama dan kartu Serangan dari ban (bila aktif) tetap tampil walau kosong, supaya posisinya terlihat
   const rows = l.map((t, i) => {
     const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t), zero = rem <= 0 && !lc;
-    return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · muncul ${n}×${lc ? ' · Kesempatan terakhir: sudah memakan korban, tinggal lempar koin' : ''}">
+    return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · ${n}×${lc ? ' · Lempar koin' : ''}">
           <div class="rkb" style="cursor:default">#${i + 1}</div>
           <b class="sn">${t}</b>
           <span class="rt">${strength(e, rem, tot)}<small class="sv">${lc ? 0 : rem}</small></span>
@@ -2917,7 +2917,7 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
         </div>`;
   }).join('') + done.map((t, i) => {
     const e = endCount(t), tot = startCount(t), n = AD.seen[t] || 0;
-    return `<div class="sr done" data-si="${l.length + i}" title="${stTip(e, 0, tot)} · muncul ${n}× · Sudah kelempar koin (kadaluarsa, tidak muncul lagi)">
+    return `<div class="sr done" data-si="${l.length + i}" title="${stTip(e, 0, tot)} · ${n}× · Kadaluarsa">
           <div class="rkb" style="cursor:default">#${l.length + i + 1}</div>
           <b class="sn">${t}</b>
           <span class="rt">${strength(e, 0, tot)}<small class="sv">0</small></span>
@@ -5689,7 +5689,7 @@ function render(res, a, b) {
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
     const sfxHtml = nest ? `<span class="sfx" style="color:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span style="color:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
     const tk = tier(endCount(p.suf), rem), totS = startCount(p.suf);
-    right += `<div class="w g${rem <= 0 ? ' live' : ''}${p.last ? ' lc' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}"${p.last ? ` title="Kesempatan terakhir (lempar koin, bisa kena atau gagal)${lcHid ? ' · ' + lcHid + ' kata lain berakhiran ini disembunyikan' : ''}"` : ''} style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')">${cbWord(`${pre(w, n - lo.suf.length)}${sfxHtml}`, ts, RSHOW.tu)}${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
+    right += `<div class="w g${rem <= 0 ? ' live' : ''}${p.last ? ' lc' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}"${p.last ? ' title="Lempar koin"' : ''} style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')">${cbWord(`${pre(w, n - lo.suf.length)}${sfxHtml}`, ts, RSHOW.tu)}${rsEx(w) || rstats([RSHOW.pill && `<span class="rp rk-pill${rem <= 2 ? ' hot' : rem > 4 ? ' dim' : ''}" style="--gc:${SOLVE_PAL[Math.min(Math.max(rem, 0), 4)]};--fl:${totS ? Math.round(Math.max(rem, 0) / totS * 100) : 0}%" title="Sisa ${Math.max(rem, 0)} dari ${totS} solve">${Math.max(rem, 0)}/${totS}</span>`, RSHOW.ratio && `<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" title="Rasio ${fmtR(rem <= 0 ? Infinity : endCount(p.suf) / rem)} · ${endCount(p.suf).toLocaleString('id-ID')} kata berakhiran ini ÷ ${Math.max(rem, 0)} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`, RSHOW.trap && dot5('target', DOT_TRAP, 'Peluang Kena Trap ' + pc(pReg), false, lvl5(pReg), pReg), RSHOW.cnt && dot5('bolt', DOT_CNT, 'Peluang Counter ' + pc(ts.pBack), false, lvl5(ts.pBack), ts.pBack)])}</div>`;
   });
   if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
   if (!(CMP.on || CMPF) && trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} · tampilkan</div>`;
