@@ -2428,7 +2428,7 @@ const WEB_LOG = [
   { v: '1.35', d: '2026-12-08', t: [
     'Strategi & Aman: peringkat defensif makin akurat, ekor 2 huruf berisiko tetap dihitung di late game, dan Combo 2 langkah tampil inline di bawah kata',
     'Trap Untukku & Adaptif: awalan scan 0–1 solve tetap masuk Adaptif, sorotan putih lembut untuk Trap Habis/0 solve (tebal di Adaptif), kartu kesempatan terakhir berborder solid, dan ikon ∞ untuk balasan diri sendiri',
-    'Internet & Kata Luar Kamus: kotak internet 3 kolom ringkas dengan Pernah Terscan di atas, plus popup tinjau kata luar kamus akhir match dengan tombol Salin Untuk Bot',
+    'Internet & Kata Luar Kamus: kotak internet 3 kolom ringkas dengan Pernah Terscan di atas, plus popup tinjau akhir match untuk kata luar kamus (Salin Untuk Bot) dan trap belum masuk preset (Preset/Valid/Blacklist)',
     'OCR & Blacklist: cegah eliminasi akibat double scan, validasi awalan 0 solve lewat dataset unggahan lokal, hindari koreksi paksa saat huruf jelas, dan lepas otomatis awalan blacklist setelah muncul bersih >3×',
     'Pemolesan UI: pencarian & ketik lebih responsif, tombol Lipat/Buka sinkron dengan grup, tooltip lebih ringkas, dan jarak garis pemisah Eksplor Kata Baru simetris'] },
   { v: '1.34', d: '2026-12-07', t: [
@@ -4018,19 +4018,43 @@ function oodMatchWords() {
   return out;
 }
 function oodPending() { return oodMatchWords().filter(w => !OOD_PROMPTED.has(w)); }
-let OOD_UI = { words: [], sel: new Set(), cp: 0 };
-function oodPromptIfAny(list) {
-  const ws = (list || oodPending()).filter(w => w && !WSET.has(w));
-  if (!ws.length) return;
-  ws.forEach(w => OOD_PROMPTED.add(w));
-  oodOpen(ws);
+const TRAP_PROMPTED = new Set();
+function oodMatchTraps() {
+  const cnt = new Map();
+  (AD.log || []).forEach(e => {
+    const t = clean((e && e.t) || '');
+    if (!t || t.length < ocrMin() || t.length > MAXABS[GM]) return;
+    cnt.set(t, (cnt.get(t) || 0) + 1);
+  });
+  const inMine = getSM(), out = [];
+  cnt.forEach((n, t) => {
+    if (inMine.has(t)) return;
+    const tot = startCount(t), ec = endCount(t);
+    if (tot > CFG.maxSolve && !isTrapLike(t)) return;
+    out.push({ t, n, tot, ec });
+  });
+  out.sort((a, b) => a.tot - b.tot || b.ec - a.ec || (a.t < b.t ? -1 : 1));
+  return out;
 }
-function oodOpen(words) {
-  OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0 };
+function trapPending() { return oodMatchTraps().filter(x => !TRAP_PROMPTED.has(x.t)); }
+let OOD_UI = { words: [], sel: new Set(), cp: 0, traps: [], tsel: new Set(), tab: 'words', pre: '', grp: '0' };
+function oodPromptIfAny(wList, tList) {
+  const ws = (wList || oodPending()).filter(w => w && !WSET.has(w));
+  const ts = (tList || trapPending()).filter(x => x && x.t);
+  if (!ws.length && !ts.length) return;
+  ws.forEach(w => OOD_PROMPTED.add(w));
+  ts.forEach(x => TRAP_PROMPTED.add(x.t));
+  oodOpen(ws, ts);
+}
+function oodOpen(words, traps = []) {
+  const P = PRE[GM], cur = activePreset(GM);
+  const gDef = cur && cur.groups.length ? String(Math.min(LASTGRP, cur.groups.length - 1)) : 'new';
+  OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0, traps: traps.slice(), tsel: new Set(), tab: words.length ? 'words' : 'traps', pre: cur ? cur.id : P.active, grp: gDef };
   oodRender();
   $('oodModal').style.display = 'flex';
 }
 function oodClose() { $('oodModal').style.display = 'none'; }
+function oodTab(k) { OOD_UI.tab = k; oodRender(); }
 function oodToggle(w) {
   if (OOD_UI.sel.has(w)) OOD_UI.sel.delete(w); else OOD_UI.sel.add(w);
   OOD_UI.cp = 0; oodRender();
@@ -4040,20 +4064,118 @@ function oodToggleAll() {
   else OOD_UI.words.forEach(w => OOD_UI.sel.add(w));
   OOD_UI.cp = 0; oodRender();
 }
+function oodPresetObj() { const P = PRE[GM]; return P.list.find(p => p.id === OOD_UI.pre) || activePreset(GM); }
+function oodSetPre(id) {
+  OOD_UI.pre = id;
+  const p = oodPresetObj();
+  OOD_UI.grp = p && p.groups.length ? '0' : 'new';
+  oodRender();
+}
+function oodSetGrp(v) { OOD_UI.grp = v; oodRender(); }
+function oodTrapToggle(t) {
+  if (OOD_UI.tsel.has(t)) OOD_UI.tsel.delete(t); else OOD_UI.tsel.add(t);
+  oodRender();
+}
+function oodTrapToggleAll() {
+  if (OOD_UI.tsel.size === OOD_UI.traps.length) OOD_UI.tsel.clear();
+  else OOD_UI.traps.forEach(x => OOD_UI.tsel.add(x.t));
+  oodRender();
+}
+function oodTrapAct(act, list, toggleSingle = false) {
+  const ts = [...new Set(list.filter(Boolean))];
+  if (!ts.length) return;
+  if (act === 'valid') {
+    if (toggleSingle && ts.length === 1 && VALIDM.has(ts[0]) && !BL.has(ts[0])) {
+      VALIDM.delete(ts[0]); validSave(); blRefresh(); oodRender();
+      toast(`“${ts[0]}” dilepas dari valid`); return;
+    }
+    ts.forEach(t => { VALIDM.delete(t); VALIDM.add(t); BL.delete(t); delete BL_HIT[t]; CONF[t] = Math.max(CONF[t] || 0, 1); OOD_UI.tsel.delete(t); });
+    blHitSave(); validSave(); confSave(); blRefresh(); oodRender();
+    toast(ts.length === 1 ? `“${ts[0]}” ditandai valid` : `${ts.length} trap ditandai valid`); return;
+  }
+  if (act === 'bl') {
+    if (toggleSingle && ts.length === 1 && BL.has(ts[0])) {
+      BL.delete(ts[0]); delete BL_HIT[ts[0]]; blHitSave(); blRefresh(); oodRender();
+      toast(`“${ts[0]}” dihapus dari blacklist`); return;
+    }
+    ts.forEach(t => { BL.delete(t); BL.add(t); VALIDM.delete(t); delete BL_HIT[t]; OOD_UI.tsel.delete(t); });
+    blHitSave(); validSave(); blRefresh(); oodRender();
+    toast(ts.length === 1 ? `“${ts[0]}” masuk blacklist` : `${ts.length} trap masuk blacklist`); return;
+  }
+  if (act === 'preset') {
+    const p = oodPresetObj(); if (!p) return;
+    let gi, created = false;
+    if (OOD_UI.grp === 'new' || !p.groups.length) {
+      p.groups.push({ name: '', color: PALETTE[p.groups.length % PALETTE.length], suffixes: [] });
+      gi = p.groups.length - 1; created = true; OOD_UI.grp = String(gi);
+    } else gi = Math.min(+OOD_UI.grp || 0, p.groups.length - 1);
+    const ok = ts.filter(t => t.length <= MAXABS[GM]);
+    if (!ok.length) { if (created) p.groups.pop(); toast(`Tidak ada trap valid (maks ${MAXABS[GM]} huruf)`); return; }
+    let blCh = false;
+    ok.forEach(t => {
+      p.groups.forEach(g => { g.suffixes = g.suffixes.filter(s => s !== t); });
+      p.groups[gi].suffixes.push(t);
+      if (BL.has(t)) { BL.delete(t); delete BL_HIT[t]; blCh = true; }
+      OOD_UI.tsel.delete(t);
+    });
+    if (blCh) { blHitSave(); blSave(); }
+    if (p.id === PRE[GM].active) { LASTGRP = gi; GROUPS = p.groups; changed(); } else saveGroups();
+    renderPresetBar(); oodRender();
+    const g = p.groups[gi], gn = `#${gi + 1}${g.name ? ' ' + g.name : ''}`;
+    toast(ok.length === 1 ? `“${ok[0]}” → ${p.name} (${gn})` : `${ok.length} trap → ${p.name} (${gn})`);
+  }
+}
+function oodTrapBulk(act) { oodTrapAct(act, OOD_UI.traps.filter(x => OOD_UI.tsel.has(x.t)).map(x => x.t), false); }
 function oodRender() {
-  const ws = OOD_UI.words, sel = OOD_UI.sel, allOn = ws.length > 0 && sel.size === ws.length;
-  $('oodCnt').textContent = `${ws.length} kata`;
-  $('oodTogBtn').textContent = allOn ? 'Hapus pilihan' : 'Pilih semua';
-  $('oodSelInfo').textContent = `${sel.size}/${ws.length} dipilih`;
-  $('oodList').innerHTML = ws.map(w => {
-    const on = sel.has(w), n = (OOD[w] && OOD[w].n) || 1;
-    return `<label class="oodit${on ? ' on' : ''}"><input type="checkbox"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"><b>${esc(w)}</b>${n > 1 ? `<small>${n}× terscan</small>` : ''}</label>`;
-  }).join('');
-  const ab = $('oodAddBtn');
-  ab.disabled = !sel.size;
-  ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
-  const cb = $('oodCopyBtn'), list = sel.size ? ws.filter(w => sel.has(w)) : ws, tot = Math.ceil(list.length / 15);
-  cb.innerHTML = `<span class="ms">content_copy</span> Salin Untuk Bot${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
+  const ws = OOD_UI.words, ts = OOD_UI.traps, both = ws.length > 0 && ts.length > 0;
+  if (OOD_UI.tab === 'words' && !ws.length && ts.length) OOD_UI.tab = 'traps';
+  if (OOD_UI.tab === 'traps' && !ts.length && ws.length) OOD_UI.tab = 'words';
+  $('oodTitle').textContent = both ? 'Tinjau Akhir Match' : (ws.length ? 'Kata Di Luar Kamus' : 'Trap Belum Masuk List');
+  $('oodCnt').textContent = both ? `${ws.length} kata · ${ts.length} trap` : (ws.length ? `${ws.length} kata` : `${ts.length} trap`);
+  const tabs = $('oodTabs');
+  tabs.style.display = both ? 'flex' : 'none';
+  if (both) tabs.innerHTML = `<button type="button" class="dbt${OOD_UI.tab === 'words' ? ' active' : ''}" style="flex:1" onclick="oodTab('words')">Kata Baru <b>${ws.length}</b></button><button type="button" class="dbt${OOD_UI.tab === 'traps' ? ' active' : ''}" style="flex:1" onclick="oodTab('traps')">Trap Baru <b>${ts.length}</b></button>`;
+  $('oodWordPane').style.display = OOD_UI.tab === 'words' ? 'flex' : 'none';
+  $('oodTrapPane').style.display = OOD_UI.tab === 'traps' ? 'flex' : 'none';
+  if (OOD_UI.tab === 'words') {
+    const sel = OOD_UI.sel, allOn = ws.length > 0 && sel.size === ws.length;
+    $('oodTogBtn').textContent = allOn ? 'Hapus pilihan' : 'Pilih semua';
+    $('oodSelInfo').textContent = `${sel.size}/${ws.length} dipilih`;
+    $('oodList').innerHTML = ws.map(w => {
+      const on = sel.has(w), n = (OOD[w] && OOD[w].n) || 1;
+      return `<label class="oodit${on ? ' on' : ''}"><input type="checkbox"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"><b>${esc(w)}</b>${n > 1 ? `<small>${n}× terscan</small>` : ''}</label>`;
+    }).join('');
+    const ab = $('oodAddBtn');
+    ab.disabled = !sel.size;
+    ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
+    const cb = $('oodCopyBtn'), list = sel.size ? ws.filter(w => sel.has(w)) : ws, tot = Math.ceil(list.length / 15);
+    cb.innerHTML = `<span class="ms">content_copy</span> Salin Untuk Bot${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
+  } else {
+    const P = PRE[GM], p = oodPresetObj(), ps = $('oodPre'), gs = $('oodGrp');
+    if (ps) { ps.innerHTML = P.list.map(x => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)} (${x.groups.reduce((n, g) => n + g.suffixes.length, 0)})</option>`).join(''); }
+    if (gs && p) {
+      gs.innerHTML = p.groups.map((g, i) => `<option value="${i}" data-c="${palFix(g.color || PALETTE[i % PALETTE.length])}">#${i + 1}${g.name ? ' ' + esc(g.name) : ''} (${g.suffixes.length})</option>`).join('') + '<option value="new">+ Grup Baru</option>';
+      gs.value = !p.groups.length || OOD_UI.grp === 'new' ? 'new' : String(Math.min(+OOD_UI.grp || 0, p.groups.length - 1));
+      gcolSync(gs);
+    }
+    const tsel = OOD_UI.tsel, allOn = ts.length > 0 && tsel.size === ts.length;
+    $('oodTrapTogBtn').textContent = allOn ? 'Hapus pilihan' : 'Pilih semua';
+    $('oodTrapSelInfo').textContent = `${tsel.size}/${ts.length} dipilih`;
+    $('oodTrapList').innerHTML = ts.map(x => {
+      const t = x.t, on = tsel.has(t), gi = p ? p.groups.findIndex(g => g.suffixes.includes(t)) : -1;
+      const inPre = gi >= 0, isBl = BL.has(t), isVal = VALIDM.has(t);
+      const st = inPre ? `<span class="oodst ok">#${gi + 1}${p.groups[gi].name ? ' ' + esc(p.groups[gi].name) : ''}</span>`
+        : isBl ? '<span class="oodst bad">Blacklist</span>'
+        : isVal ? '<span class="oodst ok">Valid</span>'
+        : '<span class="oodst">Unchecked</span>';
+      return `<div class="oodtr${on ? ' on' : ''}"><input type="checkbox"${on ? ' checked' : ''} onchange="oodTrapToggle('${t}')"><button type="button" class="oodtn" onclick="wdOpen('${t}')" title="Lihat rincian kata">${t}</button><span class="oodts">${x.tot} solve · ${x.ec.toLocaleString('id-ID')} akhir${x.n > 1 ? ` · ${x.n}×` : ''}</span>${st}<span class="oodqa"><button type="button" class="${inPre ? 'ok' : ''}" onclick="oodTrapAct('preset',['${t}'])" title="Tambah ke grup pilihan"><span class="ms">${inPre ? 'playlist_add_check' : 'playlist_add'}</span></button><button type="button" class="${isVal && !isBl ? 'ok' : ''}" onclick="oodTrapAct('valid',['${t}'],true)" title="${isVal && !isBl ? 'Lepas dari valid' : 'Tandai valid'}"><span class="ms">check</span></button><button type="button" class="${isBl ? 'bad' : ''}" onclick="oodTrapAct('bl',['${t}'],true)" title="${isBl ? 'Hapus dari blacklist' : 'Masukkan ke blacklist'}"><span class="ms">block</span></button></span></div>`;
+    }).join('');
+    const nSel = tsel.size;
+    $('oodTrapValBtn').disabled = !nSel;
+    $('oodTrapBlBtn').disabled = !nSel;
+    $('oodTrapAddBtn').disabled = !nSel;
+    $('oodTrapAddBtn').innerHTML = `<span class="ms">playlist_add</span> ${nSel ? `Tambah Ke Grup (${nSel})` : 'Tambah Ke Grup'}`;
+  }
 }
 function oodCopyBot() {
   const ws = OOD_UI.words, list = OOD_UI.sel.size ? ws.filter(w => OOD_UI.sel.has(w)) : ws;
@@ -4066,10 +4188,10 @@ function oodCopyBot() {
 }
 function oodAddSelected() {
   const sel = OOD_UI.words.filter(w => OOD_UI.sel.has(w) && !WSET.has(w));
-  if (!sel.length) { oodClose(); return; }
+  if (!sel.length) { if (OOD_UI.traps.length) { OOD_UI.words = []; OOD_UI.tab = 'traps'; oodRender(); } else oodClose(); return; }
   oodDrop(sel);
-  oodClose();
   dbRun([{ tab: 'custom', remove: [], add: sel }], `${sel.length.toLocaleString('id-ID')} kata ditambahkan`);
+  if (OOD_UI.traps.length) { OOD_UI.words = []; OOD_UI.sel.clear(); OOD_UI.tab = 'traps'; oodRender(); } else oodClose();
 }
 const NET_RANK = { 'Pernah Terscan': -1, GBIF: 0, Wikipedia: 1, Wiktionary: 2, 'Singkatan ID': 3, 'Wilayah ID': 3, 'Leksikon Jawa': 3, 'Google LR': 3, 'Kamus Alay': 3, PubChem: 4, ChEBI: 5, Imbuhan: 999 };
 const NET_COL = { 'Pernah Terscan': '#3dffb0', GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', 'Singkatan ID': '#f43f5e', 'Wilayah ID': '#34d399', 'Leksikon Jawa': '#facc15', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
@@ -5850,13 +5972,13 @@ function pick(w) {
   usedChanged();
 }
 function resetUsed() {
-  const hadAd = Object.keys(AD.seen).length || ADS.size;
+  const hadAd = Object.keys(AD.seen).length || ADS.size || (AD.log && AD.log.length);
   if (!used.size && !hadAd && !RND.n && !BAN.opp.some(Boolean)) return;
-  const pendOod = oodPending();
+  const pendOod = oodPending(), pendTrap = trapPending();
   USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
   const hasDef = BAN.def.some(Boolean);
-  used.clear(); INF.ev = []; adReset(); OOD_PROMPTED.clear(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
-  if (pendOod.length) oodPromptIfAny(pendOod);
+  used.clear(); INF.ev = []; adReset(); OOD_PROMPTED.clear(); TRAP_PROMPTED.clear(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
+  if (pendOod.length || pendTrap.length) oodPromptIfAny(pendOod, pendTrap);
 }
 function undoUsed() {
   const a = USED_UNDO.pop(); if (!a) { toast('Tidak ada yang dibatalkan'); return; }

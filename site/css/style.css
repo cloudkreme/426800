@@ -1850,6 +1850,26 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .oodit input{accent-color:var(--ok);width:16px;height:16px;margin:0;flex:none;cursor:pointer}
 .oodit b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .oodit small{font-size:11px;color:var(--mute);flex:none}
+.ooddst{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ooddst label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:500;color:var(--mute)}
+.ooddst select{height:36px;font-size:13px;padding:0 28px 0 10px;width:100%;box-sizing:border-box}
+.oodtlist{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow-y:auto}
+.oodtr{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);min-width:0;font-size:13px}
+.oodtr.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 6%,var(--bg))}
+.oodtr input[type=checkbox]{accent-color:var(--ok);width:16px;height:16px;margin:0;flex:none;cursor:pointer}
+.oodtn{all:unset;cursor:pointer;font-weight:600;color:var(--text);font-size:14px;text-transform:lowercase;flex:none}
+.oodtn:hover{color:var(--ok);text-decoration:underline}
+.oodts{font-size:11px;color:var(--mute);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.oodst{font-size:11px;font-weight:500;padding:1px 6px;border-radius:var(--r-s);border:1px solid var(--line);color:var(--mute);flex:none}
+.oodst.ok{border-color:color-mix(in srgb,var(--ok) 55%,transparent);color:var(--ok)}
+.oodst.bad{border-color:color-mix(in srgb,#ff5f7e 55%,transparent);color:#ff5f7e}
+.oodqa{display:inline-flex;align-items:center;gap:4px;flex:none}
+.oodqa button{width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--r-s);background:transparent;color:var(--mute);cursor:pointer}
+.oodqa button .ms{font-size:16px;margin:0}
+.oodqa button:hover{border-color:var(--text);color:var(--text)}
+.oodqa button.ok,.oodqa button.ok:hover{border-color:color-mix(in srgb,var(--ok) 65%,transparent);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.oodqa button.bad,.oodqa button.bad:hover{border-color:color-mix(in srgb,#ff5f7e 65%,transparent);color:#ff5f7e;background:color-mix(in srgb,#ff5f7e 12%,transparent)}
+@media (max-width:520px){.ooddst{grid-template-columns:1fr}.oodst{display:none}}
 
 #stratPick .irow small,#infoBody .irow small,#rshBody .irow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
