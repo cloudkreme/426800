@@ -1228,6 +1228,71 @@ def _focus_hwnd(hwnd: int):
         pass
 
 
+def _hwnd_info(hwnd: int):
+    """Kembalikan (nama_exe_lowercase, judul_jendela) untuk hwnd tertentu."""
+    if os.name != "nt" or not hwnd:
+        return "", ""
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        k32 = ctypes.windll.kernel32
+        tlen = u32.GetWindowTextLengthW(hwnd)
+        title = ""
+        if tlen > 0:
+            buf = ctypes.create_unicode_buffer(tlen + 1)
+            u32.GetWindowTextW(hwnd, buf, tlen + 1)
+            title = buf.value
+        pid = ctypes.c_uint32()
+        u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        exe = ""
+        if pid.value:
+            h = k32.OpenProcess(0x1000, False, pid.value)
+            if h:
+                try:
+                    sz = ctypes.c_uint32(1024)
+                    pbuf = ctypes.create_unicode_buffer(1024)
+                    if k32.QueryFullProcessImageNameW(h, 0, pbuf, ctypes.byref(sz)):
+                        exe = Path(pbuf.value).name.lower()
+                finally:
+                    k32.CloseHandle(h)
+        return exe, title
+    except Exception:
+        return "", ""
+
+
+_BROWSER_EXES = {
+    "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe",
+    "opera.exe", "opera_gx.exe", "vivaldi.exe", "arc.exe",
+}
+
+
+def _find_roblox_hwnd() -> int:
+    """Cari jendela Roblox yang sedang terbuka dan tidak diminimize agar overlay selalu tampil di atas Roblox."""
+    if os.name != "nt":
+        return 0
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        found = [0]
+
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        def _cb(hwnd, _lp):
+            h = int(hwnd or 0)
+            if not h or not u32.IsWindowVisible(h) or u32.IsIconic(h):
+                return True
+            exe, title = _hwnd_info(h)
+            if "roblox" in exe or (exe not in _NON_GAME_EXES and "roblox" in title.lower()):
+                if _hwnd_rect(h):
+                    found[0] = h
+                    return False
+            return True
+
+        u32.EnumWindows(_cb, 0)
+        return found[0]
+    except Exception:
+        return 0
+
+
 def _hwnd_rect(hwnd: int):
     """Kembalikan (left, top, width, height) jendela hwnd, atau None bila tidak tersedia."""
     if os.name != "nt" or not hwnd:
@@ -1314,17 +1379,25 @@ def do_cmd_overlay():
         root.configure(bg=_mix_hex(C_OK, C_LINE, 0.32))
 
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        rc = _hwnd_rect(prev_hwnd)
         top_h, bot_h = 60, 50
         bh = top_h + bot_h + 3
+        # Prioritas posisi: 1) Jendela Roblox bila sedang terbuka; 2) Desktop tengah-atas (JANGAN menempel di jendela browser web 426800)
+        rbx_hwnd = _find_roblox_hwnd()
+        rc = _hwnd_rect(rbx_hwnd) if rbx_hwnd else None
+        if not rc and prev_hwnd:
+            pexe, ptitle = _hwnd_info(prev_hwnd)
+            if pexe not in _BROWSER_EXES and "426800" not in ptitle.lower():
+                cand = _hwnd_rect(prev_hwnd)
+                if cand and cand[2] >= 800:
+                    rc = cand
         if rc:
             wl, wt, ww, wh = rc
-            bw = min(680, max(480, ww - 40))
+            bw = min(680, max(540, ww - 40))
             bx = max(12, min(sw - bw - 12, wl + (ww - bw) // 2))
             by = max(14, min(sh - bh - 16, wt + 42))
         else:
             bw = min(680, sw - 40)
-            bx, by = (sw - bw) // 2, max(24, int(sh * 0.05))
+            bx, by = (sw - bw) // 2, max(36, int(sh * 0.05))
         root.geometry(f"{bw}x{bh}+{bx}+{by}")
 
         box = tk.Frame(root, bg=C_CARD, bd=0, highlightthickness=0)
