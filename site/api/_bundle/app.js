@@ -2965,6 +2965,7 @@ function renderGroups() {
   updPend();
   const ab = $('btnAd'); if (ab) ab.classList.toggle('on', AD.on);
   const rb = $('btnResetPins'); if (rb) { const on = GROUPS.some(g => g.pin && Object.keys(g.pin).length); rb.disabled = !on; rb.classList.toggle('on', on); }
+  const cb = $('btnCollapseAll'); if (cb) { const allCol = GROUPS.length > 0 && GROUPS.every(g => g.collapsed); const ic = cb.querySelector('.ms'), lb = cb.querySelector('.lb'); if (ic) ic.textContent = allCol ? 'unfold_more' : 'unfold_less'; if (lb) lb.textContent = allCol ? 'Buka' : 'Lipat'; cb.title = allCol ? 'Buka semua grup' : 'Lipat semua grup'; cb.disabled = !GROUPS.length; }
 }
 
 // drag & drop (delegasi, dipasang sekali)
