@@ -1404,7 +1404,7 @@ function cbWord(wordHtml, ts, on) {
     const tip = `${z.tail} (${z.c}/${z.m} · ${pc(z.p)}) → ${z.x} → ${z.y} · ${lbl}`;
     return `<span style="color:${col}" title="${tip}">${z.T}</span>`;
   }).join(', ');
-  return `<span class="wcb"><span class="ms cbic" title="Combo 2 langkah" aria-hidden="true">bolt</span><span class="wcbm"><span class="wcbw">${wordHtml}</span><span class="wcbl">${csv}</span></span></span>`;
+  return `<span class="wcb"><span class="wcbm"><span class="wcbw">${wordHtml}</span><span class="wcbl">${csv}</span></span></span>`;
 }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
 const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : -ts.pBack;      // defensif: murni seberapa kecil lawan bisa membalas; menjebak lawan hanya jadi penentu terakhir saat keamanannya setara
