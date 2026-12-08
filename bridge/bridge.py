@@ -1315,7 +1315,8 @@ def do_cmd_overlay():
 
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         rc = _hwnd_rect(prev_hwnd)
-        bh = 108
+        top_h, bot_h = 60, 50
+        bh = top_h + bot_h + 3
         if rc:
             wl, wt, ww, wh = rc
             bw = min(680, max(480, ww - 40))
@@ -1329,15 +1330,18 @@ def do_cmd_overlay():
         box = tk.Frame(root, bg=C_CARD, bd=0, highlightthickness=0)
         box.pack(fill="both", expand=True, padx=1, pady=1)
 
-        top = tk.Frame(box, bg=C_CARD, height=58)
-        top.pack(fill="x", padx=14, pady=(10, 8))
+        top = tk.Frame(box, bg=C_CARD, height=top_h)
+        top.pack(fill="x")
         top.pack_propagate(False)
 
-        prompt = tk.Label(top, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19))
+        top_in = tk.Frame(top, bg=C_CARD)
+        top_in.pack(fill="x", expand=True, padx=16)
+
+        prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19))
         prompt.pack(side="left", padx=(0, 10))
 
-        in_wrap = tk.Frame(top, bg=C_CARD)
-        in_wrap.pack(side="left", fill="both", expand=True)
+        in_wrap = tk.Frame(top_in, bg=C_CARD)
+        in_wrap.pack(side="left", fill="x", expand=True)
 
         ent = tk.Text(
             in_wrap, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT, insertwidth=2,
@@ -1345,20 +1349,21 @@ def do_cmd_overlay():
             relief="flat", bd=0, highlightthickness=0, wrap="none", undo=True,
             font=(f_reg, 13),
         )
-        ent.pack(fill="x", expand=True, pady=(9, 0))
+        ent.pack(fill="x", pady=4)
 
         ph = tk.Label(in_wrap, text="Perintah atau catatan…", bg=C_CARD, fg=C_MUTE, font=(f_reg, 13), anchor="w")
-        ph.place(x=2, y=9)
+        ph.place(x=2, y=4)
         ph.bind("<Button-1>", lambda _e: ent.focus_set())
 
         tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
 
-        bot = tk.Frame(box, bg=C_BG)
+        bot = tk.Frame(box, bg=C_BG, height=bot_h)
         bot.pack(fill="both", expand=True)
+        bot.pack_propagate(False)
 
         # Baris shorthand saat kosong (tanpa copywriting berlebih)
         hints = tk.Frame(bot, bg=C_BG)
-        hints.pack(fill="both", expand=True, padx=14)
+        hints.pack(fill="x", expand=True, padx=16)
         HINT_ITEMS = [
             ("vl", "Valid", "#3dffb0", "vl "),
             ("tr", "Trap", "#ffcc44", "tr "),
@@ -1376,10 +1381,10 @@ def do_cmd_overlay():
 
         for sh, lbl, col, pf in HINT_ITEMS:
             item = tk.Frame(hints, bg=C_BG, cursor="hand2")
-            item.pack(side="left", padx=(0, 14), pady=11)
+            item.pack(side="left", padx=(0, 14))
             kb_wrap = tk.Frame(item, bg=_mix_hex(col, C_LINE, 0.45), padx=1, pady=1, cursor="hand2")
             kb_wrap.pack(side="left", padx=(0, 5))
-            kb = tk.Label(kb_wrap, text=sh, bg=_mix_hex(col, C_CARD, 0.14), fg=col, font=(f_semi, 9), padx=5, pady=1, cursor="hand2")
+            kb = tk.Label(kb_wrap, text=sh, bg=_mix_hex(col, C_CARD, 0.14), fg=col, font=(f_semi, 9), padx=6, pady=2, cursor="hand2")
             kb.pack()
             tx = tk.Label(item, text=lbl, bg=C_BG, fg=C_MUTE, font=(f_reg, 9), cursor="hand2")
             tx.pack(side="left")
@@ -1389,17 +1394,17 @@ def do_cmd_overlay():
         # Baris pratinjau saat mengetik (desain identik dengan .cmdprev di web)
         prev = tk.Frame(bot, bg=C_BG)
         badge_wrap = tk.Frame(prev, bg=_mix_hex(C_OK, C_LINE, 0.50), padx=1, pady=1)
-        badge_wrap.pack(side="left", padx=(0, 10), pady=10)
-        badge = tk.Label(badge_wrap, text="", bg=_mix_hex(C_OK, C_BG, 0.14), fg=C_OK, font=(f_semi, 9), padx=7, pady=2)
+        badge_wrap.pack(side="left", padx=(0, 10))
+        badge = tk.Label(badge_wrap, text="", bg=_mix_hex(C_OK, C_BG, 0.14), fg=C_OK, font=(f_semi, 9), padx=8, pady=3)
         badge.pack()
 
         lbl_t = tk.Label(prev, text="", bg=C_BG, fg=C_TEXT, font=(f_med, 10), anchor="w")
-        lbl_t.pack(side="left", pady=10)
+        lbl_t.pack(side="left")
         lbl_s = tk.Label(prev, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 9), anchor="w")
-        lbl_s.pack(side="left", padx=(8, 0), pady=10)
+        lbl_s.pack(side="left", padx=(8, 0))
 
         go_wrap = tk.Frame(prev, bg=_mix_hex(C_OK, C_LINE, 0.45), padx=1, pady=1)
-        go_lbl = tk.Label(go_wrap, text="Enter", bg=C_BG, fg=C_OK, font=(f_med, 9), padx=8, pady=2, cursor="hand2")
+        go_lbl = tk.Label(go_wrap, text="Enter", bg=C_BG, fg=C_OK, font=(f_med, 9), padx=9, pady=3, cursor="hand2")
         go_lbl.pack()
 
         def get_text() -> str:
@@ -1408,7 +1413,7 @@ def do_cmd_overlay():
         def show_hints():
             prev.pack_forget()
             if not hints.winfo_ismapped():
-                hints.pack(fill="both", expand=True, padx=14)
+                hints.pack(fill="x", expand=True, padx=16)
             root.configure(bg=_mix_hex(C_OK, C_LINE, 0.32))
             prompt.configure(fg=C_OK)
             bot.configure(bg=C_BG)
@@ -1430,7 +1435,7 @@ def do_cmd_overlay():
             hints.pack_forget()
             prev.configure(bg=pbg)
             if not prev.winfo_ismapped():
-                prev.pack(fill="both", expand=True, padx=14)
+                prev.pack(fill="x", expand=True, padx=16)
 
             badge_wrap.configure(bg=_mix_hex(col, C_LINE, 0.50))
             badge.configure(text=str(m.get("badge") or ""), fg=col, bg=_mix_hex(col, C_BG, 0.14))
@@ -1441,7 +1446,7 @@ def do_cmd_overlay():
                 go_wrap.configure(bg=_mix_hex(col, C_LINE, 0.45))
                 go_lbl.configure(fg=col, bg=pbg)
                 if not go_wrap.winfo_ismapped():
-                    go_wrap.pack(side="right", pady=10)
+                    go_wrap.pack(side="right")
             else:
                 go_wrap.pack_forget()
 
@@ -1476,7 +1481,7 @@ def do_cmd_overlay():
             if raw_all:
                 ph.place_forget()
             else:
-                ph.place(x=2, y=9)
+                ph.place(x=2, y=4)
             if raw_all == last_q[0]:
                 return
             last_q[0] = raw_all
