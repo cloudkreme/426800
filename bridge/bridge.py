@@ -161,11 +161,67 @@ clients: set = set()
 reader = None
 region = {"left": 0, "top": 0, "width": 300, "height": 80}
 ban_region = None   # area panel "Banned Prefixes" (kolom YOU / OPPONENT)
+ONLY_ROBLOX = True  # pengaman 2 lapis: abaikan shortcut scan di luar Roblox & cek kotak putih awalan game
+
+_NON_GAME_EXES = {
+    "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "opera_gx.exe",
+    "vivaldi.exe", "arc.exe", "discord.exe", "discordptb.exe", "discordcanary.exe",
+    "telegram.exe", "whatsapp.exe", "slack.exe", "code.exe", "notepad.exe", "notepad++.exe",
+    "explorer.exe", "windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe",
+    "python.exe", "pythonw.exe",
+}
+
+
+def _foreground_info():
+    """Kembalikan (nama_exe_lowercase, judul_jendela) untuk jendela aktif Windows."""
+    if os.name != "nt":
+        return "", ""
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        k32 = ctypes.windll.kernel32
+        hwnd = u32.GetForegroundWindow()
+        if not hwnd:
+            return "", ""
+        tlen = u32.GetWindowTextLengthW(hwnd)
+        title = ""
+        if tlen > 0:
+            buf = ctypes.create_unicode_buffer(tlen + 1)
+            u32.GetWindowTextW(hwnd, buf, tlen + 1)
+            title = buf.value
+        pid = ctypes.c_uint32()
+        u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        exe = ""
+        if pid.value:
+            h = k32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if h:
+                try:
+                    sz = ctypes.c_uint32(1024)
+                    pbuf = ctypes.create_unicode_buffer(1024)
+                    if k32.QueryFullProcessImageNameW(h, 0, pbuf, ctypes.byref(sz)):
+                        exe = Path(pbuf.value).name.lower()
+                finally:
+                    k32.CloseHandle(h)
+        return exe, title
+    except Exception:
+        return "", ""
+
+
+def _is_game_active() -> bool:
+    """Lapis 1: cek apakah jendela aktif adalah game Roblox (bukan browser/Discord/app lain yang judulnya menyebut Roblox)."""
+    if not ONLY_ROBLOX or os.name != "nt":
+        return True
+    exe, title = _foreground_info()
+    if "roblox" in exe:
+        return True
+    if exe not in _NON_GAME_EXES and "roblox" in title.lower():
+        return True
+    return False
 
 
 # ---------- config ----------
 def load_config():
-    global region, ban_region
+    global region, ban_region, ONLY_ROBLOX
     src = CONFIG if CONFIG.exists() else (LEGACY_CONFIG if LEGACY_CONFIG.exists() else None)    # pindahkan config lama (di folder Bridge) ke folder pengguna
     if src is not None:
         try:
@@ -177,6 +233,8 @@ def load_config():
         if isinstance(data, dict) and isinstance(data.get("ban_region"), dict):
             ban_region = data["ban_region"]
             _loaded["ban"] = True
+        if isinstance(data, dict) and isinstance(data.get("only_roblox"), bool):
+            ONLY_ROBLOX = data["only_roblox"]
         hk = data.get("hotkeys") if isinstance(data, dict) else None
         if isinstance(hk, dict):
             for k in HOTKEYS:
@@ -186,17 +244,30 @@ def load_config():
 
 def save_config():
     tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS}, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS, "only_roblox": ONLY_ROBLOX}, indent=2), encoding="utf-8")
     os.replace(tmp, CONFIG)                         # tulis atomik: config tidak rusak bila Bridge ditutup saat menyimpan
 
 
-def _fire(fn):
-    if not hk_paused:
-        threading.Thread(target=fn, daemon=True).start()
+def _action_fn(name):
+    return {
+        "scan": lambda: do_scan(True),
+        "region": do_reselect,
+        "scan_ban": do_scan_ban,
+        "region_ban": do_reselect_ban,
+    }[name]
+
+
+def _fire(fn, name=""):
+    if hk_paused:
+        return
+    if name in ("scan", "scan_ban") and not _is_game_active():
+        log("i", f"Abaikan shortcut ({name}): bukan di Roblox")
+        return
+    threading.Thread(target=fn, daemon=True).start()
 
 
 def _make_cb(name):
-    return lambda: _fire({"scan": do_scan, "region": do_reselect, "scan_ban": do_scan_ban, "region_ban": do_reselect_ban}[name])
+    return lambda: _fire(_action_fn(name), name)
 
 
 SIDED = {f"{side} {mod}" for side in ("left", "right") for mod in ("ctrl", "shift", "alt", "windows")}
@@ -217,7 +288,8 @@ def _sided_hook(e):
         if name in _sided_held:            # tahan tombol = auto repeat, abaikan
             return
         _sided_held.add(name)
-        _fire({"scan": do_scan, "region": do_reselect, "scan_ban": do_scan_ban, "region_ban": do_reselect_ban}[_sided_cbs[name]])
+        act = _sided_cbs[name]
+        _fire(_action_fn(act), act)
     else:
         _sided_held.discard(name)
 
@@ -778,21 +850,52 @@ def _rank(reads):
     return top, order[1:6], (best[top] if top else 0.0), (best_m[top] if top else 0.0), agree
 
 
-def crop_box2(gray, minfrac=0.15):
-    """Seperti crop_box, tapi juga melapor apakah kotak putih menyentuh tepi tangkapan (artinya terpotong)."""
-    _, m = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY)
+def _is_prompt_box(g) -> bool:
+    """Lapis 2: pastikan potongan gambar benar-benar kotak putih awalan game (latar putih bersih + huruf gelap tajam, bukan latar 3D/menu/app lain)."""
+    if g is None or getattr(g, "ndim", 0) != 2:
+        return False
+    h, w = g.shape
+    if h < 16 or w < 16:
+        return False
+    w230 = float((g >= 230).mean())
+    d100 = float((g <= 100).mean())
+    mid = float(((g > 110) & (g < 220)).mean())
+    bh = max(1, h // 8)
+    tb = float((np.vstack([g[:bh, :], g[-bh:, :]]) >= 225).mean())
+    return w230 >= 0.45 and 0.03 <= d100 <= 0.60 and mid <= 0.30 and tb >= 0.65
+
+
+def _crop_thresh(gray, thr, minfrac, want_prompt=False):
+    _, m = cv2.threshold(gray, thr, 255, cv2.THRESH_BINARY)
     n, _, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
     if n < 2:
-        return gray, False
-    i = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
-    x, y, w, h = (int(v) for v in st[i, :4])
-    if w < 12 or h < 12 or w * h < minfrac * gray.shape[0] * gray.shape[1]:
-        return gray, False
-    # terpotong = menyentuh tepi kiri/kanan, atau tepi atas/bawah dengan sisi datar selebar kotak (kotak utuh punya sudut membulat, jadi baris terluarnya lebih sempit)
-    cut_v = (y <= 1 and int((m[y, x:x + w] > 0).sum()) >= 0.9 * w) or (y + h >= gray.shape[0] - 1 and int((m[y + h - 1, x:x + w] > 0).sum()) >= 0.9 * w)
-    touch = x <= 1 or x + w >= gray.shape[1] - 1 or cut_v
-    pad = max(1, h // 40)
-    return gray[y + pad:y + h - pad, x + pad:x + w - pad], touch
+        return None, False
+    order = np.argsort(-st[1:, cv2.CC_STAT_AREA]) + 1
+    area_min = minfrac * gray.shape[0] * gray.shape[1]
+    for i in order:
+        x, y, w, h = (int(v) for v in st[i, :4])
+        if w < 12 or h < 12 or w * h < area_min:
+            break
+        # terpotong = menyentuh tepi kiri/kanan, atau tepi atas/bawah dengan sisi datar selebar kotak (kotak utuh punya sudut membulat, jadi baris terluarnya lebih sempit)
+        cut_v = (y <= 1 and int((m[y, x:x + w] > 0).sum()) >= 0.9 * w) or (y + h >= gray.shape[0] - 1 and int((m[y + h - 1, x:x + w] > 0).sum()) >= 0.9 * w)
+        touch = x <= 1 or x + w >= gray.shape[1] - 1 or cut_v
+        pad = max(1, h // 40)
+        crop = gray[y + pad:y + h - pad, x + pad:x + w - pad]
+        if not want_prompt or _is_prompt_box(crop):
+            return crop, touch
+    return None, False
+
+
+def crop_box2(gray, minfrac=0.15):
+    """Seperti crop_box, tapi juga melapor apakah kotak putih menyentuh tepi tangkapan (artinya terpotong)."""
+    crop, touch = _crop_thresh(gray, 200, minfrac, want_prompt=False)
+    if crop is not None and _is_prompt_box(crop):
+        return crop, touch
+    # fallback ambang putih murni (240): pisahkan kotak awalan bila lantai terang menyatu di ambang 200
+    crop2, touch2 = _crop_thresh(gray, 240, min(minfrac, 0.04), want_prompt=True)
+    if crop2 is not None:
+        return crop2, touch2
+    return (crop, touch) if crop is not None else (gray, False)
 
 
 def find_prompt(sct):
@@ -909,17 +1012,37 @@ def _gray_diff(a, b):
 _last_scan = {"text": "", "t": 0.0, "gray": None}
 
 
-def do_scan():
+def do_scan(from_hotkey=False):
     global _scan_seq, _last_gray
+    if from_hotkey and not _is_game_active():
+        return
     with _scan_seq_lock:
         _scan_seq += 1
         my_id = _scan_seq
-    broadcast({"type": "scanning", "what": "ocr"})
     try:
         with mss.mss() as sct:
             gray = find_prompt(sct)
             if my_id != _scan_seq:
                 return
+            if ONLY_ROBLOX and not _is_prompt_box(gray):
+                # beri 3 kesempatan singkat (3x40ms) jika hotkey ditekan tepat saat kotak baru muncul/fade-in
+                found = False
+                if from_hotkey:
+                    for _ in range(3):
+                        time.sleep(0.04)
+                        if my_id != _scan_seq:
+                            return
+                        g_try = find_prompt(sct)
+                        if _is_prompt_box(g_try):
+                            gray = g_try
+                            found = True
+                            break
+                if not found:
+                    log("i", "Abaikan scan: kotak awalan game tidak terdeteksi")
+                    if not from_hotkey:
+                        broadcast({"type": "toast", "message": "Kotak awalan game tidak terdeteksi"})
+                    return
+            broadcast({"type": "scanning", "what": "ocr"})
             now = time.time()
             dt = now - _last_scan["t"]
             prev_text = _last_scan["text"]
@@ -937,8 +1060,10 @@ def do_scan():
                         time.sleep(0.04)                # tunggu 1 frame agar animasi/fade giliran selesai
                         if my_id != _scan_seq:
                             return
-                        gray = find_prompt(sct)
-                        break
+                        g_new = find_prompt(sct)
+                        if not ONLY_ROBLOX or _is_prompt_box(g_new):
+                            gray = g_new
+                            break
             _last_gray = gray
             text, alts, conf, min_c, agree = _ocr_gray(gray)
             if my_id != _scan_seq:
@@ -957,6 +1082,8 @@ def do_scan():
                         if my_id != _scan_seq:
                             return
                         g3 = find_prompt(sct)
+                        if ONLY_ROBLOX and not _is_prompt_box(g3):
+                            continue
                         t2, a2, c2, mc2, ag2 = _ocr_gray(g3)
                         if my_id != _scan_seq:
                             return
@@ -982,7 +1109,7 @@ def do_scan():
                 if my_id != _scan_seq:
                     return
                 g2 = find_prompt(sct)
-                if _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
+                if (not ONLY_ROBLOX or _is_prompt_box(g2)) and _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
                     t2, a2, c2, mc2, ag2 = _ocr_gray(g2)
                     if my_id == _scan_seq and t2 and t2 != text:
                         _last_gray = g2
@@ -1034,6 +1161,7 @@ def clean_words(raw: str) -> list[str]:
 
 
 async def ws_handler(ws):
+    global hk_paused, ONLY_ROBLOX
     clients.add(ws)
     log("ok", f"Web Client Terhubung! {_C(90)}(Total client: {len(clients)}){_C(0)}")
     await ws.send(json.dumps({"type": "status", "message": "connected"}))
@@ -1042,6 +1170,7 @@ async def ws_handler(ws):
     await ws.send(json.dumps({"type": "ban_area", "set": bool(ban_region)}))
     await ws.send(json.dumps(areas_payload()))
     await ws.send(json.dumps({"type": "version", "version": BRIDGE_VERSION, "updatable": UPDATABLE and not _updated}))
+    await ws.send(json.dumps({"type": "bridge_opts", "only_roblox": ONLY_ROBLOX}))
     try:
         async for raw in ws:
             try:
@@ -1108,7 +1237,6 @@ async def ws_handler(ws):
                 for c in list(clients):
                     await c.send(out)
             elif msg.get("type") == "set_hotkeys":
-                global hk_paused
                 hk_paused = False
                 ok, err = register_hotkeys({k: msg[k] for k in HOTKEYS if isinstance(msg.get(k), str)})
                 if ok:
@@ -1136,8 +1264,16 @@ async def ws_handler(ws):
                 await ws.send(json.dumps(areas_payload()))
             elif msg.get("type") == "reselect_ban_region":
                 threading.Thread(target=do_reselect_ban, daemon=True).start()
+            elif msg.get("type") == "set_bridge_opts":
+                if "only_roblox" in msg:
+                    ONLY_ROBLOX = bool(msg.get("only_roblox"))
+                    save_config()
+                    log("ok", f"Hanya di Roblox: {'aktif' if ONLY_ROBLOX else 'mati'}")
+                out = json.dumps({"type": "bridge_opts", "only_roblox": ONLY_ROBLOX})
+                for c in list(clients):
+                    await c.send(out)
             elif msg.get("type") == "trigger_ocr":
-                threading.Thread(target=do_scan, daemon=True).start()
+                threading.Thread(target=do_scan, args=(False,), daemon=True).start()
             elif msg.get("type") == "reselect_region":
                 threading.Thread(target=do_reselect, daemon=True).start()
     finally:

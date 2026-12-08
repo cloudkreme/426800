@@ -2404,7 +2404,8 @@ const BR_LOG = [
   { v: '22', d: '2026-12-08', t: [
     'OCR langsung lewat PyTorch tanpa DataLoader (~4× lebih cepat, ~47 ms per scan)',
     'Cegah scan layar lama saat baru ganti giliran: tunggu perubahan layar dan ganti hasil transisi telat tanpa double scan',
-    'Kirim kejelasan per huruf dan tingkat kesepakatan baca ulang agar awalan baru 0 solve tidak salah dikoreksi'] },
+    'Kirim kejelasan per huruf dan tingkat kesepakatan baca ulang agar awalan baru 0 solve tidak salah dikoreksi',
+    'Pengaman game Roblox: abaikan shortcut scan di luar Roblox, cek kotak putih awalan game, dan opsi Hanya Di Game Roblox di popup Bridge'] },
   { v: '21', d: '2026-11-10', t: ['Scan pertama dan scan setelah jeda lama dibaca ulang sampai dua bacaan sama'] },
   { v: '20', d: '2026-11-09', t: ['Area scan awalan dan ban melebar saat teks terpotong di tepi', 'Gambar Scan terakhir ban memakai area yang sudah diperluas'] },
   { v: '19', d: '2026-11-09', t: ['Scan yang hasilnya sama dengan sebelumnya ditangkap ulang sampai 1 detik'] },
@@ -2424,7 +2425,7 @@ const WEB_LOG = [
     'Strategi & Aman: peringkat defensif makin akurat, ekor 2 huruf berisiko tetap dihitung di late game, dan Combo 2 langkah tampil inline di bawah kata',
     'Trap Untukku & Adaptif: awalan scan 0–1 solve tetap masuk Adaptif, sorotan putih lembut untuk Trap Habis/0 solve (tebal di Adaptif), kartu kesempatan terakhir berborder solid, dan ikon ∞ untuk balasan diri sendiri',
     'Internet & Kata Luar Kamus: kotak internet 3 kolom ringkas dengan Pernah Terscan di atas, plus popup tinjau kata luar kamus akhir match dengan tombol Salin Untuk Bot',
-    'OCR: cegah eliminasi kata akibat double scan, validasi awalan 0 solve lewat dataset unggahan lokal, dan hindari koreksi paksa saat huruf terbaca jelas',
+    'OCR & Blacklist: cegah eliminasi akibat double scan, validasi awalan 0 solve lewat dataset unggahan lokal, hindari koreksi paksa saat huruf jelas, dan lepas otomatis awalan blacklist setelah muncul bersih >3×',
     'Pemolesan UI: pencarian & ketik lebih responsif, tombol Lipat/Buka sinkron dengan grup, tooltip lebih ringkas, dan jarak garis pemisah Eksplor Kata Baru simetris'] },
   { v: '1.34', d: '2026-12-07', t: [
     'Tampilan diseragamkan: sudut elemen, bobot font, tinggi kontrol sejajar, tombol ikon persegi, dan teks bantu lebih ringkas',
@@ -2585,15 +2586,18 @@ function viewTab(k) {      // k = 'match' membuka bagian Mode Adaptif
 function openView(tab) { renderView(); $('viewModal').style.display = 'flex'; viewTab(tab); }
 function closeView() { $('viewModal').style.display = 'none'; }
 const blSave = () => lsSet('wh_bl_v1', [...BL]);
+const BL_HIT = Object.assign({}, lsGet('wh_blhit_v1', {}) || {});      // jumlah kemunculan bersih awalan di blacklist; > 3× (ke-4) lepas otomatis ke Valid
+const blHitSave = () => lsSet('wh_blhit_v1', BL_HIT);
+let BL_HIT_LAST = { v: '', t: 0 };
 function blRefresh() { blSave(); renderBl(); search(); refreshDisc(); }
 function blAdd(raw) {
   const el = $('blIn'), v = String(raw !== undefined ? raw : el.value).toLowerCase().split(/[\s,;]+/).filter(x => /^[a-z]+$/.test(x));
   if (!v.length) return;
   if (raw === undefined && BLT === 'seen') {                       // di tab Valid: tambahkan ke daftar valid (dan keluarkan dari blacklist bila ada)
-    v.forEach(x => { VALIDM.delete(x); VALIDM.add(x); BL.delete(x); CONF[x] = Math.max(CONF[x] || 0, 1); }); el.value = ''; validSave(); confSave();
+    v.forEach(x => { VALIDM.delete(x); VALIDM.add(x); BL.delete(x); delete BL_HIT[x]; CONF[x] = Math.max(CONF[x] || 0, 1); }); el.value = ''; validSave(); confSave(); blHitSave();
     blRefresh(); toast(v.length === 1 ? `“${v[0]}” masuk valid` : `${v.length} trap masuk valid`); return;
   }
-  v.forEach(x => { BL.delete(x); BL.add(x); VALIDM.delete(x); }); if (raw === undefined) el.value = ''; validSave();
+  v.forEach(x => { BL.delete(x); BL.add(x); VALIDM.delete(x); delete BL_HIT[x]; }); if (raw === undefined) el.value = ''; validSave(); blHitSave();
   blRefresh(); toast(v.length === 1 ? `“${v[0]}” masuk blacklist` : `${v.length} trap masuk blacklist`);
 }
 const BLSEL = new Set(); let BL_VIS = [];      // trap yang dicentang, dan daftar trap yang tampil di tabel sekarang
@@ -2601,8 +2605,8 @@ function blSelTog(t, c) { c ? BLSEL.add(t) : BLSEL.delete(t); blBarRender(); con
 function blSelAll(c) { BL_VIS.forEach(t => c ? BLSEL.add(t) : BLSEL.delete(t)); renderBl(); }
 function blSelClear() { BLSEL.clear(); renderBl(); }
 const blPicked = () => BL_VIS.filter(t => BLSEL.has(t));
-function blBulkDel() { const l = blPicked(); l.forEach(t => BL.delete(t)); BLSEL.clear(); blRefresh(); toast(`${l.length} trap dihapus dari blacklist`); }
-function blBulkAdd() { const l = blPicked(); l.forEach(t => { BL.delete(t); BL.add(t); VALIDM.delete(t); }); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap masuk blacklist`); }
+function blBulkDel() { const l = blPicked(); l.forEach(t => { BL.delete(t); delete BL_HIT[t]; }); blHitSave(); BLSEL.clear(); blRefresh(); toast(`${l.length} trap dihapus dari blacklist`); }
+function blBulkAdd() { const l = blPicked(); l.forEach(t => { BL.delete(t); BL.add(t); VALIDM.delete(t); delete BL_HIT[t]; }); blHitSave(); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap masuk blacklist`); }
 function blBulkOut() { const l = blPicked().filter(t => VALIDM.has(t)); l.forEach(t => VALIDM.delete(t)); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap dikeluarkan dari valid`); }
 function blBarRender() {
   const el = $('blBar'); if (!el) return; const sel = blPicked(); if (!sel.length) { el.innerHTML = ''; return; }
@@ -2611,7 +2615,7 @@ function blBarRender() {
   const acts = BLT === 'bl' ? bt('new', 'Unchecked', 'question_mark') + bt('seen', 'Valid', 'check') : BLT === 'new' ? bt('seen', 'Valid', 'check') + bt('bl', 'Blacklist', 'block') : bt('new', 'Unchecked', 'question_mark') + bt('bl', 'Blacklist', 'block');
   el.innerHTML = `<div class="dbar"><div class="dbb">${acts}<button class="dbx" onclick="blSelClear()">Batal</button></div></div>`;
 }
-function blDel(t) { BL.delete(t); blRefresh(); }
+function blDel(t) { BL.delete(t); delete BL_HIT[t]; blHitSave(); blRefresh(); }
 const BL_ACT = { new: ['question_mark', 'Pindah ke Unchecked'], seen: ['check', 'Pindah ke Valid'], bl: ['block', 'Pindah ke Blacklist'] };
 const BL_CLS = { new: '', seen: 'ok', bl: 'bad' };
 const blAct = (t, d) => `<button type="button" class="${BL_CLS[d]}" onclick="blMove(['${t}'],'${d}')" title="${BL_ACT[d][1]}"><span class="ms">${BL_ACT[d][0]}</span></button>`;
@@ -2620,9 +2624,9 @@ function blMove(ts, dest) {
     if (dest === 'bl') { BL.delete(x); BL.add(x); VALIDM.delete(x); }
     else if (dest === 'seen') { VALIDM.delete(x); VALIDM.add(x); BL.delete(x); CONF[x] = Math.max(CONF[x] || 0, 1); }
     else { BL.delete(x); VALIDM.delete(x); delete CONF[x]; }
-    BLSEL.delete(x); if (BLOPEN === x) BLOPEN = '';
+    delete BL_HIT[x]; BLSEL.delete(x); if (BLOPEN === x) BLOPEN = '';
   });
-  validSave(); confSave(); blRefresh();
+  blHitSave(); validSave(); confSave(); blRefresh();
   const nm = { bl: 'blacklist', seen: 'valid', new: 'unchecked' }[dest]; toast(ts.length === 1 ? `“${ts[0]}” masuk ${nm}` : `${ts.length.toLocaleString('id-ID')} trap masuk ${nm}`);
 }
 const blMoveSel = d => blMove(blPicked(), d);
@@ -5914,6 +5918,8 @@ function brClick() {
   $('brIco').textContent = conn ? 'sensors' : 'sensors_off'; $('brTtl').textContent = conn ? 'Bridge Terhubung' : 'Bridge Belum Terhubung';
   $('brOn').style.display = conn ? 'flex' : 'none'; $('brOff').style.display = conn ? 'none' : 'flex';
   brTipsRender(conn); ocrConfRender();
+  if ($('brRbxBox')) $('brRbxBox').style.display = conn ? '' : 'none';
+  brOnlyRbxRender();
   if (conn) {
     $('brOnTxt').textContent = `Bridge v${window.BRV || '?'} terhubung. Pilih aksi:`;
     $('brSc1').textContent = `Baca awalan dari layar (${ocrFmt(OCR.scan)})`; $('brSc2').textContent = `Atur kotak yang dibaca (${ocrFmt(OCR.region)})`;
@@ -6023,6 +6029,8 @@ let OCR_FIX = null;
 let QRD = { v: '', t: 0 };      // bacaan cepat terakhir (mentah), untuk mencegah baca ulang teliti membuang huruf kembar (ii jadi i)
 function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasil baru (log Adaptif, kepastian awalan, kolom awalan)
   clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT);
+  if (BL_HIT_LAST.v === v && Date.now() - BL_HIT_LAST.t < 15000 && BL_HIT[v] > 0) { BL_HIT[v]--; if (BL_HIT[v] <= 0) delete BL_HIT[v]; blHitSave(); BL_HIT_LAST = { v: '', t: 0 }; }
+  if (BL.has(v2)) blHitSeen(v2);
   if (CONF[v] > 0) { CONF[v]--; if (CONF[v] <= 0) delete CONF[v]; }
   CONF_LAST = { v: '', t: 0 }; confSeen(v2);
   const e = AD.log[AD.log.length - 1];
@@ -6108,6 +6116,9 @@ function ocrConfRender() {
   if (d) d.textContent = (OCR_LV.find(x => x[0] === OCRC) || OCR_LV[0])[2];
 }
 function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('wh_ocrconf_v1', OCRC); ocrConfRender(); }
+let BR_ONLY_RBX = true;
+function brOnlyRbxRender() { const b = $('brOnlyRbx'); if (!b) return; b.classList.toggle('on', BR_ONLY_RBX); b.setAttribute('aria-pressed', String(BR_ONLY_RBX)); }
+function setOnlyRoblox(on) { BR_ONLY_RBX = !!on; brOnlyRbxRender(); send({ type: 'set_bridge_opts', only_roblox: BR_ONLY_RBX }); }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);
 function kbHasPrefix(p) {      // ada kata yang berawalan p di basis data unggahan (atau kata di luar kamus yang pernah terscan)? Instan (lokal, tanpa internet)
@@ -6134,6 +6145,29 @@ function ocrSure(m, v) {      // bacaan Bridge tajam dan sepakat: jangan "dikore
   const cMin = v.length <= 2 ? 0.84 : 0.90;
   return c >= cMin && !alts;
 }
+function blBypass(m, w) {      // bacaan tajam & jelas untuk awalan di blacklist: tetap tampilkan langsung (tanpa klik mouse) dan hitung kemunculan; bacaan buram/ragu tetap ditolak blacklist
+  if (!w || !BL.has(w) || w.length < ocrMin() || w.length > 7) return false;
+  if (ocrSure(m, w)) return true;
+  return kbHasPrefix(w) && (m.conf || 0) >= 0.75 && (m.min_conf == null || m.min_conf >= 0.75);
+}
+function blHitSeen(v) {      // hitung kemunculan bersih awalan di blacklist (dedup 15 dtk agar 1 giliran = 1×); muncul > 3× (ke-4) otomatis dilepas ke Valid
+  if (!v || !BL.has(v)) return false;
+  const now = Date.now();
+  if (BL_HIT_LAST.v === v && now - BL_HIT_LAST.t < 15000) return false;
+  BL_HIT_LAST = { v, t: now };
+  const n = (BL_HIT[v] || 0) + 1;
+  if (n > 3) {
+    BL.delete(v); delete BL_HIT[v]; blHitSave();
+    VALIDM.add(v); CONF[v] = Math.max(CONF[v] || 0, 1);
+    validSave(); confSave(); blSave();
+    if ($('blModal') && $('blModal').style.display === 'flex') renderBl();
+    toast(`“${v}” sudah muncul ${n}× — otomatis dilepas dari blacklist`);
+    return true;
+  }
+  BL_HIT[v] = n; blHitSave();
+  toast(`“${v}” di blacklist (${n}/4 — lepas otomatis setelah >3×)`);
+  return false;
+}
 function linked(prev, w) {      // ada kata kamus yang berawalan prev dan berakhiran w? (awalan w bisa muncul sesudah awalan prev kalau kata itu dimainkan)
   if (!prev || !w) return false;
   let lo = 0, hi = WORDS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < prev) lo = mid + 1; else hi = mid; }
@@ -6142,6 +6176,7 @@ function linked(prev, w) {      // ada kata kamus yang berawalan prev dan berakh
 }
 function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang ada di kamus/unggahan, tajam (ocrSure), atau nyambung dengan prev dipakai apa adanya; hanya bacaan ragu yang dikoreksi ke kamus
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
+  if (blBypass(m, first)) return first;
   const validLen = w => w.length >= ocrMin() && w.length <= 7 && !BL.has(w);
   const c = m.conf || 0, mc = m.min_conf, sure = ocrSure(m, first);
   const known = !!first && validLen(first) && (startCount(first) > 0 || kbHasPrefix(first) || (CONF[first] || 0) > 0 || VALIDM.has(first));
@@ -6195,15 +6230,16 @@ function onBridgeMsg(m) {
     }
     if (m.type === 'ocr_result') {
       const prevAt = INF.prev, BR = window.BRV || 0, rawFirst = clean(m.prefix || '');
-      const seenClear = rawFirst && ((CONF[rawFirst] || 0) > 0 || VALIDM.has(rawFirst)) && (m.conf || 0) >= 0.75 && (m.min_conf == null || m.min_conf >= 0.75);
-      if (!m.deep && !m.replace && BR >= 6 && rawFirst && !BL.has(rawFirst) && !ocrOk(rawFirst) && !ocrSure(m, rawFirst) && !seenClear && !(prevAt && linked(prevAt, rawFirst))) {
+      const seenClear = rawFirst && !BL.has(rawFirst) && ((CONF[rawFirst] || 0) > 0 || VALIDM.has(rawFirst)) && (m.conf || 0) >= 0.75 && (m.min_conf == null || m.min_conf >= 0.75);
+      const rawBl = !!rawFirst && BL.has(rawFirst);
+      if (!m.deep && !m.replace && BR >= 6 && rawFirst && ((rawBl && !blBypass(m, rawFirst)) || (!rawBl && !ocrOk(rawFirst) && !ocrSure(m, rawFirst) && !seenClear && !(prevAt && linked(prevAt, rawFirst))))) {
         QRD = { v: rawFirst, t: Date.now() };
         send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return;
       }
       let v = pickOcr(m, prevAt);
       if (!m.deep) QRD = { v: rawFirst, t: Date.now() };
       else if (QRD.v && Date.now() - QRD.t < 15000 && dropsDup(QRD.v, v) && (m.alts || []).map(clean).includes(QRD.v)) v = QRD.v;      // bacaan cepat huruf kembar (ii) dan baca ulang teliti juga menyebutnya sebagai alternatif: pakai ii, bukan i
-      if (!m.deep && !m.replace && BR >= 6 && !ocrOk(v) && !ocrSure(m, v) && !seenClear && !(prevAt && linked(prevAt, v))) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
+      if (!m.deep && !m.replace && BR >= 6 && !ocrOk(v) && !ocrSure(m, v) && !blBypass(m, v) && !seenClear && !(prevAt && linked(prevAt, v))) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
       if (!v) return;
       const lowc = OCRC > 0 && m.conf != null && m.conf < OCRC && mode !== 'end';
       if (lowc && !m.deep && BR >= 6) { send({ type: 'ocr_deep' }); toast(`Keyakinan ${Math.round(m.conf * 100)}%, membaca ulang…`); return; }
@@ -6219,7 +6255,7 @@ function onBridgeMsg(m) {
       }
       AOS = mode === 'end' ? null : { a: v };
       let needGrp = false;
-      if (mode === 'end') $('b').value = v; else { $('a').value = v; if (lowc) toast(`Scan ragu (${Math.round(m.conf * 100)}%), tidak dicatat`); else if (!adIsDup(v)) { confSeen(v); adSeen(v); rndTick(v); infScan(v); needGrp = true; } }
+      if (mode === 'end') $('b').value = v; else { $('a').value = v; if (lowc) toast(`Scan ragu (${Math.round(m.conf * 100)}%), tidak dicatat`); else if (!adIsDup(v)) { blHitSeen(v); confSeen(v); adSeen(v); rndTick(v); infScan(v); needGrp = true; } }
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();      // tampilkan hasil dulu secepat mungkin sebelum menggambar ulang sidebar
       if (needGrp) { cancelAnimationFrame(window.__rgRaf || 0); window.__rgRaf = requestAnimationFrame(() => renderGroups()); }
@@ -6229,6 +6265,8 @@ function onBridgeMsg(m) {
       OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}); lsSet('wh_ocrkeys_v1', OCR);
       if (m.ok === false && m.error) toast(m.error); else if (was) toast('Shortcut OCR disimpan');
       applyShortcutTitles(); if ($('scModal').style.display === 'flex') renderShortcuts();
+    } else if (m.type === 'bridge_opts') {
+      if (typeof m.only_roblox === 'boolean') { BR_ONLY_RBX = m.only_roblox; brOnlyRbxRender(); }
     } else if (m.type === 'areas') {
       arTrack(m); BRAREAS = m; if ($('brModal').style.display === 'flex') brAreasRender();
     } else if (m.type === 'ban_area') {

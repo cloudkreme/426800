@@ -171,6 +171,7 @@
       <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="arPick()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
     </div>
     <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><span style="font-weight:500">Batas Keyakinan Scan</span><button type="button" class="msdd" id="ocrConfBtn" onclick="ocrConfMenu(event)"></button><small id="ocrConfD" style="color:var(--mute);line-height:1.5"></small></div>
+    <div class="kbox" id="brRbxBox" style="display:none"><div><span style="font-weight:500">Hanya Di Game Roblox</span><small>Abaikan shortcut di app lain dan cek kotak putih game.</small></div><button type="button" class="sw on" id="brOnlyRbx" onclick="setOnlyRoblox(!BR_ONLY_RBX)" aria-pressed="true"></button></div>
     <div id="brAreas"></div>
     <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
     <div class="status" style="line-height:1.6;font-size:13px">Untuk baca layar (OCR) &amp; shortcut global. Cari tetap jalan tanpanya.</div>
