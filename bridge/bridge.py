@@ -1462,8 +1462,14 @@ def do_cmd_overlay():
         prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19), pady=0)
         prompt.pack(side="left", padx=(0, 10), pady=(0, 4))
 
+        pin_hk = "+".join(p.upper() if len(p) == 1 else p.title() for p in HOTKEYS.get("cmd_pin", "ctrl+alt+t").split("+"))
+        pin_wrap = tk.Frame(top_in, bg=C_LINE, padx=1, pady=1, cursor="hand2")
+        pin_wrap.pack(side="right", padx=(10, 0))
+        pin_lbl = tk.Label(pin_wrap, text=f"Pin · {pin_hk}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 8), padx=8, pady=3, cursor="hand2")
+        pin_lbl.pack()
+
         ent = tk.Text(
-            top_in, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT, insertwidth=2,
+            top_in, width=1, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT, insertwidth=2,
             selectbackground=_mix_hex(C_OK, C_CARD, 0.30), selectforeground=C_TEXT,
             relief="flat", bd=0, highlightthickness=0, pady=0, wrap="none", undo=True,
             font=(f_reg, 13),
@@ -1473,11 +1479,6 @@ def do_cmd_overlay():
         ph = tk.Label(ent, text="Perintah atau catatan…", bg=C_CARD, fg=C_MUTE, font=(f_reg, 13), bd=0, padx=0, pady=0)
         ph.place(x=3, rely=0.5, anchor="w")
         ph.bind("<Button-1>", lambda _e: ent.focus_set())
-
-        pin_wrap = tk.Frame(top_in, bg=C_LINE, padx=1, pady=1, cursor="hand2")
-        pin_wrap.pack(side="right", padx=(10, 0))
-        pin_lbl = tk.Label(pin_wrap, text="Pin", bg=C_CARD, fg=C_MUTE, font=(f_semi, 8), padx=8, pady=3, cursor="hand2")
-        pin_lbl.pack()
 
         tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
 
@@ -1493,7 +1494,7 @@ def do_cmd_overlay():
             ("t", "Trap", "#ffcc44", "t "),
             ("b", "Blacklist", "#ff5f7e", "b "),
             ("unb", "Lepas BL", "#60a5fa", "unb "),
-            ("tambah", "Kamus", "#a78bfa", "tambah "),
+            ("k", "Kamus", "#a78bfa", "k "),
             ("n", "Catatan", "#38bdf8", "n "),
             ("bk/bl", "Ban", "#ff9f43", "bl "),
         ]
@@ -1545,10 +1546,10 @@ def do_cmd_overlay():
             p = is_pinned()
             if p:
                 pin_wrap.configure(bg=_mix_hex(C_OK, C_LINE, 0.55))
-                pin_lbl.configure(text="Pinned", bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
+                pin_lbl.configure(text=f"Pinned · {pin_hk}", bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
             else:
                 pin_wrap.configure(bg=C_LINE)
-                pin_lbl.configure(text="Pin", bg=C_CARD, fg=C_MUTE)
+                pin_lbl.configure(text=f"Pin · {pin_hk}", bg=C_CARD, fg=C_MUTE)
             try:
                 root.attributes("-alpha", 0.98 if (focused_now[0] or not p) else 0.86)
             except Exception:

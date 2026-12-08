@@ -6728,7 +6728,7 @@ const CMD_EXAMPLES = [
   { ico: 'playlist_add', col: '#ffcc44', title: 'Trap', sh: 't', ex: 't zv tiga', fill: 't ' },
   { ico: 'block', col: '#ff5f7e', title: 'Blacklist', sh: 'b', ex: 'b zx qw', fill: 'b ' },
   { ico: 'lock_open', col: '#60a5fa', title: 'Lepas BL', sh: 'unb', ex: 'unb zx', fill: 'unb ' },
-  { ico: 'menu_book', col: '#a78bfa', title: 'Kamus', sh: 'tambah', ex: 'tambah abcd', fill: 'tambah ' },
+  { ico: 'menu_book', col: '#a78bfa', title: 'Kamus', sh: 'k', ex: 'k abcd', fill: 'k ' },
   { ico: 'sticky_note_2', col: '#38bdf8', title: 'Catatan', sh: 'n', ex: 'n lawan ban il', fill: 'n ' },
   { ico: 'gavel', col: '#ff9f43', title: 'Ban', sh: 'bk / bl', ex: 'bl ng il', fill: 'bl ' },
   { ico: 'do_not_disturb_on', col: '#ff9f43', title: 'Limit Brutal', sh: 'limit', ex: 'ii limit', fill: ' limit' },
