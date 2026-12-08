@@ -1112,8 +1112,10 @@ def do_scan(from_hotkey=False):
             prev_gray = _last_scan["gray"]
             # 1) Jika layar masih sama dengan scan sebelumnya (termasuk jeda > 4 dtk saat baru ganti giliran),
             #    tunggu sebentar lewat selisih piksel sampai layar berganti, lalu beri 1 jeda singkat (~40 ms) agar animasi selesai.
+            waited_same = False
             if prev_text and dt < 30.0 and _gray_diff(gray, prev_gray) < 3.5:
-                tries = 28 if dt < 5.0 else 10          # maks ~1,0 dtk (jeda singkat) / ~0,35 dtk (jeda lama)
+                waited_same = True
+                tries = 16 if dt < 2.0 else 8           # maks ~0,56 dtk (double scan <2 dtk) / ~0,28 dtk (sudah sempat mengetik kata)
                 for _ in range(tries):
                     time.sleep(0.035)
                     if my_id != _scan_seq:
@@ -1126,15 +1128,16 @@ def do_scan(from_hotkey=False):
                         g_new = find_prompt(sct)
                         if not ONLY_ROBLOX or _is_prompt_box(g_new):
                             gray = g_new
+                            waited_same = False
                             break
             _last_gray = gray
             text, alts, conf, min_c, agree = _ocr_gray(gray)
             if my_id != _scan_seq:
                 return
             # 2) Jika piksel berubah tipis (mis. fade/timer) tapi OCR masih membaca awalan sebelumnya,
-            #    tunggu sebentar lalu baca ulang bila layar benar-benar berganti agar tidak mengirim layar lama.
-            if text and prev_text and text == prev_text and dt < 30.0:
-                tries2 = 16 if dt < 5.0 else 9          # maks ~0,56 dtk / ~0,32 dtk
+            #    tunggu sebentar lalu baca ulang bila layar benar-benar berganti (tidak ditumpuk bila tahap 1 sudah memastikan layar tetap sama).
+            if not waited_same and text and prev_text and text == prev_text and dt < 30.0:
+                tries2 = 10 if dt < 2.0 else 6          # maks ~0,35 dtk / ~0,21 dtk
                 for _ in range(tries2):
                     time.sleep(0.035)
                     if my_id != _scan_seq:
@@ -1167,7 +1170,8 @@ def do_scan(from_hotkey=False):
             threading.Thread(target=_save_log_async, args=(gray.copy(), text), daemon=True).start()
             # 3) Pengaman terakhir: bila animasi layar baru selesai ~0,14 dtk sesudah scan,
             #    kirim sebagai koreksi ("replace") supaya tidak dihitung double scan atau menghapus kata.
-            if text:
+            #    Lewati jika tahap 1 sudah menunggu penuh dan layar memang tetap sama (mis. ensis -> ensisensis -> ensis).
+            if text and not waited_same:
                 time.sleep(0.14)
                 if my_id != _scan_seq:
                     return
