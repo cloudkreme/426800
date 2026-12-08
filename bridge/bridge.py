@@ -152,7 +152,7 @@ def _allowed_origins() -> list:
         if u.scheme and u.netloc:
             out.append(f"{u.scheme}://{u.netloc}")
     return out
-HOTKEYS = {"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k"}   # bisa diubah dari web (menu Shortcuts), disimpan di config.json
+HOTKEYS = {"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k", "cmd_pin": "ctrl+alt+t", "cmd_focus": "tab"}   # bisa diubah dari web (menu Shortcuts), disimpan di config.json
 _hk_handles: dict = {}
 hk_paused = False   # web sedang merekam shortcut baru: jangan picu scan / pilih area
 
@@ -255,18 +255,23 @@ def _action_fn(name):
         "scan_ban": do_scan_ban,
         "region_ban": do_reselect_ban,
         "cmd": do_cmd_overlay,
+        "cmd_pin": _cmd_toggle_pin,
+        "cmd_focus": _cmd_focus_req,
     }[name]
 
 
 _cmd_open = False
+_cmd_pinned = False
 _cmd_root = None
 _cmd_preview_fn = None
 _cmd_seq = 0
 _cmd_opened_at = 0.0
 _cmd_closed_at = 0.0
 _cmd_want_close = False
+_cmd_want_pin_sync = False
+_cmd_want_focus = False
 _cmd_inbox: list = []
-_cmd_lock = threading.Lock()
+_cmd_lock = threading.RLock()
 
 
 def _cmd_close_req():
@@ -276,16 +281,43 @@ def _cmd_close_req():
             _cmd_want_close = True
 
 
+def _cmd_toggle_pin():
+    """Toggle Always On Top (Pin) untuk Command Palette; jika belum terbuka, langsung buka dalam mode Pin."""
+    global _cmd_pinned, _cmd_want_pin_sync
+    now = time.monotonic()
+    with _cmd_lock:
+        if _cmd_open:
+            if now - _cmd_opened_at < 0.25:
+                return
+            _cmd_pinned = not _cmd_pinned
+            _cmd_want_pin_sync = True
+            return
+        if now - _cmd_closed_at < 0.20:
+            return
+        _cmd_pinned = True
+    threading.Thread(target=do_cmd_overlay, daemon=True).start()
+
+
+def _cmd_focus_req():
+    """Fokuskan keyboard ke Command Palette (saat terbuka/Always On Top)."""
+    global _cmd_want_focus
+    with _cmd_lock:
+        if _cmd_open:
+            _cmd_want_focus = True
+
+
 def _cmd_trigger():
     """Buka atau tutup overlay Command Palette dengan debounce agar hotkey global + pemicu web tidak saling menimpa."""
+    global _cmd_pinned, _cmd_want_close
     now = time.monotonic()
     with _cmd_lock:
         if _cmd_open:
             if now - _cmd_opened_at > 0.35:
-                _cmd_close_req()
+                _cmd_want_close = True
             return
         if now - _cmd_closed_at < 0.20:
             return
+        _cmd_pinned = False
     threading.Thread(target=do_cmd_overlay, daemon=True).start()
 
 
@@ -294,6 +326,18 @@ def _fire(fn, name=""):
         return
     if name == "cmd":
         _cmd_trigger()
+        return
+    if name == "cmd_pin":
+        _cmd_toggle_pin()
+        return
+    if name == "cmd_focus":
+        if not _cmd_open:
+            return
+        hk_f = HOTKEYS.get("cmd_focus", "tab")
+        for mod in ("alt", "ctrl", "shift", "windows"):
+            if mod not in hk_f and keyboard.is_pressed(mod):
+                return
+        _cmd_focus_req()
         return
     if _cmd_open:
         if name not in ("scan", "scan_ban"):
@@ -1334,24 +1378,29 @@ def _mix_hex(c1: str, c2: str, t: float) -> str:
 
 
 def do_cmd_overlay():
-    """Command Palette mengambang terpadu (font Inter, desain sama dengan web, highlight NLP, klik luar untuk tutup)."""
-    global _cmd_open, _cmd_root, _cmd_preview_fn, _cmd_seq, _cmd_opened_at, _cmd_closed_at, _cmd_want_close
+    """Command Palette mengambang terpadu (font Inter, desain sama dengan web, highlight NLP, mode Always On Top & fokus Tab)."""
+    global _cmd_open, _cmd_pinned, _cmd_root, _cmd_preview_fn, _cmd_seq, _cmd_opened_at, _cmd_closed_at
+    global _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus
     with _cmd_lock:
         if _cmd_open:
             return
         _cmd_open = True
         _cmd_want_close = False
+        _cmd_want_pin_sync = False
+        _cmd_want_focus = False
         _cmd_inbox.clear()
         _cmd_opened_at = time.monotonic()
-    prev_hwnd = 0
+    prev_hwnd = [0]
     if os.name == "nt":
         try:
             import ctypes
-            prev_hwnd = int(ctypes.windll.user32.GetForegroundWindow() or 0)
+            prev_hwnd[0] = int(ctypes.windll.user32.GetForegroundWindow() or 0)
         except Exception:
-            prev_hwnd = 0
+            prev_hwnd[0] = 0
     restore_prev = [False]
-    try:
+
+    def _run_tk():
+        global _cmd_preview_fn, _cmd_root
         import tkinter as tk
         from tkinter import font as tkfont
 
@@ -1384,10 +1433,10 @@ def do_cmd_overlay():
         # Prioritas posisi: 1) Jendela Roblox bila sedang terbuka; 2) Desktop tengah-atas (JANGAN menempel di jendela browser web 426800)
         rbx_hwnd = _find_roblox_hwnd()
         rc = _hwnd_rect(rbx_hwnd) if rbx_hwnd else None
-        if not rc and prev_hwnd:
-            pexe, ptitle = _hwnd_info(prev_hwnd)
+        if not rc and prev_hwnd[0]:
+            pexe, ptitle = _hwnd_info(prev_hwnd[0])
             if pexe not in _BROWSER_EXES and "426800" not in ptitle.lower():
-                cand = _hwnd_rect(prev_hwnd)
+                cand = _hwnd_rect(prev_hwnd[0])
                 if cand and cand[2] >= 800:
                     rc = cand
         if rc:
@@ -1424,6 +1473,11 @@ def do_cmd_overlay():
         ph = tk.Label(ent, text="Perintah atau catatan…", bg=C_CARD, fg=C_MUTE, font=(f_reg, 13), bd=0, padx=0, pady=0)
         ph.place(x=3, rely=0.5, anchor="w")
         ph.bind("<Button-1>", lambda _e: ent.focus_set())
+
+        pin_wrap = tk.Frame(top_in, bg=C_LINE, padx=1, pady=1, cursor="hand2")
+        pin_wrap.pack(side="right", padx=(10, 0))
+        pin_lbl = tk.Label(pin_wrap, text="Pin", bg=C_CARD, fg=C_MUTE, font=(f_semi, 8), padx=8, pady=3, cursor="hand2")
+        pin_lbl.pack()
 
         tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
 
@@ -1480,11 +1534,42 @@ def do_cmd_overlay():
         def get_text() -> str:
             return ent.get("1.0", "end-1c").replace("\r", "").replace("\n", "")
 
+        focused_now = [True]
+
+        def is_pinned() -> bool:
+            with _cmd_lock:
+                return _cmd_pinned
+
+        def sync_pin_ui():
+            p = is_pinned()
+            if p:
+                pin_wrap.configure(bg=_mix_hex(C_OK, C_LINE, 0.55))
+                pin_lbl.configure(text="Pinned", bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
+            else:
+                pin_wrap.configure(bg=C_LINE)
+                pin_lbl.configure(text="Pin", bg=C_CARD, fg=C_MUTE)
+            try:
+                root.attributes("-alpha", 0.98 if (focused_now[0] or not p) else 0.86)
+            except Exception:
+                pass
+            if not get_text().strip():
+                root.configure(bg=_mix_hex(C_OK, C_LINE, 0.55 if p else 0.32))
+
+        def toggle_pin_click(_e=None):
+            global _cmd_pinned
+            with _cmd_lock:
+                _cmd_pinned = not _cmd_pinned
+            sync_pin_ui()
+            ent.focus_set()
+
+        for w in (pin_wrap, pin_lbl):
+            w.bind("<Button-1>", toggle_pin_click)
+
         def show_hints():
             prev.pack_forget()
             if not hints.winfo_ismapped():
                 hints.pack(fill="x", expand=True, padx=16)
-            root.configure(bg=_mix_hex(C_OK, C_LINE, 0.32))
+            root.configure(bg=_mix_hex(C_OK, C_LINE, 0.55 if is_pinned() else 0.32))
             prompt.configure(fg=C_OK)
             bot.configure(bg=C_BG)
 
@@ -1574,12 +1659,24 @@ def do_cmd_overlay():
 
             deb[0] = root.after(22, send_it)
 
+        t0 = time.monotonic()
+        own_hwnds: set[int] = set()
+        was_fg = [False]
+        btn_was_down = [False]
+
         def close_bar(back=True):
             restore_prev[0] = back
             try:
                 root.destroy()
             except Exception:
                 pass
+
+        def return_focus_prev():
+            tgt = prev_hwnd[0] or _find_roblox_hwnd()
+            if tgt and tgt not in own_hwnds:
+                _focus_hwnd(tgt)
+            focused_now[0] = False
+            sync_pin_ui()
 
         def on_enter(_e=None):
             q = get_text().strip()
@@ -1589,6 +1686,23 @@ def do_cmd_overlay():
                     log("ok", f"Cmd: {q}")
                 else:
                     log("w", "Cmd diabaikan: web belum terhubung")
+            if is_pinned():
+                ent.delete("1.0", "end")
+                last_q[0] = ""
+                on_change()
+                return_focus_prev()
+                return "break"
+            close_bar(True)
+            return "break"
+
+        def on_escape(_e=None):
+            if is_pinned():
+                if get_text():
+                    ent.delete("1.0", "end")
+                    on_change()
+                else:
+                    return_focus_prev()
+                return "break"
             close_bar(True)
             return "break"
 
@@ -1611,67 +1725,12 @@ def do_cmd_overlay():
         ent.bind("<Return>", on_enter)
         ent.bind("<KP_Enter>", on_enter)
         ent.bind("<Tab>", lambda _e: "break")
-        ent.bind("<Escape>", lambda _e: (close_bar(True), "break")[1])
-        root.bind("<Escape>", lambda _e: (close_bar(True), "break")[1])
-
-        t0 = time.monotonic()
-        own_hwnds: set[int] = set()
-        was_fg = [False]
-        btn_was_down = [False]
-
-        if os.name == "nt":
-            import ctypes
-            u32 = ctypes.windll.user32
-
-            class POINT(ctypes.Structure):
-                _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
-
-            btn_was_down[0] = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
-
-            def poll_outside():
-                try:
-                    if not root.winfo_exists():
-                        return
-                except Exception:
-                    return
-                if time.monotonic() - t0 >= 0.22:
-                    try:
-                        fg = int(u32.GetForegroundWindow() or 0)
-                        if own_hwnds and fg:
-                            if fg in own_hwnds:
-                                was_fg[0] = True
-                            elif was_fg[0]:
-                                close_bar(False)
-                                return
-                        down = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
-                        if down and not btn_was_down[0]:
-                            pt = POINT()
-                            if u32.GetCursorPos(ctypes.byref(pt)):
-                                if not (bx <= pt.x <= bx + bw and by <= pt.y <= by + bh):
-                                    close_bar(False)
-                                    return
-                        btn_was_down[0] = down
-                    except Exception:
-                        pass
-                try:
-                    root.after(40, poll_outside)
-                except Exception:
-                    pass
-
-            root.after(60, poll_outside)
-        else:
-            def on_blur(_e=None):
-                if time.monotonic() - t0 < 0.25:
-                    return
-                try:
-                    if root.focus_get() is None:
-                        close_bar(False)
-                except Exception:
-                    pass
-            root.bind("<FocusOut>", on_blur)
+        ent.bind("<Escape>", on_escape)
+        root.bind("<Escape>", on_escape)
 
         def grab_focus():
             try:
+                root.attributes("-topmost", True)
                 root.update_idletasks()
                 hwnd = int(root.winfo_id())
                 if os.name == "nt":
@@ -1690,11 +1749,85 @@ def do_cmd_overlay():
                 root.lift()
                 root.focus_force()
                 ent.focus_force()
+                ent.mark_set("insert", "end")
+                focused_now[0] = True
+                sync_pin_ui()
             except Exception:
                 pass
 
+        if os.name == "nt":
+            import ctypes
+            u32 = ctypes.windll.user32
+
+            class POINT(ctypes.Structure):
+                _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+            btn_was_down[0] = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
+
+            def poll_outside():
+                try:
+                    if not root.winfo_exists():
+                        return
+                except Exception:
+                    return
+                if time.monotonic() - t0 >= 0.22:
+                    try:
+                        pinned = is_pinned()
+                        fg = int(u32.GetForegroundWindow() or 0)
+                        down = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
+                        if pinned:
+                            if own_hwnds and fg:
+                                if fg in own_hwnds:
+                                    was_fg[0] = True
+                                    if not focused_now[0]:
+                                        focused_now[0] = True
+                                        sync_pin_ui()
+                                else:
+                                    prev_hwnd[0] = fg
+                                    if focused_now[0]:
+                                        focused_now[0] = False
+                                        sync_pin_ui()
+                            if down and not btn_was_down[0] and not focused_now[0]:
+                                pt = POINT()
+                                if u32.GetCursorPos(ctypes.byref(pt)):
+                                    if bx <= pt.x <= bx + bw and by <= pt.y <= by + bh:
+                                        grab_focus()
+                            btn_was_down[0] = down
+                        else:
+                            if own_hwnds and fg:
+                                if fg in own_hwnds:
+                                    was_fg[0] = True
+                                elif was_fg[0]:
+                                    close_bar(False)
+                                    return
+                            if down and not btn_was_down[0]:
+                                pt = POINT()
+                                if u32.GetCursorPos(ctypes.byref(pt)):
+                                    if not (bx <= pt.x <= bx + bw and by <= pt.y <= by + bh):
+                                        close_bar(False)
+                                        return
+                            btn_was_down[0] = down
+                    except Exception:
+                        pass
+                try:
+                    root.after(40, poll_outside)
+                except Exception:
+                    pass
+
+            root.after(60, poll_outside)
+        else:
+            def on_blur(_e=None):
+                if time.monotonic() - t0 < 0.25 or is_pinned():
+                    return
+                try:
+                    if root.focus_get() is None:
+                        close_bar(False)
+                except Exception:
+                    pass
+            root.bind("<FocusOut>", on_blur)
+
         def poll_inbox():
-            global _cmd_want_close
+            global _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus
             try:
                 if not root.winfo_exists():
                     return
@@ -1702,16 +1835,36 @@ def do_cmd_overlay():
                 return
             msgs = []
             want_c = False
+            want_p = False
+            want_f = False
             with _cmd_lock:
                 if _cmd_want_close:
                     want_c = True
                     _cmd_want_close = False
+                if _cmd_want_pin_sync:
+                    want_p = True
+                    _cmd_want_pin_sync = False
+                if _cmd_want_focus:
+                    want_f = True
+                    _cmd_want_focus = False
                 if _cmd_inbox:
                     msgs = _cmd_inbox[:]
                     _cmd_inbox.clear()
             if want_c:
                 close_bar(True)
                 return
+            if want_p:
+                sync_pin_ui()
+            if want_f:
+                if os.name == "nt":
+                    try:
+                        import ctypes
+                        fg = int(ctypes.windll.user32.GetForegroundWindow() or 0)
+                        if fg and fg not in own_hwnds:
+                            prev_hwnd[0] = fg
+                    except Exception:
+                        pass
+                grab_focus()
             for m in msgs:
                 if m.get("id") == _cmd_seq:
                     apply_prev(m)
@@ -1720,21 +1873,29 @@ def do_cmd_overlay():
             except Exception:
                 pass
 
+        sync_pin_ui()
         root.after(15, grab_focus)
         root.after(20, poll_inbox)
         root.mainloop()
-        del root
+
+    try:
+        _run_tk()
     except Exception as e:  # noqa: BLE001
         log("e", f"Overlay Command Palette error: {e}")
     finally:
         _cmd_preview_fn = None
         _cmd_root = None
+        import gc
+        gc.collect()
         with _cmd_lock:
             _cmd_open = False
+            _cmd_pinned = False
+            _cmd_want_pin_sync = False
+            _cmd_want_focus = False
             _cmd_closed_at = time.monotonic()
-        if restore_prev[0] and prev_hwnd:
+        if restore_prev[0] and prev_hwnd[0]:
             time.sleep(0.03)
-            _focus_hwnd(prev_hwnd)
+            _focus_hwnd(prev_hwnd[0])
 
 
 # ---------- websocket ----------
@@ -1918,7 +2079,7 @@ async def main():
             log("i", f"Situs     : {SITE_URL}  {_C(90)}(buka di Chrome/Edge){_C(0)}")
         if (HERE / "index.html").exists():
             log("i", f"Web lokal : http://127.0.0.1:{HTTP_PORT}")
-        log("i", f"Shortcut  : Scan [{HOTKEYS['scan']}]   Pilih area [{HOTKEYS['region']}]   Scan ban [{HOTKEYS['scan_ban']}]   Area ban [{HOTKEYS['region_ban']}]   Cmd [{HOTKEYS['cmd']}]")
+        log("i", f"Shortcut  : Scan [{HOTKEYS['scan']}]   Pilih area [{HOTKEYS['region']}]   Scan ban [{HOTKEYS['scan_ban']}]   Area ban [{HOTKEYS['region_ban']}]   Cmd [{HOTKEYS['cmd']}]   Pin [{HOTKEYS['cmd_pin']}]   Fokus [{HOTKEYS['cmd_focus']}]")
         log("i", f"{_C(90)}Biarkan jendela ini terbuka saat bermain. Tutup untuk berhenti.{_C(0)}\n")
         await asyncio.Future()
 
@@ -1947,7 +2108,7 @@ if __name__ == "__main__":
     ok, err = register_hotkeys(dict(HOTKEYS))
     if not ok:
         log("w", f"Shortcut dari config tidak valid, pakai bawaan: {err}")
-        ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k"})
+        ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k", "cmd_pin": "ctrl+alt+t", "cmd_focus": "tab"})
     if _loaded["region"]:
         log("ok", f"Area scan tersimpan dimuat ({region['width']}x{region['height']})" + (f", area ban ({ban_region['width']}x{ban_region['height']})" if _loaded["ban"] and ban_region else ""))
         save_config()                               # salin ke folder pengguna bila sebelumnya masih di folder Bridge

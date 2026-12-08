@@ -2116,9 +2116,9 @@ function comboOf(e) {                               // ubah kejadian tombol jadi
   parts.push(key); return parts.join('+');
 }
 // ---------- shortcut OCR: global lewat bridge Python, disinkronkan ke bridge.py (config.json) ----------
-const OCR_DEFS = [{ id: 'scan', label: 'Scan OCR', def: '\\' }, { id: 'region', label: 'Pilih Area OCR', def: "'" }, { id: 'scan_ban', label: 'Scan Ban', def: ']' }, { id: 'region_ban', label: 'Pilih Area Ban', def: '[' }, { id: 'cmd', label: 'Command Palette (Di Roblox)', def: 'ctrl+k' }];
+const OCR_DEFS = [{ id: 'scan', label: 'Scan OCR', def: '\\' }, { id: 'region', label: 'Pilih Area OCR', def: "'" }, { id: 'scan_ban', label: 'Scan Ban', def: ']' }, { id: 'region_ban', label: 'Pilih Area Ban', def: '[' }, { id: 'cmd', label: 'Command Palette', def: 'ctrl+k' }, { id: 'cmd_pin', label: 'Always On Top Command Palette', def: 'ctrl+alt+t' }, { id: 'cmd_focus', label: 'Fokus Command Palette', def: 'tab' }];
 const OCR_MC = {};
-let OCR = Object.assign({ scan: '\\', region: "'", scan_ban: ']', region_ban: '[', cmd: 'ctrl+k' }, lsGet('wh_ocrkeys_v1', {})), OCR_REC = null, OCR_PEND = false, OCR_MODS = new Set(), OCR_T = 0;
+let OCR = Object.assign({ scan: '\\', region: "'", scan_ban: ']', region_ban: '[', cmd: 'ctrl+k', cmd_pin: 'ctrl+alt+t', cmd_focus: 'tab' }, lsGet('wh_ocrkeys_v1', {})), OCR_REC = null, OCR_PEND = false, OCR_MODS = new Set(), OCR_T = 0;
 const ocrFmt = h => (h || '').split('+').map(p => p.length === 1 ? p.toUpperCase() : p.split(' ').map(w => w.replace(/^./, c => c.toUpperCase())).join(' ')).join('+');
 const OCR_MODN = { Control: 'ctrl', Alt: 'alt', Shift: 'shift', Meta: 'windows' }, OCR_ORD = ['ctrl', 'alt', 'shift', 'windows'];
 const OCR_CODES = { Backslash: '\\', Slash: '/', Period: '.', Comma: ',', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', Space: 'space', Enter: 'enter', Tab: 'tab', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end', PageUp: 'page up', PageDown: 'page down', Insert: 'insert' };
@@ -2430,7 +2430,7 @@ const BR_LOG = [
     'Kirim kejelasan per huruf dan tingkat kesepakatan baca ulang agar awalan baru 0 solve tidak salah dikoreksi',
     'Pengaman game Roblox: abaikan shortcut scan di luar Roblox, cek kotak putih awalan game, dan opsi Hanya di game Roblox di popup Bridge',
     'Deteksi geometris khusus awalan huruf I/II/III agar tidak terbaca tunggal oleh OCR',
-    'Overlay Command Palette terpadu (Ctrl+K di web maupun Roblox, font Inter, highlight NLP, klik luar untuk tutup, tetap bisa scan saat mengetik)'] },
+    'Overlay Command Palette terpadu (Ctrl+K di web maupun Roblox, Always On Top Ctrl+Alt+T, autofokus Tab, font Inter, highlight NLP, tetap bisa scan saat mengetik)'] },
   { v: '21', d: '2026-11-10', t: ['Scan pertama dan scan setelah jeda lama dibaca ulang sampai dua bacaan sama'] },
   { v: '20', d: '2026-11-09', t: ['Area scan awalan dan ban melebar saat teks terpotong di tepi', 'Gambar Scan terakhir ban memakai area yang sudah diperluas'] },
   { v: '19', d: '2026-11-09', t: ['Scan yang hasilnya sama dengan sebelumnya ditangkap ulang sampai 1 detik'] },
@@ -6430,7 +6430,7 @@ function onBridgeMsg(m) {
       if (!lowc && !m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);
-      OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}, m.cmd ? { cmd: m.cmd } : {}); lsSet('wh_ocrkeys_v1', OCR);
+      OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}, m.cmd ? { cmd: m.cmd } : {}, m.cmd_pin ? { cmd_pin: m.cmd_pin } : {}, m.cmd_focus ? { cmd_focus: m.cmd_focus } : {}); lsSet('wh_ocrkeys_v1', OCR);
       if (m.ok === false && m.error) toast(m.error); else if (was) toast('Shortcut OCR disimpan');
       applyShortcutTitles(); if ($('scModal').style.display === 'flex') renderShortcuts();
     } else if (m.type === 'bridge_opts') {
