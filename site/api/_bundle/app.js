@@ -509,7 +509,7 @@ function msdAssign(m) {      // kata tiap ronde: dari daftar kata terpakai yang 
   }
   return res;
 }
-async function kbEnsure() { if (!KB.loaded) { try { KB.src = await kbDbAll(); } catch (e) { KB.src = []; } KB.loaded = true; kbBuildIdx(); } }      // basis data unggahan (Eksplor kata baru) siap dipakai di mana saja
+async function kbEnsure() { if (KB.loaded) return; if (!KB._p) KB._p = kbDbAll().then(s => { KB.src = s; KB.loaded = true; kbBuildIdx(); }).catch(() => { KB.src = []; KB.loaded = true; kbBuildIdx(); }); await KB._p; }      // basis data unggahan (Eksplor kata baru) siap dipakai di mana saja
 async function msdOnline(ev, i) {      // ronde tanpa tebakan: cari kata di internet (sumber yang sama dengan pencarian saat kamus habis), lalu pilih kandidatnya
   ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return;
   const el = ev.currentTarget, t = (m.log[i] && m.log[i].t) || '', n1 = m.log[i + 1], nx = n1 && n1.t && !(n1.c === 'skip' && !VALIDM.has(n1.t)) ? n1.t : '';
@@ -6101,26 +6101,53 @@ function ocrConfRender() {
 function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('wh_ocrconf_v1', OCRC); ocrConfRender(); }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);
-const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
-const ocrSure = (m, v) => (m.conf || 0) >= 0.95 && !!v && v === clean(m.prefix || '') && !(m.alts || []).length;   // semua bacaan Bridge sepakat dan yakin: jangan "dikoreksi" ke kata kamus lain (mis. rusan jadi nusan)
+function kbHasPrefix(p) {      // ada kata yang berawalan p di basis data unggahan (atau kata di luar kamus yang pernah terscan)? Instan (lokal, tanpa internet)
+  if (!p || p.length < 2) return false;
+  if (KB.idx && KB.idx.length) {
+    for (let i = kbLower(KB.idx, p); i < KB.idx.length && KB.idx[i].w.startsWith(p); i++) {
+      const e = KB.idx[i];
+      if (e.w.length > p.length && !KBIGN.has(e.w) && !kbCheck(e.w, e.plant)) return true;
+    }
+  }
+  for (const w in OOD) if (w.length > p.length && w.startsWith(p)) return true;
+  return false;
+}
+const ocrOk = w => !!w && w.length >= ocrMin() && w.length <= 7 && (startCount(w) > 0 || kbHasPrefix(w)) && !BL.has(w);
+function ocrSure(m, v) {      // bacaan Bridge tajam dan sepakat: jangan "dikoreksi" ke kata kamus lain walau 0 solve (mis. awalan baru dari update game)
+  if (!v || v !== clean(m.prefix || '')) return false;
+  const c = m.conf || 0, alts = (m.alts || []).length, mc = m.min_conf, ag = m.agree;
+  if (mc != null) {
+    const cMin = v.length <= 2 ? 0.75 : 0.65;
+    if (c >= cMin && mc >= 0.86 && (!alts || (ag != null && ag >= 0.66))) return true;
+    if (m.deep && ag != null && ag >= 0.83 && mc >= 0.78 && c >= 0.65) return true;
+    return false;
+  }
+  const cMin = v.length <= 2 ? 0.84 : 0.90;
+  return c >= cMin && !alts;
+}
 function linked(prev, w) {      // ada kata kamus yang berawalan prev dan berakhiran w? (awalan w bisa muncul sesudah awalan prev kalau kata itu dimainkan)
   if (!prev || !w) return false;
   let lo = 0, hi = WORDS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < prev) lo = mid + 1; else hi = mid; }
   for (let i = lo; i < WORDS.length && WORDS[i].startsWith(prev); i++) { const x = WORDS[i]; if (x.length >= w.length && x.endsWith(w) && x.length >= prev.length) return true; }
   return false;
 }
-function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang berhubungan dengan prev lewat satu kata kamus dipakai apa adanya; bacaan yang tidak berhubungan tapi yakin dianggap awalan acak dari game (awal match, setelah ada yang kalah) dan juga tidak dikoreksi; hanya bacaan ragu yang dikoreksi ke yang lebih umum
+function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang ada di kamus/unggahan, tajam (ocrSure), atau nyambung dengan prev dipakai apa adanya; hanya bacaan ragu yang dikoreksi ke kamus
   const first = clean(m.prefix || ''), cands = [first, ...(m.alts || []).map(clean)].filter(Boolean);
-  { const okF = first.length >= ocrMin() && first.length <= 7 && !BL.has(first) && (startCount(first) > 0 || ocrSure(m, first));
-    if (okF && (!prev || linked(prev, first) || (m.conf || 0) >= 0.9)) return first; }
-  const ok = w => w.length >= ocrMin() && w.length <= 7 && startCount(w) > 0 && !BL.has(w);
-  if (ok(first)) {                              // Bridge juga membaca varian yang mirip (mis. G/S) dan varian itu lebih umum di kamus: pakai varian itu
-    const vs = new Set(ocrCands(first)), alt = cands.slice(1).filter(w => w.length === first.length && vs.has(w) && ok(w)).sort((x, y) => startCount(y) - startCount(x))[0];
+  const validLen = w => w.length >= ocrMin() && w.length <= 7 && !BL.has(w);
+  const c = m.conf || 0, mc = m.min_conf, sure = ocrSure(m, first);
+  const known = !!first && validLen(first) && (startCount(first) > 0 || kbHasPrefix(first) || (CONF[first] || 0) > 0 || VALIDM.has(first));
+  const clear = sure || (!(m.alts || []).length && c >= 0.75 && (mc == null || mc >= 0.75)) || c >= 0.9;
+  if (validLen(first) && (sure || (known && (!prev || linked(prev, first) || clear)))) return first;
+  const okDict = w => validLen(w) && startCount(w) > 0;
+  const okAny = w => validLen(w) && (startCount(w) > 0 || kbHasPrefix(w));
+  if (okDict(first)) {                              // Bridge juga membaca varian yang mirip (mis. G/S) dan varian itu lebih umum di kamus: pakai varian itu
+    const vs = new Set(ocrCands(first)), alt = cands.slice(1).filter(w => w.length === first.length && vs.has(w) && okDict(w)).sort((x, y) => startCount(y) - startCount(x))[0];
     if (alt && startCount(alt) > startCount(first)) { toast(`OCR ragu “${first}”/“${alt}”, dipilih “${alt}”`); return alt; }
   }
-  for (const w of cands) if (ok(w)) return w;
+  for (const w of cands) if (okAny(w)) return w;
+  if (validLen(first) && prev && linked(prev, first) && c >= 0.65 && (mc == null || mc >= 0.65)) return first;
   let best = '', bn = 0;
-  for (const base of cands.slice(0, 3)) for (const v of ocrCands(base)) { const n = ok(v) ? startCount(v) : 0; if (n > bn) { bn = n; best = v; } }
+  for (const base of cands.slice(0, 3)) for (const v of ocrCands(base)) { const n = okDict(v) ? startCount(v) : 0; if (n > bn) { bn = n; best = v; } }
   if (best) { toast(`Dikoreksi “${first}” → “${best}”`); return best; }
   if (BL.has(first)) { toast(`“${first}” ada di blacklist, scan lagi`); return ''; }
   return first;
@@ -6158,10 +6185,16 @@ function onBridgeMsg(m) {
       return;
     }
     if (m.type === 'ocr_result') {
-      const prevAt = INF.prev, BR = window.BRV || 0; let v = pickOcr(m, prevAt);
-      if (!m.deep) QRD = { v: clean(m.prefix || ''), t: Date.now() };
+      const prevAt = INF.prev, BR = window.BRV || 0, rawFirst = clean(m.prefix || '');
+      const seenClear = rawFirst && ((CONF[rawFirst] || 0) > 0 || VALIDM.has(rawFirst)) && (m.conf || 0) >= 0.75 && (m.min_conf == null || m.min_conf >= 0.75);
+      if (!m.deep && !m.replace && BR >= 6 && rawFirst && !BL.has(rawFirst) && !ocrOk(rawFirst) && !ocrSure(m, rawFirst) && !seenClear && !(prevAt && linked(prevAt, rawFirst))) {
+        QRD = { v: rawFirst, t: Date.now() };
+        send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return;
+      }
+      let v = pickOcr(m, prevAt);
+      if (!m.deep) QRD = { v: rawFirst, t: Date.now() };
       else if (QRD.v && Date.now() - QRD.t < 15000 && dropsDup(QRD.v, v) && (m.alts || []).map(clean).includes(QRD.v)) v = QRD.v;      // bacaan cepat huruf kembar (ii) dan baca ulang teliti juga menyebutnya sebagai alternatif: pakai ii, bukan i
-      if (!m.deep && BR >= 6 && !ocrOk(v) && !ocrSure(m, v)) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
+      if (!m.deep && !m.replace && BR >= 6 && !ocrOk(v) && !ocrSure(m, v) && !seenClear && !(prevAt && linked(prevAt, v))) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
       if (!v) return;
       const lowc = OCRC > 0 && m.conf != null && m.conf < OCRC && mode !== 'end';
       if (lowc && !m.deep && BR >= 6) { send({ type: 'ocr_deep' }); toast(`Keyakinan ${Math.round(m.conf * 100)}%, membaca ulang…`); return; }
@@ -6181,7 +6214,7 @@ function onBridgeMsg(m) {
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();      // tampilkan hasil dulu secepat mungkin sebelum menggambar ulang sidebar
       if (needGrp) { cancelAnimationFrame(window.__rgRaf || 0); window.__rgRaf = requestAnimationFrame(() => renderGroups()); }
-      if (!lowc && !m.deep && BR >= 12 && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
+      if (!lowc && !m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);
       OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}); lsSet('wh_ocrkeys_v1', OCR);
@@ -6214,6 +6247,7 @@ function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); el
 function scan() { send({ type: 'trigger_ocr' }); }
 function reselect() { send({ type: 'reselect_region' }); }
 connect();
+setTimeout(() => { if (!KB.loaded) kbEnsure(); }, 400);
 function discFade() { document.querySelectorAll('.dfilters,.dtools').forEach(e => { e.onscroll = discFade; e.style.setProperty('--ml', e.scrollLeft > 2 ? '56px' : '0px'); e.style.setProperty('--mr', e.scrollLeft + e.clientWidth < e.scrollWidth - 2 ? '56px' : '0px'); }); }
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.matches('.dfilters,.dtools')) discFade(); }, true);
 addEventListener('resize', discFade);

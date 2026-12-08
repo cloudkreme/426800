@@ -692,17 +692,21 @@ def _fast_read_batch(imgs):
         chars, c_probs, prev = [], [], 0
         for idx, pr in zip(indices[bi].tolist(), probs[bi].tolist()):
             if idx != 0 and idx != prev:
-                chars.append(chars_tbl[idx])
-                c_probs.append(pr)
+                ch = chars_tbl[idx].lower()
+                if "a" <= ch <= "z":
+                    chars.append(ch)
+                    c_probs.append(pr)
             prev = idx
-        txt = re.sub(r"[^a-z]", "", "".join(chars).lower())
+        txt = "".join(chars)
         if c_probs:
             conf = float(np.prod(c_probs) ** (2.0 / np.sqrt(len(c_probs))))
             if conf > 1.0:
                 conf = 1.0
+            min_c = float(min(c_probs))
         else:
             conf = 0.0
-        out.append((txt, conf))
+            min_c = 0.0
+        out.append((txt, conf, min_c))
     return out
 
 
@@ -712,12 +716,13 @@ def _read_slow(img):
         res = reader.recognize(img, horizontal_list=[[0, w, 0, h]], free_list=[], allowlist=ALLOW, detail=1)
     txt = "".join(r[1] for r in res)
     conf = min((r[2] for r in res), default=0.0)
-    return re.sub(r"[^a-z]", "", txt.lower()), conf
+    return re.sub(r"[^a-z]", "", txt.lower()), conf, conf
 
 
 def _read(img):
     """Baca satu baris teks tanpa detektor (jalur langsung PyTorch). Kembalikan (teks, keyakinan)."""
-    return _fast_read_batch([img])[0]
+    r = _fast_read_batch([img])[0]
+    return r[0], r[1]
 
 
 def crop_box(gray):
@@ -746,7 +751,7 @@ _last_gray = None
 def _vote(reads):
     """Pilih teks dengan jumlah keyakinan terbesar di antara semua variasi (suara terbanyak), sisanya jadi alternatif."""
     score = {}
-    for txt, c in reads:
+    for txt, c, *_ in reads:
         if txt:
             score[txt] = score.get(txt, 0.0) + c
     order = sorted(score, key=lambda k: -score[k])
@@ -755,16 +760,22 @@ def _vote(reads):
 
 def _rank(reads):
     """Gabungkan pembacaan: jumlah keyakinan per teks; bacaan yang hanya potongan dari bacaan lain yang yakin dibuang (huruf hilang, mis. 'jo' terbaca 'j')."""
-    score, best = {}, {}
-    for txt, c in reads:
+    score, best, best_m, cnt = {}, {}, {}, {}
+    total = 0
+    for txt, c, mc in reads:
         if txt:
+            total += 1
             score[txt] = score.get(txt, 0.0) + c
             best[txt] = max(best.get(txt, 0.0), c)
+            best_m[txt] = max(best_m.get(txt, 0.0), mc)
+            cnt[txt] = cnt.get(txt, 0) + 1
     for s in list(score):
         if any(o != s and s in o and best[o] >= 0.5 for o in score):
             score.pop(s)
     order = sorted(score, key=lambda k: -score[k])
-    return (order[0] if order else ""), order[1:6], (best[order[0]] if order else 0.0)
+    top = order[0] if order else ""
+    agree = (cnt[top] / total) if (top and total) else 0.0
+    return top, order[1:6], (best[top] if top else 0.0), (best_m[top] if top else 0.0), agree
 
 
 def crop_box2(gray, minfrac=0.15):
@@ -814,7 +825,7 @@ def _ocr_gray(gray):
     p1 = (255 - g) if bright else g
     r1 = _fast_read_batch([p1])[0]
     if r1[0] and r1[1] >= 0.85:
-        return r1[0], [], r1[1]
+        return r1[0], [], r1[1], r1[2], 1.0
     p2 = g if bright else (255 - g)
     r2 = _fast_read_batch([p2])[0]
     reads = [r1, r2]
@@ -835,14 +846,18 @@ def grab_and_ocr():
 def deep_ocr():
     """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi dalam satu batch PyTorch."""
     if _last_gray is None:
-        return "", [], 0.0
+        return "", [], 0.0, 0.0, 0.0
     g64 = _prep(_last_gray, 64)
     g80 = _prep(_last_gray, 80)
     otsu = cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
     imgs = [g64, 255 - g64, g80, 255 - g80, otsu, 255 - otsu]
     reads = _fast_read_batch(imgs)
     text, alts = _vote(reads)
-    return text, alts, max((r[1] for r in reads if r[0] == text), default=0.0)
+    conf = max((r[1] for r in reads if r[0] == text), default=0.0)
+    min_c = max((r[2] for r in reads if r[0] == text), default=0.0)
+    valid_n = sum(1 for r in reads if r[0])
+    agree = (sum(1 for r in reads if r[0] == text) / valid_n) if (text and valid_n) else 0.0
+    return text, alts, conf, min_c, agree
 
 
 def do_deep(silent=False):
@@ -850,7 +865,7 @@ def do_deep(silent=False):
     if not silent:
         broadcast({"type": "scanning", "what": "ocr"})
     try:
-        text, alts, conf = deep_ocr()
+        text, alts, conf, min_c, agree = deep_ocr()
     except Exception as e:  # noqa: BLE001
         if not silent:
             broadcast({"type": "toast", "message": f"OCR error: {e}"})
@@ -858,7 +873,7 @@ def do_deep(silent=False):
     if silent and my_seq != _scan_seq:
         return                                          # sudah ada scan baru: abaikan hasil teliti lama
     log("ok", f"OCR (teliti): {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
-    broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "deep": True})
+    broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2), "deep": True})
 
 
 _ocr_n = 0
@@ -925,7 +940,7 @@ def do_scan():
                         gray = find_prompt(sct)
                         break
             _last_gray = gray
-            text, alts, conf = _ocr_gray(gray)
+            text, alts, conf, min_c, agree = _ocr_gray(gray)
             if my_id != _scan_seq:
                 return
             # 2) Jika piksel berubah tipis (mis. fade/timer) tapi OCR masih membaca awalan sebelumnya,
@@ -942,11 +957,11 @@ def do_scan():
                         if my_id != _scan_seq:
                             return
                         g3 = find_prompt(sct)
-                        t2, a2, c2 = _ocr_gray(g3)
+                        t2, a2, c2, mc2, ag2 = _ocr_gray(g3)
                         if my_id != _scan_seq:
                             return
                         if t2:
-                            gray, text, alts, conf = g3, t2, a2, c2
+                            gray, text, alts, conf, min_c, agree = g3, t2, a2, c2, mc2, ag2
                             _last_gray = gray
                             if t2 != prev_text:
                                 log("ok", f"Layar baru berganti: {prev_text} -> {t2}")
@@ -956,7 +971,7 @@ def do_scan():
             _last_scan["gray"] = gray
             log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
             if text:
-                broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2)})
+                broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2)})
             else:
                 broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
             threading.Thread(target=_save_log_async, args=(gray.copy(), text), daemon=True).start()
@@ -968,14 +983,14 @@ def do_scan():
                     return
                 g2 = find_prompt(sct)
                 if _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
-                    t2, a2, c2 = _ocr_gray(g2)
+                    t2, a2, c2, mc2, ag2 = _ocr_gray(g2)
                     if my_id == _scan_seq and t2 and t2 != text:
                         _last_gray = g2
                         _last_scan["text"] = t2
                         _last_scan["t"] = time.time()
                         _last_scan["gray"] = g2
                         log("ok", f"Layar selesai berganti (koreksi): {text} -> {t2}")
-                        broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2), "replace": text})
+                        broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2), "min_conf": round(mc2, 2), "agree": round(ag2, 2), "replace": text})
                         threading.Thread(target=_save_log_async, args=(g2.copy(), t2), daemon=True).start()
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
