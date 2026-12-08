@@ -152,7 +152,7 @@ def _allowed_origins() -> list:
         if u.scheme and u.netloc:
             out.append(f"{u.scheme}://{u.netloc}")
     return out
-HOTKEYS = {"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "["}   # bisa diubah dari web (menu Shortcuts), disimpan di config.json
+HOTKEYS = {"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k"}   # bisa diubah dari web (menu Shortcuts), disimpan di config.json
 _hk_handles: dict = {}
 hk_paused = False   # web sedang merekam shortcut baru: jangan picu scan / pilih area
 
@@ -254,13 +254,42 @@ def _action_fn(name):
         "region": do_reselect,
         "scan_ban": do_scan_ban,
         "region_ban": do_reselect_ban,
+        "cmd": do_cmd_overlay,
     }[name]
+
+
+_cmd_open = False
+_cmd_root = None
+_cmd_preview_fn = None
+_cmd_seq = 0
+_cmd_lock = threading.Lock()
+
+
+def _cmd_close_req():
+    r = _cmd_root
+    if r is not None:
+        try:
+            r.after(0, r.destroy)
+        except Exception:
+            pass
 
 
 def _fire(fn, name=""):
     if hk_paused:
         return
-    if name in ("scan", "scan_ban") and not _is_game_active():
+    if _cmd_open:
+        if name == "cmd":
+            _cmd_close_req()
+        return
+    if name == "cmd":
+        if ONLY_ROBLOX:
+            if not _is_game_active():
+                return
+        else:
+            _, title = _foreground_info()
+            if "426800" in title.lower():
+                return
+    elif name in ("scan", "scan_ban") and not _is_game_active():
         log("i", f"Abaikan shortcut ({name}): bukan di Roblox")
         return
     threading.Thread(target=fn, daemon=True).start()
@@ -1158,6 +1187,232 @@ def do_scan(from_hotkey=False):
         return
 
 
+
+def _focus_hwnd(hwnd: int):
+    """Pindahkan fokus keyboard Windows secara andal ke hwnd (baik overlay maupun kembali ke Roblox)."""
+    if os.name != "nt" or not hwnd:
+        return
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        k32 = ctypes.windll.kernel32
+        fg = u32.GetForegroundWindow()
+        cur_tid = k32.GetCurrentThreadId()
+        fg_tid = u32.GetWindowThreadProcessId(fg, None) if fg else 0
+        tgt_tid = u32.GetWindowThreadProcessId(hwnd, None)
+        attached = []
+        for tid in (fg_tid, tgt_tid):
+            if tid and tid != cur_tid and tid not in attached:
+                if u32.AttachThreadInput(cur_tid, tid, True):
+                    attached.append(tid)
+        try:
+            u32.BringWindowToTop(hwnd)
+            u32.SetForegroundWindow(hwnd)
+        finally:
+            for tid in attached:
+                u32.AttachThreadInput(cur_tid, tid, False)
+    except Exception:
+        pass
+
+
+def _hwnd_rect(hwnd: int):
+    """Kembalikan (left, top, width, height) jendela hwnd, atau None bila tidak tersedia."""
+    if os.name != "nt" or not hwnd:
+        return None
+    try:
+        import ctypes
+
+        class RECT(ctypes.Structure):
+            _fields_ = [("l", ctypes.c_long), ("t", ctypes.c_long), ("r", ctypes.c_long), ("b", ctypes.c_long)]
+
+        rc = RECT()
+        if ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rc)):
+            w, h = rc.r - rc.l, rc.b - rc.t
+            if w >= 240 and h >= 180:
+                return rc.l, rc.t, w, h
+    except Exception:
+        pass
+    return None
+
+
+def _cmd_handle_preview(msg: dict):
+    r, fn = _cmd_root, _cmd_preview_fn
+    if r is None or fn is None or msg.get("id") != _cmd_seq:
+        return
+    try:
+        r.after(0, lambda m=msg: fn(m))
+    except Exception:
+        pass
+
+
+def do_cmd_overlay():
+    """Tampilkan bar Command Palette mengambang di atas Roblox (gaya Spotlight/Todoist); pratinjau NLP dari web via WS."""
+    global _cmd_open, _cmd_root, _cmd_preview_fn, _cmd_seq
+    with _cmd_lock:
+        if _cmd_open:
+            return
+        _cmd_open = True
+    prev_hwnd = 0
+    if os.name == "nt":
+        try:
+            import ctypes
+            prev_hwnd = int(ctypes.windll.user32.GetForegroundWindow() or 0)
+        except Exception:
+            prev_hwnd = 0
+    restore_prev = [False]
+    try:
+        import tkinter as tk
+
+        root = tk.Tk()
+        _cmd_root = root
+        root.overrideredirect(True)
+        root.attributes("-topmost", True)
+        try:
+            root.attributes("-alpha", 0.97)
+        except Exception:
+            pass
+        root.configure(bg="#2a2f3d")
+
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        rc = _hwnd_rect(prev_hwnd)
+        if rc:
+            wl, wt, ww, wh = rc
+            bw = min(560, max(360, ww - 44))
+            bh = 104
+            bx = max(12, min(sw - bw - 12, wl + (ww - bw) // 2))
+            by = max(16, min(sh - bh - 16, wt + max(48, int(wh * 0.14))))
+        else:
+            bw, bh = min(560, sw - 40), 104
+            bx, by = (sw - bw) // 2, max(48, int(sh * 0.16))
+        root.geometry(f"{bw}x{bh}+{bx}+{by}")
+
+        box = tk.Frame(root, bg="#12141a", bd=0, highlightthickness=0)
+        box.pack(fill="both", expand=True, padx=1, pady=1)
+        stripe = tk.Frame(box, bg="#3dffb0", height=2)
+        stripe.pack(fill="x", side="top")
+
+        top = tk.Frame(box, bg="#12141a", height=48)
+        top.pack(fill="x", padx=12, pady=(6, 4))
+        prompt = tk.Label(top, text="›", bg="#12141a", fg="#3dffb0", font=("Segoe UI Semibold", 16))
+        prompt.pack(side="left", padx=(0, 8))
+
+        var = tk.StringVar()
+        ent = tk.Entry(
+            top, textvariable=var, bg="#12141a", fg="#eef1f7", insertbackground="#3dffb0",
+            relief="flat", bd=0, highlightthickness=0, font=("Segoe UI", 12),
+        )
+        ent.pack(side="left", fill="x", expand=True, ipady=4)
+        tk.Label(top, text="Esc", bg="#1c202b", fg="#8b92a8", font=("Segoe UI", 8), padx=6, pady=2).pack(side="right", padx=(8, 0))
+
+        tk.Frame(box, bg="#222736", height=1).pack(fill="x")
+
+        bot = tk.Frame(box, bg="#0d0f14")
+        bot.pack(fill="both", expand=True, padx=12, pady=(6, 7))
+        badge = tk.Label(bot, text="Siap" if clients else "Offline", bg="#142b23" if clients else "#2f1520",
+                         fg="#3dffb0" if clients else "#ff5f7e", font=("Segoe UI Semibold", 9), padx=7, pady=2)
+        badge.pack(side="left", anchor="n", padx=(0, 9), pady=2)
+        txtcol = tk.Frame(bot, bg="#0d0f14")
+        txtcol.pack(side="left", fill="both", expand=True)
+        lbl_t = tk.Label(txtcol, text="Ketik perintah atau catatan…" if clients else "Web 426800 belum terhubung",
+                         bg="#0d0f14", fg="#eef1f7", font=("Segoe UI Semibold", 9), anchor="w")
+        lbl_t.pack(fill="x")
+        lbl_s = tk.Label(txtcol, text="valid zv · trap zv ke dua · bl zx · kata abcd · catatan bebas",
+                         bg="#0d0f14", fg="#8b92a8", font=("Segoe UI", 8), anchor="w")
+        lbl_s.pack(fill="x")
+
+        def apply_prev(m: dict):
+            col = str(m.get("color") or "#3dffb0")
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", col):
+                col = "#3dffb0"
+            stripe.configure(bg=col)
+            prompt.configure(fg=col)
+            badge.configure(text=str(m.get("badge") or "Info"), fg=col, bg="#171b26")
+            lbl_t.configure(text=str(m.get("title") or "")[:78])
+            lbl_s.configure(text=str(m.get("sub") or "")[:92])
+
+        _cmd_preview_fn = apply_prev
+        deb = [None]
+
+        def req_prev(*_):
+            if deb[0] is not None:
+                try:
+                    root.after_cancel(deb[0])
+                except Exception:
+                    pass
+            if not clients:
+                apply_prev({"badge": "Offline", "color": "#ff5f7e", "title": "Web 426800 belum terhubung", "sub": "Buka situs 426800 di browser agar perintah bisa dijalankan"})
+                return
+
+            def send_it():
+                global _cmd_seq
+                _cmd_seq += 1
+                broadcast({"type": "cmd_preview", "id": _cmd_seq, "q": var.get()})
+
+            deb[0] = root.after(28, send_it)
+
+        var.trace_add("write", req_prev)
+
+        def close_bar(back=True):
+            restore_prev[0] = back
+            try:
+                root.destroy()
+            except Exception:
+                pass
+
+        def on_enter(_e=None):
+            q = var.get().strip()
+            if q:
+                if clients:
+                    broadcast({"type": "cmd_exec", "q": q})
+                    log("ok", f"Cmd: {q}")
+                else:
+                    log("w", "Cmd diabaikan: web belum terhubung")
+            close_bar(True)
+
+        ent.bind("<Return>", on_enter)
+        ent.bind("<Escape>", lambda _e: close_bar(True))
+        root.bind("<Escape>", lambda _e: close_bar(True))
+
+        t0 = time.monotonic()
+
+        def on_blur(_e=None):
+            if time.monotonic() - t0 < 0.28:
+                return
+            try:
+                if root.focus_get() is None:
+                    close_bar(False)
+            except Exception:
+                pass
+
+        root.bind("<FocusOut>", on_blur)
+
+        def grab_focus():
+            try:
+                root.update_idletasks()
+                hwnd = int(root.winfo_id())
+                if os.name == "nt":
+                    import ctypes
+                    top_hwnd = ctypes.windll.user32.GetParent(hwnd) or hwnd
+                    _focus_hwnd(int(top_hwnd))
+                root.lift()
+                root.focus_force()
+                ent.focus_force()
+            except Exception:
+                pass
+
+        root.after(15, grab_focus)
+        root.mainloop()
+    except Exception as e:  # noqa: BLE001
+        log("e", f"Overlay Command Palette error: {e}")
+    finally:
+        _cmd_preview_fn = None
+        _cmd_root = None
+        _cmd_open = False
+        if restore_prev[0] and prev_hwnd:
+            time.sleep(0.03)
+            _focus_hwnd(prev_hwnd)
+
+
 # ---------- websocket ----------
 def broadcast(msg: dict):
     if loop is None:
@@ -1310,6 +1565,8 @@ async def ws_handler(ws):
                 threading.Thread(target=do_scan, args=(False,), daemon=True).start()
             elif msg.get("type") == "reselect_region":
                 threading.Thread(target=do_reselect, daemon=True).start()
+            elif msg.get("type") == "cmd_preview_res":
+                _cmd_handle_preview(msg)
     finally:
         clients.discard(ws)
         log("w", f"Web Client Terputus {_C(90)}(Total client: {len(clients)}){_C(0)}")
@@ -1335,7 +1592,7 @@ async def main():
             log("i", f"Situs     : {SITE_URL}  {_C(90)}(buka di Chrome/Edge){_C(0)}")
         if (HERE / "index.html").exists():
             log("i", f"Web lokal : http://127.0.0.1:{HTTP_PORT}")
-        log("i", f"Shortcut  : Scan [{HOTKEYS['scan']}]   Pilih area [{HOTKEYS['region']}]   Scan ban [{HOTKEYS['scan_ban']}]   Area ban [{HOTKEYS['region_ban']}]")
+        log("i", f"Shortcut  : Scan [{HOTKEYS['scan']}]   Pilih area [{HOTKEYS['region']}]   Scan ban [{HOTKEYS['scan_ban']}]   Area ban [{HOTKEYS['region_ban']}]   Cmd [{HOTKEYS['cmd']}]")
         log("i", f"{_C(90)}Biarkan jendela ini terbuka saat bermain. Tutup untuk berhenti.{_C(0)}\n")
         await asyncio.Future()
 
@@ -1364,7 +1621,7 @@ if __name__ == "__main__":
     ok, err = register_hotkeys(dict(HOTKEYS))
     if not ok:
         log("w", f"Shortcut dari config tidak valid, pakai bawaan: {err}")
-        ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "["})
+        ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k"})
     if _loaded["region"]:
         log("ok", f"Area scan tersimpan dimuat ({region['width']}x{region['height']})" + (f", area ban ({ban_region['width']}x{ban_region['height']})" if _loaded["ban"] and ban_region else ""))
         save_config()                               # salin ke folder pengguna bila sebelumnya masih di folder Bridge

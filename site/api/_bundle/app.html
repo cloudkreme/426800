@@ -29,6 +29,8 @@
     <div class="mg"><div class="mgh">Akun &amp; Alat</div><div class="menu">
       <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
       <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
+      <button class="mrow" onclick="closeSettings();openCmd()"><span class="mi"><span class="ms">terminal</span></span>Command Palette</button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openNotes()"><span class="mi"><span class="ms">sticky_note_2</span></span>Catatan<span id="notesBadge" style="display:none">0</span></button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openShortcuts()"><span class="mi"><span class="ms">keyboard</span></span>Pintasan Keyboard</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Impor &amp; Ekspor</button>
     </div></div>
@@ -458,4 +460,29 @@
     <span id="clnWhere" style="display:none"></span>
   </div>
 </div>
-
+<div id="notesModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this){closeNotes();if(RETSET)openSettings()}">
+  <div class="modal lg" style="overflow:hidden">
+    <div class="mhead"><b class="mtitle">Catatan <span id="notesCnt" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="closeNotes();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="noteadd"><input id="noteIn" type="text" placeholder="Tulis catatan baru…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')noteSubmit()"><button type="button" onclick="noteSubmit()" style="border-color:var(--ok);color:var(--ok)"><span class="ms">add</span> Tambah</button></div>
+    <label class="status noteatt"><input type="checkbox" id="noteAttach" checked> Tempel ke deskripsi match saat ini</label>
+    <div class="notefil"><input id="noteQ" type="search" placeholder="Cari catatan…" autocomplete="off" spellcheck="false" oninput="renderNotes()"><div class="seg" id="noteTabs"></div></div>
+    <div id="notesList" class="notelist"></div>
+    <div class="row notefoot"><button type="button" id="notesClearDone" onclick="noteClearDone()" style="display:none;color:#ff5f7e;border-color:#ff5f7e"><span class="ms">delete_sweep</span> Hapus Yang Selesai</button><button type="button" onclick="closeNotes();openCmd()" style="margin-left:auto"><span class="ms">terminal</span> Command Palette</button></div>
+  </div>
+</div>
+<div id="cmdModal" class="scrim cmdscrim" style="display:none;z-index:34" onclick="if(event.target===this)closeCmd()">
+  <div class="modal lg cmdm" data-hdr="1">
+    <div class="cmdtop">
+      <span class="ms cmdico">terminal</span>
+      <div class="cmdwrap">
+        <div id="cmdHi" class="cmdhi" aria-hidden="true"></div>
+        <input id="cmdIn" type="text" placeholder="Ketik perintah… mis. valid zv qw, trap zv ke dua, catat lawan ban il" autocomplete="off" spellcheck="false" oninput="cmdInput()" onscroll="cmdScroll()" onkeydown="cmdKey(event)">
+      </div>
+      <button type="button" class="sm sq" onclick="closeCmd();openNotes()" title="Buka Catatan"><span class="ms">sticky_note_2</span></button>
+      <button type="button" class="sm sq" onclick="closeCmd()" aria-label="Tutup"><span class="ms">close</span></button>
+    </div>
+    <div id="cmdPrev" class="cmdprev" style="display:none"></div>
+    <div id="cmdList" class="cmdlist"></div>
+    <div class="cmdfoot"><span><kbd>Enter</kbd> jalankan</span><span><kbd>↑</kbd><kbd>↓</kbd> pilih saran</span><span><kbd>Tab</kbd> lengkapi</span><span><kbd>Esc</kbd> tutup</span></div>
+  </div>
+</div>

@@ -293,7 +293,7 @@ function adSeen(v) {
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
   return true;
 }
-function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.ood = []; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); }
+function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.ood = []; AD.note = []; AD.noteIds = []; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); }
 let ADTAB = 'log';
 // ================================ Match: simpan hasil sebelum direset ================================
 // ban hanya ada di mode Ranked; match Normal/Brutal dianggap tanpa ban walau tersimpan dengan ban sisa
@@ -410,7 +410,7 @@ function msOpenSave(id) {
   MSEDIT = id || ''; const m = id ? MATCHES.find(x => x.id === id) : null;
   $('msTitle').textContent = m ? 'Ubah Match' : 'Simpan Match';
   $('msInfo').textContent = '';
-  $('msOpp').value = m ? msOppNorm(m.opp) : ''; $('msDesc').value = m ? m.desc : ''; $('msReplay').value = m ? m.replay : ''; MSRES = m ? m.res : ''; MSFIRST = m ? (m.first || '') : ''; MSMODE = m ? ((m.gm || 'ranked') === 'ranked' ? (msRl(m) ? 'ranked' + msRl(m) : 'ranked') : m.gm) : (msRank() === 'ranked' ? 'ranked' + LEN : msRank()); msResRender(); msFirstRender(); msModeRender(); MSSNAP = msSnap();
+  $('msOpp').value = m ? msOppNorm(m.opp) : ''; $('msDesc').value = m ? m.desc : (AD.note || []).join('\n'); $('msReplay').value = m ? m.replay : ''; MSRES = m ? m.res : ''; MSFIRST = m ? (m.first || '') : ''; MSMODE = m ? ((m.gm || 'ranked') === 'ranked' ? (msRl(m) ? 'ranked' + msRl(m) : 'ranked') : m.gm) : (msRank() === 'ranked' ? 'ranked' + LEN : msRank()); msResRender(); msFirstRender(); msModeRender(); MSSNAP = msSnap();
   $('msModal').style.display = 'flex'; msSug(); setTimeout(() => $('msOpp').focus(), 30);
 }
 // saran nama lawan: muncul di bawah kolom seiring mengetik, diurutkan dari yang paling sering dilawan, lengkap dengan jumlah match
@@ -445,6 +445,7 @@ function msSubmit() {
   const opp = msOppNorm($('msOpp').value), desc = $('msDesc').value.trim(), replay = $('msReplay').value.trim(), wasEdit = !!MSEDIT;
   if (MSEDIT) { const m = MATCHES.find(x => x.id === MSEDIT); if (m) { m.opp = opp; m.res = MSRES; ((g, r) => { m.gm = g; if (g === 'ranked' && r) m.rl = r; else delete m.rl; })(MSMODE.startsWith('ranked') ? 'ranked' : MSMODE, +MSMODE.slice(6)); m.desc = desc; m.replay = replay; if (MSFIRST) { if (m.first !== MSFIRST) delete m.firstAuto; m.first = MSFIRST; } else { delete m.first; delete m.firstAuto; } if (m.firstAuto) { const pf = msPredFirst(m); if (pf) m.first = pf; } } }
   else MATCHES.unshift({ id: 'm' + Date.now().toString(36), ts: new Date().toISOString(), opp, res: MSRES, desc, replay, ...(MSFIRST ? { first: MSFIRST } : {}), gm: MSMODE.startsWith('ranked') ? 'ranked' : MSMODE, ...(+MSMODE.slice(6) ? { rl: +MSMODE.slice(6) } : {}), bans: MSMODE.startsWith('ranked') ? { me: BAN.me.filter(Boolean), opp: BAN.opp.filter(Boolean) } : { me: [], opp: [] }, log: (AD.log || []).map(e => ({ t: e.t, c: e.c, ...(e.w ? { w: e.w } : {}) })), off: AD.off || 0, used: [...used], seen: { ...AD.seen } });
+  if (!wasEdit && ((AD.note && AD.note.length) || (AD.noteIds && AD.noteIds.length))) { if (opp && AD.noteIds && AD.noteIds.length) { const idSet = new Set(AD.noteIds); let nch = false; NOTES.forEach(n => { if (idSet.has(n.id) && !n.opp) { n.opp = opp; nch = true; } }); if (nch) notesSave(); } AD.note = []; AD.noteIds = []; adSave(); if ($('notesModal') && $('notesModal').style.display === 'flex') renderNotes(); }
   msPersist(); msClose(); toast(wasEdit ? 'Match diperbarui' : 'Match disimpan'); MSEDIT = '';
   if ($('msdModal').style.display === 'flex') msdRender();
   if ($('adModal').style.display === 'flex') { if (!wasEdit && ADMAIN === 'now') ADMAIN = 'store'; renderAd(); }
@@ -2071,6 +2072,8 @@ function submitTrap() {
 
 // ---------- pintasan keyboard (bisa dilihat dan diedit) ----------
 const SC_DEFS = [
+  { id: 'cmd', label: 'Command Palette', def: 'Ctrl+K', run: () => openCmd() },
+  { id: 'notes', label: 'Catatan', def: 'Alt+C', run: () => openNotes() },
   { id: 'addWord', label: 'Tambah Kata', def: 'Alt+K', run: () => openAdd() },
   { id: 'addTrap', label: 'Tambah Trap', def: 'Alt+T', run: () => openAddTrap() },
   { id: 'sidebar', label: 'Tampil/Sembunyikan Grup Trap', def: 'Alt+G', run: () => toggleSide() },
@@ -2096,9 +2099,9 @@ function comboOf(e) {                               // ubah kejadian tombol jadi
   parts.push(key); return parts.join('+');
 }
 // ---------- shortcut OCR: global lewat bridge Python, disinkronkan ke bridge.py (config.json) ----------
-const OCR_DEFS = [{ id: 'scan', label: 'Scan OCR', def: '\\' }, { id: 'region', label: 'Pilih Area OCR', def: "'" }, { id: 'scan_ban', label: 'Scan Ban', def: ']' }, { id: 'region_ban', label: 'Pilih Area Ban', def: '[' }];
+const OCR_DEFS = [{ id: 'scan', label: 'Scan OCR', def: '\\' }, { id: 'region', label: 'Pilih Area OCR', def: "'" }, { id: 'scan_ban', label: 'Scan Ban', def: ']' }, { id: 'region_ban', label: 'Pilih Area Ban', def: '[' }, { id: 'cmd', label: 'Command Palette (Di Roblox)', def: 'ctrl+k' }];
 const OCR_MC = {};
-let OCR = Object.assign({ scan: '\\', region: "'", scan_ban: ']', region_ban: '[' }, lsGet('wh_ocrkeys_v1', {})), OCR_REC = null, OCR_PEND = false, OCR_MODS = new Set(), OCR_T = 0;
+let OCR = Object.assign({ scan: '\\', region: "'", scan_ban: ']', region_ban: '[', cmd: 'ctrl+k' }, lsGet('wh_ocrkeys_v1', {})), OCR_REC = null, OCR_PEND = false, OCR_MODS = new Set(), OCR_T = 0;
 const ocrFmt = h => (h || '').split('+').map(p => p.length === 1 ? p.toUpperCase() : p.split(' ').map(w => w.replace(/^./, c => c.toUpperCase())).join(' ')).join('+');
 const OCR_MODN = { Control: 'ctrl', Alt: 'alt', Shift: 'shift', Meta: 'windows' }, OCR_ORD = ['ctrl', 'alt', 'shift', 'windows'];
 const OCR_CODES = { Backslash: '\\', Slash: '/', Period: '.', Comma: ',', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', Space: 'space', Enter: 'enter', Tab: 'tab', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end', PageUp: 'page up', PageDown: 'page down', Insert: 'insert' };
@@ -2409,7 +2412,8 @@ const BR_LOG = [
     'Cegah scan layar lama saat baru ganti giliran: tunggu perubahan layar dan ganti hasil transisi telat tanpa double scan',
     'Kirim kejelasan per huruf dan tingkat kesepakatan baca ulang agar awalan baru 0 solve tidak salah dikoreksi',
     'Pengaman game Roblox: abaikan shortcut scan di luar Roblox, cek kotak putih awalan game, dan opsi Hanya di game Roblox di popup Bridge',
-    'Deteksi geometris khusus awalan huruf I/II/III agar tidak terbaca tunggal oleh OCR'] },
+    'Deteksi geometris khusus awalan huruf I/II/III agar tidak terbaca tunggal oleh OCR',
+    'Overlay Command Palette mengambang di atas Roblox (Ctrl+K) dengan pratinjau NLP langsung dan pengembalian fokus otomatis'] },
   { v: '21', d: '2026-11-10', t: ['Scan pertama dan scan setelah jeda lama dibaca ulang sampai dua bacaan sama'] },
   { v: '20', d: '2026-11-09', t: ['Area scan awalan dan ban melebar saat teks terpotong di tepi', 'Gambar Scan terakhir ban memakai area yang sudah diperluas'] },
   { v: '19', d: '2026-11-09', t: ['Scan yang hasilnya sama dengan sebelumnya ditangkap ulang sampai 1 detik'] },
@@ -2430,6 +2434,7 @@ const WEB_LOG = [
     'Trap Untukku & Adaptif: awalan scan 0–1 solve tetap masuk Adaptif, sorotan putih lembut untuk Trap Habis/0 solve (tebal di Adaptif), kartu kesempatan terakhir berborder solid, dan ikon ∞ untuk balasan diri sendiri',
     'Internet & Kata Luar Kamus: kotak internet 3 kolom ringkas dengan Pernah Terscan di atas, plus popup tinjau akhir match untuk kata luar kamus (Salin Untuk Bot) dan trap belum masuk preset (Preset/Valid/Blacklist)',
     'OCR & Blacklist: cegah eliminasi akibat double scan, validasi awalan 0 solve lewat dataset unggahan lokal, hindari koreksi paksa saat huruf jelas, dan lepas otomatis awalan blacklist setelah muncul bersih >3×',
+    'Command Palette NLP bergaya Todoist (Ctrl+K di web & Roblox) untuk validasi, blacklist, tambah trap/kata, ban, ganti mode, dan Catatan lengkap tanggal/waktu yang otomatis menempel ke deskripsi match',
     'Pemolesan UI: pencarian & ketik lebih responsif, tombol Lipat/Buka sinkron dengan grup, tooltip lebih ringkas, dan jarak garis pemisah Eksplor Kata Baru simetris'] },
   { v: '1.34', d: '2026-12-07', t: [
     'Tampilan diseragamkan: sudut elemen, bobot font, tinggi kontrol sejajar, tombol ikon persegi, dan teks bantu lebih ringkas',
@@ -2909,6 +2914,7 @@ function closeBl() { $('blModal').style.display = 'none'; }
 function openRules() { RM = GM; fillCfg(); $('ruleModal').style.display = 'flex'; }
 function closeRules() { $('ruleModal').style.display = 'none'; }
 function openSettings() {
+  notesBadgeSync();
   const cls = document.body.classList, here = cls.contains('v-db') ? "openDb('base')" : cls.contains('v-kb') ? "setView('kb')" : cls.contains('v-disc') ? "setView('disc')" : '';
   document.querySelectorAll('#setModal .mrow').forEach(r => r.classList.toggle('here', !!here && (r.getAttribute('onclick') || '').includes(here)));
   $('setModal').style.display = 'flex';
@@ -5972,10 +5978,10 @@ function pick(w) {
   usedChanged();
 }
 function resetUsed() {
-  const hadAd = Object.keys(AD.seen).length || ADS.size || (AD.log && AD.log.length);
+  const hadAd = Object.keys(AD.seen).length || ADS.size || (AD.log && AD.log.length) || (AD.note && AD.note.length);
   if (!used.size && !hadAd && !RND.n && !BAN.opp.some(Boolean)) return;
   const pendOod = oodPending(), pendTrap = trapPending();
-  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
+  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], note: [...(AD.note || [])], noteIds: [...(AD.noteIds || [])], off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
   const hasDef = BAN.def.some(Boolean);
   used.clear(); INF.ev = []; adReset(); OOD_PROMPTED.clear(); TRAP_PROMPTED.clear(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
   if (pendOod.length || pendTrap.length) oodPromptIfAny(pendOod, pendTrap);
@@ -5983,7 +5989,7 @@ function resetUsed() {
 function undoUsed() {
   const a = USED_UNDO.pop(); if (!a) { toast('Tidak ada yang dibatalkan'); return; }
   if (a.cleanup) { if (restoreGroups(a.cleanup, 'before')) toast('Dibatalkan'); USED_REDO.push(a); return; }
-  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.log = a.ad.log || []; AD.ood = a.ad.ood || []; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
+  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.log = a.ad.log || []; AD.ood = a.ad.ood || []; AD.note = a.ad.note || []; AD.noteIds = a.ad.noteIds || []; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
   USED_REDO.push(a);
   toast(a.add ? 'Dibatalkan' : `${a.clear.length} kata dipulihkan`); usedChanged();
 }
@@ -6388,7 +6394,7 @@ function onBridgeMsg(m) {
       if (!lowc && !m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);
-      OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}); lsSet('wh_ocrkeys_v1', OCR);
+      OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}, m.cmd ? { cmd: m.cmd } : {}); lsSet('wh_ocrkeys_v1', OCR);
       if (m.ok === false && m.error) toast(m.error); else if (was) toast('Shortcut OCR disimpan');
       applyShortcutTitles(); if ($('scModal').style.display === 'flex') renderShortcuts();
     } else if (m.type === 'bridge_opts') {
@@ -6413,6 +6419,11 @@ function onBridgeMsg(m) {
       CUSTOM = m.words || [];
       if (BASE.length && changed) rebuild();
       if (changed && CUSTOM.length > had && BASE.length) toast('Kata tersimpan');
+    } else if (m.type === 'cmd_preview') {
+      const res = cmdPreviewPayload(m.q || '');
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'cmd_preview_res', id: m.id || 0, ...res }));
+    } else if (m.type === 'cmd_exec') {
+      cmdExec(m.q || '', true);
     } else if (m.type === 'toast') toast(m.message);
   }
 }
@@ -6426,7 +6437,7 @@ document.addEventListener('scroll', e => { if (e.target.classList && e.target.ma
 addEventListener('resize', discFade);
 // ---- tombol Back browser menutup popup (satu lapis), bukan pindah halaman; dari popup yang dibuka lewat Pengaturan kembali ke Pengaturan ----
 let RETSET = false;
-const MOD_OPEN = { bl: () => openBl(), clean: () => openClean(), ad: () => openAd(), ban: () => openBan(), kbign: () => kbIgnOpen(), set: () => openSettings(), sc: () => openShortcuts(), dict: () => openDict(), rule: () => openRules() };
+const MOD_OPEN = { bl: () => openBl(), clean: () => openClean(), ad: () => openAd(), ban: () => openBan(), kbign: () => kbIgnOpen(), set: () => openSettings(), sc: () => openShortcuts(), dict: () => openDict(), rule: () => openRules(), notes: () => openNotes() };
 const hashView = () => { const v = location.hash.split('+')[0]; return v === '#' ? '' : v; }, hashMod = () => location.hash.split('+')[1] || '';
 (function () {
   const mods = [...document.querySelectorAll('[id$="Modal"]')], ORDER = []; let flag = false, ign = 0;
@@ -6512,6 +6523,555 @@ const viewFromHash = () => hashView() === '#eksplor' ? 'disc' : hashView() === '
 addEventListener('popstate', () => setView(viewFromHash(), true));
 if (['#eksplor', '#database', '#kata-baru'].includes(hashView())) setView(viewFromHash(), true);
 { const m0 = hashMod(); if (m0 && MOD_OPEN[m0]) { history.replaceState({ modal: 1 }, '', location.href); modalSetFlag(true); setTimeout(() => { try { MOD_OPEN[m0](); } catch (e) { } }, 900); } }
+
+// ================================ Catatan (Notes) & Auto-Tempel Deskripsi Match ================================
+let NOTES = (lsGet('wh_notes_v1', []) || []).filter(n => n && typeof n.text === 'string');
+let NOTE_TAB = 'all';
+function notesBadgeSync() {
+  const b = $('notesBadge'); if (!b) return;
+  const n = NOTES.filter(x => !x.done).length;
+  b.textContent = n; b.style.display = n ? '' : 'none';
+}
+function notesSave() { lsSet('wh_notes_v1', NOTES); notesBadgeSync(); }
+function curModeTag() {
+  const gm = msRank(), rl = gm === 'ranked' ? LEN : 0;
+  return { mode: msModeLbl({ gm, rl }), col: msModeCol({ gm, rl }) };
+}
+function noteAdd(text, attachMatch = true) {
+  const t = String(text || '').trim(); if (!t) return null;
+  const mt = curModeTag();
+  const item = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text: t, ts: new Date().toISOString(), done: false, mode: mt.mode, col: mt.col, opp: '' };
+  NOTES.unshift(item); notesSave();
+  if (attachMatch) {
+    if (!Array.isArray(AD.note)) AD.note = [];
+    if (!Array.isArray(AD.noteIds)) AD.noteIds = [];
+    AD.note.push(t); AD.noteIds.push(item.id); adSave();
+  }
+  if ($('notesModal') && $('notesModal').style.display === 'flex') renderNotes();
+  return item;
+}
+function openNotes() {
+  if ($('notesModal').style.display === 'flex') { closeNotes(); return; }
+  if ($('noteQ')) $('noteQ').value = '';
+  renderNotes(); $('notesModal').style.display = 'flex';
+  setTimeout(() => $('noteIn') && $('noteIn').focus(), 30);
+}
+function closeNotes() { $('notesModal').style.display = 'none'; }
+function noteTab(t) { NOTE_TAB = t; renderNotes(); }
+function noteSubmit() {
+  const inp = $('noteIn'); if (!inp) return;
+  const t = inp.value.trim(); if (!t) return;
+  const att = $('noteAttach') ? $('noteAttach').checked : true;
+  noteAdd(t, att); inp.value = ''; inp.focus();
+  toast(att ? 'Catatan disimpan & ditempel ke deskripsi match' : 'Catatan disimpan');
+}
+function noteToggle(id) {
+  const n = NOTES.find(x => x.id === id); if (!n) return;
+  n.done = !n.done; notesSave(); renderNotes();
+}
+function noteEdit(id) {
+  const n = NOTES.find(x => x.id === id); if (!n) return;
+  const v = prompt('Ubah catatan:', n.text); if (v === null) return;
+  const t = v.trim(); if (!t) return;
+  const idx = (AD.noteIds || []).indexOf(id);
+  if (idx >= 0 && Array.isArray(AD.note) && AD.note[idx] === n.text) { AD.note[idx] = t; adSave(); }
+  n.text = t; notesSave(); renderNotes(); toast('Catatan diperbarui');
+}
+function noteAttachToggle(id) {
+  const n = NOTES.find(x => x.id === id); if (!n) return;
+  if (!Array.isArray(AD.note)) AD.note = [];
+  if (!Array.isArray(AD.noteIds)) AD.noteIds = [];
+  const i = AD.noteIds.indexOf(id);
+  if (i >= 0) { AD.noteIds.splice(i, 1); const ti = AD.note.indexOf(n.text); if (ti >= 0) AD.note.splice(ti, 1); adSave(); toast('Dilepas dari deskripsi match ini'); }
+  else { AD.noteIds.push(id); AD.note.push(n.text); adSave(); toast('Ditempel ke deskripsi match ini'); }
+  renderNotes();
+}
+function noteCopy(id) {
+  const n = NOTES.find(x => x.id === id); if (!n) return;
+  navigator.clipboard?.writeText(n.text); toast('Catatan disalin');
+}
+function noteDel(id) {
+  const n = NOTES.find(x => x.id === id); if (!n) return;
+  NOTES = NOTES.filter(x => x.id !== id); notesSave();
+  const i = (AD.noteIds || []).indexOf(id);
+  if (i >= 0) { AD.noteIds.splice(i, 1); const ti = (AD.note || []).indexOf(n.text); if (ti >= 0) AD.note.splice(ti, 1); adSave(); }
+  renderNotes(); toast('Catatan dihapus');
+}
+function noteClearDone() {
+  const cnt = NOTES.filter(x => x.done).length; if (!cnt) return;
+  if (!confirm(`Hapus ${cnt} catatan yang sudah selesai?`)) return;
+  const rm = new Set(NOTES.filter(x => x.done).map(x => x.id));
+  NOTES = NOTES.filter(x => !x.done); notesSave();
+  if (Array.isArray(AD.noteIds) && AD.noteIds.some(id => rm.has(id))) {
+    const keepN = [], keepI = [];
+    AD.noteIds.forEach((id, k) => { if (!rm.has(id)) { keepI.push(id); if (AD.note && AD.note[k] !== undefined) keepN.push(AD.note[k]); } });
+    AD.noteIds = keepI; AD.note = keepN; adSave();
+  }
+  renderNotes(); toast(`${cnt} catatan dihapus`);
+}
+function renderNotes() {
+  const list = $('notesList'); if (!list) return;
+  const q = ($('noteQ') ? $('noteQ').value : '').trim().toLowerCase();
+  const actN = NOTES.filter(x => !x.done).length, doneN = NOTES.length - actN;
+  if ($('notesCnt')) $('notesCnt').textContent = NOTES.length ? `(${actN} aktif · ${NOTES.length} total)` : '';
+  if ($('noteTabs')) {
+    $('noteTabs').innerHTML = [['all', `Semua (${NOTES.length})`], ['open', `Aktif (${actN})`], ['done', `Selesai (${doneN})`]]
+      .map(([k, l]) => `<button type="button" class="dbt${NOTE_TAB === k ? ' active' : ''}" onclick="noteTab('${k}')">${l}</button>`).join('');
+  }
+  if ($('notesClearDone')) $('notesClearDone').style.display = doneN ? '' : 'none';
+  const attSet = new Set(AD.noteIds || []);
+  const rows = NOTES.filter(n => {
+    if (NOTE_TAB === 'open' && n.done) return false;
+    if (NOTE_TAB === 'done' && !n.done) return false;
+    if (q && !n.text.toLowerCase().includes(q) && !(n.opp || '').toLowerCase().includes(q) && !(n.mode || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (!rows.length) {
+    list.innerHTML = `<div class="status" style="padding:18px 8px;text-align:center">${NOTES.length ? 'Tidak ada catatan yang cocok.' : 'Belum ada catatan. Ketik di atas atau tekan Ctrl+K.'}</div>`;
+    return;
+  }
+  list.innerHTML = rows.map(n => {
+    const att = attSet.has(n.id);
+    return `<div class="noteit${n.done ? ' done' : ''}">
+      <button type="button" class="notechk" onclick="noteToggle('${n.id}')" title="${n.done ? 'Tandai belum selesai' : 'Tandai selesai'}"><span class="ms">${n.done ? 'check_circle' : 'radio_button_unchecked'}</span></button>
+      <div class="notebody">
+        <div class="notetxt">${esc(n.text)}</div>
+        <div class="notemeta">
+          <span>${esc(msDate(n.ts))}</span>
+          ${n.mode ? `<span class="notetag" style="--tc:${n.col || 'var(--mute)'}">${esc(n.mode)}</span>` : ''}
+          ${n.opp ? `<span class="notetag" style="--tc:#a78bfa">vs ${esc(msOppNorm(n.opp))}</span>` : ''}
+          ${att ? '<span class="notetag" style="--tc:#3dffb0">Match ini</span>' : ''}
+        </div>
+      </div>
+      <div class="noteacts">
+        <button type="button" onclick="noteAttachToggle('${n.id}')" title="${att ? 'Lepas dari deskripsi match ini' : 'Tempel ke deskripsi match ini'}" style="${att ? 'color:var(--ok)' : ''}"><span class="ms">push_pin</span></button>
+        <button type="button" onclick="noteEdit('${n.id}')" title="Ubah"><span class="ms">edit</span></button>
+        <button type="button" onclick="noteCopy('${n.id}')" title="Salin"><span class="ms">content_copy</span></button>
+        <button type="button" class="bad" onclick="noteDel('${n.id}')" title="Hapus"><span class="ms">delete</span></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+notesBadgeSync();
+
+// ================================ Command Palette NLP (Todoist-style, Ctrl+K) ================================
+const CMD_CONN = new Set(['dan', 'sama', 'serta', 'atau', 'juga', 'yang', 'dong', 'nih', 'deh', 'aja']);
+const CMD_EXAMPLES = [
+  { ico: 'check_circle', col: '#3dffb0', title: 'Validasi Trap', desc: 'Tandai awalan valid & lepas dari blacklist', ex: 'valid zv qw', fill: 'valid ' },
+  { ico: 'playlist_add', col: '#ffcc44', title: 'Tambah Trap Ke Grup', desc: 'Bisa sebut #nomor, nama grup, atau @preset', ex: 'trap zv ke dua', fill: 'trap ' },
+  { ico: 'block', col: '#ff5f7e', title: 'Blacklist Awalan', desc: 'Masukkan awalan tidak bisa spawn ke blacklist', ex: 'bl zx qw', fill: 'bl ' },
+  { ico: 'lock_open', col: '#60a5fa', title: 'Lepas Blacklist', desc: 'Keluarkan awalan dari blacklist', ex: 'lepas bl zx', fill: 'lepas bl ' },
+  { ico: 'menu_book', col: '#a78bfa', title: 'Tambah Kata Kamus', desc: 'Tambahkan kata baru ke kata tambahan', ex: 'kata abcd efgh', fill: 'kata ' },
+  { ico: 'sticky_note_2', col: '#38bdf8', title: 'Simpan Catatan', desc: 'Masuk ke Catatan + otomatis nempel ke deskripsi match', ex: 'catat lawan ban il', fill: 'catat ' },
+  { ico: 'gavel', col: '#ff9f43', title: 'Tambah Ban Awalan', desc: 'Catat ban lawan atau ban kamu', ex: 'ban lawan ng il', fill: 'ban lawan ' },
+  { ico: 'tune', col: '#c084fc', title: 'Ganti Mode / Aksi Cepat', desc: 'mode normal, brutal, ranked 5/6/7, cari, reset, simpan', ex: 'ranked 6', fill: 'ranked ' },
+];
+let CMD_HIST = (lsGet('wh_cmdhist_v1', []) || []).slice(0, 6);
+let CMD_SEL = -1, CMD_SUGS = [];
+function cmdHistPush(q) {
+  const t = q.trim(); if (!t) return;
+  CMD_HIST = [t, ...CMD_HIST.filter(x => x !== t)].slice(0, 6);
+  lsSet('wh_cmdhist_v1', CMD_HIST);
+}
+function cmdTokSpans(raw, offset, minL = 1, maxL = 7) {
+  const out = [], seen = new Set(), re = /[a-zA-Z]+/g; let m;
+  while ((m = re.exec(raw)) !== null) {
+    const w = m[0].toLowerCase();
+    if (CMD_CONN.has(w)) continue;
+    if (w.length < minL || w.length > maxL) continue;
+    out.push({ w, s: offset + m.index, e: offset + m.index + m[0].length, dup: seen.has(w) });
+    seen.add(w);
+  }
+  return out;
+}
+function cmdFindPreset(name) {
+  const list = (PRE[GM] && PRE[GM].list) || [];
+  if (!name) return list.find(p => p.id === PRE[GM].active) || list[0] || null;
+  const q = name.toLowerCase().trim();
+  return list.find(p => p.name.toLowerCase() === q) || list.find(p => p.name.toLowerCase().startsWith(q)) || list.find(p => p.name.toLowerCase().includes(q)) || null;
+}
+function cmdFindGroup(preset, spec) {
+  const gs = (preset && preset.groups) || GROUPS;
+  if (!spec) {
+    if (!gs.length) return { idx: 'new', name: '+ Grup Baru', col: '#3dffb0' };
+    const i = Math.min(LASTGRP, gs.length - 1);
+    return { idx: i, name: `#${i + 1}${gs[i].name ? ' ' + gs[i].name : ''}`, col: gs[i].color || PALETTE[i % PALETTE.length] };
+  }
+  const q = spec.toLowerCase().trim().replace(/^#/, '');
+  if (/^(\+?baru|new|grup\s+baru)$/.test(q)) return { idx: 'new', name: '+ Grup Baru', col: '#3dffb0' };
+  if (/^\d+$/.test(q)) {
+    const i = +q - 1;
+    if (i >= 0 && i < gs.length) return { idx: i, name: `#${i + 1}${gs[i].name ? ' ' + gs[i].name : ''}`, col: gs[i].color || PALETTE[i % PALETTE.length] };
+    return null;
+  }
+  const exact = gs.findIndex(g => (g.name || '').toLowerCase() === q);
+  const starts = exact >= 0 ? exact : gs.findIndex(g => (g.name || '').toLowerCase().startsWith(q));
+  const inc = starts >= 0 ? starts : gs.findIndex(g => (g.name || '').toLowerCase().includes(q));
+  if (inc >= 0) return { idx: inc, name: `#${inc + 1}${gs[inc].name ? ' ' + gs[inc].name : ''}`, col: gs[inc].color || PALETTE[inc % PALETTE.length] };
+  return null;
+}
+function cmdAddSpans(spans, s, e, c) { if (e > s) spans.push({ s, e, c }); }
+function cmdParse(raw) {
+  const src = String(raw || ''), trimmed = src.trim(), lead = src.indexOf(trimmed);
+  if (!trimmed) return { kind: 'empty', ok: false, spans: [] };
+  const spans = []; let m;
+
+  if (/^(?:catatan|notes?|memo|(?:buka|lihat)\s+catatan)$/i.test(trimmed)) {
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#38bdf8');
+    return { kind: 'openNotes', ok: true, badge: 'Catatan', color: '#38bdf8', title: 'Buka Daftar Catatan', sub: `${NOTES.filter(x => !x.done).length} aktif · ${NOTES.length} total`, chips: [], spans };
+  }
+  if (/^(?:reset|reset\s+terpakai|clear\s+used)$/i.test(trimmed)) {
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
+    return { kind: 'reset', ok: true, badge: 'Reset', color: '#ff9f43', title: 'Reset Kata Terpakai', sub: `${used.size} kata terpakai akan direset`, chips: [], spans };
+  }
+  if (/^(?:putus|putus\s+rantai|awalan\s+baru)$/i.test(trimmed)) {
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#c084fc');
+    return { kind: 'newstart', ok: true, badge: 'Rantai', color: '#c084fc', title: 'Putus Rantai Scan', sub: 'Scan berikutnya dihitung sebagai awalan baru', chips: [], spans };
+  }
+  if (/^(?:simpan|simpan\s+match|save\s+match)$/i.test(trimmed)) {
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#3dffb0');
+    return { kind: 'savematch', ok: true, badge: 'Match', color: '#3dffb0', title: 'Buka Simpan Match', sub: (AD.note && AD.note.length) ? `${AD.note.length} catatan match siap ditempel ke deskripsi` : 'Simpan log & statistik match sekarang', chips: [], spans };
+  }
+  if (/^(?:buka\s+)?(?:bl|blacklist)$/i.test(trimmed)) {
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#ff5f7e');
+    return { kind: 'openBl', tab: 'bl', ok: true, badge: 'Blacklist', color: '#ff5f7e', title: 'Buka Blacklist Trap', sub: `${BL.size} awalan di blacklist`, chips: [], spans };
+  }
+  if (/^(?:buka\s+)?(?:valid|valid\s+trap)$/i.test(trimmed)) {
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#3dffb0');
+    return { kind: 'openBl', tab: 'seen', ok: true, badge: 'Valid', color: '#3dffb0', title: 'Buka Daftar Trap Valid', sub: `${VALIDM.size} awalan valid`, chips: [], spans };
+  }
+  if ((m = trimmed.match(/^(?:mode\s+)?(normal|brutal)$/i))) {
+    const modeV = m[1].toLowerCase(), col = modeV === 'normal' ? '#ffcc44' : '#ff9f43';
+    cmdAddSpans(spans, lead, lead + trimmed.length, col);
+    return { kind: 'mode', mode: modeV, ok: true, badge: 'Mode', color: col, title: `Ganti Mode → ${modeV === 'normal' ? 'Normal' : 'Brutal'}`, sub: modeV === 'normal' ? 'Awalan maks 3 huruf' : 'Awalan maks 5 huruf, tanpa ban', chips: [], spans };
+  }
+  if ((m = trimmed.match(/^(?:mode\s+)?ranked(?:\s*(5|6|7|normal|legend|mythic))?$/i))) {
+    const arg = (m[1] || '').toLowerCase();
+    const n = arg === '5' || arg === 'normal' ? 5 : arg === '6' || arg === 'legend' ? 6 : arg === '7' || arg === 'mythic' ? 7 : 0;
+    const col = n ? ({ 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[n]) : '#ff5f7e';
+    cmdAddSpans(spans, lead, lead + trimmed.length, col);
+    return { kind: 'mode', mode: 'ranked', len: n, ok: true, badge: 'Mode', color: col, title: n ? `Ganti Mode → Ranked (${RNAME[n]})` : 'Ganti Mode → Ranked', sub: n ? `Awalan maks ${n} huruf` : `Ranked (${RNAME[LEN]})`, chips: [], spans };
+  }
+  if ((m = trimmed.match(/^(?:hapus|kosongkan|clear)\s+ban(?:\s+(lawan|opp|musuh|semua|all))?$/i))) {
+    const oppOnly = /^(lawan|opp|musuh)$/i.test(m[1] || '');
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
+    return { kind: 'clearBan', oppOnly, ok: true, badge: 'Ban', color: '#ff9f43', title: oppOnly ? 'Kosongkan Ban Lawan' : 'Kosongkan Semua Ban', sub: 'Perbarui daftar ban aktif', chips: [], spans };
+  }
+  if ((m = trimmed.match(/^(cari|search|awalan)\s+([a-zA-Z]{1,7})$/i))) {
+    const q = m[2].toLowerCase();
+    cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
+    cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#38bdf8');
+    return { kind: 'search', dir: 'start', q, ok: true, badge: 'Cari', color: '#3dffb0', title: `Cari Awalan “${q}”`, sub: `${startCount(q).toLocaleString('id-ID')} kata di kamus`, chips: [q], spans };
+  }
+  if ((m = trimmed.match(/^(akhiran|end|ekor)\s+([a-zA-Z]{1,7})$/i))) {
+    const q = m[2].toLowerCase();
+    cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
+    cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#38bdf8');
+    return { kind: 'search', dir: 'end', q, ok: true, badge: 'Cari', color: '#3dffb0', title: `Cari Akhiran “${q}”`, sub: `${endCount(q).toLocaleString('id-ID')} kata di kamus`, chips: [q], spans };
+  }
+  if ((m = trimmed.match(/^(note|notes|catat|catatan|ingetin|ingat|ingatkan|memo|n(?=\s*[:\-]|\s+))\s*[:\-]?\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#38bdf8');
+    const body = m[2].trim();
+    return { kind: 'note', ok: !!body, text: body, badge: 'Catatan', color: '#38bdf8', title: body, sub: 'Simpan ke Catatan + tempel ke deskripsi match saat ini', chips: ['+ Deskripsi Match'], spans };
+  }
+  if ((m = trimmed.match(/^(unbl|unblacklist|(?:lepas|hapus|keluarin|keluarkan|batal)\s+(?:bl|blacklist))\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
+    return { kind: 'unbl', ok: items.length > 0, items, badge: 'Lepas BL', color: '#60a5fa', title: items.length ? `Lepas ${items.length} Awalan Dari Blacklist` : 'Ketik awalan yang mau dilepas', sub: items.length ? items.join(', ') : 'Contoh: lepas bl zx qw', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(lepas|hapus|keluarin|keluarkan)\s+(.+?)\s+((?:dari\s+)?(?:bl|blacklist))$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
+    cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#60a5fa');
+    if (items.length) return { kind: 'unbl', ok: true, items, badge: 'Lepas BL', color: '#60a5fa', title: `Lepas ${items.length} Awalan Dari Blacklist`, sub: items.join(', '), chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(valid|validin|validasi|val|tandai\s+valid)\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
+    return { kind: 'valid', ok: items.length > 0, items, badge: 'Valid', color: '#3dffb0', title: items.length ? `Tandai ${items.length} Awalan Valid` : 'Ketik awalan yang mau divalidasi', sub: items.length ? 'Masuk daftar Valid & otomatis lepas dari blacklist' : 'Contoh: valid zv qw', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh|tandai)\s+(.+?)\s+((?:ke|jadi|sebagai)\s+valid(?:\s+trap)?)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
+    cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#3dffb0');
+    if (items.length) return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: `Tandai ${items.length} Awalan Valid`, sub: 'Masuk daftar Valid & otomatis lepas dari blacklist', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(.+?)\s+((?:gak|ga|nggak|ngga|tidak|tdk)\s+(?:bisa\s+)?(?:spawn|muncul)|blacklist)$/i))) {
+    const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
+    if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^[a-zA-Z]{1,7}$/.test(w))) {
+      const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
+      if (items.length) {
+        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
+        cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#ff5f7e');
+        return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: `Masukkan ${items.length} Awalan Ke Blacklist`, sub: 'Dikeluarkan dari daftar valid & masuk blacklist', chips: items, spans };
+      }
+    }
+  }
+  if ((m = trimmed.match(/^(.+?)\s+(bisa\s+(?:spawn|muncul)|valid)$/i))) {
+    const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
+    if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^[a-zA-Z]{1,7}$/.test(w))) {
+      const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
+      if (items.length) {
+        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
+        cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#3dffb0');
+        return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: `Tandai ${items.length} Awalan Valid`, sub: 'Masuk daftar Valid & otomatis lepas dari blacklist', chips: items, spans };
+      }
+    }
+  }
+  if ((m = trimmed.match(/^(bl|blacklist|blokir|blok)\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
+    return { kind: 'bl', ok: items.length > 0, items, badge: 'Blacklist', color: '#ff5f7e', title: items.length ? `Masukkan ${items.length} Awalan Ke Blacklist` : 'Ketik awalan yang mau diblacklist', sub: items.length ? 'Dikeluarkan dari daftar valid & masuk blacklist' : 'Contoh: bl zx qw', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh)\s+(.+?)\s+((?:ke|jadi)\s+(?:bl|blacklist))$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
+    cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#ff5f7e');
+    if (items.length) return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: `Masukkan ${items.length} Awalan Ke Blacklist`, sub: 'Dikeluarkan dari daftar valid & masuk blacklist', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^((?:(?:tambah|tambahin|masukin|masukkan)\s+)?(?:kata|word|kamus))\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#a78bfa');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 2, 40), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#a78bfa'));
+    const fresh = items.filter(w => !WSET.has(w));
+    return { kind: 'word', ok: items.length > 0, items, fresh, badge: 'Kata', color: '#a78bfa', title: items.length ? `Tambah ${fresh.length} Kata Ke Kamus` : 'Ketik kata yang mau ditambahkan', sub: items.length ? (fresh.length < items.length ? `${items.length - fresh.length} sudah ada di kamus` : 'Masuk ke Kata Tambahan') : 'Contoh: kata abcd efgh', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(ban\s+(lawan|opp|musuh|aku|saya|me|kamu))\s+(.+)$/i))) {
+    const side = /^(lawan|opp|musuh)$/i.test(m[2]) ? 'opp' : 'me';
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff9f43');
+    const bodyStart = lead + trimmed.indexOf(m[3], m[1].length);
+    const toks = cmdTokSpans(m[3], bodyStart, 2, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff9f43'));
+    return { kind: 'ban', side, ok: items.length > 0, items, badge: side === 'opp' ? 'Ban Lawan' : 'Ban Kamu', color: '#ff9f43', title: items.length ? `Tambah ${items.length} Ban ${side === 'opp' ? 'Lawan' : 'Kamu'}` : 'Ketik awalan ban (min. 2 huruf)', sub: items.length ? items.join(', ') : 'Contoh: ban lawan ng il', chips: items, spans };
+  }
+  let trapHead = null, trapBody = '', trapOff = 0;
+  if ((m = trimmed.match(/^((?:(?:tambah|tambahin|masukin|masukkan)\s+)?trap)\s+(.+)$/i))) {
+    trapHead = m[1]; trapBody = m[2]; trapOff = lead + trimmed.indexOf(m[2], m[1].length);
+  } else if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh)\s+(.+?)\s+(?=(?:ke\s+|#|@|grup\s+|preset\s+))(.+)$/i))) {
+    trapHead = m[1]; trapBody = m[2] + ' ' + m[3]; trapOff = lead + trimmed.indexOf(m[2], m[1].length);
+  }
+  if (trapHead) {
+    let work = trapBody, presetSpec = '', grpSpec = '';
+    const tagSpans = [];
+    const take = (re, kind) => {
+      const hit = work.match(re); if (!hit) return;
+      const idx = hit.index, full = hit[0];
+      if (kind === 'pre') presetSpec = hit[1].trim(); else grpSpec = hit[1].trim();
+      tagSpans.push({ kind, s: trapOff + idx, e: trapOff + idx + full.length });
+      work = work.slice(0, idx) + ' '.repeat(full.length) + work.slice(idx + full.length);
+    };
+    take(/@([^\s#@]+)/i, 'pre');
+    take(/\bpreset\s+([^\s#@]+)/i, 'pre');
+    take(/#([^\s#@]+)/i, 'grp');
+    take(/\b(?:ke\s+grup|grup)\s+([^\s#@]+)/i, 'grp');
+    take(/\bke\s+([^\s#@]+(?:\s+baru)?)\s*$/i, 'grp');
+    const preObj = cmdFindPreset(presetSpec), grpObj = preObj ? cmdFindGroup(preObj, grpSpec) : null;
+    const col = (grpObj && grpObj.col) || '#ffcc44';
+    cmdAddSpans(spans, lead, lead + trapHead.length, col);
+    tagSpans.forEach(t => cmdAddSpans(spans, t.s, t.e, t.kind === 'pre' ? '#c084fc' : col));
+    const toks = cmdTokSpans(work, trapOff, 1, MAXABS[GM]), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, col));
+    const err = presetSpec && !preObj ? `Preset “${presetSpec}” tidak ditemukan` : grpSpec && !grpObj ? `Grup “${grpSpec}” tidak ditemukan` : !items.length ? `Ketik akhiran trap (maks ${MAXABS[GM]} huruf)` : '';
+    const dst = preObj && grpObj ? `${preObj.name} · ${grpObj.name}` : '';
+    return {
+      kind: 'trap', ok: !err && items.length > 0, items, presetId: preObj ? preObj.id : '', groupIdx: grpObj ? grpObj.idx : 0,
+      badge: 'Trap', color: err ? '#ff5f7e' : col, title: err || `Tambah ${items.length} Trap → ${grpObj.name}`,
+      sub: err ? 'Coba #1, nama grup, atau #baru' : `${dst} (otomatis lepas dari blacklist jika ada)`,
+      chips: [...items, ...(grpObj ? [grpObj.name] : []), ...(preObj && presetSpec ? ['@' + preObj.name] : [])], spans
+    };
+  }
+  return { kind: 'note', implicit: true, ok: true, text: trimmed, badge: 'Catatan', color: '#38bdf8', title: trimmed, sub: 'Simpan ke Catatan + tempel ke deskripsi match saat ini', chips: ['+ Deskripsi Match'], spans: [] };
+}
+
+function cmdHighlight(raw, spans) {
+  if (!raw) return '';
+  const sorted = (spans || []).filter(x => x.e > x.s).sort((a, b) => a.s - b.s);
+  let out = '', cur = 0;
+  for (const sp of sorted) {
+    if (sp.s < cur) continue;
+    if (sp.s > cur) out += esc(raw.slice(cur, sp.s));
+    out += `<mark style="--hc:${sp.c}">${esc(raw.slice(sp.s, sp.e))}</mark>`;
+    cur = sp.e;
+  }
+  if (cur < raw.length) out += esc(raw.slice(cur));
+  return out;
+}
+function cmdPreviewPayload(raw) {
+  const p = cmdParse(raw);
+  if (p.kind === 'empty') return { badge: 'Siap', color: '#3dffb0', title: 'Ketik perintah atau catatan…', sub: 'valid zv · trap zv ke dua · bl zx · kata abcd · catatan bebas', ok: false };
+  return { badge: p.badge || 'Info', color: p.color || '#3dffb0', title: p.title || '', sub: p.sub || '', ok: !!p.ok };
+}
+function cmdExec(raw, fromBridge = false) {
+  const p = cmdParse(raw);
+  if (!p.ok) { if (p.title) toast(p.title); return false; }
+  cmdHistPush(raw);
+  if (p.kind === 'note') {
+    noteAdd(p.text, true);
+    toast(fromBridge ? `Catatan disimpan: ${p.text.slice(0, 42)}` : 'Catatan disimpan & ditempel ke deskripsi match');
+    return true;
+  }
+  if (p.kind === 'openNotes') { openNotes(); return true; }
+  if (p.kind === 'reset') { resetUsed(); return true; }
+  if (p.kind === 'newstart') { INF.prev = ''; INF.at = 0; toast('Rantai scan diputus. Scan berikutnya dihitung awalan baru'); return true; }
+  if (p.kind === 'savematch') { msOpenSave(); return true; }
+  if (p.kind === 'openBl') { openBlTab(p.tab); return true; }
+  if (p.kind === 'mode') { if (p.mode === 'ranked' && p.len) setLen(p.len); else { setGameMode(p.mode); toast(`Mode ${p.mode === 'normal' ? 'Normal' : p.mode === 'brutal' ? 'Brutal' : 'Ranked'}`); } return true; }
+  if (p.kind === 'clearBan') { if (p.oppOnly) banClearOpp(); else banClearAll(); return true; }
+  if (p.kind === 'search') { if (p.dir === 'end') discOpenEnd(p.q); else discOpen(p.q); return true; }
+  if (p.kind === 'valid') {
+    p.items.forEach(t => { VALIDM.delete(t); VALIDM.add(t); BL.delete(t); delete BL_HIT[t]; CONF[t] = Math.max(CONF[t] || 0, 1); });
+    blHitSave(); validSave(); confSave(); blRefresh();
+    toast(p.items.length === 1 ? `“${p.items[0]}” ditandai valid` : `${p.items.length} trap ditandai valid`);
+    return true;
+  }
+  if (p.kind === 'bl') {
+    p.items.forEach(t => { BL.delete(t); BL.add(t); VALIDM.delete(t); delete BL_HIT[t]; });
+    blHitSave(); validSave(); blRefresh();
+    toast(p.items.length === 1 ? `“${p.items[0]}” masuk blacklist` : `${p.items.length} trap masuk blacklist`);
+    return true;
+  }
+  if (p.kind === 'unbl') {
+    p.items.forEach(t => { BL.delete(t); delete BL_HIT[t]; });
+    blHitSave(); blRefresh();
+    toast(p.items.length === 1 ? `“${p.items[0]}” dilepas dari blacklist` : `${p.items.length} trap dilepas dari blacklist`);
+    return true;
+  }
+  if (p.kind === 'word') {
+    const fresh = p.items.filter(w => !WSET.has(w));
+    if (!fresh.length) { toast('Semua kata sudah ada di kamus'); return true; }
+    if (!CLOUD && (!ws || ws.readyState !== 1)) { toast('Bridge belum jalan'); return false; }
+    fresh.forEach(w => DB.recent.add(w));
+    dbRun([{ tab: 'custom', remove: [], add: fresh }], `${fresh.length} kata ditambahkan`);
+    return true;
+  }
+  if (p.kind === 'ban') {
+    const cur = (BAN[p.side] || []).filter(Boolean);
+    let added = 0;
+    for (const w of p.items) { if (!cur.includes(w) && cur.length < BAN_SLOTS) { cur.push(w); added++; } }
+    BAN[p.side] = cur; banChanged();
+    if ($('banModal') && $('banModal').style.display === 'flex') banRender();
+    toast(added ? `${added} ban ${p.side === 'opp' ? 'lawan' : 'kamu'} ditambahkan` : 'Ban sudah ada atau slot penuh');
+    return true;
+  }
+  if (p.kind === 'trap') {
+    const pre = (PRE[GM] && PRE[GM].list || []).find(x => x.id === p.presetId);
+    if (!pre) { toast('Preset tidak ditemukan'); return false; }
+    let gi;
+    if (p.groupIdx === 'new' || !pre.groups.length) {
+      pre.groups.push({ name: '', color: PALETTE[pre.groups.length % PALETTE.length], suffixes: [] });
+      gi = pre.groups.length - 1;
+    } else gi = Math.min(+p.groupIdx || 0, pre.groups.length - 1);
+    let blCh = false;
+    p.items.forEach(t => {
+      pre.groups.forEach(g => { g.suffixes = g.suffixes.filter(s => s !== t); });
+      pre.groups[gi].suffixes.push(t);
+      if (BL.has(t)) { BL.delete(t); delete BL_HIT[t]; blCh = true; }
+    });
+    if (blCh) { blHitSave(); blSave(); }
+    if (pre.id === PRE[GM].active) { LASTGRP = gi; GROUPS = pre.groups; changed(); } else saveGroups();
+    renderPresetBar();
+    const g = pre.groups[gi], gn = `#${gi + 1}${g.name ? ' ' + g.name : ''}`;
+    toast(p.items.length === 1 ? `“${p.items[0]}” → ${pre.name} (${gn})` : `${p.items.length} trap → ${pre.name} (${gn})`);
+    return true;
+  }
+  return false;
+}
+function openCmd() {
+  const m = $('cmdModal'); if (!m) return;
+  if (m.style.display === 'flex') { closeCmd(); return; }
+  $('cmdIn').value = ''; CMD_SEL = -1; cmdInput();
+  m.style.display = 'flex';
+  setTimeout(() => $('cmdIn').focus(), 20);
+}
+function closeCmd() { const m = $('cmdModal'); if (m) m.style.display = 'none'; }
+function cmdScroll() { const hi = $('cmdHi'), inp = $('cmdIn'); if (hi && inp) hi.scrollLeft = inp.scrollLeft; }
+function cmdPickSug(i) {
+  const s = CMD_SUGS[i]; if (!s) return;
+  if (s.run) { closeCmd(); cmdExec(s.run); return; }
+  const inp = $('cmdIn'); inp.value = s.fill || ''; CMD_SEL = -1; cmdInput(); inp.focus();
+  try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) { }
+}
+function cmdRenderSugs(raw, parsed) {
+  const box = $('cmdList'); if (!box) return;
+  const q = raw.trim().toLowerCase();
+  CMD_SUGS = []; let html = '';
+  if (!q) {
+    if (CMD_HIST.length) {
+      html += '<div class="cmdsec">Terbaru</div>';
+      CMD_HIST.slice(0, 4).forEach(h => {
+        const idx = CMD_SUGS.length, hp = cmdParse(h);
+        CMD_SUGS.push({ run: h, fill: h });
+        html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${hp.color || 'var(--mute)'}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">history</span><span class="cmdrt"><b>${esc(h)}</b><small>${esc(hp.title || '')}</small></span><span class="cmdex">${esc(hp.badge || '')}</span></button>`;
+      });
+    }
+    html += '<div class="cmdsec">Perintah NLP</div>';
+    CMD_EXAMPLES.forEach(ex => {
+      const idx = CMD_SUGS.length;
+      CMD_SUGS.push({ fill: ex.fill });
+      html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${ex.col}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">${ex.ico}</span><span class="cmdrt"><b>${esc(ex.title)}</b><small>${esc(ex.desc)}</small></span><span class="cmdex">${esc(ex.ex)}</span></button>`;
+    });
+  } else if (parsed.kind === 'trap' && GROUPS.length) {
+    html += '<div class="cmdsec">Pilih Grup Tujuan (Klik atau Tab)</div>';
+    GROUPS.slice(0, 8).forEach((g, i) => {
+      const idx = CMD_SUGS.length, nm = `#${i + 1}${g.name ? ' ' + g.name : ''}`;
+      const base = raw.replace(/\s+(?:#[^\s#@]+|(?:ke\s+grup|grup|ke)\s+[^\s#@]+)\s*$/i, '').trim();
+      CMD_SUGS.push({ fill: `${base} #${i + 1}` });
+      html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${gcolor(i)}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">folder</span><span class="cmdrt"><b style="color:${gcolor(i)}">${esc(nm)}</b><small>${g.suffixes.length} trap</small></span><span class="cmdex">#${i + 1}</span></button>`;
+    });
+  } else {
+    const hit = CMD_EXAMPLES.filter(ex => ex.title.toLowerCase().includes(q) || ex.ex.toLowerCase().includes(q) || ex.fill.toLowerCase().includes(q));
+    if (hit.length) {
+      html += '<div class="cmdsec">Saran Perintah</div>';
+      hit.slice(0, 5).forEach(ex => {
+        const idx = CMD_SUGS.length;
+        CMD_SUGS.push({ fill: ex.fill });
+        html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${ex.col}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">${ex.ico}</span><span class="cmdrt"><b>${esc(ex.title)}</b><small>${esc(ex.desc)}</small></span><span class="cmdex">${esc(ex.ex)}</span></button>`;
+      });
+    }
+  }
+  box.innerHTML = html; box.style.display = html ? '' : 'none';
+}
+function cmdMark() { document.querySelectorAll('#cmdList .cmdrow').forEach(b => b.classList.toggle('on', +b.dataset.ci === CMD_SEL)); }
+function cmdInput() {
+  const inp = $('cmdIn'), hi = $('cmdHi'), prev = $('cmdPrev'); if (!inp) return;
+  const raw = inp.value, p = cmdParse(raw);
+  if (hi) { hi.innerHTML = cmdHighlight(raw, p.spans); cmdScroll(); }
+  if (prev) {
+    if (p.kind === 'empty') { prev.style.display = 'none'; prev.innerHTML = ''; }
+    else {
+      const chips = (p.chips || []).slice(0, 10).map(c => `<span class="cmdchip" style="--cc:${p.color}">${esc(c)}</span>`).join('');
+      prev.style.display = 'flex';
+      prev.style.setProperty('--pc', p.color || '#3dffb0');
+      prev.innerHTML = `<span class="cmdbadge">${esc(p.badge || 'Info')}</span><div class="cmdpt"><b>${esc(p.title || '')}</b><small>${esc(p.sub || '')}</small>${chips ? `<div class="cmdchips">${chips}</div>` : ''}</div>${p.ok ? '<button type="button" class="cmdgo" onclick="cmdRunNow()"><span class="ms" style="font-size:15px">keyboard_return</span> Enter</button>' : ''}`;
+    }
+  }
+  CMD_SEL = -1; cmdRenderSugs(raw, p);
+}
+function cmdRunNow() { const inp = $('cmdIn'); if (!inp) return; if (cmdExec(inp.value, false)) closeCmd(); }
+function cmdKey(e) {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCmd(); return; }
+  if (e.key === 'ArrowDown' && CMD_SUGS.length) { e.preventDefault(); CMD_SEL = (CMD_SEL + 1) % CMD_SUGS.length; cmdMark(); return; }
+  if (e.key === 'ArrowUp' && CMD_SUGS.length) { e.preventDefault(); CMD_SEL = CMD_SEL <= 0 ? CMD_SUGS.length - 1 : CMD_SEL - 1; cmdMark(); return; }
+  if (e.key === 'Tab' && CMD_SUGS.length) { e.preventDefault(); cmdPickSug(CMD_SEL >= 0 ? CMD_SEL : 0); return; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (CMD_SEL >= 0 && CMD_SUGS[CMD_SEL]) { cmdPickSug(CMD_SEL); return; }
+    cmdRunNow();
+  }
+}
 
 // ---- header semua popup: tetap di atas saat isi digulir, selebar kartu, dengan garis di bawahnya ----
 function fixModalHeaders() {
