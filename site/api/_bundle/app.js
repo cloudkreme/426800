@@ -154,12 +154,18 @@ const ADS = new Set(AD.spent || []);
 // ---- KESEMPATAN TERAKHIR: trap yang sudah memakan korban SEKALI (tercatat 'spent' satu kali) masih bisa dipicu lagi lewat lempar koin
 // (bisa kena trap, atau gagal dan hanya keluar satu huruf). Kena = kadaluarsa (spent kedua). Gagal tidak terbaca scan, jadi tetap tampil (pudar) sampai reset.
 let ADLK = null;
-const adLastSet = () => {
-  if (ADLK && ADLK.n === AD.log.length && ADLK.o === (AD.off || 0) && ADLK.a === ADS.size) return ADLK.s;
+const adSpentInfo = () => {
+  if (ADLK && ADLK.n === AD.log.length && ADLK.o === (AD.off || 0) && ADLK.a === ADS.size) return ADLK;
   const c = {}; AD.log.forEach(e => { if (e && e.c === 'spent') c[e.t] = (c[e.t] || 0) + 1; });
-  ADLK = { n: AD.log.length, o: AD.off || 0, a: ADS.size, s: new Set([...ADS].filter(t => c[t] === 1)) };
-  return ADLK.s;
+  ADLK = {
+    n: AD.log.length, o: AD.off || 0, a: ADS.size,
+    s: new Set([...ADS].filter(t => c[t] === 1)),
+    d: new Set([...ADS].filter(t => (c[t] || 0) >= 2))
+  };
+  return ADLK;
 };
+const adLastSet = () => adSpentInfo().s;
+const adDoneSet = () => adSpentInfo().d;
 const adLast = t => ADS.has(t) && adLastSet().has(t);
 // awalan yang pernah muncul di game (dicatat tiap scan OCR). Tidak dihapus oleh reset: ini pengetahuan permanen tentang game.
 // ---- BAN: awalan yang diban (oleh kamu atau lawan) tidak akan muncul di match, jadi dikeluarkan dari kemungkinan awalan.
@@ -248,6 +254,17 @@ function adList() {                                  // daftar awalan adaptif, u
   out.sort((a, b) => a.rem - b.rem || (a.last ? 1 : 0) - (b.last ? 1 : 0) || b.ec - a.ec || (a.t < b.t ? -1 : 1));      // kesempatan terakhir di bawah trap habis biasa
   return out.map(x => x.t);
 }
+function adDoneList() {      // trap yang sudah kelempar koinnya (spent >= 2x): tampil pudar di paling bawah kartu Adaptif, tetap nonaktif
+  if (!AD.on) return [];
+  const M = MAXLEN[GM], out = [];
+  adDoneSet().forEach(t => {
+    if (BL.has(t) || banSet().has(t) || t.length > M || !adReal(t)) return;
+    if (AD.sc === 'mine' || AD.sc === 'valid') { const mine = GROUPS.some(g => g.suffixes.includes(t)); if (!mine && (AD.sc === 'mine' || !(VALIDM.has(t) || CONF[t]))) return; }
+    out.push({ t, ec: endCount(t) });
+  });
+  out.sort((a, b) => b.ec - a.ec || (a.t < b.t ? -1 : 1));
+  return out.map(x => x.t);
+}
 let AD_LAST = { v: '', t: 0 };
 const adReal = t => startCount(t) >= 2 || VALIDM.has(t) || (CONF[t] || 0) >= 1;      // awalan nyata: kamus punya 2 solve atau lebih, ditandai valid, atau sudah pernah muncul sebelumnya di scan (kamusmu bisa kurang lengkap, mis. nator)
 function adApply(v) {
@@ -329,7 +346,7 @@ function adMove(t, d) {      // geser di antara blok yang tampil terpisah (blok 
 function adBanColor(v) { AD.bc = v; adSave(); renderGroups(); search(); }
 let ADRAG = '';
 function cmpTable() {      // batas bawaan satu baris penuh, lalu tiap grup dan blok Adaptif dua kolom; klik nama kotak untuk membuka jatah tiap trap di dalamnya
-  const items = adLayout().filter(t => t[0] === 'g' || AD.on).map(t => { const k = t[0] === 'g' ? +t.slice(1) : 0; return { t, nm: t[0] === 'g' ? '#' + (k + 1) + ' ' + esc(GROUPS[k].name || 'Tanpa nama') : AD_NAME[t], col: t[0] === 'g' ? gcolor(k) : (t === 'a-5' ? BANC : ADC), sf: t[0] === 'g' ? GROUPS[k].suffixes : adList().filter(s => 'a' + adGi(s) === t) }; });
+  const items = adLayout().filter(t => t[0] === 'g' || AD.on).map(t => { const k = t[0] === 'g' ? +t.slice(1) : 0; return { t, nm: t[0] === 'g' ? '#' + (k + 1) + ' ' + esc(GROUPS[k].name || 'Tanpa nama') : AD_NAME[t], col: t[0] === 'g' ? gcolor(k) : (t === 'a-5' ? BANC : t === 'a-1' ? '#ffffff' : ADC), sf: t[0] === 'g' ? GROUPS[k].suffixes : adList().filter(s => 'a' + adGi(s) === t) }; });
   const cell = it => it ? `<td><div class="cmpc"><button type="button" class="cmpn" style="color:${it.col}" onclick="cmpOpen('${it.t}')" title="Atur jatah tiap trap di kotak ini"><span class="ms">${CMPOPEN.has(it.t) ? 'expand_less' : 'expand_more'}</span>${it.nm}</button><div class="kin"><input class="num" type="number" min="0" placeholder="${CMP.def}" value="${CMP.lim[it.t] === undefined ? '' : CMP.lim[it.t]}" onchange="cmpLim('${it.t}',this.value)"><span>kata</span></div></div></td>` : '<td></td>';
   const det = it => `<div class="cmpd" style="--c:${it.col}"><div class="cmpdh" style="color:${it.col}">${it.nm}: jatah tiap trap</div>${it.sf.length ? it.sf.map(s => `<div class="cmpc"><b>${esc(s)}</b><div class="kin"><input class="num" type="number" min="0" placeholder="${CMP.pdef || '∞'}" value="${CMP.tr[s] === undefined ? '' : CMP.tr[s]}" onchange="cmpTr('${esc(s)}',this.value)"><span>kata</span></div></div>`).join('') : '<div class="status">Belum ada trap.</div>'}</div>`;
   let rows = ''; for (let i = 0; i < items.length; i += 2) { const pr = items.slice(i, i + 2); rows += `<tr>${cell(pr[0])}${cell(pr[1])}</tr>`; const op = pr.filter(x => CMPOPEN.has(x.t)); if (op.length) rows += `<tr><td colspan="2">${op.map(det).join('')}</td></tr>`; }
@@ -346,7 +363,7 @@ function renderAds() {
   const vis = lay.filter(t => !adMerged(t)), mj = lay.filter(t => adMerged(t));
   const blk1 = t => {
     if (t[0] === 'g') { const g = GROUPS[+t.slice(1)], k = +t.slice(1); return `<div class="adb fix" data-t="${t}" style="--c:${gcolor(k)}"><span class="adnum">#${k + 1}</span><div><b style="color:${gcolor(k)}">${g.name ? esc(g.name) : 'Tanpa nama'}</b><small class="adws" data-w="${esc(g.suffixes.join('|'))}">${g.suffixes.slice(0, 12).map(esc).join(', ') || 'kosong'}</small></div></div>`; }
-    const c = t === 'a-5' ? bc : ADC, on = t !== 'a-5' || ban, m = adMerged(t), i = vis.indexOf(t);
+    const c = t === 'a-5' ? bc : t === 'a-1' ? '#ffffff' : ADC, on = t !== 'a-5' || ban, m = adMerged(t), i = vis.indexOf(t);
     const pill = t === 'a-5' ? '' : `<button type="button" class="adpill${m ? ' on' : ''}" onclick="event.stopPropagation();adMergeTog('${t}')" data-tip="${m ? 'Gabung dengan blok Adaptif lain. Klik untuk memisah.' : 'Kotak sendiri. Klik untuk gabung ke Adaptif teratas.'} Hasil pencarian tetap mengikuti Posisi.">${m ? 'Pisah' : 'Gabung'}</button>`;
     const ud = m ? '' : `<span class="adud"><button type="button" onclick="adMove('${t}',-1)" aria-label="Naik"${i === 0 ? ' disabled' : ''}><span class="ms">keyboard_arrow_up</span></button><button type="button" onclick="adMove('${t}',1)" aria-label="Turun"${i === vis.length - 1 ? ' disabled' : ''}><span class="ms">keyboard_arrow_down</span></button></span>`;
     return `<div class="adb ab${t.slice(2)}${on ? '' : ' off'}${m ? ' mj' : ''}"${m ? '' : ' draggable="true"'} data-t="${t}" style="--c:${c}">${m ? '' : '<span class="ms">drag_indicator</span>'}<div><b>${AD_NAME[t]}${on ? '' : ' (Mati)'}${pill}</b><small>${AD_DESC[t]}</small></div>${ud}</div>`;
@@ -2641,7 +2658,7 @@ function wdRender() {
     for (let i = l2; i < WORDS.length && WORDS[i].startsWith(t); i++) if (WORDS[i] !== w) sol.push(WORDS[i]);
     for (let i = 0; i < WORDS.length; i++) { const x = WORDS[i]; if (x !== w && x.length > t.length && x.endsWith(t)) trg.push(x); }
     const e = endCount(t), rem = Math.max(solvesLeft(t), 0), tr = tier(e, rem), col = SIG4[cls4(tr)], sm = SMw.get(t), g = sm && sm.gi >= 0 ? GROUPS[sm.gi] : null;
-    const gp = sm ? (sm.gi >= 0 ? `<span class="wdgp" style="--gc:${gcolor(sm.gi)}">#${sm.gi + 1}${g && g.name ? ' ' + esc(g.name) : ''}</span>` : `<span class="wdgp" style="--gc:${ADC}">Adaptif</span>`) : traps.has(t) ? '<span class="wdgp" style="--gc:#ff5f7e">Trap</span>' : '';
+    const gp = sm ? (sm.gi >= 0 ? `<span class="wdgp" style="--gc:${gcolor(sm.gi)}">#${sm.gi + 1}${g && g.name ? ' ' + esc(g.name) : ''}</span>` : `<span class="wdgp" style="--gc:${gcolor(sm.gi)}">${sm.gi === -1 ? 'Trap Habis' : 'Adaptif'}</span>`) : traps.has(t) ? '<span class="wdgp" style="--gc:#ff5f7e">Trap</span>' : '';
     rows.push(`<section class="wdbox"><div class="wdbh"><span class="wdt">${t}</span>${gp}<span class="wdsp"></span><span class="wdst" style="--gc:${col}">${TIER_NAME[tr]}${sigSvg(cls4(tr) + 1)}</span><span class="wdn">${rem === tt ? tt : rem + '/' + tt} awal</span><span class="wdn">${n(e)} akhir</span></div><div class="wdcols"><div><div class="wdl2">Solve (${n(sol.length)})</div>${list('t' + L, sol, sol.length, x => chipW(x, t.length, 0))}</div><div><div class="wdl2">Kata Pemicu (${n(trg.length)})</div>${list('p' + L, trg, trg.length, x => chipW(x, 0, t.length))}</div></div></section>`);
   }
   const t0 = tier(e0, rem0), c0 = SIG4[cls4(t0)];
@@ -2880,20 +2897,29 @@ function presetMenu(ev) {
   showMenu(ev, [{ t: '<span class="ms">sort</span> Urutkan Semua', fn: 'sortByRatio(-1)' },
     ...(hasPins(-1) ? [{ t: '<span class="ms">history</span> Kembalikan Posisi', fn: 'restorePins(-1)' }] : []), '-', { t: '<span class="ms">add</span> Preset Baru', fn: 'newPreset()' }, { t: '<span class="ms">content_copy</span> Duplikat Preset Ini', fn: 'dupPreset()' }, { t: '<span class="ms">edit</span> Ganti Nama', fn: 'renamePreset()' }, '-', { t: '<span class="ms">delete</span> Hapus Preset Ini', fn: 'delPreset()' }]);
 }
-function adCard(tokens, showEmpty) {      // satu kartu: tingkat Adaptif (Trap habis, Sisa 1-3) atau Serangan dari ban
+function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adaptif (Trap habis, Sisa 1-3) atau Serangan dari ban
   if (!AD.on) return '';
-  const ban = tokens.length === 1 && tokens[0] === 'a-5', all = adList(), l = all.filter(t => tokens.includes('a' + adGi(t)));
-  if (!l.length && !(showEmpty && !ban) && !(ban && AD.ban)) return '';      // kartu Adaptif pertama dan kartu Serangan dari ban (bila aktif) tetap tampil walau kosong, supaya posisinya terlihat
+  const ban = tokens.length === 1 && tokens[0] === 'a-5', onlyZero = tokens.length === 1 && tokens[0] === 'a-1', all = adList(), l = all.filter(t => tokens.includes('a' + adGi(t)));
+  const done = (!ban && showDone) ? adDoneList() : [];
+  if (!l.length && !done.length && !(showEmpty && !ban) && !(ban && AD.ban)) return '';      // kartu Adaptif pertama dan kartu Serangan dari ban (bila aktif) tetap tampil walau kosong, supaya posisinya terlihat
   const rows = l.map((t, i) => {
-    const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t);
-    return `<div class="sr${lc ? ' lc' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · muncul ${n}×${lc ? ' · Kesempatan terakhir: sudah memakan korban, tinggal lempar koin' : ''}">
+    const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t), zero = rem <= 0 && !lc;
+    return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · muncul ${n}×${lc ? ' · Kesempatan terakhir: sudah memakan korban, tinggal lempar koin' : ''}">
           <div class="rkb" style="cursor:default">#${i + 1}</div>
           <b class="sn">${t}</b>
-          <span class="rt">${strength(e, rem, tot)}${lc ? '<span class="ms" style="font-size:15px;vertical-align:middle" title="Lempar koin">toll</span>' : `<small class="sv${rem <= 0 ? ' bad' : ''}">${rem}</small>`}</span>
+          <span class="rt">${strength(e, rem, tot)}<small class="sv">${lc ? 0 : rem}</small></span>
           <button class="sm"${lc ? ' style="visibility:hidden"' : ''} onclick="adDismiss('${t}')" title="Keluarkan dari Adaptif"><span class="ms">close</span></button>
         </div>`;
+  }).join('') + done.map((t, i) => {
+    const e = endCount(t), tot = startCount(t), n = AD.seen[t] || 0;
+    return `<div class="sr done" data-si="${l.length + i}" title="${stTip(e, 0, tot)} · muncul ${n}× · Sudah kelempar koin (kadaluarsa, tidak muncul lagi)">
+          <div class="rkb" style="cursor:default">#${l.length + i + 1}</div>
+          <b class="sn">${t}</b>
+          <span class="rt">${strength(e, 0, tot)}<small class="sv">0</small></span>
+          <button class="sm" style="visibility:hidden" tabindex="-1"><span class="ms">close</span></button>
+        </div>`;
   }).join('');
-  return `<div class="grp ad${ban ? ' ban' : ''}${rows ? '' : ' empty'}" style="--gc:${ban ? BANC : ADC}"><div class="hd"><div class="rkb"><span class="ms">${ban ? 'target' : 'auto_awesome'}</span></div><span class="nm nmt">${ban ? 'Serangan Dari Ban' : 'Adaptif'}</span><span class="gn">${l.length}</span><button class="sm" onclick="openView()" aria-label="Strategi"><span class="ms">settings</span></button></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
+  return `<div class="grp ad${ban ? ' ban' : onlyZero ? ' zero-card' : ''}${rows ? '' : ' empty'}" style="--gc:${ban ? BANC : onlyZero ? '#ffffff' : ADC}"><div class="hd"><div class="rkb"><span class="ms">${ban ? 'target' : onlyZero ? 'whatshot' : 'auto_awesome'}</span></div><span class="nm nmt">${ban ? 'Serangan Dari Ban' : onlyZero ? 'Trap Habis' : 'Adaptif'}</span><span class="gn">${l.length}</span><button class="sm" onclick="openView()" aria-label="Strategi"><span class="ms">settings</span></button></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
 }
 function renderGroups() {
   const L = $('grpList');
@@ -2921,8 +2947,11 @@ function renderGroups() {
       }).join('') : '<span class="status">kosong</span>'}</div>
     </div>`;
   { const lay = adLayout(); let html = '', run = [], first = true;      // blok yang digabung selalu di kotak Adaptif paling atas (sidebar); sisanya mengikuti pengaturan posisi
-    const mtoks = lay.filter(t => t[0] !== 'g' && adMerged(t)); if (mtoks.length) { html += adCard(mtoks, true); first = false; }
-    const flush = () => { if (run.length) { html += adCard(run, first); first = false; run = []; } };
+    const mtoks = lay.filter(t => t[0] !== 'g' && adMerged(t));
+    const unmAd = lay.filter(t => t[0] === 'a' && t !== 'a-5' && !adMerged(t));
+    const doneTok = mtoks.length ? '' : (unmAd[unmAd.length - 1] || '');
+    if (mtoks.length) { html += adCard(mtoks, true, true); first = false; }
+    const flush = () => { if (run.length) { html += adCard(run, first, !!doneTok && run.includes(doneTok)); first = false; run = []; } };
     lay.forEach(t => { if (t[0] === 'g') { flush(); const k = +t.slice(1); if (GROUPS[k]) html += grpHtml(GROUPS[k], k); } else if (adMerged(t)) { } else if (t === 'a-5') { flush(); html += adCard(['a-5'], false); } else run.push(t); });
     flush();
     L.innerHTML = html + (GROUPS.length ? '' : '<div class="status" style="padding:14px;text-align:center">Belum ada grup. Klik + untuk membuat.</div>'); }
