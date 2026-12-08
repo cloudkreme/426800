@@ -1489,12 +1489,13 @@ def do_cmd_overlay():
         hints = tk.Frame(bot, bg=C_BG)
         hints.pack(fill="x", expand=True, padx=16)
         HINT_ITEMS = [
-            ("vl", "Valid", "#3dffb0", "vl "),
-            ("tr", "Trap", "#ffcc44", "tr "),
-            ("bl", "Blacklist", "#ff5f7e", "bl "),
-            ("kt", "Kata", "#a78bfa", "kt "),
-            ("ct", "Catatan", "#38bdf8", "ct "),
-            ("bm/bo", "Ban", "#ff9f43", "bo "),
+            ("v", "Valid", "#3dffb0", "v "),
+            ("t", "Trap", "#ffcc44", "t "),
+            ("b", "Blacklist", "#ff5f7e", "b "),
+            ("unb", "Lepas BL", "#60a5fa", "unb "),
+            ("tambah", "Kamus", "#a78bfa", "tambah "),
+            ("n", "Catatan", "#38bdf8", "n "),
+            ("bk/bl", "Ban", "#ff9f43", "bl "),
         ]
 
         def fill_sh(prefix: str):
@@ -1505,7 +1506,7 @@ def do_cmd_overlay():
 
         for sh, lbl, col, pf in HINT_ITEMS:
             item = tk.Frame(hints, bg=C_BG, cursor="hand2")
-            item.pack(side="left", padx=(0, 14))
+            item.pack(side="left", padx=(0, 10))
             kb_wrap = tk.Frame(item, bg=_mix_hex(col, C_LINE, 0.45), padx=1, pady=1, cursor="hand2")
             kb_wrap.pack(side="left", padx=(0, 5))
             kb = tk.Label(kb_wrap, text=sh, bg=_mix_hex(col, C_CARD, 0.14), fg=col, font=(f_semi, 9), padx=6, pady=2, cursor="hand2")
@@ -1898,6 +1899,240 @@ def do_cmd_overlay():
             _focus_hwnd(prev_hwnd[0])
 
 
+# ---------- overlay catatan match (Always On Top sampai reset / tutup) ----------
+_note_open = False
+_note_items: list[str] = []
+_note_dirty = False
+_note_want_close = False
+_note_pos = None
+_note_lock = threading.RLock()
+
+
+def _note_sync(notes, show: bool = True):
+    """Perbarui atau tampilkan kartu Catatan Always On Top tanpa mencuri fokus dari Roblox."""
+    global _note_items, _note_dirty, _note_want_close
+    clean_items = [str(x).strip() for x in (notes or []) if str(x).strip()]
+    need_launch = False
+    with _note_lock:
+        _note_items = clean_items
+        if not show or not clean_items:
+            if _note_open:
+                _note_want_close = True
+            return
+        if _note_open:
+            _note_dirty = True
+            return
+        _note_want_close = False
+        _note_dirty = False
+        need_launch = True
+    if need_launch:
+        threading.Thread(target=do_note_overlay, daemon=True).start()
+
+
+def do_note_overlay():
+    """Kartu catatan match mengambang Always On Top (draggable, tidak mencuri fokus, tutup via x atau reset match)."""
+    global _note_open, _note_dirty, _note_want_close, _note_pos
+    with _note_lock:
+        if _note_open or not _note_items:
+            return
+        _note_open = True
+        _note_dirty = False
+        _note_want_close = False
+
+    user_closed = [False]
+
+    def _run_note_tk():
+        global _note_dirty, _note_want_close, _note_pos
+        import tkinter as tk
+        from tkinter import font as tkfont
+
+        root = tk.Tk()
+        root.overrideredirect(True)
+        root.attributes("-topmost", True)
+        try:
+            root.attributes("-alpha", 0.94)
+        except Exception:
+            pass
+
+        fams = set(tkfont.families(root))
+        f_reg = "Inter" if "Inter" in fams else "Segoe UI"
+        f_semi = "Inter SemiBold" if "Inter SemiBold" in fams else ("Inter Medium" if "Inter Medium" in fams else "Segoe UI Semibold")
+
+        C_BG = "#000000"
+        C_CARD = "#0d0e13"
+        C_LINE = "#22242e"
+        C_TEXT = "#eceef5"
+        C_MUTE = "#7b8094"
+        C_NOTE = "#38bdf8"
+
+        root.configure(bg=_mix_hex(C_NOTE, C_LINE, 0.48))
+
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        nw = 296
+        with _note_lock:
+            saved_pos = _note_pos
+        if saved_pos:
+            nx = max(8, min(sw - nw - 8, int(saved_pos[0])))
+            ny = max(8, min(sh - 80, int(saved_pos[1])))
+        else:
+            rbx = _find_roblox_hwnd()
+            rc = _hwnd_rect(rbx) if rbx else None
+            if rc:
+                wl, wt, ww, _wh = rc
+                nx = max(12, min(sw - nw - 12, wl + ww - nw - 16))
+                ny = max(14, min(sh - 120, wt + 42))
+            else:
+                nx = max(12, sw - nw - 24)
+                ny = 56
+
+        box = tk.Frame(root, bg=C_CARD, bd=0, highlightthickness=0)
+        box.pack(fill="both", expand=True, padx=1, pady=1)
+
+        hdr = tk.Frame(box, bg=C_BG, height=30, cursor="fleur")
+        hdr.pack(fill="x")
+        hdr.pack_propagate(False)
+
+        ttl = tk.Label(hdr, text="Catatan", bg=C_BG, fg=C_NOTE, font=(f_semi, 9), padx=10, cursor="fleur")
+        ttl.pack(side="left")
+        cnt = tk.Label(hdr, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 8), cursor="fleur")
+        cnt.pack(side="left")
+
+        def close_by_user(_e=None):
+            user_closed[0] = True
+            try:
+                root.destroy()
+            except Exception:
+                pass
+
+        xbtn = tk.Label(hdr, text="×", bg=C_BG, fg=C_MUTE, font=(f_semi, 12), padx=10, pady=0, cursor="hand2")
+        xbtn.pack(side="right")
+        xbtn.bind("<Button-1>", close_by_user)
+        xbtn.bind("<Enter>", lambda _e: xbtn.configure(fg="#ff5f7e"))
+        xbtn.bind("<Leave>", lambda _e: xbtn.configure(fg=C_MUTE))
+
+        tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
+
+        body = tk.Frame(box, bg=C_CARD, padx=10, pady=8)
+        body.pack(fill="both", expand=True)
+
+        drag = {"x": 0, "y": 0}
+
+        def start_drag(e):
+            drag["x"] = e.x_root - root.winfo_x()
+            drag["y"] = e.y_root - root.winfo_y()
+
+        def do_drag(e):
+            global _note_pos
+            px = max(8, min(sw - nw - 8, e.x_root - drag["x"]))
+            py = max(8, min(sh - 60, e.y_root - drag["y"]))
+            root.geometry(f"+{px}+{py}")
+            with _note_lock:
+                _note_pos = (px, py)
+
+        for w in (hdr, ttl, cnt):
+            w.bind("<ButtonPress-1>", start_drag)
+            w.bind("<B1-Motion>", do_drag)
+
+        cur_xy = [nx, ny]
+
+        def render_notes():
+            with _note_lock:
+                items = list(_note_items)
+            for child in body.winfo_children():
+                child.destroy()
+            shown = items[-8:]
+            cnt.configure(text=f"({len(items)})" if len(items) > 1 else "")
+            for idx, txt in enumerate(shown):
+                if idx > 0:
+                    tk.Frame(body, bg=_mix_hex(C_LINE, C_CARD, 0.7), height=1).pack(fill="x", pady=5)
+                row = tk.Frame(body, bg=C_CARD)
+                row.pack(fill="x")
+                if len(shown) > 1:
+                    tk.Label(row, text="•", bg=C_CARD, fg=C_NOTE, font=(f_semi, 9), anchor="nw", padx=0).pack(side="left", padx=(0, 6), anchor="n")
+                tk.Label(
+                    row, text=txt, bg=C_CARD, fg=C_TEXT, font=(f_reg, 9),
+                    justify="left", anchor="w", wraplength=nw - (36 if len(shown) > 1 else 24),
+                ).pack(side="left", fill="x", expand=True)
+            root.update_idletasks()
+            nh = min(max(66, box.winfo_reqheight() + 2), max(220, int(sh * 0.45)))
+            with _note_lock:
+                sp = _note_pos
+            if sp:
+                cur_xy[0], cur_xy[1] = max(8, min(sw - nw - 8, int(sp[0]))), max(8, min(sh - nh - 8, int(sp[1])))
+            root.geometry(f"{nw}x{nh}+{cur_xy[0]}+{cur_xy[1]}")
+
+        def apply_win_styles():
+            if os.name != "nt":
+                return
+            try:
+                import ctypes
+                u32 = ctypes.windll.user32
+                root.update_idletasks()
+                hwnd = int(root.winfo_id())
+                th = int(u32.GetParent(hwnd) or 0) or hwnd
+                # WS_EX_NOACTIVATE (0x08000000) | WS_EX_TOOLWINDOW (0x00000080): jangan pernah curi fokus dari Roblox
+                GWL_EXSTYLE = -20
+                ex = u32.GetWindowLongW(th, GWL_EXSTYLE)
+                u32.SetWindowLongW(th, GWL_EXSTYLE, ex | 0x08000000 | 0x00000080)
+                try:
+                    val = ctypes.c_int(3)
+                    ctypes.windll.dwmapi.DwmSetWindowAttribute(th, 33, ctypes.byref(val), ctypes.sizeof(val))
+                except Exception:
+                    pass
+                # Pastikan tetap di lapisan HWND_TOPMOST tanpa aktivasi (SWP_NOACTIVATE=0x0010 | SWP_NOMOVE=0x0002 | SWP_NOSIZE=0x0001)
+                u32.SetWindowPos(th, -1, 0, 0, 0, 0, 0x0010 | 0x0002 | 0x0001)
+            except Exception:
+                pass
+
+        def poll_note():
+            global _note_dirty, _note_want_close
+            try:
+                if not root.winfo_exists():
+                    return
+            except Exception:
+                return
+            want_c = False
+            dirty = False
+            with _note_lock:
+                if _note_want_close:
+                    want_c = True
+                    _note_want_close = False
+                if _note_dirty:
+                    dirty = True
+                    _note_dirty = False
+            if want_c:
+                try:
+                    root.destroy()
+                except Exception:
+                    pass
+                return
+            if dirty:
+                render_notes()
+            try:
+                root.after(60, poll_note)
+            except Exception:
+                pass
+
+        render_notes()
+        root.after(15, apply_win_styles)
+        root.after(60, poll_note)
+        root.mainloop()
+
+    try:
+        _run_note_tk()
+    except Exception as e:  # noqa: BLE001
+        log("e", f"Overlay Catatan error: {e}")
+    finally:
+        import gc
+        gc.collect()
+        with _note_lock:
+            _note_open = False
+            _note_dirty = False
+            _note_want_close = False
+        if user_closed[0] and clients:
+            broadcast({"type": "match_notes_closed"})
+
+
 # ---------- websocket ----------
 def broadcast(msg: dict):
     if loop is None:
@@ -2054,6 +2289,8 @@ async def ws_handler(ws):
                 _cmd_handle_preview(msg)
             elif msg.get("type") == "trigger_cmd":
                 _cmd_trigger()
+            elif msg.get("type") == "match_notes":
+                _note_sync(msg.get("notes") or [], bool(msg.get("show", True)))
     finally:
         clients.discard(ws)
         log("w", f"Web Client Terputus {_C(90)}(Total client: {len(clients)}){_C(0)}")

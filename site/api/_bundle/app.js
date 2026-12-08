@@ -150,6 +150,8 @@ if (AD.mgv !== 2) { AD.mg = {}; AD.mgv = 2; }      // pilihan Gabung/Pisah lama 
 if (!AD.bv) { AD.ban = false; AD.bv = 1; }      // Baca ban-ku mati bawaan (sebelumnya sempat menyala sendiri)
 const INF = { prev: '', beforePrev: '', ev: [], runT: 0, pvT: 0, cntT: 0 };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
 if (!Array.isArray(AD.log)) AD.log = [];
+if (!Array.isArray(AD.lim)) AD.lim = [];
+if (typeof AD.first !== 'string') AD.first = '';
 const ADS = new Set(AD.spent || []);
 // ---- KESEMPATAN TERAKHIR: trap yang sudah memakan korban SEKALI (tercatat 'spent' satu kali) masih bisa dipicu lagi lewat lempar koin
 // (bisa kena trap, atau gagal dan hanya keluar satu huruf). Kena = kadaluarsa (spent kedua). Gagal tidak terbaca scan, jadi tetap tampil (pudar) sampai reset.
@@ -234,7 +236,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
+const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
 let ADB = new Set();      // awalan hasil tebakan dari ban kamu (diisi tiap adList dihitung): selalu masuk blok Serangan dari ban, berapa pun sisa solve-nya
 const adMerged = t => t !== 'a-5' && t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya); Serangan dari ban tidak pernah digabung
 function adMergeTog(t) { if (t === 'a-5') return; AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
@@ -258,13 +260,13 @@ function adList() {                                  // daftar awalan adaptif, u
   const M = MAXLEN[GM], out = [], LS = adLastSet(), keys = new Set(adKeys(true)); LS.forEach(t => keys.add(t));      // trap kesempatan terakhir ikut walau belum tentu ada di AD.seen
   for (const t of keys) {
     const rem = solvesLeft(t);
-    if (adDead(t, rem) || BL.has(t) || banSet().has(t) || t.length > M || !adReal(t)) continue;
+    if (capHit(t) || adDead(t, rem) || BL.has(t) || banSet().has(t) || t.length > M || !adReal(t)) continue;
     if (AD.sc === 'mine' || AD.sc === 'valid') { const mine = GROUPS.some(g => g.suffixes.includes(t)); if (!mine && (AD.sc === 'mine' || !(VALIDM.has(t) || CONF[t]))) continue; }
     const ec = endCount(t);
     if (rem > 3 || (startCount(t) >= 2 && !endOk(t, ec, rem))) continue;
     out.push({ t, rem, ec, last: LS.has(t) });
   }
-  { const have = new Set(out.map(x => x.t)); ADB.forEach(t => { if (have.has(t) || adDead(t) || BL.has(t) || banSet().has(t) || t.length > M || startCount(t) < 2) return; out.push({ t, rem: solvesLeft(t), ec: endCount(t) }); }); }
+  { const have = new Set(out.map(x => x.t)); ADB.forEach(t => { if (have.has(t) || capHit(t) || adDead(t) || BL.has(t) || banSet().has(t) || t.length > M || startCount(t) < 2) return; out.push({ t, rem: solvesLeft(t), ec: endCount(t) }); }); }
   out.sort((a, b) => a.rem - b.rem || (a.last ? 1 : 0) - (b.last ? 1 : 0) || b.ec - a.ec || (a.t < b.t ? -1 : 1));      // kesempatan terakhir di bawah trap habis biasa
   return out.map(x => x.t);
 }
@@ -308,7 +310,7 @@ function adSeen(v) {
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
   return true;
 }
-function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.ood = []; AD.note = []; AD.noteIds = []; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); }
+function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.ood = []; AD.note = []; AD.noteIds = []; AD.lim = []; AD.first = ''; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); NOTE_PIN_ON = false; try { matchNoteSync(); } catch (_) { } }
 let ADTAB = 'log';
 // ================================ Match: simpan hasil sebelum direset ================================
 // ban hanya ada di mode Ranked; match Normal/Brutal dianggap tanpa ban walau tersimpan dengan ban sisa
@@ -425,7 +427,7 @@ function msOpenSave(id) {
   MSEDIT = id || ''; const m = id ? MATCHES.find(x => x.id === id) : null;
   $('msTitle').textContent = m ? 'Ubah Match' : 'Simpan Match';
   $('msInfo').textContent = '';
-  $('msOpp').value = m ? msOppNorm(m.opp) : ''; $('msDesc').value = m ? m.desc : (AD.note || []).join('\n'); $('msReplay').value = m ? m.replay : ''; MSRES = m ? m.res : ''; MSFIRST = m ? (m.first || '') : ''; MSMODE = m ? ((m.gm || 'ranked') === 'ranked' ? (msRl(m) ? 'ranked' + msRl(m) : 'ranked') : m.gm) : (msRank() === 'ranked' ? 'ranked' + LEN : msRank()); msResRender(); msFirstRender(); msModeRender(); MSSNAP = msSnap();
+  $('msOpp').value = m ? msOppNorm(m.opp) : ''; $('msDesc').value = m ? m.desc : (AD.note || []).join('\n'); $('msReplay').value = m ? m.replay : ''; MSRES = m ? m.res : ''; MSFIRST = m ? (m.first || '') : (AD.first || ''); MSMODE = m ? ((m.gm || 'ranked') === 'ranked' ? (msRl(m) ? 'ranked' + msRl(m) : 'ranked') : m.gm) : (msRank() === 'ranked' ? 'ranked' + LEN : msRank()); msResRender(); msFirstRender(); msModeRender(); MSSNAP = msSnap();
   $('msModal').style.display = 'flex'; msSug(); setTimeout(() => $('msOpp').focus(), 30);
 }
 // saran nama lawan: muncul di bawah kolom seiring mengetik, diurutkan dari yang paling sering dilawan, lengkap dengan jumlah match
@@ -460,7 +462,7 @@ function msSubmit() {
   const opp = msOppNorm($('msOpp').value), desc = $('msDesc').value.trim(), replay = $('msReplay').value.trim(), wasEdit = !!MSEDIT;
   if (MSEDIT) { const m = MATCHES.find(x => x.id === MSEDIT); if (m) { m.opp = opp; m.res = MSRES; ((g, r) => { m.gm = g; if (g === 'ranked' && r) m.rl = r; else delete m.rl; })(MSMODE.startsWith('ranked') ? 'ranked' : MSMODE, +MSMODE.slice(6)); m.desc = desc; m.replay = replay; if (MSFIRST) { if (m.first !== MSFIRST) delete m.firstAuto; m.first = MSFIRST; } else { delete m.first; delete m.firstAuto; } if (m.firstAuto) { const pf = msPredFirst(m); if (pf) m.first = pf; } } }
   else MATCHES.unshift({ id: 'm' + Date.now().toString(36), ts: new Date().toISOString(), opp, res: MSRES, desc, replay, ...(MSFIRST ? { first: MSFIRST } : {}), gm: MSMODE.startsWith('ranked') ? 'ranked' : MSMODE, ...(+MSMODE.slice(6) ? { rl: +MSMODE.slice(6) } : {}), bans: MSMODE.startsWith('ranked') ? { me: BAN.me.filter(Boolean), opp: BAN.opp.filter(Boolean) } : { me: [], opp: [] }, log: (AD.log || []).map(e => ({ t: e.t, c: e.c, ...(e.w ? { w: e.w } : {}) })), off: AD.off || 0, used: [...used], seen: { ...AD.seen } });
-  if (!wasEdit && ((AD.note && AD.note.length) || (AD.noteIds && AD.noteIds.length))) { if (opp && AD.noteIds && AD.noteIds.length) { const idSet = new Set(AD.noteIds); let nch = false; NOTES.forEach(n => { if (idSet.has(n.id) && !n.opp) { n.opp = opp; nch = true; } }); if (nch) notesSave(); } AD.note = []; AD.noteIds = []; adSave(); if ($('notesModal') && $('notesModal').style.display === 'flex') renderNotes(); }
+  if (!wasEdit && ((AD.note && AD.note.length) || (AD.noteIds && AD.noteIds.length) || AD.first)) { if (opp && AD.noteIds && AD.noteIds.length) { const idSet = new Set(AD.noteIds); let nch = false; NOTES.forEach(n => { if (idSet.has(n.id) && !n.opp) { n.opp = opp; nch = true; } }); if (nch) notesSave(); } AD.note = []; AD.noteIds = []; AD.first = ''; adSave(); NOTE_PIN_ON = false; matchNoteSync(); if ($('notesModal') && $('notesModal').style.display === 'flex') renderNotes(); }
   msPersist(); msClose(); toast(wasEdit ? 'Match diperbarui' : 'Match disimpan'); MSEDIT = '';
   if ($('msdModal').style.display === 'flex') msdRender();
   if ($('adModal').style.display === 'flex') { if (!wasEdit && ADMAIN === 'now') ADMAIN = 'store'; renderAd(); }
@@ -932,8 +934,14 @@ function capCount(t) {         // berapa kali awalan 2 huruf t muncul di scan se
   return CAPC.m[t] || 0;
 }
 const capOn = () => GM === 'brutal' && !RANKED && CFG.cap2 > 0;
-const capHit = t => capOn() && t.length === 2 && capCount(t) >= CFG.cap2;      // game memberi huruf terakhir saja (mis. l), bukan yl
-const capSig = () => capOn() ? (capCount('__'), Object.keys(CAPC.m).filter(t => CAPC.m[t] >= CFG.cap2).sort().join(',')) : '';
+const limHas = t => isBrutal() && Array.isArray(AD.lim) && AD.lim.includes(t);
+const capHit = t => limHas(t) || (capOn() && t.length === 2 && capCount(t) >= CFG.cap2);      // game memberi huruf terakhir saja (mis. l), bukan yl
+const capSig = () => {
+  const parts = [];
+  if (capOn()) { capCount('__'); parts.push(...Object.keys(CAPC.m).filter(t => CAPC.m[t] >= CFG.cap2)); }
+  if (isBrutal() && Array.isArray(AD.lim) && AD.lim.length) parts.push(...AD.lim);
+  return parts.length ? [...new Set(parts)].sort().join(',') : '';
+};
 const whd = () => (window.WH_DEF && window.WH_DEF.odds) || null;            // default dari admin
 let ODDS_OWN = lsGet('wh_odds_own_v1', null);                                // angka yang kamu ubah sendiri (per akun)
 if (!ODDS_OWN) {                                                             // migrasi: angka lama yang beda dari bawaan dianggap milikmu
@@ -1109,7 +1117,7 @@ const blth = (k, t, cls, tip) => `<th class="${cls}"><button${tip ? ` data-tip="
 function blTab(t) { BLT = t; BLCAP = 150; BLOPEN = ''; BLSEL.clear(); renderBl(); }
 function tailF(t, L, own, c, O, SM) {      // apakah t (panjang L) akan jadi trap bagi pemain berikutnya; own = kata yang dijawab juga berawalan t (satu solve ikut terpakai)
   const tot = startCount(t), rem = solvesLeft(t) - (own ? 1 : 0);
-  if (!banSet().has(t) && !BL.has(t) && !adDead(t, rem) && !(tot <= 1 && !SM.has(t)) && (+O[L] || 0) > 0) {
+  if (!capHit(t) && !banSet().has(t) && !BL.has(t) && !adDead(t, rem) && !(tot <= 1 && !SM.has(t)) && (+O[L] || 0) > 0) {
     const ec = endCount(t), few = rem <= CFG.maxSolve;
     const ratio = endOk(t, ec, rem) && few ? ec / Math.max(rem, 0.5) : 0;
     return (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
@@ -1208,7 +1216,7 @@ function sendsTrap(x) {                       // bobot bahaya terbesar (0..1) ji
     }
     let w = 0;
     const tot = startCount(t), rem = solvesLeft(t) - (own ? 1 : 0);
-    if (!banSet().has(t) && !BL.has(t) && !adDead(t, rem) && !(tot <= 1 && !SM.has(t)) && (+O[L] || 0) > 0) {
+    if (!capHit(t) && !banSet().has(t) && !BL.has(t) && !adDead(t, rem) && !(tot <= 1 && !SM.has(t)) && (+O[L] || 0) > 0) {
       const ec = endCount(t), few = rem <= CFG.maxSolve;
       const ratio = endOk(t, ec, rem) && few ? ec / Math.max(rem, 0.5) : 0;
       const f = (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
@@ -2932,6 +2940,7 @@ function openRules() { RM = GM; fillCfg(); $('ruleModal').style.display = 'flex'
 function closeRules() { $('ruleModal').style.display = 'none'; }
 function openSettings() {
   notesBadgeSync();
+matchNoteSync(false);
   const cls = document.body.classList, here = cls.contains('v-db') ? "openDb('base')" : cls.contains('v-kb') ? "setView('kb')" : cls.contains('v-disc') ? "setView('disc')" : '';
   document.querySelectorAll('#setModal .mrow').forEach(r => r.classList.toggle('here', !!here && (r.getAttribute('onclick') || '').includes(here)));
   $('setModal').style.display = 'flex';
@@ -6009,10 +6018,10 @@ function pick(w) {
   usedChanged();
 }
 function resetUsed() {
-  const hadAd = Object.keys(AD.seen).length || ADS.size || (AD.log && AD.log.length) || (AD.note && AD.note.length);
+  const hadAd = Object.keys(AD.seen).length || ADS.size || (AD.log && AD.log.length) || (AD.note && AD.note.length) || (AD.lim && AD.lim.length) || !!AD.first;
   if (!used.size && !hadAd && !RND.n && !BAN.opp.some(Boolean)) return;
   const pendOod = oodPending(), pendTrap = trapPending();
-  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], note: [...(AD.note || [])], noteIds: [...(AD.noteIds || [])], off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
+  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], note: [...(AD.note || [])], noteIds: [...(AD.noteIds || [])], lim: [...(AD.lim || [])], first: AD.first || '', off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
   const hasDef = BAN.def.some(Boolean);
   used.clear(); INF.ev = []; adReset(); OOD_PROMPTED.clear(); TRAP_PROMPTED.clear(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
   if (pendOod.length || pendTrap.length) oodPromptIfAny(pendOod, pendTrap);
@@ -6020,7 +6029,7 @@ function resetUsed() {
 function undoUsed() {
   const a = USED_UNDO.pop(); if (!a) { toast('Tidak ada yang dibatalkan'); return; }
   if (a.cleanup) { if (restoreGroups(a.cleanup, 'before')) toast('Dibatalkan'); USED_REDO.push(a); return; }
-  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.log = a.ad.log || []; AD.ood = a.ad.ood || []; AD.note = a.ad.note || []; AD.noteIds = a.ad.noteIds || []; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
+  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.log = a.ad.log || []; AD.ood = a.ad.ood || []; AD.note = a.ad.note || []; AD.noteIds = a.ad.noteIds || []; AD.lim = a.ad.lim || []; AD.first = a.ad.first || ''; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); if (AD.note.length) NOTE_PIN_ON = true; matchNoteSync(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
   USED_REDO.push(a);
   toast(a.add ? 'Dibatalkan' : `${a.clear.length} kata dipulihkan`); usedChanged();
 }
@@ -6174,8 +6183,8 @@ function brRefresh() {
 }
 function connect() {
   ws = new WebSocket('ws://127.0.0.1:6789');
-  ws.onopen = () => { $('dot').className = 'dot on'; $('status').textContent = 'Bridge terhubung'; if ($('brModal').style.display === 'flex') { $('brMsg').textContent = 'Terhubung.'; setTimeout(closeBr, 700); } };
-  ws.onclose = () => { $('dot').className = 'dot'; $('status').textContent = 'Bridge offline'; setTimeout(connect, 2000); };
+  ws.onopen = () => { $('dot').className = 'dot on'; $('status').textContent = 'Bridge terhubung'; if ($('brModal').style.display === 'flex') { $('brMsg').textContent = 'Terhubung.'; setTimeout(closeBr, 700); } try { matchNoteSync(); } catch (_) { } };
+  ws.onclose = () => { $('dot').className = 'dot'; $('status').textContent = 'Bridge offline'; try { matchNoteSync(); } catch (_) { } setTimeout(connect, 2000); };
   ws.onmessage = e => onBridgeMsg(JSON.parse(e.data));
 }
 const OCR_CONF = { i: 'lj', l: 'ij', u: 'nv', n: 'ur', c: 'eo', e: 'co', o: 'cae', a: 'oe', v: 'uy', y: 'v', s: 'eg', g: 'qos', q: 'g', t: 'f', f: 't', h: 'bn', b: 'h', m: 'n', d: 'o', w: 'v', r: 'n', k: 'x', x: 'k', z: 's', p: 'q', j: 'i' };
@@ -6460,6 +6469,8 @@ function onBridgeMsg(m) {
       if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'cmd_preview_res', id: m.id || 0, ...res }));
     } else if (m.type === 'cmd_exec') {
       cmdExec(m.q || '', true);
+    } else if (m.type === 'match_notes_closed') {
+      NOTE_PIN_ON = false; matchNoteSync(false);
     } else if (m.type === 'toast') toast(m.message);
   }
 }
@@ -6582,10 +6593,30 @@ function noteAdd(text, attachMatch = true) {
     if (!Array.isArray(AD.note)) AD.note = [];
     if (!Array.isArray(AD.noteIds)) AD.noteIds = [];
     AD.note.push(t); AD.noteIds.push(item.id); adSave();
+    NOTE_PIN_ON = true; matchNoteSync();
   }
   if ($('notesModal') && $('notesModal').style.display === 'flex') renderNotes();
   return item;
 }
+let NOTE_PIN_ON = !!(Array.isArray(AD.note) && AD.note.length);
+function matchNoteSync(pushBridge = true) {
+  const list = Array.isArray(AD.note) ? AD.note.filter(Boolean) : [];
+  const show = NOTE_PIN_ON && list.length > 0;
+  const conn = !!(ws && ws.readyState === 1);
+  if (pushBridge && conn) {
+    try { ws.send(JSON.stringify({ type: 'match_notes', notes: list, show })); } catch (_) { }
+  }
+  const el = $('matchNotePin');
+  if (!el) return;
+  if (!show || conn) { el.style.display = 'none'; return; }
+  const cnt = $('matchNoteCnt'), body = $('matchNoteBody');
+  if (cnt) cnt.textContent = list.length > 1 ? `(${list.length})` : '';
+  if (body) {
+    body.innerHTML = list.slice(-8).map((t, i) => `<div style="${i > 0 ? 'padding-top:6px;border-top:1px solid var(--line);' : ''}display:flex;gap:6px">${list.length > 1 ? '<span style="color:#38bdf8;font-weight:600">•</span>' : ''}<span style="word-break:break-word">${esc(t)}</span></div>`).join('');
+  }
+  el.style.display = '';
+}
+function matchNoteClose() { NOTE_PIN_ON = false; matchNoteSync(); }
 function openNotes() {
   if ($('notesModal').style.display === 'flex') { closeNotes(); return; }
   if ($('noteQ')) $('noteQ').value = '';
@@ -6610,7 +6641,7 @@ function noteEdit(id) {
   const v = prompt('Ubah catatan:', n.text); if (v === null) return;
   const t = v.trim(); if (!t) return;
   const idx = (AD.noteIds || []).indexOf(id);
-  if (idx >= 0 && Array.isArray(AD.note) && AD.note[idx] === n.text) { AD.note[idx] = t; adSave(); }
+  if (idx >= 0 && Array.isArray(AD.note) && AD.note[idx] === n.text) { AD.note[idx] = t; adSave(); matchNoteSync(); }
   n.text = t; notesSave(); renderNotes(); toast('Catatan diperbarui');
 }
 function noteAttachToggle(id) {
@@ -6618,8 +6649,8 @@ function noteAttachToggle(id) {
   if (!Array.isArray(AD.note)) AD.note = [];
   if (!Array.isArray(AD.noteIds)) AD.noteIds = [];
   const i = AD.noteIds.indexOf(id);
-  if (i >= 0) { AD.noteIds.splice(i, 1); const ti = AD.note.indexOf(n.text); if (ti >= 0) AD.note.splice(ti, 1); adSave(); toast('Dilepas dari deskripsi match ini'); }
-  else { AD.noteIds.push(id); AD.note.push(n.text); adSave(); toast('Ditempel ke deskripsi match ini'); }
+  if (i >= 0) { AD.noteIds.splice(i, 1); const ti = AD.note.indexOf(n.text); if (ti >= 0) AD.note.splice(ti, 1); adSave(); if (!AD.note.length) NOTE_PIN_ON = false; matchNoteSync(); toast('Dilepas dari deskripsi match ini'); }
+  else { AD.noteIds.push(id); AD.note.push(n.text); adSave(); NOTE_PIN_ON = true; matchNoteSync(); toast('Ditempel ke deskripsi match ini'); }
   renderNotes();
 }
 function noteCopy(id) {
@@ -6630,7 +6661,7 @@ function noteDel(id) {
   const n = NOTES.find(x => x.id === id); if (!n) return;
   NOTES = NOTES.filter(x => x.id !== id); notesSave();
   const i = (AD.noteIds || []).indexOf(id);
-  if (i >= 0) { AD.noteIds.splice(i, 1); const ti = (AD.note || []).indexOf(n.text); if (ti >= 0) AD.note.splice(ti, 1); adSave(); }
+  if (i >= 0) { AD.noteIds.splice(i, 1); const ti = (AD.note || []).indexOf(n.text); if (ti >= 0) AD.note.splice(ti, 1); adSave(); if (!AD.note.length) NOTE_PIN_ON = false; matchNoteSync(); }
   renderNotes(); toast('Catatan dihapus');
 }
 function noteClearDone() {
@@ -6641,7 +6672,7 @@ function noteClearDone() {
   if (Array.isArray(AD.noteIds) && AD.noteIds.some(id => rm.has(id))) {
     const keepN = [], keepI = [];
     AD.noteIds.forEach((id, k) => { if (!rm.has(id)) { keepI.push(id); if (AD.note && AD.note[k] !== undefined) keepN.push(AD.note[k]); } });
-    AD.noteIds = keepI; AD.note = keepN; adSave();
+    AD.noteIds = keepI; AD.note = keepN; adSave(); if (!AD.note.length) NOTE_PIN_ON = false; matchNoteSync();
   }
   renderNotes(); toast(`${cnt} catatan dihapus`);
 }
@@ -6693,14 +6724,14 @@ notesBadgeSync();
 // ================================ Command Palette NLP (Todoist-style, Ctrl+K) ================================
 const CMD_CONN = new Set(['dan', 'sama', 'serta', 'atau', 'juga', 'yang', 'dong', 'nih', 'deh', 'aja']);
 const CMD_EXAMPLES = [
-  { ico: 'check_circle', col: '#3dffb0', title: 'Valid', sh: 'vl', ex: 'vl zv qw', fill: 'vl ' },
-  { ico: 'playlist_add', col: '#ffcc44', title: 'Trap', sh: 'tr', ex: 'tr zv #1', fill: 'tr ' },
-  { ico: 'block', col: '#ff5f7e', title: 'Blacklist', sh: 'bl', ex: 'bl zx qw', fill: 'bl ' },
-  { ico: 'lock_open', col: '#60a5fa', title: 'Lepas BL', sh: 'ub', ex: 'ub zx', fill: 'ub ' },
-  { ico: 'menu_book', col: '#a78bfa', title: 'Kata', sh: 'kt', ex: 'kt abcd', fill: 'kt ' },
-  { ico: 'sticky_note_2', col: '#38bdf8', title: 'Catatan', sh: 'ct', ex: 'ct lawan ban il', fill: 'ct ' },
-  { ico: 'gavel', col: '#ff9f43', title: 'Ban', sh: 'bm / bo', ex: 'bo ng il', fill: 'bo ' },
-  { ico: 'tune', col: '#c084fc', title: 'Mode', sh: 'nm / br / rk', ex: 'rk 6', fill: 'rk ' },
+  { ico: 'check_circle', col: '#3dffb0', title: 'Valid', sh: 'v', ex: 'v zv qw', fill: 'v ' },
+  { ico: 'playlist_add', col: '#ffcc44', title: 'Trap', sh: 't', ex: 't zv tiga', fill: 't ' },
+  { ico: 'block', col: '#ff5f7e', title: 'Blacklist', sh: 'b', ex: 'b zx qw', fill: 'b ' },
+  { ico: 'lock_open', col: '#60a5fa', title: 'Lepas BL', sh: 'unb', ex: 'unb zx', fill: 'unb ' },
+  { ico: 'menu_book', col: '#a78bfa', title: 'Kamus', sh: 'tambah', ex: 'tambah abcd', fill: 'tambah ' },
+  { ico: 'sticky_note_2', col: '#38bdf8', title: 'Catatan', sh: 'n', ex: 'n lawan ban il', fill: 'n ' },
+  { ico: 'gavel', col: '#ff9f43', title: 'Ban', sh: 'bk / bl', ex: 'bl ng il', fill: 'bl ' },
+  { ico: 'do_not_disturb_on', col: '#ff9f43', title: 'Limit Brutal', sh: 'limit', ex: 'ii limit', fill: ' limit' },
 ];
 let CMD_HIST = (lsGet('wh_cmdhist_v1', []) || []).slice(0, 6);
 let CMD_SEL = -1, CMD_SUGS = [];
@@ -6709,13 +6740,15 @@ function cmdHistPush(q) {
   CMD_HIST = [t, ...CMD_HIST.filter(x => x !== t)].slice(0, 6);
   lsSet('wh_cmdhist_v1', CMD_HIST);
 }
-function cmdTokSpans(raw, offset, minL = 1, maxL = 7) {
-  const out = [], seen = new Set(), re = /[a-zA-Z]+/g; let m;
+function cmdEscRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function cmdUnescape(s) { return String(s || '').replace(/\\([a-zA-Z0-9#@])/g, '$1'); }
+function cmdTokSpans(raw, offset, minL = 1, maxL = 7, skipWords = null) {
+  const out = [], seen = new Set(), re = /(\\?)([a-zA-Z]+)/g; let m;
   while ((m = re.exec(raw)) !== null) {
-    const w = m[0].toLowerCase();
-    if (CMD_CONN.has(w)) continue;
+    const escaped = m[1] === '\\', w = m[2].toLowerCase();
+    if (!escaped && (CMD_CONN.has(w) || (skipWords && skipWords.has(w)))) continue;
     if (w.length < minL || w.length > maxL) continue;
-    out.push({ w, s: offset + m.index, e: offset + m.index + m[0].length, dup: seen.has(w) });
+    out.push({ w, escaped, s: offset + m.index, e: offset + m.index + m[0].length, dup: seen.has(w) });
     seen.add(w);
   }
   return out;
@@ -6746,78 +6779,120 @@ function cmdFindGroup(preset, spec) {
   if (inc >= 0) return { idx: inc, name: `#${inc + 1}${gs[inc].name ? ' ' + gs[inc].name : ''}`, col: gs[inc].color || PALETTE[inc % PALETTE.length] };
   return null;
 }
+function cmdMatchNamedAfter(work, prefixRe, names) {
+  const m = work.match(prefixRe);
+  if (!m) return null;
+  const start = m.index;
+  if (start > 0 && work[start - 1] === '\\') return null;
+  const afterIdx = start + m[0].length, rest = work.slice(afterIdx);
+  const sorted = [...new Set(names.map(x => String(x || '').trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+  for (const nm of sorted) {
+    const re = new RegExp('^(' + cmdEscRe(nm) + ')(?=$|[\\s,;+])', 'i');
+    const hit = rest.match(re);
+    if (hit) return { start, end: afterIdx + hit[1].length, spec: hit[1].trim() };
+  }
+  const fb = rest.match(/^(\+?baru|grup\s+baru|new|[^\s#@,;+]+)/i);
+  if (fb) return { start, end: afterIdx + fb[1].length, spec: fb[1].trim() };
+  return null;
+}
+function cmdFindUnescapedPhrase(work, names, minLen = 1) {
+  const sorted = [...new Set(names.map(x => String(x || '').trim()).filter(x => x.length >= minLen))].sort((a, b) => b.length - a.length);
+  for (const nm of sorted) {
+    const re = new RegExp('(^|[\\s,;+])(' + cmdEscRe(nm) + ')(?=$|[\\s,;+])', 'gi');
+    let m, best = null;
+    while ((m = re.exec(work)) !== null) {
+      const s = m.index + m[1].length;
+      if (s > 0 && work[s - 1] === '\\') continue;
+      best = { start: s, end: s + m[2].length, spec: m[2].trim() };
+    }
+    if (best) return best;
+  }
+  return null;
+}
 function cmdAddSpans(spans, s, e, c) { if (e > s) spans.push({ s, e, c }); }
 function cmdParse(raw) {
   const src = String(raw || ''), trimmed = src.trim(), lead = src.indexOf(trimmed);
   if (!trimmed) return { kind: 'empty', ok: false, spans: [] };
   const spans = []; let m;
 
-  if (/^(?:ct|nt|catatan|notes?|memo|(?:buka|lihat)\s+catatan)$/i.test(trimmed)) {
+  // 1) Catatan eksplisit (n / note / catatan): isi 100% bebas tanpa aturan escape / shortcut lain
+  if ((m = trimmed.match(/^(n|note|notes|catatan|catat|memo)\s*[:\-]?\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#38bdf8');
+    const body = m[2].trim();
+    return { kind: 'note', ok: !!body, text: body, badge: 'Catatan', color: '#38bdf8', title: body, sub: '+ deskripsi match · always on top', chips: [], spans };
+  }
+  if (/^(?:n|note|notes|catatan|memo|(?:buka|lihat)\s+catatan)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#38bdf8');
     return { kind: 'openNotes', ok: true, badge: 'Catatan', color: '#38bdf8', title: 'Buka Catatan', sub: `${NOTES.filter(x => !x.done).length}/${NOTES.length}`, chips: [], spans };
   }
-  if (/^(?:rs|reset|reset\s+terpakai|clear\s+used)$/i.test(trimmed)) {
+
+  // 2) Escape awal \ -> paksa jadi catatan (bukan shortcut)
+  if (trimmed.startsWith('\\') && trimmed.length > 1) {
+    const body = cmdUnescape(trimmed.slice(1)).trim();
+    if (body) return { kind: 'note', escaped: true, ok: true, text: body, badge: 'Catatan', color: '#38bdf8', title: body, sub: '+ deskripsi match · always on top', chips: [], spans: [] };
+  }
+
+  // 3) Perintah tunggal: reset, putus rantai, simpan, buka daftar, mode, giliran pertama, ban, preset
+  if (/^(?:reset|reset\s+terpakai|clear\s+used)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
     return { kind: 'reset', ok: true, badge: 'Reset', color: '#ff9f43', title: `Reset Terpakai (${used.size})`, sub: '', chips: [], spans };
   }
-  if (/^(?:pt|putus|putus\s+rantai|awalan\s+baru)$/i.test(trimmed)) {
+  if (/^(?:putus|putus\s+rantai|awalan\s+baru)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#c084fc');
     return { kind: 'newstart', ok: true, badge: 'Rantai', color: '#c084fc', title: 'Putus Rantai Scan', sub: '', chips: [], spans };
   }
-  if (/^(?:sv|sp|simpan|simpan\s+match|save\s+match)$/i.test(trimmed)) {
+  if (/^(?:simpan|simpan\s+match|save\s+match)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#3dffb0');
     return { kind: 'savematch', ok: true, badge: 'Match', color: '#3dffb0', title: 'Simpan Match', sub: (AD.note && AD.note.length) ? `${AD.note.length} catatan` : '', chips: [], spans };
   }
-  if (/^(?:buka\s+)?(?:bl|blacklist)$/i.test(trimmed)) {
+  if (/^(?:buka\s+)?blacklist$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#ff5f7e');
     return { kind: 'openBl', tab: 'bl', ok: true, badge: 'Blacklist', color: '#ff5f7e', title: 'Buka Blacklist', sub: `${BL.size}`, chips: [], spans };
   }
-  if (/^(?:buka\s+)?(?:vl|valid|valid\s+trap)$/i.test(trimmed)) {
+  if (/^(?:buka\s+)?(?:valid|valid\s+trap)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#3dffb0');
     return { kind: 'openBl', tab: 'seen', ok: true, badge: 'Valid', color: '#3dffb0', title: 'Buka Valid', sub: `${VALIDM.size}`, chips: [], spans };
   }
-  if ((m = trimmed.match(/^(?:mode\s+)?(nm|normal|br|brutal)$/i))) {
-    const modeV = /^n/i.test(m[1]) ? 'normal' : 'brutal', col = modeV === 'normal' ? '#ffcc44' : '#ff9f43';
+  if ((m = trimmed.match(/^(?:mode\s+)?(normal|brutal)$/i))) {
+    const modeV = m[1].toLowerCase(), col = modeV === 'normal' ? '#ffcc44' : '#ff9f43';
     cmdAddSpans(spans, lead, lead + trimmed.length, col);
     return { kind: 'mode', mode: modeV, ok: true, badge: 'Mode', color: col, title: modeV === 'normal' ? 'Normal' : 'Brutal', sub: '', chips: [], spans };
   }
-  if ((m = trimmed.match(/^(?:mode\s+)?(?:rk|ranked)(?:\s*(5|6|7|normal|legend|mythic))?$/i))) {
+  if ((m = trimmed.match(/^(?:mode\s+)?ranked(?:\s*(5|6|7|normal|legend|mythic))?$/i))) {
     const arg = (m[1] || '').toLowerCase();
     const n = arg === '5' || arg === 'normal' ? 5 : arg === '6' || arg === 'legend' ? 6 : arg === '7' || arg === 'mythic' ? 7 : 0;
     const col = n ? ({ 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[n]) : '#ff5f7e';
     cmdAddSpans(spans, lead, lead + trimmed.length, col);
     return { kind: 'mode', mode: 'ranked', len: n, ok: true, badge: 'Mode', color: col, title: n ? `Ranked · ${RNAME[n]}` : `Ranked · ${RNAME[LEN]}`, sub: '', chips: [], spans };
   }
+  if (/^(?:(?:aku|saya|gw|gua|me)\s+(?:pertama|duluan|first|jalan\s+duluan)|(?:giliran\s+pertama|pertama|first)\s+(?:aku|saya|gw|gua|me))$/i.test(trimmed)) {
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#3dffb0');
+    return { kind: 'first', side: 'me', ok: true, badge: 'Giliran', color: '#3dffb0', title: 'Aku Pertama', sub: 'tersimpan untuk match ini', chips: [], spans };
+  }
+  if (/^(?:(?:lawan|musuh|opp|dia)\s+(?:pertama|duluan|first|jalan\s+duluan)|(?:giliran\s+pertama|pertama|first)\s+(?:lawan|musuh|opp|dia))$/i.test(trimmed)) {
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
+    return { kind: 'first', side: 'opp', ok: true, badge: 'Giliran', color: '#ff9f43', title: 'Lawan Pertama', sub: 'tersimpan untuk match ini', chips: [], spans };
+  }
   if ((m = trimmed.match(/^(?:hapus|kosongkan|clear)\s+ban(?:\s+(lawan|opp|musuh|semua|all))?$/i))) {
     const oppOnly = /^(lawan|opp|musuh)$/i.test(m[1] || '');
     cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
     return { kind: 'clearBan', oppOnly, ok: true, badge: 'Ban', color: '#ff9f43', title: oppOnly ? 'Kosongkan Ban Lawan' : 'Kosongkan Ban', sub: '', chips: [], spans };
   }
-  if ((m = trimmed.match(/^(cr|cari|search|awalan)\s+([a-zA-Z]{1,7})$/i))) {
-    const q = m[2].toLowerCase();
-    cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
-    cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#38bdf8');
-    return { kind: 'search', dir: 'start', q, ok: true, badge: 'Awalan', color: '#3dffb0', title: q, sub: `${startCount(q).toLocaleString('id-ID')} kata`, chips: [q], spans };
+  if ((m = trimmed.match(/^preset\s+(.+)$/i))) {
+    const preObj = cmdFindPreset(cmdUnescape(m[1].trim()));
+    cmdAddSpans(spans, lead, lead + trimmed.length, preObj ? '#c084fc' : '#ff5f7e');
+    return { kind: 'preset', ok: !!preObj, presetId: preObj ? preObj.id : '', presetName: preObj ? preObj.name : '', badge: 'Preset', color: preObj ? '#c084fc' : '#ff5f7e', title: preObj ? preObj.name : `Preset “${m[1].trim()}” tidak ada`, sub: preObj ? `${preObj.groups.length} grup` : '', chips: [], spans };
   }
-  if ((m = trimmed.match(/^(ak|akhiran|end|ekor)\s+([a-zA-Z]{1,7})$/i))) {
-    const q = m[2].toLowerCase();
-    cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
-    cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#38bdf8');
-    return { kind: 'search', dir: 'end', q, ok: true, badge: 'Akhiran', color: '#3dffb0', title: q, sub: `${endCount(q).toLocaleString('id-ID')} kata`, chips: [q], spans };
-  }
-  if ((m = trimmed.match(/^(ct|nt|note|notes|catat|catatan|ingetin|ingat|ingatkan|memo|n(?=\s*[:\-]|\s+))\s*[:\-]?\s+(.+)$/i))) {
-    cmdAddSpans(spans, lead, lead + m[1].length, '#38bdf8');
-    const body = m[2].trim();
-    return { kind: 'note', ok: !!body, text: body, badge: 'Catatan', color: '#38bdf8', title: body, sub: '+ deskripsi match', chips: [], spans };
-  }
-  if ((m = trimmed.match(/^(ub|ubl|unbl|unblacklist|(?:lepas|hapus|keluarin|keluarkan|batal)\s+(?:bl|blacklist))\s+(.+)$/i))) {
+
+  // 4) Lepas Blacklist (unb / unblacklist)
+  if ((m = trimmed.match(/^(unb|unblacklist|(?:lepas|hapus|keluarin|keluarkan|batal)\s+blacklist)\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
     return { kind: 'unbl', ok: items.length > 0, items, badge: 'Lepas BL', color: '#60a5fa', title: items.join(', ') || '…', sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(lepas|hapus|keluarin|keluarkan)\s+(.+?)\s+((?:dari\s+)?(?:bl|blacklist))$/i))) {
+  if ((m = trimmed.match(/^(lepas|hapus|keluarin|keluarkan)\s+(.+?)\s+((?:dari\s+)?blacklist)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
@@ -6825,14 +6900,16 @@ function cmdParse(raw) {
     cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#60a5fa');
     if (items.length) return { kind: 'unbl', ok: true, items, badge: 'Lepas BL', color: '#60a5fa', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(vl|v|val|valid|validin|validasi|tandai\s+valid)\s+(.+)$/i))) {
+
+  // 5) Valid (v / valid)
+  if ((m = trimmed.match(/^(v|valid|validin|validasi|tandai\s+valid)\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
     return { kind: 'valid', ok: items.length > 0, items, badge: 'Valid', color: '#3dffb0', title: items.join(', ') || '…', sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh|tandai)\s+(.+?)\s+((?:ke|jadi|sebagai)\s+(?:vl|valid)(?:\s+trap)?)$/i))) {
+  if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh|tandai)\s+(.+?)\s+((?:ke|jadi|sebagai)\s+valid(?:\s+trap)?)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
@@ -6840,36 +6917,26 @@ function cmdParse(raw) {
     cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#3dffb0');
     if (items.length) return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(.+?)\s+((?:gak|ga|nggak|ngga|tidak|tdk)\s+(?:bisa\s+)?(?:spawn|muncul)|blacklist|bl)$/i))) {
-    const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
-    if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^[a-zA-Z]{1,7}$/.test(w))) {
-      const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
-      if (items.length) {
-        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
-        cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#ff5f7e');
-        return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
-      }
-    }
+
+  // 6) Ban Kamu (bk / banku / ban kamu) & Ban Lawan (bl / ban lawan) — SEBELUM blacklist b!
+  if ((m = trimmed.match(/^(bk|banku|bl|ban\s+(lawan|opp|musuh|aku|saya|me|kamu|ku))\s+(.+)$/i))) {
+    const h = m[1].toLowerCase(), side = (h === 'bl' || /^(lawan|opp|musuh)$/i.test(m[2] || '')) ? 'opp' : 'me';
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff9f43');
+    const bodyStart = lead + trimmed.indexOf(m[3], m[1].length);
+    const toks = cmdTokSpans(m[3], bodyStart, 2, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff9f43'));
+    return { kind: 'ban', side, ok: items.length > 0, items, badge: side === 'opp' ? 'Ban Lawan' : 'Ban Kamu', color: '#ff9f43', title: items.join(', ') || '…', sub: '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(.+?)\s+(bisa\s+(?:spawn|muncul)|valid|vl)$/i))) {
-    const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
-    if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^[a-zA-Z]{1,7}$/.test(w))) {
-      const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
-      if (items.length) {
-        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
-        cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#3dffb0');
-        return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
-      }
-    }
-  }
-  if ((m = trimmed.match(/^(bl|b|blacklist|blokir|blok)\s+(.+)$/i))) {
+
+  // 7) Blacklist (b / blacklist)
+  if ((m = trimmed.match(/^(b|blacklist|blokir|blok)\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
     return { kind: 'bl', ok: items.length > 0, items, badge: 'Blacklist', color: '#ff5f7e', title: items.join(', ') || '…', sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh)\s+(.+?)\s+((?:ke|jadi)\s+(?:bl|blacklist))$/i))) {
+  if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh)\s+(.+?)\s+((?:ke|jadi)\s+blacklist)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
@@ -6877,51 +6944,87 @@ function cmdParse(raw) {
     cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#ff5f7e');
     if (items.length) return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(kt|k|(?:(?:tambah|tambahin|masukin|masukkan)\s+)?(?:kata|word|kamus))\s+(.+)$/i))) {
-    cmdAddSpans(spans, lead, lead + m[1].length, '#a78bfa');
-    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
-    const toks = cmdTokSpans(m[2], bodyStart, 2, 40), items = [...new Set(toks.map(x => x.w))];
-    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#a78bfa'));
-    const fresh = items.filter(w => !WSET.has(w)), dup = items.length - fresh.length;
-    return { kind: 'word', ok: items.length > 0, items, fresh, badge: 'Kata', color: '#a78bfa', title: items.join(', ') || '…', sub: dup ? `${dup} sudah ada` : '', chips: items, spans };
-  }
-  if ((m = trimmed.match(/^(bm|bo|blw|ban\s+(lawan|opp|musuh|aku|saya|me|kamu))\s+(.+)$/i))) {
-    const h = m[1].toLowerCase(), side = (h === 'bo' || h === 'blw' || /^(lawan|opp|musuh)$/i.test(m[2] || '')) ? 'opp' : 'me';
-    cmdAddSpans(spans, lead, lead + m[1].length, '#ff9f43');
-    const bodyStart = lead + trimmed.indexOf(m[3], m[1].length);
-    const toks = cmdTokSpans(m[3], bodyStart, 2, 7), items = [...new Set(toks.map(x => x.w))];
-    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff9f43'));
-    return { kind: 'ban', side, ok: items.length > 0, items, badge: side === 'opp' ? 'Ban Lawan' : 'Ban Kamu', color: '#ff9f43', title: items.join(', ') || '…', sub: '', chips: items, spans };
-  }
+
+  // 8) Trap (t / trap / masukin ... ke ... / grup <nama> / #<nama>) — kenali preset & grup milik pengguna secara natural!
   let trapHead = null, trapBody = '', trapOff = 0;
-  if ((m = trimmed.match(/^(tr|t|(?:(?:tambah|tambahin|masukin|masukkan)\s+)?trap)\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(t|(?:(?:tambah|tambahin|masukin|masukkan)\s+)?trap)\s+(.+)$/i))) {
     trapHead = m[1]; trapBody = m[2]; trapOff = lead + trimmed.indexOf(m[2], m[1].length);
   } else if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh)\s+(.+?)\s+(?=(?:ke\s+|#|@|grup\s+|preset\s+))(.+)$/i))) {
     trapHead = m[1]; trapBody = m[2] + ' ' + m[3]; trapOff = lead + trimmed.indexOf(m[2], m[1].length);
+  } else if (/(?:^|\s)(?:ke\s+)?grup\s+\S+/i.test(trimmed) && !/\\grup\b/i.test(trimmed)) {
+    trapHead = ''; trapBody = trimmed; trapOff = lead;
+  } else if (/(?:^|\s)#[^\s#@]+/.test(trimmed) && !/\\#/.test(trimmed)) {
+    trapHead = ''; trapBody = trimmed; trapOff = lead;
   }
-  if (trapHead) {
+  if (trapHead !== null) {
     let work = trapBody, presetSpec = '', grpSpec = '';
     const tagSpans = [];
-    const take = (re, kind) => {
-      const hit = work.match(re); if (!hit) return;
-      const idx = hit.index, full = hit[0];
-      if (kind === 'pre') presetSpec = hit[1].trim(); else grpSpec = hit[1].trim();
-      tagSpans.push({ kind, s: trapOff + idx, e: trapOff + idx + full.length });
-      work = work.slice(0, idx) + ' '.repeat(full.length) + work.slice(idx + full.length);
+    const preList = (PRE[GM] && PRE[GM].list) || [];
+    const preNames = preList.map(p => p.name).filter(Boolean);
+    const eraseWork = (s, e, kind, spec) => {
+      if (kind === 'pre') presetSpec = spec; else grpSpec = spec;
+      tagSpans.push({ kind, s: trapOff + s, e: trapOff + e });
+      work = work.slice(0, s) + ' '.repeat(e - s) + work.slice(e);
     };
-    take(/@([^\s#@]+)/i, 'pre');
-    take(/\bpreset\s+([^\s#@]+)/i, 'pre');
-    take(/#([^\s#@]+)/i, 'grp');
-    take(/\b(?:ke\s+grup|grup)\s+([^\s#@]+)/i, 'grp');
-    take(/\bke\s+([^\s#@]+(?:\s+baru)?)\s*$/i, 'grp');
-    const preObj = cmdFindPreset(presetSpec), grpObj = preObj ? cmdFindGroup(preObj, grpSpec) : null;
+    {
+      const atM = work.match(/(^|\s)@([^\s#@]+)/i);
+      if (atM && !(atM.index + atM[1].length > 0 && work[atM.index + atM[1].length - 1] === '\\')) {
+        const s = atM.index + atM[1].length;
+        eraseWork(s, s + atM[2].length + 1, 'pre', atM[2].trim());
+      } else {
+        const pm = cmdMatchNamedAfter(work, /(?:^|\s)preset\s+/i, preNames);
+        if (pm) eraseWork(pm.start + (/^\s/.test(work.slice(pm.start)) ? 1 : 0), pm.end, 'pre', pm.spec);
+      }
+    }
+    let preObj = cmdFindPreset(presetSpec);
+    const getGrpNames = po => ((po && po.groups) || GROUPS).map(g => g.name).filter(Boolean);
+
+    {
+      const hm = work.match(/(^|\s)#([^\s#@]+)/i);
+      if (hm && !(hm.index + hm[1].length > 0 && work[hm.index + hm[1].length - 1] === '\\')) {
+        const s = hm.index + hm[1].length;
+        eraseWork(s, s + hm[2].length + 1, 'grp', hm[2].trim());
+      } else {
+        const gm1 = cmdMatchNamedAfter(work, /(?:^|\s)(?:ke\s+)?grup\s+/i, getGrpNames(preObj));
+        if (gm1) eraseWork(gm1.start + (/^\s/.test(work.slice(gm1.start)) ? 1 : 0), gm1.end, 'grp', gm1.spec);
+        else {
+          const gm2 = cmdMatchNamedAfter(work, /(?:^|\s)ke\s+/i, getGrpNames(preObj));
+          if (gm2 && !work.slice(gm2.end).trim()) eraseWork(gm2.start + (/^\s/.test(work.slice(gm2.start)) ? 1 : 0), gm2.end, 'grp', gm2.spec);
+        }
+      }
+    }
+
+    if (!presetSpec && preNames.length) {
+      const hit = cmdFindUnescapedPhrase(work, preNames, 3);
+      if (hit) {
+        const remWork = work.slice(0, hit.start) + ' '.repeat(hit.end - hit.start) + work.slice(hit.end);
+        if (cmdTokSpans(remWork, 0, 1, MAXABS[GM]).length > 0) {
+          eraseWork(hit.start, hit.end, 'pre', hit.spec);
+          preObj = cmdFindPreset(presetSpec);
+        }
+      }
+    }
+
+    if (!grpSpec && preObj) {
+      const gNames = getGrpNames(preObj);
+      if (gNames.length) {
+        const hit = cmdFindUnescapedPhrase(work, gNames, 2);
+        if (hit) {
+          const remWork = work.slice(0, hit.start) + ' '.repeat(hit.end - hit.start) + work.slice(hit.end);
+          if (cmdTokSpans(remWork, 0, 1, MAXABS[GM]).length > 0) {
+            eraseWork(hit.start, hit.end, 'grp', hit.spec);
+          }
+        }
+      }
+    }
+
+    const grpObj = preObj ? cmdFindGroup(preObj, grpSpec) : null;
     const col = (grpObj && grpObj.col) || '#ffcc44';
-    cmdAddSpans(spans, lead, lead + trapHead.length, col);
+    if (trapHead) cmdAddSpans(spans, lead, lead + trapHead.length, col);
     tagSpans.forEach(t => cmdAddSpans(spans, t.s, t.e, t.kind === 'pre' ? '#c084fc' : col));
     const toks = cmdTokSpans(work, trapOff, 1, MAXABS[GM]), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, col));
     const err = presetSpec && !preObj ? `Preset “${presetSpec}” tidak ada` : grpSpec && !grpObj ? `Grup “${grpSpec}” tidak ada` : !items.length ? '…' : '';
-    const dst = preObj && presetSpec ? `${preObj.name} · ${grpObj ? grpObj.name : ''}` : (grpObj ? grpObj.name : '');
     return {
       kind: 'trap', ok: !err && items.length > 0, items, presetId: preObj ? preObj.id : '', groupIdx: grpObj ? grpObj.idx : 0,
       badge: 'Trap', color: (presetSpec && !preObj) || (grpSpec && !grpObj) ? '#ff5f7e' : col,
@@ -6930,7 +7033,81 @@ function cmdParse(raw) {
       chips: items, spans
     };
   }
-  return { kind: 'note', implicit: true, ok: true, text: trimmed, badge: 'Catatan', color: '#38bdf8', title: trimmed, sub: '+ deskripsi match', chips: [], spans: [] };
+
+  // 9) Tambah ke Kamus (tambah / tk / k / kata / kamus)
+  if ((m = trimmed.match(/^(tk|k|tambah|tambahin|(?:(?:tambah|tambahin|masukin|masukkan)\s+)?(?:kata|word|kamus))\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#a78bfa');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 2, 40), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#a78bfa'));
+    const fresh = items.filter(w => !WSET.has(w)), dup = items.length - fresh.length;
+    return { kind: 'word', ok: items.length > 0, items, fresh, badge: 'Kata', color: '#a78bfa', title: items.join(', ') || '…', sub: dup ? `${dup} sudah ada` : '', chips: items, spans };
+  }
+
+  // 10) Sufiks natural: "<x> gak bisa spawn / blacklist" & "<x> bisa spawn / valid"
+  if ((m = trimmed.match(/^(.+?)\s+((?:gak|ga|nggak|ngga|tidak|tdk)\s+(?:bisa\s+)?(?:spawn|muncul)|blacklist)$/i)) && !/\\(?:blacklist|spawn|muncul)\b/i.test(m[2])) {
+    const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
+    if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^\\?[a-zA-Z]{1,7}$/.test(w))) {
+      const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
+      if (items.length) {
+        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
+        cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#ff5f7e');
+        return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
+      }
+    }
+  }
+  if ((m = trimmed.match(/^(.+?)\s+(bisa\s+(?:spawn|muncul)|valid)$/i)) && !/\\(?:valid|spawn|muncul)\b/i.test(m[2])) {
+    const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
+    if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^\\?[a-zA-Z]{1,7}$/.test(w))) {
+      const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
+      if (items.length) {
+        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
+        cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#3dffb0');
+        return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
+      }
+    }
+  }
+
+  // 11) Limit Brutal: kata "limit" / "unlimit" bisa ditulis DI MANAPUN (asal tidak di-escape \)
+  {
+    const unlRe = /(^|[\s,;+])(unlimit|(?:lepas|batal|hapus)\s+limit)(?=$|[\s,;+])/i;
+    const uHit = trimmed.match(unlRe);
+    if (uHit && !(uHit.index + uHit[1].length > 0 && trimmed[uHit.index + uHit[1].length - 1] === '\\')) {
+      const us = uHit.index + uHit[1].length, ue = us + uHit[2].length;
+      const rest = trimmed.slice(0, us) + ' '.repeat(ue - us) + trimmed.slice(ue);
+      const rawParts = rest.trim().split(/[\s,;+]+/).filter(Boolean);
+      const skipL = new Set(['udah', 'sudah', 'brutal']);
+      if (rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || skipL.has(w.toLowerCase()) || /^\\?[a-zA-Z]{1,7}$/.test(w))) {
+        const toks = cmdTokSpans(rest, lead, 1, 7, skipL), items = [...new Set(toks.map(x => x.w))];
+        cmdAddSpans(spans, lead + us, lead + ue, '#60a5fa');
+        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
+        return { kind: 'unlimit', ok: items.length > 0, items, badge: 'Lepas Limit', color: '#60a5fa', title: items.join(', ') || '…', sub: '', chips: items, spans };
+      }
+    }
+    const limRe = /(^|[\s,;+])(limit)(?=$|[\s,;+])/i;
+    const lHit = trimmed.match(limRe);
+    if (lHit && !(lHit.index + lHit[1].length > 0 && trimmed[lHit.index + lHit[1].length - 1] === '\\')) {
+      const ls = lHit.index + lHit[1].length, le = ls + lHit[2].length;
+      const rest = trimmed.slice(0, ls) + ' '.repeat(le - ls) + trimmed.slice(le);
+      const rawParts = rest.trim().split(/[\s,;+]+/).filter(Boolean);
+      const skipL = new Set(['udah', 'sudah', 'brutal']);
+      if (rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || skipL.has(w.toLowerCase()) || /^\\?[a-zA-Z]{1,7}$/.test(w))) {
+        const toks = cmdTokSpans(rest, lead, 1, 7, skipL), items = [...new Set(toks.map(x => x.w))];
+        cmdAddSpans(spans, lead + ls, lead + le, '#ff9f43');
+        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff9f43'));
+        return {
+          kind: 'limit', ok: items.length > 0, items, badge: 'Limit', color: '#ff9f43',
+          title: items.join(', ') || ((AD.lim && AD.lim.length) ? `Aktif: ${AD.lim.join(', ')}` : '…'),
+          sub: items.length ? (isBrutal() ? 'tidak direkomendasikan s/d reset' : 'aktif saat mode Brutal') : '',
+          chips: items, spans
+        };
+      }
+    }
+  }
+
+  // 12) Fallback Catatan implisit
+  const noteTxt = cmdUnescape(trimmed);
+  return { kind: 'note', implicit: true, ok: true, text: noteTxt, badge: 'Catatan', color: '#38bdf8', title: noteTxt, sub: '+ deskripsi match · always on top', chips: [], spans: [] };
 }
 
 function cmdHighlight(raw, spans) {
@@ -6966,8 +7143,34 @@ function cmdExec(raw, fromBridge = false) {
   if (p.kind === 'savematch') { msOpenSave(); return true; }
   if (p.kind === 'openBl') { openBlTab(p.tab); return true; }
   if (p.kind === 'mode') { if (p.mode === 'ranked' && p.len) setLen(p.len); else { setGameMode(p.mode); toast(`Mode ${p.mode === 'normal' ? 'Normal' : p.mode === 'brutal' ? 'Brutal' : 'Ranked'}`); } return true; }
+  if (p.kind === 'first') {
+    AD.first = p.side; adSave();
+    toast(`Giliran pertama: ${p.side === 'me' ? 'Aku' : 'Lawan'}`);
+    return true;
+  }
+  if (p.kind === 'preset') {
+    setPreset(p.presetId);
+    toast(`Preset: ${p.presetName}`);
+    return true;
+  }
+  if (p.kind === 'limit') {
+    if (!Array.isArray(AD.lim)) AD.lim = [];
+    p.items.forEach(t => { if (!AD.lim.includes(t)) AD.lim.push(t); });
+    adSave(); EO = null; renderGroups(); search();
+    if ($('adModal') && $('adModal').style.display === 'flex') renderAd();
+    toast(`Limit Brutal: ${p.items.join(', ')}${isBrutal() ? '' : ' (aktif di Brutal)'}`);
+    return true;
+  }
+  if (p.kind === 'unlimit') {
+    if (!Array.isArray(AD.lim)) AD.lim = [];
+    const rm = new Set(p.items);
+    AD.lim = AD.lim.filter(t => !rm.has(t));
+    adSave(); EO = null; renderGroups(); search();
+    if ($('adModal') && $('adModal').style.display === 'flex') renderAd();
+    toast(`Limit dilepas: ${p.items.join(', ')}`);
+    return true;
+  }
   if (p.kind === 'clearBan') { if (p.oppOnly) banClearOpp(); else banClearAll(); return true; }
-  if (p.kind === 'search') { if (p.dir === 'end') discOpenEnd(p.q); else discOpen(p.q); return true; }
   if (p.kind === 'valid') {
     p.items.forEach(t => { VALIDM.delete(t); VALIDM.add(t); BL.delete(t); delete BL_HIT[t]; CONF[t] = Math.max(CONF[t] || 0, 1); });
     blHitSave(); validSave(); confSave(); blRefresh();
@@ -7052,7 +7255,7 @@ function cmdRenderSugs(raw, parsed) {
   const q = raw.trim().toLowerCase();
   CMD_SUGS = []; let html = '';
   if (!q) {
-    html += '<div class="cmdhints">' + CMD_EXAMPLES.slice(0, 6).map(ex => `<span onclick="cmdFill('${ex.fill}')" style="--hc:${ex.col}"><kbd>${ex.sh}</kbd>${ex.title}</span>`).join('') + '</div>';
+    html += '<div class="cmdhints">' + CMD_EXAMPLES.slice(0, 7).map(ex => `<span onclick="cmdFill('${ex.fill}')" style="--hc:${ex.col}"><kbd>${ex.sh}</kbd>${ex.title}</span>`).join('') + '</div>';
     if (CMD_HIST.length) {
       CMD_HIST.slice(0, 4).forEach(h => {
         const idx = CMD_SUGS.length, hp = cmdParse(h);

@@ -485,3 +485,7 @@
     <div id="cmdList" class="cmdlist"></div>
   </div>
 </div>
+<div id="matchNotePin" style="display:none;position:fixed;right:16px;bottom:16px;z-index:19;width:min(300px,calc(100vw - 32px));background:#0d0e13;border:1px solid color-mix(in srgb,#38bdf8 45%,var(--line));border-radius:4px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.65);font-size:13px">
+  <div style="display:flex;align-items:center;gap:6px;padding:6px 10px;background:#000;border-bottom:1px solid var(--line)"><span style="color:#38bdf8;font-weight:600;font-size:12px">Catatan</span><span id="matchNoteCnt" style="color:var(--mute);font-size:11px"></span><button type="button" onclick="matchNoteClose()" aria-label="Tutup" style="margin-left:auto;background:none;border:0;color:var(--mute);cursor:pointer;padding:2px 4px;line-height:1;display:inline-flex;align-items:center"><span class="ms" style="font-size:16px">close</span></button></div>
+  <div id="matchNoteBody" style="padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;color:var(--text);line-height:1.4"></div>
+</div>
