@@ -40,7 +40,7 @@
   #count { margin-left:auto; font-size:12px; color:var(--mute); }
   main { flex:1; overflow-y:auto; padding:12px 14px; }
   .cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:max-content max-content; align-content:start; gap:0; align-items:stretch; height:calc(100% + 24px); margin:-12px -14px; overflow-y:auto; }
-  .cols > .col { padding:12px 14px; }
+  .cols > .col { padding:12px 14px 20px; }
   .cols > .col + .col { border-left:1px solid var(--line); }
   .cols > .col .gh, .cols > .netsec > .gh { top:0; }
   main { display:flex; flex-direction:column; overflow:hidden; }
@@ -1831,7 +1831,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .netcol>.gh{margin:6px 0 1px;padding:0;position:static;font-size:11.5px;line-height:1.3;gap:6px}
 .netcol>.gh:first-child{margin-top:0}
 .netcol .ngrp{color:var(--gc)}
-.netcol.netsec{grid-column:1/-1;margin-top:0;padding:8px 14px 10px;border-top:1px solid var(--line);background:var(--bg);position:relative;z-index:1}
+.netcol.netsec{grid-column:1/-1;margin-top:0;padding:16px 14px 14px;border-top:1px solid var(--line);background:var(--bg);position:relative;z-index:1}
 .netcol .w.net{padding:4px 6px 4px 10px;min-height:30px;font-size:13.5px;gap:4px}
 .netcol .w.net.oodused{opacity:.55}
 .netcol .w.net>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1867,8 +1867,8 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .w.g.lc:hover{opacity:.85}
 #side #grpList .grp.ad .sr.zero{--gc:#c8cdd9;position:relative;z-index:1;background:color-mix(in srgb,#c8cdd9 9%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,#c8cdd9 36%,transparent)}
 #side #grpList .grp.ad .sr.zero>.rkb{border-right-color:color-mix(in srgb,#c8cdd9 32%,var(--line))}
-#side #grpList .grp.ad .sr.zero>.sn{font-weight:600}
-#side #grpList .grp.ad .sr.zero .sv{color:#c8cdd9}
+#side #grpList .grp.ad .sr.zero>.sn{font-weight:600;color:#fff}
+#side #grpList .grp.ad .sr.zero .sv{color:#fff;font-weight:600}
 #side #grpList .grp.ad .sr.lc{--gc:#c8cdd9;opacity:1;position:relative;z-index:1;background:color-mix(in srgb,#c8cdd9 4%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,#c8cdd9 36%,transparent)}
 #side #grpList .grp.ad .sr.lc>*{opacity:.48}
 #side #grpList .grp.ad .sr.lc>.rkb{opacity:1;color:color-mix(in srgb,#c8cdd9 48%,transparent);border-right-color:color-mix(in srgb,#c8cdd9 32%,var(--line))}
