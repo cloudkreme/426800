@@ -1649,14 +1649,14 @@ function dpList(ts) {      // daftar trap defensif Trap Untukku (dipakai dpills 
     if (bw > 0) { tally.set(CURA, Math.max(tally.get(CURA) || 0, bw)); pMap.set(CURA, Math.max(pMap.get(CURA) || 0, Math.min(1, bw))); }
   }
   // bolak-balik: trap yang dikirim balik lawan SAMA dengan awalan yang sedang kita jawab (esmus -> esmussar -> sardodesmus -> esmus lagi), diprioritaskan
-  const cut = Math.max(0.12, pMax * 0.3);      // prioritaskan trap dari ekor yang berpeluang besar spawn di ronde ini (adaptif awal vs akhir game)
+  const cut = Math.max(0.12, pMax * 0.3), minP = 0.05;      // tetap hitung ekor valid (mis. 2 huruf seperti ab di late game) selama peluangnya >= 5%
   const tr = [...tally].map(([u, w]) => {
     const bo = !!CURA && u === CURA, m = SM.get(u);
     const rem = Math.max(solvesLeft(u), 0), tot = startCount(u);
     const dg = trapDanger(u, SM, rem);      // 5 tingkat: Habis (putih, pri 6-7) > Adaptif Sisa 1 (ungu, pri 5) > Kritis 1 solve (merah, pri 4) > lainnya (pri 0-3)
     const p = pMap.get(u) || 0, hi = p >= cut ? 1 : 0;
     return { u, w, p, hi, bo, m, pri: dg.pri, col: dg.col, lbl: dg.lbl, rem, tot };
-  }).sort((a, b) => b.bo - a.bo || b.hi - a.hi || b.pri - a.pri || a.rem - b.rem || b.p - a.p || b.w - a.w || b.u.length - a.u.length).filter(x => x.bo || x.hi);      // peluang kecil tidak ditampilkan: hanya trap dari ekor yang benar-benar mungkin spawn
+  }).sort((a, b) => b.bo - a.bo || b.pri - a.pri || b.hi - a.hi || a.rem - b.rem || b.p - a.p || b.w - a.w || b.u.length - a.u.length).filter(x => x.bo || x.p >= minP);
   ts._dp = tr; ts._dpA = CURA;
   return tr;
 }
@@ -5540,7 +5540,8 @@ function cmpDef(v) { CMP.def = Math.max(0, Math.round(+v || 0)); cmpSave(); rend
 function cmpLim(t, v) { if (v === '' || v == null) delete CMP.lim[t]; else CMP.lim[t] = Math.max(0, Math.round(+v || 0)); cmpSave(); search(); }
 let STRB = Math.max(0, Math.round(+lsGet('wh_strongb_v1', 3)) || 0);      // ekor kuat boleh punya paling banyak segini jawaban lawan yang menjebak balik
 function setStrB(v) { STRB = Math.max(0, Math.round(+v) || 0); lsSet('wh_strongb_v1', STRB); search(); }
-const strongLen = ts => { let pm = 0; for (const x of ts.tails) if (x.ok && x.p > pm) pm = x.p; const cut = Math.max(0.12, pm * 0.3); let m = 0; for (const x of ts.tails) if (x.ok && x.p >= cut && x.rem <= CFG.maxSolve && Math.round((x.back || 0) * CFG.K) <= STRB && (!m || x.L < m)) m = x.L; return m; };      // hanya ekor yang benar-benar mungkin spawn di ronde ini (bukan ekor 3% yang kebetulan kuat) yang menentukan kategori Aman      // panjang ekor terpendek yang kuat: solve-nya sedikit dan tidak ada jawaban lawan yang bisa menjebak balik (mis. ds); 0 = tidak ada
+const riskyTail = ts => ts.tails.some(x => x.ok && x.p >= 0.05 && x.back >= 0.5);      // ada ekor valid (termasuk 2 huruf di late game, peluang >= 5%) yang gampang dibalas trap -> tidak boleh dianggap Aman
+const strongLen = ts => { if (riskyTail(ts)) return 0; let pm = 0; for (const x of ts.tails) if (x.ok && x.p > pm) pm = x.p; const cut = Math.max(0.12, pm * 0.3); let m = 0; for (const x of ts.tails) if (x.ok && x.p >= cut && x.rem <= CFG.maxSolve && Math.round((x.back || 0) * CFG.K) <= STRB && (!m || x.L < m)) m = x.L; return m; };      // panjang ekor terpendek yang kuat: solve-nya sedikit dan tidak ada ekor lain yang gampang dibalas trap; 0 = tidak ada
 function stampS() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }      // nama file ekspor memuat waktu supaya tidak dianggap duplikat
 function render(res, a, b) {
   const out = $('out'); CURA = a;
@@ -5598,7 +5599,7 @@ function render(res, a, b) {
     if (ms.length) {
       const p = ms.reduce((x, y) => (rkOf(y) < rkOf(x) || (rkOf(y) === rkOf(x) && y.si < x.si)) ? y : x);   // grup & urutan paling prioritas
       // pReg = peluang lawan mendapat salah satu awalan trapmu (jumlah peluang semua ekor yang cocok dengan grupmu)
-      trap.push({ w, ms, p, rem: solvesAfter(p.suf, w), pReg: ts.pReg, ts, sc, hy: (strongLen(ts) > 0 || ts.pBack < 0.25) && (ts.cbScore > 0 || (off && ts.pReg >= 0.5)), bn: bnOn ? bncOf(w, ts) : null });
+      trap.push({ w, ms, p, rem: solvesAfter(p.suf, w), pReg: ts.pReg, ts, sc, hy: !riskyTail(ts) && (strongLen(ts) > 0 || ts.pBack < 0.25) && (ts.cbScore > 0 || (off && ts.pReg >= 0.5)), bn: bnOn ? bncOf(w, ts) : null });
     } else if (!ts.nValid) nr.push({ w, ts, why: 'tidak ada awalan yang bisa muncul' });
     else if (ts.live) live.push({ w, t: ts.live.t, ec: ts.live.ec, p: ts.live.p, bn: bnOn ? bncOf(w, ts) : null });
     // defensif: lawan hampir pasti bisa menjebak balik -> jangan diarahkan
@@ -5624,7 +5625,7 @@ function render(res, a, b) {
 
   // ---- kiri ----
   // kiri: Hybrid (aman + combo/menjebak) selalu paling atas di kedua strategi; di bawahnya mengikuti prioritas Defensif atau Ofensif
-  const defOk = ts => sLen(ts) > 0 || ts.pBack < 0.25;
+  const defOk = ts => !riskyTail(ts) && (sLen(ts) > 0 || ts.pBack < 0.25);
   const offOk = ts => ts.cbScore > 0 || (off && ts.pNew >= 0.3);
   const catOf = ts => (defOk(ts) && offOk(ts)) ? 0 : off ? (offOk(ts) ? 1 : (defOk(ts) || ts.pNew - ts.pBack > 0) ? 2 : 3) : (defOk(ts) ? 1 : ts.pBack < 0.5 ? 2 : 3);
   const CATS = off ? [['Hybrid', '#38bdf8', 'hyb'], ['Menyerang', '#3dffb0', 'grn'], ['Menjebak Sedang', '#ffcc44', 'amb'], ['Lemah', '#ff5f7e', 'red']]
