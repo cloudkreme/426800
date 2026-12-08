@@ -1201,9 +1201,9 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .w .wcbm{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
 .w .wcbw{line-height:1.15;overflow-wrap:anywhere}
 .w .wcbl{display:block;font-size:11.5px;line-height:1.2;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w .tails.wr.dp .tp:not(.more):not(.bounce),.w .tails.wr.cb .tp:not(.more){color:var(--gc);background:transparent;border:1px solid var(--line)}
-.w .tails.wr.dp .tp.r1:not(.bounce){border-color:color-mix(in srgb,var(--gc) 68%,var(--line))}
-.w .tails.wr.dp .tp.r0:not(.bounce){border-color:color-mix(in srgb,var(--gc) 84%,var(--line));box-shadow:0 2px 10px color-mix(in srgb,var(--gc) 42%,transparent)}
+.w .tails.wr.dp .tp:not(.more),.w .tails.wr.cb .tp:not(.more){color:var(--gc);background:transparent;border:1px solid var(--line)}
+.w .tails.wr.dp .tp.r1{border-color:color-mix(in srgb,var(--gc) 68%,var(--line))}
+.w .tails.wr.dp .tp.r0{border-color:color-mix(in srgb,var(--gc) 84%,var(--line));box-shadow:0 2px 10px color-mix(in srgb,var(--gc) 42%,transparent)}
 .w .tails .tc{flex:none;white-space:nowrap}
 .tc{font-style:normal;font-size:11px;font-weight:500;padding:1px 7px;border-radius:var(--r-m);border:1px solid var(--line)}
 .tc.ok{color:#3dffb0;border-color:rgba(61,255,176,.4);background:rgba(61,255,176,.08)}
@@ -1363,8 +1363,8 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .w .tails .tp,.w .tails .rp{flex:none;white-space:nowrap}
 .w.g .rp.dim{background:var(--card);border-color:color-mix(in srgb,var(--mute) 20%,transparent);color:color-mix(in srgb,var(--mute) 50%,transparent)}   /* solve masih banyak: pil menyatu dengan kotak, hampir tak terlihat */
 .w.g .rp.hot{box-shadow:0 0 8px color-mix(in srgb,var(--gc) 45%,transparent)}
-.tp.bounce{color:#f8fafc;border-color:rgba(248,250,252,.7);background:rgba(248,250,252,.16);font-weight:500}
-.tp.bounce .ms{font-size:13px;margin-right:3px}
+.tp.bounce{display:inline-flex;align-items:center;gap:3px;font-weight:500}
+.tp.bounce .ms{font-size:13px;margin:0;line-height:1}
 .dot5{flex:none;align-self:center;aspect-ratio:1/1;min-width:24px;min-height:24px;max-width:24px;max-height:24px;background-clip:padding-box;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:var(--r-m);border:1.5px solid var(--gc);background:linear-gradient(to top,color-mix(in srgb,var(--gc) 28%,transparent) var(--fl,0%),color-mix(in srgb,var(--gc) 5%,transparent) var(--fl,0%));color:var(--gc);box-sizing:border-box}   /* isi bulatan = seberapa besar peluangnya */
 .dot5 .ms{font-size:15px;margin:0;vertical-align:0}
 .dot5 svg{display:block;flex:none;margin:0}
