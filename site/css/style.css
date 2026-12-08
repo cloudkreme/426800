@@ -721,7 +721,7 @@ select{background-image:var(--chev)!important}
 .adposbox{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:var(--r-s)}.adposbox small{color:var(--mute);font-size:11px}.adpos{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500}.adpos span{flex:1}.adpos select{width:150px;padding:4px 6px;font-size:12px}
 .adlad{display:flex;flex-direction:column;gap:4px;margin-top:4px}.adlp{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--gc);border:1px solid color-mix(in srgb,var(--gc) 50%,var(--line));border-radius:var(--r-s);padding:4px 8px}.adlp .ms{font-size:14px}
 .dw .dgr{color:var(--ok);font-weight:400}
-.net .tp{text-transform:none}.net .tin{align-items:center}.netadd{width:26px;height:26px;padding:0;margin-left:4px;flex:none}
+.net .tp{text-transform:none}.net .tin{align-items:center}.netadd{width:26px;height:26px;padding:0;margin-left:4px;flex:none;border:none;background:transparent;color:var(--mute)}.netadd:hover:not(:disabled){border:none;background:transparent;color:var(--ok)}.netadd:disabled{border:none;background:transparent;color:var(--ok);opacity:.75}
 .dw.kbpick{cursor:pointer}.dw.kbpick:hover{border-color:var(--mute)}
 .bltab tr.blr{cursor:pointer}.bltab tr.blr:hover{background:rgba(255,255,255,.03)}.bltab tr.blr.open{background:rgba(255,255,255,.05)}
 .bltab td.tn:hover{text-decoration:none}.bltab tr.blr td.sel,.bltab tr.blr td.x{cursor:default}
@@ -1835,7 +1835,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .netcol .w.net{padding:4px 6px 4px 10px;min-height:30px;font-size:13.5px;gap:4px}
 .netcol .w.net.oodused{opacity:.55}
 .netcol .w.net>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.netcol .w.net .netadd{width:24px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.netcol .w.net .netadd{width:24px;height:24px;padding:0;border:none;background:transparent;color:var(--mute);display:inline-flex;align-items:center;justify-content:center}.netcol .w.net .netadd:hover:not(:disabled){border:none;background:transparent;color:var(--ok)}
 .netcol .w.net .netadd .ms{font-size:16px;margin:0}
 .netcol .netld{padding:2px 0;font-size:12px}
 .netcol .netft{padding:4px 0 0;font-size:11px;line-height:1.4}
