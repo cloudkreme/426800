@@ -143,7 +143,7 @@ const ignoredPrefix = t => startCount(t) === 1;
 // ---- MODE ADAPTIF: tiap awalan hasil scan OCR dicatat. Setiap kemunculan = 1 solve awalan itu terpakai di game.
 // Awalan yang solve-nya sisa <= 1 masuk grup "Adaptif" (paling atas, warna khusus). Kalau awalan muncul lagi padahal solve sudah 0,
 // berarti ada yang mati karena trap itu: trap itu tidak akan muncul lagi, jadi dikeluarkan (ADS = trap yang sudah terpakai).
-const ADC = '#e879f9', BANC = '#3b6cff', SERC = '#00e676', PREDC = '#ff5f7e';      // SERC = hijau 'aku menyerang' (beda dari hijau grup), PREDC = merah prediksi lawan      // BANC (biru) sengaja tidak ada di PALETTE grup supaya blok Serangan dari ban mudah dibedakan
+const ADC = '#e879f9', AD0C = '#c8cdd9', BANC = '#3b6cff', SERC = '#00e676', PREDC = '#ff5f7e';      // SERC = hijau 'aku menyerang' (beda dari hijau grup), PREDC = merah prediksi lawan      // BANC (biru) sengaja tidak ada di PALETTE grup supaya blok Serangan dari ban mudah dibedakan
 const AD = Object.assign({ on: true, seen: {}, spent: [], log: [], off: 0, inf: true, im: 'count' }, lsGet('wh_adapt_v1', {}) || {});
 if (!AD.imv) { AD.im = 'count'; AD.imv = 1; }      // bawaan Eliminasi: Hitung Awalan Yang Berulang
 if (AD.mgv !== 2) { AD.mg = {}; AD.mgv = 2; }      // pilihan Gabung/Pisah lama dibuat saat tombolnya belum jelas: direset sekali ke bawaan (semua tergabung kecuali Serangan dari ban)
@@ -346,7 +346,7 @@ function adMove(t, d) {      // geser di antara blok yang tampil terpisah (blok 
 function adBanColor(v) { AD.bc = v; adSave(); renderGroups(); search(); }
 let ADRAG = '';
 function cmpTable() {      // batas bawaan satu baris penuh, lalu tiap grup dan blok Adaptif dua kolom; klik nama kotak untuk membuka jatah tiap trap di dalamnya
-  const items = adLayout().filter(t => t[0] === 'g' || AD.on).map(t => { const k = t[0] === 'g' ? +t.slice(1) : 0; return { t, nm: t[0] === 'g' ? '#' + (k + 1) + ' ' + esc(GROUPS[k].name || 'Tanpa nama') : AD_NAME[t], col: t[0] === 'g' ? gcolor(k) : (t === 'a-5' ? BANC : t === 'a-1' ? '#ffffff' : ADC), sf: t[0] === 'g' ? GROUPS[k].suffixes : adList().filter(s => 'a' + adGi(s) === t) }; });
+  const items = adLayout().filter(t => t[0] === 'g' || AD.on).map(t => { const k = t[0] === 'g' ? +t.slice(1) : 0; return { t, nm: t[0] === 'g' ? '#' + (k + 1) + ' ' + esc(GROUPS[k].name || 'Tanpa nama') : AD_NAME[t], col: t[0] === 'g' ? gcolor(k) : (t === 'a-5' ? BANC : t === 'a-1' ? AD0C : ADC), sf: t[0] === 'g' ? GROUPS[k].suffixes : adList().filter(s => 'a' + adGi(s) === t) }; });
   const cell = it => it ? `<td><div class="cmpc"><button type="button" class="cmpn" style="color:${it.col}" onclick="cmpOpen('${it.t}')" title="Atur jatah tiap trap di kotak ini"><span class="ms">${CMPOPEN.has(it.t) ? 'expand_less' : 'expand_more'}</span>${it.nm}</button><div class="kin"><input class="num" type="number" min="0" placeholder="${CMP.def}" value="${CMP.lim[it.t] === undefined ? '' : CMP.lim[it.t]}" onchange="cmpLim('${it.t}',this.value)"><span>kata</span></div></div></td>` : '<td></td>';
   const det = it => `<div class="cmpd" style="--c:${it.col}"><div class="cmpdh" style="color:${it.col}">${it.nm}: jatah tiap trap</div>${it.sf.length ? it.sf.map(s => `<div class="cmpc"><b>${esc(s)}</b><div class="kin"><input class="num" type="number" min="0" placeholder="${CMP.pdef || '∞'}" value="${CMP.tr[s] === undefined ? '' : CMP.tr[s]}" onchange="cmpTr('${esc(s)}',this.value)"><span>kata</span></div></div>`).join('') : '<div class="status">Belum ada trap.</div>'}</div>`;
   let rows = ''; for (let i = 0; i < items.length; i += 2) { const pr = items.slice(i, i + 2); rows += `<tr>${cell(pr[0])}${cell(pr[1])}</tr>`; const op = pr.filter(x => CMPOPEN.has(x.t)); if (op.length) rows += `<tr><td colspan="2">${op.map(det).join('')}</td></tr>`; }
@@ -363,7 +363,7 @@ function renderAds() {
   const vis = lay.filter(t => !adMerged(t)), mj = lay.filter(t => adMerged(t));
   const blk1 = t => {
     if (t[0] === 'g') { const g = GROUPS[+t.slice(1)], k = +t.slice(1); return `<div class="adb fix" data-t="${t}" style="--c:${gcolor(k)}"><span class="adnum">#${k + 1}</span><div><b style="color:${gcolor(k)}">${g.name ? esc(g.name) : 'Tanpa nama'}</b><small class="adws" data-w="${esc(g.suffixes.join('|'))}">${g.suffixes.slice(0, 12).map(esc).join(', ') || 'kosong'}</small></div></div>`; }
-    const c = t === 'a-5' ? bc : t === 'a-1' ? '#ffffff' : ADC, on = t !== 'a-5' || ban, m = adMerged(t), i = vis.indexOf(t);
+    const c = t === 'a-5' ? bc : t === 'a-1' ? AD0C : ADC, on = t !== 'a-5' || ban, m = adMerged(t), i = vis.indexOf(t);
     const pill = t === 'a-5' ? '' : `<button type="button" class="adpill${m ? ' on' : ''}" onclick="event.stopPropagation();adMergeTog('${t}')" data-tip="${m ? 'Gabung dengan blok Adaptif lain. Klik untuk memisah.' : 'Kotak sendiri. Klik untuk gabung ke Adaptif teratas.'} Hasil pencarian tetap mengikuti Posisi.">${m ? 'Pisah' : 'Gabung'}</button>`;
     const ud = m ? '' : `<span class="adud"><button type="button" onclick="adMove('${t}',-1)" aria-label="Naik"${i === 0 ? ' disabled' : ''}><span class="ms">keyboard_arrow_up</span></button><button type="button" onclick="adMove('${t}',1)" aria-label="Turun"${i === vis.length - 1 ? ' disabled' : ''}><span class="ms">keyboard_arrow_down</span></button></span>`;
     return `<div class="adb ab${t.slice(2)}${on ? '' : ' off'}${m ? ' mj' : ''}"${m ? '' : ' draggable="true"'} data-t="${t}" style="--c:${c}">${m ? '' : '<span class="ms">drag_indicator</span>'}<div><b>${AD_NAME[t]}${on ? '' : ' (Mati)'}${pill}</b><small>${AD_DESC[t]}</small></div>${ud}</div>`;
@@ -1163,8 +1163,8 @@ function sendsTrapSlow(x) {
 function trapDanger(u, SM, remOv) {
   const m = SM.get(u), ad = !!(m && m.gi < 0 && m.gi !== -5);
   const rem = remOv !== undefined ? Math.max(remOv, 0) : Math.max(solvesLeft(u), 0);
-  if (ad && rem <= 0) return { pri: 7, col: '#ffffff', lbl: 'Adaptif · Habis', w: 1.0 };
-  if (rem <= 0) return { pri: 6, col: '#ffffff', lbl: 'Habis', w: 0.96 };
+  if (ad && rem <= 0) return { pri: 7, col: AD0C, lbl: 'Adaptif · Habis', w: 1.0 };
+  if (rem <= 0) return { pri: 6, col: AD0C, lbl: 'Habis', w: 0.96 };
   if (ad && rem === 1) return { pri: 5, col: ADC, lbl: 'Adaptif · Sisa 1', w: 0.92 };
   if (rem === 1) return { pri: 4, col: '#ff4769', lbl: 'Kritis', w: 0.85 };
   if (ad) return { pri: 3, col: ADC, lbl: 'Adaptif', w: 0.72 };
@@ -1399,7 +1399,7 @@ function cbWord(wordHtml, ts, on) {
   if (!arr || !arr.length) return `<span>${wordHtml}</span>`;
   const gc1 = g1Col();
   const csv = arr.slice(0, 12).map(z => {
-    const col = z.pri === 3 ? '#ffffff' : z.src === 'ad' ? ADC : gc1;
+    const col = z.pri === 3 ? AD0C : z.src === 'ad' ? ADC : gc1;
     const lbl = z.pri === 3 ? (z.selfKill ? 'Habis setelah balas' : 'Habis') : z.src === 'ad' ? `Adaptif · sisa ${z.rem}` : `Grup #1 · ${z.rem === z.tot ? z.tot : z.rem + '/' + z.tot} solve`;
     const tip = `Combo 2 langkah (${lbl}) · lewat ${z.tail} (${z.c}/${z.m} jawaban lawan, peluang ${pc(z.p)}) → ${z.x} (${z.u}) → balas ${z.y} → ${z.T}`;
     return `<span style="color:${col}" title="${tip}">${z.T}</span>`;
@@ -1866,7 +1866,7 @@ function groupMatch(w) {
   }
   return null;
 }
-const gcolor = gi => { if (gi === -5) return BANC; if (gi === -1) return '#ffffff'; if (gi < 0) return ADC; const c = (GROUPS[gi] && GROUPS[gi].color) || PALETTE[gi % PALETTE.length]; return palFix(c); };
+const gcolor = gi => { if (gi === -5) return BANC; if (gi === -1) return AD0C; if (gi < 0) return ADC; const c = (GROUPS[gi] && GROUPS[gi].color) || PALETTE[gi % PALETTE.length]; return palFix(c); };
 const fmtRatio = (e, s) => s === 0 ? (e ? '∞' : '—') : (e / s >= 10 ? Math.round(e / s) : (e / s).toFixed(1)) + '×';
 
 // ---------- sidebar grup trap (terpisah per mode: Normal maks 3 huruf, Brutal maks 5 huruf) ----------
@@ -2919,7 +2919,7 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
           <button class="sm" style="visibility:hidden" tabindex="-1"><span class="ms">close</span></button>
         </div>`;
   }).join('');
-  return `<div class="grp ad${ban ? ' ban' : onlyZero ? ' zero-card' : ''}${rows ? '' : ' empty'}" style="--gc:${ban ? BANC : onlyZero ? '#ffffff' : ADC}"><div class="hd"><div class="rkb"><span class="ms">${ban ? 'target' : onlyZero ? 'whatshot' : 'auto_awesome'}</span></div><span class="nm nmt">${ban ? 'Serangan Dari Ban' : onlyZero ? 'Trap Habis' : 'Adaptif'}</span><span class="gn">${l.length}</span><button class="sm" onclick="openView()" aria-label="Strategi"><span class="ms">settings</span></button></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
+  return `<div class="grp ad${ban ? ' ban' : onlyZero ? ' zero-card' : ''}${rows ? '' : ' empty'}" style="--gc:${ban ? BANC : onlyZero ? AD0C : ADC}"><div class="hd"><div class="rkb"><span class="ms">${ban ? 'target' : onlyZero ? 'whatshot' : 'auto_awesome'}</span></div><span class="nm nmt">${ban ? 'Serangan Dari Ban' : onlyZero ? 'Trap Habis' : 'Adaptif'}</span><span class="gn">${l.length}</span><button class="sm" onclick="openView()" aria-label="Strategi"><span class="ms">settings</span></button></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
 }
 function renderGroups() {
   const L = $('grpList');
