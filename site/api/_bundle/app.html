@@ -471,18 +471,17 @@
   </div>
 </div>
 <div id="cmdModal" class="scrim cmdscrim" style="display:none;z-index:34" onclick="if(event.target===this)closeCmd()">
-  <div class="modal lg cmdm" data-hdr="1">
+  <div class="modal lg cmdm" id="cmdCard" data-hdr="1">
     <div class="cmdtop">
-      <span class="ms cmdico">terminal</span>
+      <span class="cmdprompt" id="cmdPrompt">›</span>
       <div class="cmdwrap">
         <div id="cmdHi" class="cmdhi" aria-hidden="true"></div>
-        <input id="cmdIn" type="text" placeholder="Ketik perintah… mis. valid zv qw, trap zv ke dua, catat lawan ban il" autocomplete="off" spellcheck="false" oninput="cmdInput()" onscroll="cmdScroll()" onkeydown="cmdKey(event)">
+        <input id="cmdIn" type="text" placeholder="Perintah atau catatan…" autocomplete="off" spellcheck="false" oninput="cmdInput()" onscroll="cmdScroll()" onkeydown="cmdKey(event)">
       </div>
-      <button type="button" class="sm sq" onclick="closeCmd();openNotes()" title="Buka Catatan"><span class="ms">sticky_note_2</span></button>
+      <button type="button" class="sm sq" onclick="closeCmd();openNotes()" title="Catatan"><span class="ms">sticky_note_2</span></button>
       <button type="button" class="sm sq" onclick="closeCmd()" aria-label="Tutup"><span class="ms">close</span></button>
     </div>
     <div id="cmdPrev" class="cmdprev" style="display:none"></div>
     <div id="cmdList" class="cmdlist"></div>
-    <div class="cmdfoot"><span><kbd>Enter</kbd> jalankan</span><span><kbd>↑</kbd><kbd>↓</kbd> pilih saran</span><span><kbd>Tab</kbd> lengkapi</span><span><kbd>Esc</kbd> tutup</span></div>
   </div>
 </div>

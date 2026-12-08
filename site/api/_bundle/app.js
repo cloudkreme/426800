@@ -2430,7 +2430,7 @@ const BR_LOG = [
     'Kirim kejelasan per huruf dan tingkat kesepakatan baca ulang agar awalan baru 0 solve tidak salah dikoreksi',
     'Pengaman game Roblox: abaikan shortcut scan di luar Roblox, cek kotak putih awalan game, dan opsi Hanya di game Roblox di popup Bridge',
     'Deteksi geometris khusus awalan huruf I/II/III agar tidak terbaca tunggal oleh OCR',
-    'Overlay Command Palette mengambang di atas Roblox (Ctrl+K) dengan pratinjau NLP langsung dan pengembalian fokus otomatis'] },
+    'Overlay Command Palette terpadu (Ctrl+K di web maupun Roblox, font Inter, highlight NLP, klik luar untuk tutup, tetap bisa scan saat mengetik)'] },
   { v: '21', d: '2026-11-10', t: ['Scan pertama dan scan setelah jeda lama dibaca ulang sampai dua bacaan sama'] },
   { v: '20', d: '2026-11-09', t: ['Area scan awalan dan ban melebar saat teks terpotong di tepi', 'Gambar Scan terakhir ban memakai area yang sudah diperluas'] },
   { v: '19', d: '2026-11-09', t: ['Scan yang hasilnya sama dengan sebelumnya ditangkap ulang sampai 1 detik'] },
@@ -2451,7 +2451,7 @@ const WEB_LOG = [
     'Trap Untukku & Adaptif: beda aturan Brutal vs Ranked (di Brutal tidak ada lempar koin & trap 0 solve langsung kadaluarsa), sorotan putih lembut untuk Trap Habis/0 solve di Ranked, dan ikon ∞ untuk balasan diri sendiri',
     'Internet & Kata Luar Kamus: kotak internet 3 kolom ringkas dengan Pernah Terscan di atas, plus popup tinjau akhir match untuk kata luar kamus (sk cek) dan trap baru (Salin Untuk Bot sk trap, Valid, Blacklist, Grup)',
     'OCR & Blacklist: cegah eliminasi akibat double scan, validasi awalan 0 solve lewat dataset unggahan lokal, hindari koreksi paksa saat huruf jelas, dan lepas otomatis awalan blacklist setelah muncul bersih >3×',
-    'Command Palette NLP bergaya Todoist (Ctrl+K di web & Roblox) untuk validasi, blacklist, tambah trap/kata, ban, ganti mode, dan Catatan lengkap tanggal/waktu yang otomatis menempel ke deskripsi match',
+    'Command Palette NLP (Ctrl+K) seragam antara Bridge & web dengan shorthand cepat (vl, tr, bl, ub, kt, ct, bm, bo, nm/br/rk) dan Catatan otomatis menempel ke deskripsi match',
     'Pemolesan UI: pencarian & ketik lebih responsif, tombol Lipat/Buka sinkron dengan grup, tooltip lebih ringkas, dan jarak garis pemisah Eksplor Kata Baru simetris'] },
   { v: '1.34', d: '2026-12-07', t: [
     'Tampilan diseragamkan: sudut elemen, bobot font, tinggi kontrol sejajar, tombol ikon persegi, dan teks bantu lebih ringkas',
@@ -6693,14 +6693,14 @@ notesBadgeSync();
 // ================================ Command Palette NLP (Todoist-style, Ctrl+K) ================================
 const CMD_CONN = new Set(['dan', 'sama', 'serta', 'atau', 'juga', 'yang', 'dong', 'nih', 'deh', 'aja']);
 const CMD_EXAMPLES = [
-  { ico: 'check_circle', col: '#3dffb0', title: 'Validasi Trap', desc: 'Tandai awalan valid & lepas dari blacklist', ex: 'valid zv qw', fill: 'valid ' },
-  { ico: 'playlist_add', col: '#ffcc44', title: 'Tambah Trap Ke Grup', desc: 'Bisa sebut #nomor, nama grup, atau @preset', ex: 'trap zv ke dua', fill: 'trap ' },
-  { ico: 'block', col: '#ff5f7e', title: 'Blacklist Awalan', desc: 'Masukkan awalan tidak bisa spawn ke blacklist', ex: 'bl zx qw', fill: 'bl ' },
-  { ico: 'lock_open', col: '#60a5fa', title: 'Lepas Blacklist', desc: 'Keluarkan awalan dari blacklist', ex: 'lepas bl zx', fill: 'lepas bl ' },
-  { ico: 'menu_book', col: '#a78bfa', title: 'Tambah Kata Kamus', desc: 'Tambahkan kata baru ke kata tambahan', ex: 'kata abcd efgh', fill: 'kata ' },
-  { ico: 'sticky_note_2', col: '#38bdf8', title: 'Simpan Catatan', desc: 'Masuk ke Catatan + otomatis nempel ke deskripsi match', ex: 'catat lawan ban il', fill: 'catat ' },
-  { ico: 'gavel', col: '#ff9f43', title: 'Tambah Ban Awalan', desc: 'Catat ban lawan atau ban kamu', ex: 'ban lawan ng il', fill: 'ban lawan ' },
-  { ico: 'tune', col: '#c084fc', title: 'Ganti Mode / Aksi Cepat', desc: 'mode normal, brutal, ranked 5/6/7, cari, reset, simpan', ex: 'ranked 6', fill: 'ranked ' },
+  { ico: 'check_circle', col: '#3dffb0', title: 'Valid', sh: 'vl', ex: 'vl zv qw', fill: 'vl ' },
+  { ico: 'playlist_add', col: '#ffcc44', title: 'Trap', sh: 'tr', ex: 'tr zv #1', fill: 'tr ' },
+  { ico: 'block', col: '#ff5f7e', title: 'Blacklist', sh: 'bl', ex: 'bl zx qw', fill: 'bl ' },
+  { ico: 'lock_open', col: '#60a5fa', title: 'Lepas BL', sh: 'ub', ex: 'ub zx', fill: 'ub ' },
+  { ico: 'menu_book', col: '#a78bfa', title: 'Kata', sh: 'kt', ex: 'kt abcd', fill: 'kt ' },
+  { ico: 'sticky_note_2', col: '#38bdf8', title: 'Catatan', sh: 'ct', ex: 'ct lawan ban il', fill: 'ct ' },
+  { ico: 'gavel', col: '#ff9f43', title: 'Ban', sh: 'bm / bo', ex: 'bo ng il', fill: 'bo ' },
+  { ico: 'tune', col: '#c084fc', title: 'Mode', sh: 'nm / br / rk', ex: 'rk 6', fill: 'rk ' },
 ];
 let CMD_HIST = (lsGet('wh_cmdhist_v1', []) || []).slice(0, 6);
 let CMD_SEL = -1, CMD_SUGS = [];
@@ -6752,70 +6752,70 @@ function cmdParse(raw) {
   if (!trimmed) return { kind: 'empty', ok: false, spans: [] };
   const spans = []; let m;
 
-  if (/^(?:catatan|notes?|memo|(?:buka|lihat)\s+catatan)$/i.test(trimmed)) {
+  if (/^(?:ct|nt|catatan|notes?|memo|(?:buka|lihat)\s+catatan)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#38bdf8');
-    return { kind: 'openNotes', ok: true, badge: 'Catatan', color: '#38bdf8', title: 'Buka Daftar Catatan', sub: `${NOTES.filter(x => !x.done).length} aktif · ${NOTES.length} total`, chips: [], spans };
+    return { kind: 'openNotes', ok: true, badge: 'Catatan', color: '#38bdf8', title: 'Buka Catatan', sub: `${NOTES.filter(x => !x.done).length}/${NOTES.length}`, chips: [], spans };
   }
-  if (/^(?:reset|reset\s+terpakai|clear\s+used)$/i.test(trimmed)) {
+  if (/^(?:rs|reset|reset\s+terpakai|clear\s+used)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
-    return { kind: 'reset', ok: true, badge: 'Reset', color: '#ff9f43', title: 'Reset Kata Terpakai', sub: `${used.size} kata terpakai akan direset`, chips: [], spans };
+    return { kind: 'reset', ok: true, badge: 'Reset', color: '#ff9f43', title: `Reset Terpakai (${used.size})`, sub: '', chips: [], spans };
   }
-  if (/^(?:putus|putus\s+rantai|awalan\s+baru)$/i.test(trimmed)) {
+  if (/^(?:pt|putus|putus\s+rantai|awalan\s+baru)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#c084fc');
-    return { kind: 'newstart', ok: true, badge: 'Rantai', color: '#c084fc', title: 'Putus Rantai Scan', sub: 'Scan berikutnya dihitung sebagai awalan baru', chips: [], spans };
+    return { kind: 'newstart', ok: true, badge: 'Rantai', color: '#c084fc', title: 'Putus Rantai Scan', sub: '', chips: [], spans };
   }
-  if (/^(?:simpan|simpan\s+match|save\s+match)$/i.test(trimmed)) {
+  if (/^(?:sv|sp|simpan|simpan\s+match|save\s+match)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#3dffb0');
-    return { kind: 'savematch', ok: true, badge: 'Match', color: '#3dffb0', title: 'Buka Simpan Match', sub: (AD.note && AD.note.length) ? `${AD.note.length} catatan match siap ditempel ke deskripsi` : 'Simpan log & statistik match sekarang', chips: [], spans };
+    return { kind: 'savematch', ok: true, badge: 'Match', color: '#3dffb0', title: 'Simpan Match', sub: (AD.note && AD.note.length) ? `${AD.note.length} catatan` : '', chips: [], spans };
   }
   if (/^(?:buka\s+)?(?:bl|blacklist)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#ff5f7e');
-    return { kind: 'openBl', tab: 'bl', ok: true, badge: 'Blacklist', color: '#ff5f7e', title: 'Buka Blacklist Trap', sub: `${BL.size} awalan di blacklist`, chips: [], spans };
+    return { kind: 'openBl', tab: 'bl', ok: true, badge: 'Blacklist', color: '#ff5f7e', title: 'Buka Blacklist', sub: `${BL.size}`, chips: [], spans };
   }
-  if (/^(?:buka\s+)?(?:valid|valid\s+trap)$/i.test(trimmed)) {
+  if (/^(?:buka\s+)?(?:vl|valid|valid\s+trap)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#3dffb0');
-    return { kind: 'openBl', tab: 'seen', ok: true, badge: 'Valid', color: '#3dffb0', title: 'Buka Daftar Trap Valid', sub: `${VALIDM.size} awalan valid`, chips: [], spans };
+    return { kind: 'openBl', tab: 'seen', ok: true, badge: 'Valid', color: '#3dffb0', title: 'Buka Valid', sub: `${VALIDM.size}`, chips: [], spans };
   }
-  if ((m = trimmed.match(/^(?:mode\s+)?(normal|brutal)$/i))) {
-    const modeV = m[1].toLowerCase(), col = modeV === 'normal' ? '#ffcc44' : '#ff9f43';
+  if ((m = trimmed.match(/^(?:mode\s+)?(nm|normal|br|brutal)$/i))) {
+    const modeV = /^n/i.test(m[1]) ? 'normal' : 'brutal', col = modeV === 'normal' ? '#ffcc44' : '#ff9f43';
     cmdAddSpans(spans, lead, lead + trimmed.length, col);
-    return { kind: 'mode', mode: modeV, ok: true, badge: 'Mode', color: col, title: `Ganti Mode → ${modeV === 'normal' ? 'Normal' : 'Brutal'}`, sub: modeV === 'normal' ? 'Awalan maks 3 huruf' : 'Awalan maks 5 huruf, tanpa ban', chips: [], spans };
+    return { kind: 'mode', mode: modeV, ok: true, badge: 'Mode', color: col, title: modeV === 'normal' ? 'Normal' : 'Brutal', sub: '', chips: [], spans };
   }
-  if ((m = trimmed.match(/^(?:mode\s+)?ranked(?:\s*(5|6|7|normal|legend|mythic))?$/i))) {
+  if ((m = trimmed.match(/^(?:mode\s+)?(?:rk|ranked)(?:\s*(5|6|7|normal|legend|mythic))?$/i))) {
     const arg = (m[1] || '').toLowerCase();
     const n = arg === '5' || arg === 'normal' ? 5 : arg === '6' || arg === 'legend' ? 6 : arg === '7' || arg === 'mythic' ? 7 : 0;
     const col = n ? ({ 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[n]) : '#ff5f7e';
     cmdAddSpans(spans, lead, lead + trimmed.length, col);
-    return { kind: 'mode', mode: 'ranked', len: n, ok: true, badge: 'Mode', color: col, title: n ? `Ganti Mode → Ranked (${RNAME[n]})` : 'Ganti Mode → Ranked', sub: n ? `Awalan maks ${n} huruf` : `Ranked (${RNAME[LEN]})`, chips: [], spans };
+    return { kind: 'mode', mode: 'ranked', len: n, ok: true, badge: 'Mode', color: col, title: n ? `Ranked · ${RNAME[n]}` : `Ranked · ${RNAME[LEN]}`, sub: '', chips: [], spans };
   }
   if ((m = trimmed.match(/^(?:hapus|kosongkan|clear)\s+ban(?:\s+(lawan|opp|musuh|semua|all))?$/i))) {
     const oppOnly = /^(lawan|opp|musuh)$/i.test(m[1] || '');
     cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
-    return { kind: 'clearBan', oppOnly, ok: true, badge: 'Ban', color: '#ff9f43', title: oppOnly ? 'Kosongkan Ban Lawan' : 'Kosongkan Semua Ban', sub: 'Perbarui daftar ban aktif', chips: [], spans };
+    return { kind: 'clearBan', oppOnly, ok: true, badge: 'Ban', color: '#ff9f43', title: oppOnly ? 'Kosongkan Ban Lawan' : 'Kosongkan Ban', sub: '', chips: [], spans };
   }
-  if ((m = trimmed.match(/^(cari|search|awalan)\s+([a-zA-Z]{1,7})$/i))) {
+  if ((m = trimmed.match(/^(cr|cari|search|awalan)\s+([a-zA-Z]{1,7})$/i))) {
     const q = m[2].toLowerCase();
     cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
     cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#38bdf8');
-    return { kind: 'search', dir: 'start', q, ok: true, badge: 'Cari', color: '#3dffb0', title: `Cari Awalan “${q}”`, sub: `${startCount(q).toLocaleString('id-ID')} kata di kamus`, chips: [q], spans };
+    return { kind: 'search', dir: 'start', q, ok: true, badge: 'Awalan', color: '#3dffb0', title: q, sub: `${startCount(q).toLocaleString('id-ID')} kata`, chips: [q], spans };
   }
-  if ((m = trimmed.match(/^(akhiran|end|ekor)\s+([a-zA-Z]{1,7})$/i))) {
+  if ((m = trimmed.match(/^(ak|akhiran|end|ekor)\s+([a-zA-Z]{1,7})$/i))) {
     const q = m[2].toLowerCase();
     cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
     cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#38bdf8');
-    return { kind: 'search', dir: 'end', q, ok: true, badge: 'Cari', color: '#3dffb0', title: `Cari Akhiran “${q}”`, sub: `${endCount(q).toLocaleString('id-ID')} kata di kamus`, chips: [q], spans };
+    return { kind: 'search', dir: 'end', q, ok: true, badge: 'Akhiran', color: '#3dffb0', title: q, sub: `${endCount(q).toLocaleString('id-ID')} kata`, chips: [q], spans };
   }
-  if ((m = trimmed.match(/^(note|notes|catat|catatan|ingetin|ingat|ingatkan|memo|n(?=\s*[:\-]|\s+))\s*[:\-]?\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(ct|nt|note|notes|catat|catatan|ingetin|ingat|ingatkan|memo|n(?=\s*[:\-]|\s+))\s*[:\-]?\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#38bdf8');
     const body = m[2].trim();
-    return { kind: 'note', ok: !!body, text: body, badge: 'Catatan', color: '#38bdf8', title: body, sub: 'Simpan ke Catatan + tempel ke deskripsi match saat ini', chips: ['+ Deskripsi Match'], spans };
+    return { kind: 'note', ok: !!body, text: body, badge: 'Catatan', color: '#38bdf8', title: body, sub: '+ deskripsi match', chips: [], spans };
   }
-  if ((m = trimmed.match(/^(unbl|unblacklist|(?:lepas|hapus|keluarin|keluarkan|batal)\s+(?:bl|blacklist))\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(ub|ubl|unbl|unblacklist|(?:lepas|hapus|keluarin|keluarkan|batal)\s+(?:bl|blacklist))\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
-    return { kind: 'unbl', ok: items.length > 0, items, badge: 'Lepas BL', color: '#60a5fa', title: items.length ? `Lepas ${items.length} Awalan Dari Blacklist` : 'Ketik awalan yang mau dilepas', sub: items.length ? items.join(', ') : 'Contoh: lepas bl zx qw', chips: items, spans };
+    return { kind: 'unbl', ok: items.length > 0, items, badge: 'Lepas BL', color: '#60a5fa', title: items.join(', ') || '…', sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
   if ((m = trimmed.match(/^(lepas|hapus|keluarin|keluarkan)\s+(.+?)\s+((?:dari\s+)?(?:bl|blacklist))$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
@@ -6823,51 +6823,51 @@ function cmdParse(raw) {
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
     cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#60a5fa');
-    if (items.length) return { kind: 'unbl', ok: true, items, badge: 'Lepas BL', color: '#60a5fa', title: `Lepas ${items.length} Awalan Dari Blacklist`, sub: items.join(', '), chips: items, spans };
+    if (items.length) return { kind: 'unbl', ok: true, items, badge: 'Lepas BL', color: '#60a5fa', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(valid|validin|validasi|val|tandai\s+valid)\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(vl|v|val|valid|validin|validasi|tandai\s+valid)\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
-    return { kind: 'valid', ok: items.length > 0, items, badge: 'Valid', color: '#3dffb0', title: items.length ? `Tandai ${items.length} Awalan Valid` : 'Ketik awalan yang mau divalidasi', sub: items.length ? 'Masuk daftar Valid & otomatis lepas dari blacklist' : 'Contoh: valid zv qw', chips: items, spans };
+    return { kind: 'valid', ok: items.length > 0, items, badge: 'Valid', color: '#3dffb0', title: items.join(', ') || '…', sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh|tandai)\s+(.+?)\s+((?:ke|jadi|sebagai)\s+valid(?:\s+trap)?)$/i))) {
+  if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh|tandai)\s+(.+?)\s+((?:ke|jadi|sebagai)\s+(?:vl|valid)(?:\s+trap)?)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#3dffb0');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
     cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#3dffb0');
-    if (items.length) return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: `Tandai ${items.length} Awalan Valid`, sub: 'Masuk daftar Valid & otomatis lepas dari blacklist', chips: items, spans };
+    if (items.length) return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(.+?)\s+((?:gak|ga|nggak|ngga|tidak|tdk)\s+(?:bisa\s+)?(?:spawn|muncul)|blacklist)$/i))) {
+  if ((m = trimmed.match(/^(.+?)\s+((?:gak|ga|nggak|ngga|tidak|tdk)\s+(?:bisa\s+)?(?:spawn|muncul)|blacklist|bl)$/i))) {
     const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
     if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^[a-zA-Z]{1,7}$/.test(w))) {
       const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
       if (items.length) {
         toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
         cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#ff5f7e');
-        return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: `Masukkan ${items.length} Awalan Ke Blacklist`, sub: 'Dikeluarkan dari daftar valid & masuk blacklist', chips: items, spans };
+        return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
       }
     }
   }
-  if ((m = trimmed.match(/^(.+?)\s+(bisa\s+(?:spawn|muncul)|valid)$/i))) {
+  if ((m = trimmed.match(/^(.+?)\s+(bisa\s+(?:spawn|muncul)|valid|vl)$/i))) {
     const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
     if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^[a-zA-Z]{1,7}$/.test(w))) {
       const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
       if (items.length) {
         toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#3dffb0'));
         cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#3dffb0');
-        return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: `Tandai ${items.length} Awalan Valid`, sub: 'Masuk daftar Valid & otomatis lepas dari blacklist', chips: items, spans };
+        return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
       }
     }
   }
-  if ((m = trimmed.match(/^(bl|blacklist|blokir|blok)\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(bl|b|blacklist|blokir|blok)\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
-    return { kind: 'bl', ok: items.length > 0, items, badge: 'Blacklist', color: '#ff5f7e', title: items.length ? `Masukkan ${items.length} Awalan Ke Blacklist` : 'Ketik awalan yang mau diblacklist', sub: items.length ? 'Dikeluarkan dari daftar valid & masuk blacklist' : 'Contoh: bl zx qw', chips: items, spans };
+    return { kind: 'bl', ok: items.length > 0, items, badge: 'Blacklist', color: '#ff5f7e', title: items.join(', ') || '…', sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
   if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh)\s+(.+?)\s+((?:ke|jadi)\s+(?:bl|blacklist))$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
@@ -6875,26 +6875,26 @@ function cmdParse(raw) {
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
     cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#ff5f7e');
-    if (items.length) return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: `Masukkan ${items.length} Awalan Ke Blacklist`, sub: 'Dikeluarkan dari daftar valid & masuk blacklist', chips: items, spans };
+    if (items.length) return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^((?:(?:tambah|tambahin|masukin|masukkan)\s+)?(?:kata|word|kamus))\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(kt|k|(?:(?:tambah|tambahin|masukin|masukkan)\s+)?(?:kata|word|kamus))\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#a78bfa');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 2, 40), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#a78bfa'));
-    const fresh = items.filter(w => !WSET.has(w));
-    return { kind: 'word', ok: items.length > 0, items, fresh, badge: 'Kata', color: '#a78bfa', title: items.length ? `Tambah ${fresh.length} Kata Ke Kamus` : 'Ketik kata yang mau ditambahkan', sub: items.length ? (fresh.length < items.length ? `${items.length - fresh.length} sudah ada di kamus` : 'Masuk ke Kata Tambahan') : 'Contoh: kata abcd efgh', chips: items, spans };
+    const fresh = items.filter(w => !WSET.has(w)), dup = items.length - fresh.length;
+    return { kind: 'word', ok: items.length > 0, items, fresh, badge: 'Kata', color: '#a78bfa', title: items.join(', ') || '…', sub: dup ? `${dup} sudah ada` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(ban\s+(lawan|opp|musuh|aku|saya|me|kamu))\s+(.+)$/i))) {
-    const side = /^(lawan|opp|musuh)$/i.test(m[2]) ? 'opp' : 'me';
+  if ((m = trimmed.match(/^(bm|bo|blw|ban\s+(lawan|opp|musuh|aku|saya|me|kamu))\s+(.+)$/i))) {
+    const h = m[1].toLowerCase(), side = (h === 'bo' || h === 'blw' || /^(lawan|opp|musuh)$/i.test(m[2] || '')) ? 'opp' : 'me';
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff9f43');
     const bodyStart = lead + trimmed.indexOf(m[3], m[1].length);
     const toks = cmdTokSpans(m[3], bodyStart, 2, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff9f43'));
-    return { kind: 'ban', side, ok: items.length > 0, items, badge: side === 'opp' ? 'Ban Lawan' : 'Ban Kamu', color: '#ff9f43', title: items.length ? `Tambah ${items.length} Ban ${side === 'opp' ? 'Lawan' : 'Kamu'}` : 'Ketik awalan ban (min. 2 huruf)', sub: items.length ? items.join(', ') : 'Contoh: ban lawan ng il', chips: items, spans };
+    return { kind: 'ban', side, ok: items.length > 0, items, badge: side === 'opp' ? 'Ban Lawan' : 'Ban Kamu', color: '#ff9f43', title: items.join(', ') || '…', sub: '', chips: items, spans };
   }
   let trapHead = null, trapBody = '', trapOff = 0;
-  if ((m = trimmed.match(/^((?:(?:tambah|tambahin|masukin|masukkan)\s+)?trap)\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(tr|t|(?:(?:tambah|tambahin|masukin|masukkan)\s+)?trap)\s+(.+)$/i))) {
     trapHead = m[1]; trapBody = m[2]; trapOff = lead + trimmed.indexOf(m[2], m[1].length);
   } else if ((m = trimmed.match(/^(masukin|masukkan|tambah|tambahin|taruh)\s+(.+?)\s+(?=(?:ke\s+|#|@|grup\s+|preset\s+))(.+)$/i))) {
     trapHead = m[1]; trapBody = m[2] + ' ' + m[3]; trapOff = lead + trimmed.indexOf(m[2], m[1].length);
@@ -6920,16 +6920,17 @@ function cmdParse(raw) {
     tagSpans.forEach(t => cmdAddSpans(spans, t.s, t.e, t.kind === 'pre' ? '#c084fc' : col));
     const toks = cmdTokSpans(work, trapOff, 1, MAXABS[GM]), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, col));
-    const err = presetSpec && !preObj ? `Preset “${presetSpec}” tidak ditemukan` : grpSpec && !grpObj ? `Grup “${grpSpec}” tidak ditemukan` : !items.length ? `Ketik akhiran trap (maks ${MAXABS[GM]} huruf)` : '';
-    const dst = preObj && grpObj ? `${preObj.name} · ${grpObj.name}` : '';
+    const err = presetSpec && !preObj ? `Preset “${presetSpec}” tidak ada` : grpSpec && !grpObj ? `Grup “${grpSpec}” tidak ada` : !items.length ? '…' : '';
+    const dst = preObj && presetSpec ? `${preObj.name} · ${grpObj ? grpObj.name : ''}` : (grpObj ? grpObj.name : '');
     return {
       kind: 'trap', ok: !err && items.length > 0, items, presetId: preObj ? preObj.id : '', groupIdx: grpObj ? grpObj.idx : 0,
-      badge: 'Trap', color: err ? '#ff5f7e' : col, title: err || `Tambah ${items.length} Trap → ${grpObj.name}`,
-      sub: err ? 'Coba #1, nama grup, atau #baru' : `${dst} (otomatis lepas dari blacklist jika ada)`,
-      chips: [...items, ...(grpObj ? [grpObj.name] : []), ...(preObj && presetSpec ? ['@' + preObj.name] : [])], spans
+      badge: 'Trap', color: (presetSpec && !preObj) || (grpSpec && !grpObj) ? '#ff5f7e' : col,
+      title: err || `${items.join(', ')} → ${grpObj.name}`,
+      sub: err ? '' : (preObj && presetSpec ? preObj.name : ''),
+      chips: items, spans
     };
   }
-  return { kind: 'note', implicit: true, ok: true, text: trimmed, badge: 'Catatan', color: '#38bdf8', title: trimmed, sub: 'Simpan ke Catatan + tempel ke deskripsi match saat ini', chips: ['+ Deskripsi Match'], spans: [] };
+  return { kind: 'note', implicit: true, ok: true, text: trimmed, badge: 'Catatan', color: '#38bdf8', title: trimmed, sub: '+ deskripsi match', chips: [], spans: [] };
 }
 
 function cmdHighlight(raw, spans) {
@@ -6947,21 +6948,21 @@ function cmdHighlight(raw, spans) {
 }
 function cmdPreviewPayload(raw) {
   const p = cmdParse(raw);
-  if (p.kind === 'empty') return { badge: 'Siap', color: '#3dffb0', title: 'Ketik perintah atau catatan…', sub: 'valid zv · trap zv ke dua · bl zx · kata abcd · catatan bebas', ok: false };
-  return { badge: p.badge || 'Info', color: p.color || '#3dffb0', title: p.title || '', sub: p.sub || '', ok: !!p.ok };
+  if (p.kind === 'empty') return { empty: true, badge: '', color: '#3dffb0', title: '', sub: '', ok: false, spans: [] };
+  return { empty: false, badge: p.badge || '', color: p.color || '#3dffb0', title: p.title || '', sub: p.sub || '', ok: !!p.ok, spans: p.spans || [] };
 }
 function cmdExec(raw, fromBridge = false) {
   const p = cmdParse(raw);
-  if (!p.ok) { if (p.title) toast(p.title); return false; }
+  if (!p.ok) { if (p.title && p.title !== '…') toast(p.title); return false; }
   cmdHistPush(raw);
   if (p.kind === 'note') {
     noteAdd(p.text, true);
-    toast(fromBridge ? `Catatan disimpan: ${p.text.slice(0, 42)}` : 'Catatan disimpan & ditempel ke deskripsi match');
+    toast(`Catatan: ${p.text.slice(0, 42)}`);
     return true;
   }
   if (p.kind === 'openNotes') { openNotes(); return true; }
   if (p.kind === 'reset') { resetUsed(); return true; }
-  if (p.kind === 'newstart') { INF.prev = ''; INF.at = 0; toast('Rantai scan diputus. Scan berikutnya dihitung awalan baru'); return true; }
+  if (p.kind === 'newstart') { INF.prev = ''; INF.at = 0; toast('Rantai scan diputus'); return true; }
   if (p.kind === 'savematch') { msOpenSave(); return true; }
   if (p.kind === 'openBl') { openBlTab(p.tab); return true; }
   if (p.kind === 'mode') { if (p.mode === 'ranked' && p.len) setLen(p.len); else { setGameMode(p.mode); toast(`Mode ${p.mode === 'normal' ? 'Normal' : p.mode === 'brutal' ? 'Brutal' : 'Ranked'}`); } return true; }
@@ -6970,7 +6971,7 @@ function cmdExec(raw, fromBridge = false) {
   if (p.kind === 'valid') {
     p.items.forEach(t => { VALIDM.delete(t); VALIDM.add(t); BL.delete(t); delete BL_HIT[t]; CONF[t] = Math.max(CONF[t] || 0, 1); });
     blHitSave(); validSave(); confSave(); blRefresh();
-    toast(p.items.length === 1 ? `“${p.items[0]}” ditandai valid` : `${p.items.length} trap ditandai valid`);
+    toast(p.items.length === 1 ? `“${p.items[0]}” valid` : `${p.items.length} trap valid`);
     return true;
   }
   if (p.kind === 'bl') {
@@ -6987,7 +6988,7 @@ function cmdExec(raw, fromBridge = false) {
   }
   if (p.kind === 'word') {
     const fresh = p.items.filter(w => !WSET.has(w));
-    if (!fresh.length) { toast('Semua kata sudah ada di kamus'); return true; }
+    if (!fresh.length) { toast('Sudah ada di kamus'); return true; }
     if (!CLOUD && (!ws || ws.readyState !== 1)) { toast('Bridge belum jalan'); return false; }
     fresh.forEach(w => DB.recent.add(w));
     dbRun([{ tab: 'custom', remove: [], add: fresh }], `${fresh.length} kata ditambahkan`);
@@ -6999,7 +7000,7 @@ function cmdExec(raw, fromBridge = false) {
     for (const w of p.items) { if (!cur.includes(w) && cur.length < BAN_SLOTS) { cur.push(w); added++; } }
     BAN[p.side] = cur; banChanged();
     if ($('banModal') && $('banModal').style.display === 'flex') banRender();
-    toast(added ? `${added} ban ${p.side === 'opp' ? 'lawan' : 'kamu'} ditambahkan` : 'Ban sudah ada atau slot penuh');
+    toast(added ? `${added} ban ${p.side === 'opp' ? 'lawan' : 'kamu'} ditambahkan` : 'Ban sudah ada atau penuh');
     return true;
   }
   if (p.kind === 'trap') {
@@ -7025,7 +7026,12 @@ function cmdExec(raw, fromBridge = false) {
   }
   return false;
 }
-function openCmd() {
+function openCmd(forceWeb = false) {
+  if (!forceWeb && ws && ws.readyState === 1) {
+    closeCmd();
+    send({ type: 'trigger_cmd' });
+    return;
+  }
   const m = $('cmdModal'); if (!m) return;
   if (m.style.display === 'flex') { closeCmd(); return; }
   $('cmdIn').value = ''; CMD_SEL = -1; cmdInput();
@@ -7040,58 +7046,50 @@ function cmdPickSug(i) {
   const inp = $('cmdIn'); inp.value = s.fill || ''; CMD_SEL = -1; cmdInput(); inp.focus();
   try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) { }
 }
+function cmdFill(v) { const inp = $('cmdIn'); if (!inp) return; inp.value = v; CMD_SEL = -1; cmdInput(); inp.focus(); }
 function cmdRenderSugs(raw, parsed) {
   const box = $('cmdList'); if (!box) return;
   const q = raw.trim().toLowerCase();
   CMD_SUGS = []; let html = '';
   if (!q) {
+    html += '<div class="cmdhints">' + CMD_EXAMPLES.slice(0, 6).map(ex => `<span onclick="cmdFill('${ex.fill}')" style="--hc:${ex.col}"><kbd>${ex.sh}</kbd>${ex.title}</span>`).join('') + '</div>';
     if (CMD_HIST.length) {
-      html += '<div class="cmdsec">Terbaru</div>';
       CMD_HIST.slice(0, 4).forEach(h => {
         const idx = CMD_SUGS.length, hp = cmdParse(h);
         CMD_SUGS.push({ run: h, fill: h });
-        html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${hp.color || 'var(--mute)'}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">history</span><span class="cmdrt"><b>${esc(h)}</b><small>${esc(hp.title || '')}</small></span><span class="cmdex">${esc(hp.badge || '')}</span></button>`;
+        html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${hp.color || 'var(--mute)'}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">history</span><span class="cmdrt"><b>${esc(h)}</b></span><span class="cmdex">${esc(hp.badge || '')}</span></button>`;
       });
     }
-    html += '<div class="cmdsec">Perintah NLP</div>';
-    CMD_EXAMPLES.forEach(ex => {
-      const idx = CMD_SUGS.length;
-      CMD_SUGS.push({ fill: ex.fill });
-      html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${ex.col}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">${ex.ico}</span><span class="cmdrt"><b>${esc(ex.title)}</b><small>${esc(ex.desc)}</small></span><span class="cmdex">${esc(ex.ex)}</span></button>`;
-    });
   } else if (parsed.kind === 'trap' && GROUPS.length) {
-    html += '<div class="cmdsec">Pilih Grup Tujuan (Klik atau Tab)</div>';
     GROUPS.slice(0, 8).forEach((g, i) => {
       const idx = CMD_SUGS.length, nm = `#${i + 1}${g.name ? ' ' + g.name : ''}`;
       const base = raw.replace(/\s+(?:#[^\s#@]+|(?:ke\s+grup|grup|ke)\s+[^\s#@]+)\s*$/i, '').trim();
       CMD_SUGS.push({ fill: `${base} #${i + 1}` });
-      html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${gcolor(i)}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">folder</span><span class="cmdrt"><b style="color:${gcolor(i)}">${esc(nm)}</b><small>${g.suffixes.length} trap</small></span><span class="cmdex">#${i + 1}</span></button>`;
+      html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${gcolor(i)}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">folder</span><span class="cmdrt"><b style="color:${gcolor(i)}">${esc(nm)}</b><small>${g.suffixes.length}</small></span><span class="cmdex">#${i + 1}</span></button>`;
     });
   } else {
-    const hit = CMD_EXAMPLES.filter(ex => ex.title.toLowerCase().includes(q) || ex.ex.toLowerCase().includes(q) || ex.fill.toLowerCase().includes(q));
-    if (hit.length) {
-      html += '<div class="cmdsec">Saran Perintah</div>';
-      hit.slice(0, 5).forEach(ex => {
-        const idx = CMD_SUGS.length;
-        CMD_SUGS.push({ fill: ex.fill });
-        html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${ex.col}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">${ex.ico}</span><span class="cmdrt"><b>${esc(ex.title)}</b><small>${esc(ex.desc)}</small></span><span class="cmdex">${esc(ex.ex)}</span></button>`;
-      });
-    }
+    const hit = CMD_EXAMPLES.filter(ex => ex.title.toLowerCase().includes(q) || ex.sh.toLowerCase().includes(q) || ex.ex.toLowerCase().includes(q));
+    hit.slice(0, 5).forEach(ex => {
+      const idx = CMD_SUGS.length;
+      CMD_SUGS.push({ fill: ex.fill });
+      html += `<button type="button" class="cmdrow${CMD_SEL === idx ? ' on' : ''}" data-ci="${idx}" style="--rc:${ex.col}" onclick="cmdPickSug(${idx})" onmousemove="CMD_SEL=${idx};cmdMark()"><span class="ms">${ex.ico}</span><span class="cmdrt"><b>${esc(ex.title)}</b></span><span class="cmdex">${esc(ex.ex)}</span></button>`;
+    });
   }
   box.innerHTML = html; box.style.display = html ? '' : 'none';
 }
 function cmdMark() { document.querySelectorAll('#cmdList .cmdrow').forEach(b => b.classList.toggle('on', +b.dataset.ci === CMD_SEL)); }
 function cmdInput() {
-  const inp = $('cmdIn'), hi = $('cmdHi'), prev = $('cmdPrev'); if (!inp) return;
+  const inp = $('cmdIn'), hi = $('cmdHi'), prev = $('cmdPrev'), card = $('cmdCard'); if (!inp) return;
   const raw = inp.value, p = cmdParse(raw);
+  const col = p.color || '#3dffb0';
+  if (card) card.style.setProperty('--pc', col);
   if (hi) { hi.innerHTML = cmdHighlight(raw, p.spans); cmdScroll(); }
   if (prev) {
     if (p.kind === 'empty') { prev.style.display = 'none'; prev.innerHTML = ''; }
     else {
-      const chips = (p.chips || []).slice(0, 10).map(c => `<span class="cmdchip" style="--cc:${p.color}">${esc(c)}</span>`).join('');
       prev.style.display = 'flex';
-      prev.style.setProperty('--pc', p.color || '#3dffb0');
-      prev.innerHTML = `<span class="cmdbadge">${esc(p.badge || 'Info')}</span><div class="cmdpt"><b>${esc(p.title || '')}</b><small>${esc(p.sub || '')}</small>${chips ? `<div class="cmdchips">${chips}</div>` : ''}</div>${p.ok ? '<button type="button" class="cmdgo" onclick="cmdRunNow()"><span class="ms" style="font-size:15px">keyboard_return</span> Enter</button>' : ''}`;
+      prev.style.setProperty('--pc', col);
+      prev.innerHTML = `<span class="cmdbadge">${esc(p.badge || '')}</span><div class="cmdpt"><b>${esc(p.title || '')}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</div>${p.ok ? '<button type="button" class="cmdgo" onclick="cmdRunNow()">Enter</button>' : ''}`;
     }
   }
   CMD_SEL = -1; cmdRenderSugs(raw, p);

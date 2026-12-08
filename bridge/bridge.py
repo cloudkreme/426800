@@ -262,33 +262,42 @@ _cmd_open = False
 _cmd_root = None
 _cmd_preview_fn = None
 _cmd_seq = 0
+_cmd_opened_at = 0.0
+_cmd_closed_at = 0.0
+_cmd_want_close = False
+_cmd_inbox: list = []
 _cmd_lock = threading.Lock()
 
 
 def _cmd_close_req():
-    r = _cmd_root
-    if r is not None:
-        try:
-            r.after(0, r.destroy)
-        except Exception:
-            pass
+    global _cmd_want_close
+    with _cmd_lock:
+        if _cmd_open:
+            _cmd_want_close = True
+
+
+def _cmd_trigger():
+    """Buka atau tutup overlay Command Palette dengan debounce agar hotkey global + pemicu web tidak saling menimpa."""
+    now = time.monotonic()
+    with _cmd_lock:
+        if _cmd_open:
+            if now - _cmd_opened_at > 0.35:
+                _cmd_close_req()
+            return
+        if now - _cmd_closed_at < 0.20:
+            return
+    threading.Thread(target=do_cmd_overlay, daemon=True).start()
 
 
 def _fire(fn, name=""):
     if hk_paused:
         return
-    if _cmd_open:
-        if name == "cmd":
-            _cmd_close_req()
-        return
     if name == "cmd":
-        if ONLY_ROBLOX:
-            if not _is_game_active():
-                return
-        else:
-            _, title = _foreground_info()
-            if "426800" in title.lower():
-                return
+        _cmd_trigger()
+        return
+    if _cmd_open:
+        if name not in ("scan", "scan_ban"):
+            return
     elif name in ("scan", "scan_ban") and not _is_game_active():
         log("i", f"Abaikan shortcut ({name}): bukan di Roblox")
         return
@@ -1077,7 +1086,7 @@ _last_scan = {"text": "", "t": 0.0, "gray": None}
 
 def do_scan(from_hotkey=False):
     global _scan_seq, _last_gray
-    if from_hotkey and not _is_game_active():
+    if from_hotkey and not (_cmd_open or _is_game_active()):
         return
     with _scan_seq_lock:
         _scan_seq += 1
@@ -1240,22 +1249,35 @@ def _hwnd_rect(hwnd: int):
 
 
 def _cmd_handle_preview(msg: dict):
-    r, fn = _cmd_root, _cmd_preview_fn
-    if r is None or fn is None or msg.get("id") != _cmd_seq:
-        return
+    with _cmd_lock:
+        if not _cmd_open or msg.get("id") != _cmd_seq:
+            return
+        _cmd_inbox.append(msg)
+
+
+def _mix_hex(c1: str, c2: str, t: float) -> str:
+    """Campur dua warna hex (sama dengan CSS color-mix(in srgb, c1 t, c2))."""
     try:
-        r.after(0, lambda m=msg: fn(m))
+        r1, g1, b1 = int(c1[1:3], 16), int(c1[3:5], 16), int(c1[5:7], 16)
+        r2, g2, b2 = int(c2[1:3], 16), int(c2[3:5], 16), int(c2[5:7], 16)
+        r = max(0, min(255, round(r1 * t + r2 * (1.0 - t))))
+        g = max(0, min(255, round(g1 * t + g2 * (1.0 - t))))
+        b = max(0, min(255, round(b1 * t + b2 * (1.0 - t))))
+        return f"#{r:02x}{g:02x}{b:02x}"
     except Exception:
-        pass
+        return c2
 
 
 def do_cmd_overlay():
-    """Tampilkan bar Command Palette mengambang di atas Roblox (gaya Spotlight/Todoist); pratinjau NLP dari web via WS."""
-    global _cmd_open, _cmd_root, _cmd_preview_fn, _cmd_seq
+    """Command Palette mengambang terpadu (font Inter, desain sama dengan web, highlight NLP, klik luar untuk tutup)."""
+    global _cmd_open, _cmd_root, _cmd_preview_fn, _cmd_seq, _cmd_opened_at, _cmd_closed_at, _cmd_want_close
     with _cmd_lock:
         if _cmd_open:
             return
         _cmd_open = True
+        _cmd_want_close = False
+        _cmd_inbox.clear()
+        _cmd_opened_at = time.monotonic()
     prev_hwnd = 0
     if os.name == "nt":
         try:
@@ -1266,95 +1288,216 @@ def do_cmd_overlay():
     restore_prev = [False]
     try:
         import tkinter as tk
+        from tkinter import font as tkfont
 
         root = tk.Tk()
         _cmd_root = root
         root.overrideredirect(True)
         root.attributes("-topmost", True)
         try:
-            root.attributes("-alpha", 0.97)
+            root.attributes("-alpha", 0.98)
         except Exception:
             pass
-        root.configure(bg="#2a2f3d")
+
+        fams = set(tkfont.families(root))
+        f_reg = "Inter" if "Inter" in fams else "Segoe UI"
+        f_med = "Inter Medium" if "Inter Medium" in fams else ("Inter SemiBold" if "Inter SemiBold" in fams else "Segoe UI Semibold")
+        f_semi = "Inter SemiBold" if "Inter SemiBold" in fams else f_med
+
+        C_BG = "#000000"
+        C_CARD = "#0d0e13"
+        C_LINE = "#22242e"
+        C_TEXT = "#eceef5"
+        C_MUTE = "#7b8094"
+        C_OK = "#3dffb0"
+
+        root.configure(bg=_mix_hex(C_OK, C_LINE, 0.32))
 
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         rc = _hwnd_rect(prev_hwnd)
+        bh = 108
         if rc:
             wl, wt, ww, wh = rc
-            bw = min(560, max(360, ww - 44))
-            bh = 104
+            bw = min(680, max(480, ww - 40))
             bx = max(12, min(sw - bw - 12, wl + (ww - bw) // 2))
-            by = max(16, min(sh - bh - 16, wt + max(48, int(wh * 0.14))))
+            by = max(14, min(sh - bh - 16, wt + 42))
         else:
-            bw, bh = min(560, sw - 40), 104
-            bx, by = (sw - bw) // 2, max(48, int(sh * 0.16))
+            bw = min(680, sw - 40)
+            bx, by = (sw - bw) // 2, max(24, int(sh * 0.05))
         root.geometry(f"{bw}x{bh}+{bx}+{by}")
 
-        box = tk.Frame(root, bg="#12141a", bd=0, highlightthickness=0)
+        box = tk.Frame(root, bg=C_CARD, bd=0, highlightthickness=0)
         box.pack(fill="both", expand=True, padx=1, pady=1)
-        stripe = tk.Frame(box, bg="#3dffb0", height=2)
-        stripe.pack(fill="x", side="top")
 
-        top = tk.Frame(box, bg="#12141a", height=48)
-        top.pack(fill="x", padx=12, pady=(6, 4))
-        prompt = tk.Label(top, text="›", bg="#12141a", fg="#3dffb0", font=("Segoe UI Semibold", 16))
-        prompt.pack(side="left", padx=(0, 8))
+        top = tk.Frame(box, bg=C_CARD, height=58)
+        top.pack(fill="x", padx=14, pady=(10, 8))
+        top.pack_propagate(False)
 
-        var = tk.StringVar()
-        ent = tk.Entry(
-            top, textvariable=var, bg="#12141a", fg="#eef1f7", insertbackground="#3dffb0",
-            relief="flat", bd=0, highlightthickness=0, font=("Segoe UI", 12),
+        prompt = tk.Label(top, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19))
+        prompt.pack(side="left", padx=(0, 10))
+
+        in_wrap = tk.Frame(top, bg=C_CARD)
+        in_wrap.pack(side="left", fill="both", expand=True)
+
+        ent = tk.Text(
+            in_wrap, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT, insertwidth=2,
+            selectbackground=_mix_hex(C_OK, C_CARD, 0.30), selectforeground=C_TEXT,
+            relief="flat", bd=0, highlightthickness=0, wrap="none", undo=True,
+            font=(f_reg, 13),
         )
-        ent.pack(side="left", fill="x", expand=True, ipady=4)
-        tk.Label(top, text="Esc", bg="#1c202b", fg="#8b92a8", font=("Segoe UI", 8), padx=6, pady=2).pack(side="right", padx=(8, 0))
+        ent.pack(fill="x", expand=True, pady=(9, 0))
 
-        tk.Frame(box, bg="#222736", height=1).pack(fill="x")
+        ph = tk.Label(in_wrap, text="Perintah atau catatan…", bg=C_CARD, fg=C_MUTE, font=(f_reg, 13), anchor="w")
+        ph.place(x=2, y=9)
+        ph.bind("<Button-1>", lambda _e: ent.focus_set())
 
-        bot = tk.Frame(box, bg="#0d0f14")
-        bot.pack(fill="both", expand=True, padx=12, pady=(6, 7))
-        badge = tk.Label(bot, text="Siap" if clients else "Offline", bg="#142b23" if clients else "#2f1520",
-                         fg="#3dffb0" if clients else "#ff5f7e", font=("Segoe UI Semibold", 9), padx=7, pady=2)
-        badge.pack(side="left", anchor="n", padx=(0, 9), pady=2)
-        txtcol = tk.Frame(bot, bg="#0d0f14")
-        txtcol.pack(side="left", fill="both", expand=True)
-        lbl_t = tk.Label(txtcol, text="Ketik perintah atau catatan…" if clients else "Web 426800 belum terhubung",
-                         bg="#0d0f14", fg="#eef1f7", font=("Segoe UI Semibold", 9), anchor="w")
-        lbl_t.pack(fill="x")
-        lbl_s = tk.Label(txtcol, text="valid zv · trap zv ke dua · bl zx · kata abcd · catatan bebas",
-                         bg="#0d0f14", fg="#8b92a8", font=("Segoe UI", 8), anchor="w")
-        lbl_s.pack(fill="x")
+        tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
+
+        bot = tk.Frame(box, bg=C_BG)
+        bot.pack(fill="both", expand=True)
+
+        # Baris shorthand saat kosong (tanpa copywriting berlebih)
+        hints = tk.Frame(bot, bg=C_BG)
+        hints.pack(fill="both", expand=True, padx=14)
+        HINT_ITEMS = [
+            ("vl", "Valid", "#3dffb0", "vl "),
+            ("tr", "Trap", "#ffcc44", "tr "),
+            ("bl", "Blacklist", "#ff5f7e", "bl "),
+            ("kt", "Kata", "#a78bfa", "kt "),
+            ("ct", "Catatan", "#38bdf8", "ct "),
+            ("bm/bo", "Ban", "#ff9f43", "bo "),
+        ]
+
+        def fill_sh(prefix: str):
+            ent.delete("1.0", "end")
+            ent.insert("1.0", prefix)
+            ent.focus_set()
+            on_change()
+
+        for sh, lbl, col, pf in HINT_ITEMS:
+            item = tk.Frame(hints, bg=C_BG, cursor="hand2")
+            item.pack(side="left", padx=(0, 14), pady=11)
+            kb_wrap = tk.Frame(item, bg=_mix_hex(col, C_LINE, 0.45), padx=1, pady=1, cursor="hand2")
+            kb_wrap.pack(side="left", padx=(0, 5))
+            kb = tk.Label(kb_wrap, text=sh, bg=_mix_hex(col, C_CARD, 0.14), fg=col, font=(f_semi, 9), padx=5, pady=1, cursor="hand2")
+            kb.pack()
+            tx = tk.Label(item, text=lbl, bg=C_BG, fg=C_MUTE, font=(f_reg, 9), cursor="hand2")
+            tx.pack(side="left")
+            for w in (item, kb_wrap, kb, tx):
+                w.bind("<Button-1>", lambda _e, v=pf: fill_sh(v))
+
+        # Baris pratinjau saat mengetik (desain identik dengan .cmdprev di web)
+        prev = tk.Frame(bot, bg=C_BG)
+        badge_wrap = tk.Frame(prev, bg=_mix_hex(C_OK, C_LINE, 0.50), padx=1, pady=1)
+        badge_wrap.pack(side="left", padx=(0, 10), pady=10)
+        badge = tk.Label(badge_wrap, text="", bg=_mix_hex(C_OK, C_BG, 0.14), fg=C_OK, font=(f_semi, 9), padx=7, pady=2)
+        badge.pack()
+
+        lbl_t = tk.Label(prev, text="", bg=C_BG, fg=C_TEXT, font=(f_med, 10), anchor="w")
+        lbl_t.pack(side="left", pady=10)
+        lbl_s = tk.Label(prev, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 9), anchor="w")
+        lbl_s.pack(side="left", padx=(8, 0), pady=10)
+
+        go_wrap = tk.Frame(prev, bg=_mix_hex(C_OK, C_LINE, 0.45), padx=1, pady=1)
+        go_lbl = tk.Label(go_wrap, text="Enter", bg=C_BG, fg=C_OK, font=(f_med, 9), padx=8, pady=2, cursor="hand2")
+        go_lbl.pack()
+
+        def get_text() -> str:
+            return ent.get("1.0", "end-1c").replace("\r", "").replace("\n", "")
+
+        def show_hints():
+            prev.pack_forget()
+            if not hints.winfo_ismapped():
+                hints.pack(fill="both", expand=True, padx=14)
+            root.configure(bg=_mix_hex(C_OK, C_LINE, 0.32))
+            prompt.configure(fg=C_OK)
+            bot.configure(bg=C_BG)
 
         def apply_prev(m: dict):
-            col = str(m.get("color") or "#3dffb0")
+            if m.get("empty") or not get_text().strip():
+                for tg in list(ent.tag_names()):
+                    if tg.startswith("hi_"):
+                        ent.tag_delete(tg)
+                show_hints()
+                return
+            col = str(m.get("color") or C_OK)
             if not re.fullmatch(r"#[0-9a-fA-F]{6}", col):
-                col = "#3dffb0"
-            stripe.configure(bg=col)
+                col = C_OK
+            pbg = _mix_hex(col, C_BG, 0.07)
+            root.configure(bg=_mix_hex(col, C_LINE, 0.32))
             prompt.configure(fg=col)
-            badge.configure(text=str(m.get("badge") or "Info"), fg=col, bg="#171b26")
-            lbl_t.configure(text=str(m.get("title") or "")[:78])
-            lbl_s.configure(text=str(m.get("sub") or "")[:92])
+            bot.configure(bg=pbg)
+            hints.pack_forget()
+            prev.configure(bg=pbg)
+            if not prev.winfo_ismapped():
+                prev.pack(fill="both", expand=True, padx=14)
+
+            badge_wrap.configure(bg=_mix_hex(col, C_LINE, 0.50))
+            badge.configure(text=str(m.get("badge") or ""), fg=col, bg=_mix_hex(col, C_BG, 0.14))
+            lbl_t.configure(text=str(m.get("title") or "")[:64], bg=pbg)
+            sub_txt = str(m.get("sub") or "")[:44]
+            lbl_s.configure(text=sub_txt, bg=pbg)
+            if m.get("ok"):
+                go_wrap.configure(bg=_mix_hex(col, C_LINE, 0.45))
+                go_lbl.configure(fg=col, bg=pbg)
+                if not go_wrap.winfo_ismapped():
+                    go_wrap.pack(side="right", pady=10)
+            else:
+                go_wrap.pack_forget()
+
+            for tg in list(ent.tag_names()):
+                if tg.startswith("hi_"):
+                    ent.tag_delete(tg)
+            raw_len = len(get_text())
+            for idx, sp in enumerate(m.get("spans") or []):
+                try:
+                    s0, e0 = int(sp.get("s", 0)), int(sp.get("e", 0))
+                    sc = str(sp.get("c") or col)
+                    if not re.fullmatch(r"#[0-9a-fA-F]{6}", sc):
+                        sc = col
+                    if 0 <= s0 < e0 <= raw_len:
+                        tg = f"hi_{idx}"
+                        ent.tag_configure(tg, background=_mix_hex(sc, C_CARD, 0.24), underline=True)
+                        ent.tag_add(tg, f"1.{s0}", f"1.{e0}")
+                except Exception:
+                    pass
 
         _cmd_preview_fn = apply_prev
         deb = [None]
+        last_q = [""]
 
-        def req_prev(*_):
+        def on_change(_e=None):
+            raw_all = ent.get("1.0", "end-1c")
+            if "\n" in raw_all or "\r" in raw_all:
+                clean = raw_all.replace("\r", " ").replace("\n", " ")
+                ent.delete("1.0", "end")
+                ent.insert("1.0", clean)
+                raw_all = clean
+            if raw_all:
+                ph.place_forget()
+            else:
+                ph.place(x=2, y=9)
+            if raw_all == last_q[0]:
+                return
+            last_q[0] = raw_all
             if deb[0] is not None:
                 try:
                     root.after_cancel(deb[0])
                 except Exception:
                     pass
+            if not raw_all.strip():
+                apply_prev({"empty": True})
+                return
             if not clients:
-                apply_prev({"badge": "Offline", "color": "#ff5f7e", "title": "Web 426800 belum terhubung", "sub": "Buka situs 426800 di browser agar perintah bisa dijalankan"})
+                apply_prev({"empty": False, "badge": "Offline", "color": "#ff5f7e", "title": "Web 426800 belum terbuka", "sub": "", "ok": False})
                 return
 
             def send_it():
                 global _cmd_seq
                 _cmd_seq += 1
-                broadcast({"type": "cmd_preview", "id": _cmd_seq, "q": var.get()})
+                broadcast({"type": "cmd_preview", "id": _cmd_seq, "q": get_text()})
 
-            deb[0] = root.after(28, send_it)
-
-        var.trace_add("write", req_prev)
+            deb[0] = root.after(22, send_it)
 
         def close_bar(back=True):
             restore_prev[0] = back
@@ -1364,7 +1507,7 @@ def do_cmd_overlay():
                 pass
 
         def on_enter(_e=None):
-            q = var.get().strip()
+            q = get_text().strip()
             if q:
                 if clients:
                     broadcast({"type": "cmd_exec", "q": q})
@@ -1372,23 +1515,85 @@ def do_cmd_overlay():
                 else:
                     log("w", "Cmd diabaikan: web belum terhubung")
             close_bar(True)
+            return "break"
 
+        go_lbl.bind("<Button-1>", on_enter)
+
+        # Jangan masukkan karakter hotkey scan (mis. \ atau ]) ke kotak ketik saat scan sambil mengetik
+        scan_chars = {
+            HOTKEYS[k] for k in ("scan", "scan_ban")
+            if len(HOTKEYS.get(k, "")) == 1 and not HOTKEYS[k].isalnum() and HOTKEYS[k] != " "
+        }
+
+        def on_key(e):
+            if e.char and e.char.lower() in scan_chars and not (e.state & 0x4):
+                return "break"
+            root.after_idle(on_change)
+
+        ent.bind("<KeyPress>", on_key)
+        ent.bind("<KeyRelease>", on_change)
+        ent.bind("<<Paste>>", lambda _e: root.after_idle(on_change))
         ent.bind("<Return>", on_enter)
-        ent.bind("<Escape>", lambda _e: close_bar(True))
-        root.bind("<Escape>", lambda _e: close_bar(True))
+        ent.bind("<KP_Enter>", on_enter)
+        ent.bind("<Tab>", lambda _e: "break")
+        ent.bind("<Escape>", lambda _e: (close_bar(True), "break")[1])
+        root.bind("<Escape>", lambda _e: (close_bar(True), "break")[1])
 
         t0 = time.monotonic()
+        own_hwnds: set[int] = set()
+        was_fg = [False]
+        btn_was_down = [False]
 
-        def on_blur(_e=None):
-            if time.monotonic() - t0 < 0.28:
-                return
-            try:
-                if root.focus_get() is None:
-                    close_bar(False)
-            except Exception:
-                pass
+        if os.name == "nt":
+            import ctypes
+            u32 = ctypes.windll.user32
 
-        root.bind("<FocusOut>", on_blur)
+            class POINT(ctypes.Structure):
+                _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+            btn_was_down[0] = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
+
+            def poll_outside():
+                try:
+                    if not root.winfo_exists():
+                        return
+                except Exception:
+                    return
+                if time.monotonic() - t0 >= 0.22:
+                    try:
+                        fg = int(u32.GetForegroundWindow() or 0)
+                        if own_hwnds and fg:
+                            if fg in own_hwnds:
+                                was_fg[0] = True
+                            elif was_fg[0]:
+                                close_bar(False)
+                                return
+                        down = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
+                        if down and not btn_was_down[0]:
+                            pt = POINT()
+                            if u32.GetCursorPos(ctypes.byref(pt)):
+                                if not (bx <= pt.x <= bx + bw and by <= pt.y <= by + bh):
+                                    close_bar(False)
+                                    return
+                        btn_was_down[0] = down
+                    except Exception:
+                        pass
+                try:
+                    root.after(40, poll_outside)
+                except Exception:
+                    pass
+
+            root.after(60, poll_outside)
+        else:
+            def on_blur(_e=None):
+                if time.monotonic() - t0 < 0.25:
+                    return
+                try:
+                    if root.focus_get() is None:
+                        close_bar(False)
+                except Exception:
+                    pass
+            root.bind("<FocusOut>", on_blur)
 
         def grab_focus():
             try:
@@ -1396,22 +1601,62 @@ def do_cmd_overlay():
                 hwnd = int(root.winfo_id())
                 if os.name == "nt":
                     import ctypes
-                    top_hwnd = ctypes.windll.user32.GetParent(hwnd) or hwnd
-                    _focus_hwnd(int(top_hwnd))
+                    par = int(ctypes.windll.user32.GetParent(hwnd) or 0)
+                    th = par or hwnd
+                    own_hwnds.add(hwnd)
+                    if par:
+                        own_hwnds.add(par)
+                    try:
+                        val = ctypes.c_int(3)  # DWMWCP_ROUNDSMALL (~5px)
+                        ctypes.windll.dwmapi.DwmSetWindowAttribute(th, 33, ctypes.byref(val), ctypes.sizeof(val))
+                    except Exception:
+                        pass
+                    _focus_hwnd(th)
                 root.lift()
                 root.focus_force()
                 ent.focus_force()
             except Exception:
                 pass
 
+        def poll_inbox():
+            global _cmd_want_close
+            try:
+                if not root.winfo_exists():
+                    return
+            except Exception:
+                return
+            msgs = []
+            want_c = False
+            with _cmd_lock:
+                if _cmd_want_close:
+                    want_c = True
+                    _cmd_want_close = False
+                if _cmd_inbox:
+                    msgs = _cmd_inbox[:]
+                    _cmd_inbox.clear()
+            if want_c:
+                close_bar(True)
+                return
+            for m in msgs:
+                if m.get("id") == _cmd_seq:
+                    apply_prev(m)
+            try:
+                root.after(20, poll_inbox)
+            except Exception:
+                pass
+
         root.after(15, grab_focus)
+        root.after(20, poll_inbox)
         root.mainloop()
+        del root
     except Exception as e:  # noqa: BLE001
         log("e", f"Overlay Command Palette error: {e}")
     finally:
         _cmd_preview_fn = None
         _cmd_root = None
-        _cmd_open = False
+        with _cmd_lock:
+            _cmd_open = False
+            _cmd_closed_at = time.monotonic()
         if restore_prev[0] and prev_hwnd:
             time.sleep(0.03)
             _focus_hwnd(prev_hwnd)
@@ -1571,6 +1816,8 @@ async def ws_handler(ws):
                 threading.Thread(target=do_reselect, daemon=True).start()
             elif msg.get("type") == "cmd_preview_res":
                 _cmd_handle_preview(msg)
+            elif msg.get("type") == "trigger_cmd":
+                _cmd_trigger()
     finally:
         clients.discard(ws)
         log("w", f"Web Client Terputus {_C(90)}(Total client: {len(clients)}){_C(0)}")

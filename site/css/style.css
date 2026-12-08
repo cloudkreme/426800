@@ -1967,38 +1967,37 @@ td.tact{height:1px}
 .msx2{height:100%}
 /* ===== command palette nlp & catatan ===== */
 #notesBadge{margin-left:auto;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);font-size:11px;font-weight:500;border-radius:var(--r-m);padding:1px 7px}
-.cmdscrim{align-items:flex-start;padding-top:min(13vh,104px)}
-.cmdm{padding:0!important;gap:0!important;overflow:hidden;border-color:color-mix(in srgb,var(--ok) 32%,var(--line));box-shadow:0 22px 64px rgba(0,0,0,.76)}
-.cmdtop{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card)}
-.cmdico{color:var(--ok);font-size:20px;flex:none}
-.cmdwrap{position:relative;flex:1;min-width:0;height:36px;overflow:hidden}
-.cmdhi,#cmdIn{font-family:inherit;font-size:15px;font-weight:400;line-height:36px;letter-spacing:0;padding:0 4px;margin:0;box-sizing:border-box;white-space:pre;border:0}
+.cmdscrim{align-items:flex-start;padding-top:min(6vh,48px)}
+.cmdm{width:min(680px,calc(100vw - 24px))!important;max-width:680px!important;padding:0!important;gap:0!important;overflow:hidden;border-color:color-mix(in srgb,var(--pc,var(--ok)) 32%,var(--line));box-shadow:0 22px 64px rgba(0,0,0,.76)}
+.cmdtop{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+.cmdprompt{color:var(--pc,var(--ok));font-size:22px;font-weight:500;line-height:1;flex:none;user-select:none;margin-top:-2px}
+.cmdwrap{position:relative;flex:1;min-width:0;height:38px;overflow:hidden}
+.cmdhi,#cmdIn{font-family:inherit;font-size:16px;font-weight:400;line-height:38px;letter-spacing:0;padding:0 4px;margin:0;box-sizing:border-box;white-space:pre;border:0}
 .cmdhi{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:var(--text);z-index:0}
 .cmdhi mark{color:inherit;background:color-mix(in srgb,var(--hc,var(--ok)) 24%,transparent);border-radius:4px;padding:2px 0;box-shadow:inset 0 -1.5px 0 color-mix(in srgb,var(--hc,var(--ok)) 70%,transparent)}
 #cmdIn{position:relative;z-index:1;width:100%;height:100%;background:transparent!important;color:transparent;caret-color:var(--text);outline:none;border-radius:0}
 #cmdIn::placeholder{color:var(--mute);opacity:.78}
 #cmdIn::selection{background:color-mix(in srgb,var(--ok) 30%,transparent)}
 .cmdprev{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--pc,var(--ok)) 7%,var(--bg))}
-.cmdbadge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:var(--r-s);color:var(--pc,var(--ok));border:1px solid color-mix(in srgb,var(--pc,var(--ok)) 50%,transparent);background:color-mix(in srgb,var(--pc,var(--ok)) 14%,transparent);white-space:nowrap;flex:none}
-.cmdpt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.cmdpt b{font-size:13px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cmdpt small{font-size:11.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cmdchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
-.cmdchip{font-size:11px;font-weight:500;padding:1px 7px;border-radius:var(--r-s);color:var(--cc,var(--text));border:1px solid color-mix(in srgb,var(--cc,var(--line)) 45%,var(--line));background:color-mix(in srgb,var(--cc,var(--text)) 10%,var(--bg))}
-.cmdgo{flex:none;font-size:11px;color:var(--pc,var(--ok));font-weight:500;border:1px solid color-mix(in srgb,var(--pc,var(--ok)) 45%,transparent);border-radius:var(--r-s);padding:3px 8px;background:transparent;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.cmdbadge{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:var(--r-s);color:var(--pc,var(--ok));border:1px solid color-mix(in srgb,var(--pc,var(--ok)) 50%,transparent);background:color-mix(in srgb,var(--pc,var(--ok)) 14%,transparent);white-space:nowrap;flex:none}
+.cmdpt{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.cmdpt b{font-size:13.5px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmdpt small{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.cmdgo{flex:none;font-size:11.5px;color:var(--pc,var(--ok));font-weight:500;border:1px solid color-mix(in srgb,var(--pc,var(--ok)) 45%,transparent);border-radius:var(--r-s);padding:3px 9px;background:transparent;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .cmdgo:hover{background:color-mix(in srgb,var(--pc,var(--ok)) 16%,transparent)}
-.cmdlist{max-height:min(46vh,340px);overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px}
-.cmdsec{font-size:11px;font-weight:500;color:var(--mute);padding:6px 10px 3px}
-.cmdrow{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-s);cursor:pointer;border:1px solid transparent}
+.cmdhints{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 14px;background:var(--bg);font-size:12px;color:var(--mute)}
+.cmdhints span{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.cmdhints span:hover{color:var(--text)}
+.cmdhints kbd{font-family:inherit;font-size:11px;font-weight:600;padding:1px 6px;border-radius:var(--r-s);border:1px solid color-mix(in srgb,var(--hc,var(--line)) 45%,var(--line));background:color-mix(in srgb,var(--hc,var(--card)) 12%,var(--card));color:var(--hc,var(--text))}
+.cmdlist{max-height:min(40vh,280px);overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
+.cmdrow{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--r-s);cursor:pointer;border:1px solid transparent}
 .cmdrow:hover,.cmdrow.on{background:color-mix(in srgb,var(--text) 6%,transparent);border-color:color-mix(in srgb,var(--line) 80%,transparent)}
 .cmdrow.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 8%,transparent)}
-.cmdrow .ms{font-size:18px;color:var(--rc,var(--mute));flex:none}
-.cmdrow .cmdrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.cmdrow .cmdrt b{font-size:13px;font-weight:500;color:var(--text)}
+.cmdrow .ms{font-size:17px;color:var(--rc,var(--mute));flex:none}
+.cmdrow .cmdrt{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.cmdrow .cmdrt b{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap}
 .cmdrow .cmdrt small{font-size:11.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cmdrow .cmdex{font-size:11px;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-s);padding:2px 7px;white-space:nowrap;flex:none}
-.cmdfoot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:7px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--mute);background:color-mix(in srgb,var(--bg) 55%,var(--card))}
-.cmdfoot kbd{font-family:inherit;font-size:10.5px;padding:1px 5px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--text);margin-right:3px}
+.cmdrow .cmdex{font-size:11px;font-weight:500;color:var(--rc,var(--mute));background:var(--card);border:1px solid var(--line);border-radius:var(--r-s);padding:2px 7px;white-space:nowrap;flex:none}
 .noteadd{display:flex;gap:6px;align-items:stretch}
 .noteadd input{flex:1;min-width:0;height:36px;padding:0 10px;font-size:13.5px}
 .noteadd button{flex:none;height:36px;padding:0 12px;display:inline-flex;align-items:center;gap:4px}
