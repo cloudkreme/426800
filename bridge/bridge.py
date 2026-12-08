@@ -1337,22 +1337,19 @@ def do_cmd_overlay():
         top_in = tk.Frame(top, bg=C_CARD)
         top_in.pack(fill="x", expand=True, padx=16)
 
-        prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19))
-        prompt.pack(side="left", padx=(0, 10))
-
-        in_wrap = tk.Frame(top_in, bg=C_CARD)
-        in_wrap.pack(side="left", fill="x", expand=True)
+        prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19), pady=0)
+        prompt.pack(side="left", padx=(0, 10), pady=(0, 4))
 
         ent = tk.Text(
-            in_wrap, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT, insertwidth=2,
+            top_in, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT, insertwidth=2,
             selectbackground=_mix_hex(C_OK, C_CARD, 0.30), selectforeground=C_TEXT,
-            relief="flat", bd=0, highlightthickness=0, wrap="none", undo=True,
+            relief="flat", bd=0, highlightthickness=0, pady=0, wrap="none", undo=True,
             font=(f_reg, 13),
         )
-        ent.pack(fill="x", pady=4)
+        ent.pack(side="left", fill="x", expand=True)
 
-        ph = tk.Label(in_wrap, text="Perintah atau catatan…", bg=C_CARD, fg=C_MUTE, font=(f_reg, 13), anchor="w")
-        ph.place(x=2, y=4)
+        ph = tk.Label(ent, text="Perintah atau catatan…", bg=C_CARD, fg=C_MUTE, font=(f_reg, 13), bd=0, padx=0, pady=0)
+        ph.place(x=3, rely=0.5, anchor="w")
         ph.bind("<Button-1>", lambda _e: ent.focus_set())
 
         tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
@@ -1481,7 +1478,7 @@ def do_cmd_overlay():
             if raw_all:
                 ph.place_forget()
             else:
-                ph.place(x=2, y=4)
+                ph.place(x=3, rely=0.5, anchor="w")
             if raw_all == last_q[0]:
                 return
             last_q[0] = raw_all
