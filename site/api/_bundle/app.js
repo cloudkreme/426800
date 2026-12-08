@@ -148,7 +148,7 @@ const AD = Object.assign({ on: true, seen: {}, spent: [], log: [], off: 0, inf: 
 if (!AD.imv) { AD.im = 'count'; AD.imv = 1; }      // bawaan Eliminasi: Hitung Awalan Yang Berulang
 if (AD.mgv !== 2) { AD.mg = {}; AD.mgv = 2; }      // pilihan Gabung/Pisah lama dibuat saat tombolnya belum jelas: direset sekali ke bawaan (semua tergabung kecuali Serangan dari ban)
 if (!AD.bv) { AD.ban = false; AD.bv = 1; }      // Baca ban-ku mati bawaan (sebelumnya sempat menyala sendiri)
-const INF = { prev: '', ev: [] };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
+const INF = { prev: '', beforePrev: '', ev: [], runT: 0, pvT: 0, cntT: 0 };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
 if (!Array.isArray(AD.log)) AD.log = [];
 const ADS = new Set(AD.spent || []);
 // ---- KESEMPATAN TERAKHIR: trap yang sudah memakan korban SEKALI (tercatat 'spent' satu kali) masih bisa dipicu lagi lewat lempar koin
@@ -281,16 +281,19 @@ function adUndoEffect(e) {
   if (e.c === 'seen') { AD.seen[e.t] = (AD.seen[e.t] || 1) - 1; if (AD.seen[e.t] <= 0) delete AD.seen[e.t]; }
   else if (e.c === 'spent' && !AD.log.some(x => x !== e && x.t === e.t && x.c === 'spent')) ADS.delete(e.t);
 }
+const adIsDup = v => !!v && AD_LAST.v === v && Date.now() - AD_LAST.t < 1500;
 function adSeen(v) {
-  if (!v) return;
-  const now = Date.now(); if (AD_LAST.v === v && now - AD_LAST.t < 1500) { let self = false; for (let i = bsearchStart(v); i < WORDS.length && WORDS[i].startsWith(v); i++) { const w = WORDS[i]; if (w.length > v.length && w.endsWith(v) && !used.has(w)) { self = true; break; } } if (!self) return; } AD_LAST = { v, t: now };   // scan ganda di giliran yang sama
+  if (!v || adIsDup(v)) return false;
+  AD_LAST = { v, t: Date.now() };   // scan ganda dalam 1,5 dtk diabaikan agar tidak salah menghapus kata
   const prevE = AD.log[AD.log.length - 1];      // scan sebelumnya: jawabannya baru dimainkan sekarang, jadi baru ia yang dihitung
   const c = AD.on ? adApply(v) : 'off';
   AD.log.push({ t: v, c }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
-  if (AD.inf !== false && AD.im === 'count' && prevE && prevE.c === 'seen' && prevE.t) setTimeout(() => infCountRun(prevE.t), 350);      // eliminasi awalan berulang ditunda satu scan: awalan yang baru discan belum dijawab
+  clearTimeout(INF.cntT);
+  if (AD.inf !== false && AD.im === 'count' && prevE && prevE.c === 'seen' && prevE.t) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);      // eliminasi awalan berulang ditunda satu scan: awalan yang baru discan belum dijawab
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
+  return true;
 }
-function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.ood = []; AD.off = 0; INF.prev = ''; adSave(); }
+function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.ood = []; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); }
 let ADTAB = 'log';
 // ================================ Match: simpan hasil sebelum direset ================================
 // ban hanya ada di mode Ranked; match Normal/Brutal dianggap tanpa ban walau tersimpan dengan ban sisa
@@ -6009,22 +6012,27 @@ function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yan
 }
 let OCR_FIX = null;
 let QRD = { v: '', t: 0 };      // bacaan cepat terakhir (mentah), untuk mencegah baca ulang teliti membuang huruf kembar (ii jadi i)
-function ocrCorrect(v, v2) {      // ganti bacaan cepat dengan hasil baca ulang (log Adaptif, kepastian awalan, kolom awalan)
+function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasil baru (log Adaptif, kepastian awalan, kolom awalan)
+  clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT);
   if (CONF[v] > 0) { CONF[v]--; if (CONF[v] <= 0) delete CONF[v]; }
   CONF_LAST = { v: '', t: 0 }; confSeen(v2);
   const e = AD.log[AD.log.length - 1];
-  if (e && e.t === v) { adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); }
+  if (e && e.t === v) { adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); if ($('adModal').style.display === 'flex') renderAd(); }
+  AD_LAST = { v: v2, t: Date.now() };
   if ($('a').value === v) $('a').value = v2;
-  if (INF.prev === v) INF.prev = v2;
+  if (INF.prev === v) { INF.prev = INF.beforePrev; infScan(v2); }
+  const prevE = AD.log[AD.log.length - 2];
+  if (AD.inf !== false && AD.im === 'count' && prevE && prevE.c === 'seen' && prevE.t) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);
   renderGroups(); search();
 }
 // Kata terpakai otomatis: scan berurutan A lalu B. Bila hanya SATU kata (yang belum terpakai) berawalan A dan berakhiran B, itu kata yang dimainkan.
 // Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
 function infScan(v) {
-  const prev = INF.prev; INF.prev = v;
-  if (prev && v) setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
+  const prev = INF.prev; INF.beforePrev = prev; INF.prev = v;
+  clearTimeout(INF.pvT); clearTimeout(INF.runT);
+  if (prev && v) INF.pvT = setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
   if (AD.inf === false || !prev || !v) return;      // awalan sama dua kali (ii lalu ii) tetap diproses: infRun hanya menyimpulkan bila tepat satu kata yang cocok (mis. iii)
-  setTimeout(() => infRun(prev, v), 300);                 // setelah halaman selesai digambar; ringan (satu lintasan daftar kata)
+  INF.runT = setTimeout(() => infRun(prev, v), 300);                 // setelah halaman selesai digambar; ringan (satu lintasan daftar kata)
 }
 let INF_ONL = 0;
 async function infOnline(prev, v) {      // dua scan berurutan tanpa kandidat kamus berarti kata di luar kamus yang dimainkan: cocokkan dengan basis data unggahan, lalu internet; hanya bila tepat satu kandidat
@@ -6158,6 +6166,10 @@ function onBridgeMsg(m) {
       const lowc = OCRC > 0 && m.conf != null && m.conf < OCRC && mode !== 'end';
       if (lowc && !m.deep && BR >= 6) { send({ type: 'ocr_deep' }); toast(`Keyakinan ${Math.round(m.conf * 100)}%, membaca ulang…`); return; }
       if (mode !== 'end' && v.length > MAXLEN[GM] && !(m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000 && OCR_FIX.v.length > MAXLEN[GM])) toast(`Ini ${v.length} huruf, ganti mode (Alt+${Math.min(Math.max(v.length, 5), 7)})`);
+      if (m.replace && mode !== 'end') {                                                                                     // layar selesai berganti sesaat setelah scan: ganti catatan scan lama, bukan tambah scan ganda
+        if (v && v !== m.replace) { ocrCorrect(m.replace, v); toast(`Layar berganti: ${m.replace} → ${v}`); }
+        return;
+      }
       if (m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000) {                                                             // koreksi diam-diam bacaan yang tadi kurang yakin
         const old = OCR_FIX.v, fp = OCR_FIX.p; OCR_FIX = null;
         if (v !== old && ocrOk(v) && fp && linked(fp, v) && !(dropsDup(old, v) && linked(fp, old))) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); }      // koreksi diam-diam hanya bila hasil baca ulang nyambung dengan awalan sebelumnya
@@ -6165,7 +6177,7 @@ function onBridgeMsg(m) {
       }
       AOS = mode === 'end' ? null : { a: v };
       let needGrp = false;
-      if (mode === 'end') $('b').value = v; else { $('a').value = v; if (lowc) toast(`Scan ragu (${Math.round(m.conf * 100)}%), tidak dicatat`); else { confSeen(v); adSeen(v); rndTick(v); } needGrp = true; if (!lowc) infScan(v); }
+      if (mode === 'end') $('b').value = v; else { $('a').value = v; if (lowc) toast(`Scan ragu (${Math.round(m.conf * 100)}%), tidak dicatat`); else if (!adIsDup(v)) { confSeen(v); adSeen(v); rndTick(v); infScan(v); needGrp = true; } }
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();      // tampilkan hasil dulu secepat mungkin sebelum menggambar ulang sidebar
       if (needGrp) { cancelAnimationFrame(window.__rgRaf || 0); window.__rgRaf = requestAnimationFrame(() => renderGroups()); }

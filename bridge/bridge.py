@@ -901,59 +901,85 @@ def do_scan():
         my_id = _scan_seq
     broadcast({"type": "scanning", "what": "ocr"})
     try:
-        sct = _get_sct()
-        gray = find_prompt(sct)
-        if my_id != _scan_seq:
-            return
-        now = time.time()
-        dt = now - _last_scan["t"]
-        # jika layar persis sama dengan scan barusan (< 4 dtk), tunggu sebentar lewat selisih piksel (0,1 ms, tanpa beban OCR) sampai layar benar-benar berganti
-        if _last_scan["text"] and dt < 4.0 and _gray_diff(gray, _last_scan["gray"]) < 3.0:
-            for _ in range(29):                         # maks ~1,0 dtk; batal instan jika tombol scan ditekan lagi
-                time.sleep(0.035)
+        with mss.mss() as sct:
+            gray = find_prompt(sct)
+            if my_id != _scan_seq:
+                return
+            now = time.time()
+            dt = now - _last_scan["t"]
+            prev_text = _last_scan["text"]
+            prev_gray = _last_scan["gray"]
+            # 1) Jika layar masih sama dengan scan sebelumnya (termasuk jeda > 4 dtk saat baru ganti giliran),
+            #    tunggu sebentar lewat selisih piksel sampai layar berganti, lalu beri 1 jeda singkat (~40 ms) agar animasi selesai.
+            if prev_text and dt < 30.0 and _gray_diff(gray, prev_gray) < 3.5:
+                tries = 28 if dt < 5.0 else 10          # maks ~1,0 dtk (jeda singkat) / ~0,35 dtk (jeda lama)
+                for _ in range(tries):
+                    time.sleep(0.035)
+                    if my_id != _scan_seq:
+                        return
+                    g2 = find_prompt(sct)
+                    if _gray_diff(g2, prev_gray) >= 3.5:
+                        time.sleep(0.04)                # tunggu 1 frame agar animasi/fade giliran selesai
+                        if my_id != _scan_seq:
+                            return
+                        gray = find_prompt(sct)
+                        break
+            _last_gray = gray
+            text, alts, conf = _ocr_gray(gray)
+            if my_id != _scan_seq:
+                return
+            # 2) Jika piksel berubah tipis (mis. fade/timer) tapi OCR masih membaca awalan sebelumnya,
+            #    tunggu sebentar lalu baca ulang bila layar benar-benar berganti agar tidak mengirim layar lama.
+            if text and prev_text and text == prev_text and dt < 30.0:
+                tries2 = 16 if dt < 5.0 else 9          # maks ~0,56 dtk / ~0,32 dtk
+                for _ in range(tries2):
+                    time.sleep(0.035)
+                    if my_id != _scan_seq:
+                        return
+                    g2 = find_prompt(sct)
+                    if _gray_diff(g2, gray) >= 3.5:
+                        time.sleep(0.04)
+                        if my_id != _scan_seq:
+                            return
+                        g3 = find_prompt(sct)
+                        t2, a2, c2 = _ocr_gray(g3)
+                        if my_id != _scan_seq:
+                            return
+                        if t2:
+                            gray, text, alts, conf = g3, t2, a2, c2
+                            _last_gray = gray
+                            if t2 != prev_text:
+                                log("ok", f"Layar baru berganti: {prev_text} -> {t2}")
+                                break
+            _last_scan["text"] = text or ""
+            _last_scan["t"] = time.time()
+            _last_scan["gray"] = gray
+            log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
+            if text:
+                broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2)})
+            else:
+                broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
+            threading.Thread(target=_save_log_async, args=(gray.copy(), text), daemon=True).start()
+            # 3) Pengaman terakhir: bila animasi layar baru selesai ~0,14 dtk sesudah scan,
+            #    kirim sebagai koreksi ("replace") supaya tidak dihitung double scan atau menghapus kata.
+            if text:
+                time.sleep(0.14)
                 if my_id != _scan_seq:
                     return
                 g2 = find_prompt(sct)
-                if _gray_diff(g2, _last_scan["gray"]) >= 3.0:
-                    gray = g2
-                    break
-        _last_gray = gray
-        text, alts, conf = _ocr_gray(gray)
-        if my_id != _scan_seq:
-            return
+                if _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
+                    t2, a2, c2 = _ocr_gray(g2)
+                    if my_id == _scan_seq and t2 and t2 != text:
+                        _last_gray = g2
+                        _last_scan["text"] = t2
+                        _last_scan["t"] = time.time()
+                        _last_scan["gray"] = g2
+                        log("ok", f"Layar selesai berganti (koreksi): {text} -> {t2}")
+                        broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2), "replace": text})
+                        threading.Thread(target=_save_log_async, args=(g2.copy(), t2), daemon=True).start()
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
-    prev_dt = time.time() - _last_scan["t"]
-    was_empty = not _last_scan["text"]
-    _last_scan["text"] = text or ""
-    _last_scan["t"] = time.time()
-    _last_scan["gray"] = gray
-    log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
-    if text:
-        broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2)})
-    else:
-        broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
-    threading.Thread(target=_save_log_async, args=(gray.copy(), text), daemon=True).start()
-    # jeda lama (> 5 dtk) atau scan pertama: hasil sudah dikirim instan; cek sekali lagi di latar belakang kalau animasi layar baru selesai
-    if text and (was_empty or prev_dt > 5.0):
-        time.sleep(0.12)
-        if my_id != _scan_seq:
-            return
-        try:
-            g2 = find_prompt(sct)
-            if _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
-                t2, a2, c2 = _ocr_gray(g2)
-                if my_id == _scan_seq and t2 and t2 != text:
-                    _last_gray = g2
-                    _last_scan["text"] = t2
-                    _last_scan["t"] = time.time()
-                    _last_scan["gray"] = g2
-                    log("ok", f"Layar selesai berganti: {text} -> {t2}")
-                    broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2)})
-                    threading.Thread(target=_save_log_async, args=(g2.copy(), t2), daemon=True).start()
-        except Exception:
-            pass
 
 
 # ---------- websocket ----------
