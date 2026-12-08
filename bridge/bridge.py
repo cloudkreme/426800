@@ -921,8 +921,39 @@ def _grab_expanded(sct, ex):
     return np.array(sct.grab({"left": l, "top": tp, "width": max(r - l, 1), "height": max(b - tp, 1)}))[:, :, :3]
 
 
+def _detect_pure_i(gray) -> str:
+    """Deteksi geometris murni untuk awalan yang seluruh hurufnya 'I' (I, II, III, ...).
+    EasyOCR CTC sering menggabungkan batang vertikal 'II'/'III' menjadi 'I'; secara geometris hanya huruf kapital 'I' yang berupa batang vertikal penuh (fill >= 0,85, h/w >= 2,2).
+    """
+    if not _is_prompt_box(gray):
+        return ""
+    h, w = gray.shape
+    ink = (gray <= 130).astype(np.uint8)
+    n, _, st, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    comps = []
+    for i in range(1, n):
+        x, y, cw, ch, area = (int(v) for v in st[i])
+        if x <= 1 or y <= 1 or x + cw >= w - 1 or y + ch >= h - 1:
+            continue
+        if area < 15:
+            continue
+        comps.append((x, y, cw, ch, area))
+    if not (1 <= len(comps) <= 7):
+        return ""
+    ws, hs, ys = [c[2] for c in comps], [c[3] for c in comps], [c[1] for c in comps]
+    if max(hs) - min(hs) > max(3, int(0.12 * h)) or max(ys) - min(ys) > max(3, int(0.12 * h)) or max(ws) - min(ws) > max(2, int(0.08 * h)):
+        return ""
+    for x, y, cw, ch, area in comps:
+        if ch < 0.42 * h or ch / max(cw, 1) < 2.2 or area / max(cw * ch, 1) < 0.85:
+            return ""
+    return "i" * len(comps)
+
+
 def _ocr_gray(gray):
     """Jalur super cepat: 1 lintasan polaritas utama (~45 ms); hanya tambah polaritas kedua / ukuran lain bila ragu (< 0,85)."""
+    pure_i = _detect_pure_i(gray)
+    if pure_i:
+        return pure_i, [], 1.0, 1.0, 1.0
     g = cv2.copyMakeBorder(gray, 4, 4, 4, 4, cv2.BORDER_REPLICATE)
     bright = float(gray.mean()) >= 128.0
     p1 = (255 - g) if bright else g
@@ -950,6 +981,9 @@ def deep_ocr():
     """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi dalam satu batch PyTorch."""
     if _last_gray is None:
         return "", [], 0.0, 0.0, 0.0
+    pure_i = _detect_pure_i(_last_gray)
+    if pure_i:
+        return pure_i, [], 1.0, 1.0, 1.0
     g64 = _prep(_last_gray, 64)
     g80 = _prep(_last_gray, 80)
     otsu = cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
