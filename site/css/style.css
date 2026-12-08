@@ -631,8 +631,8 @@ body .kbdet>.kbsec:nth-child(1){flex:1 1 300px}
 body .kbdet>.kbsec:nth-child(2){flex:2 1 500px}
 @container kbd (min-width:800px){
   body .kbdet{align-items:stretch}
-  body .kbdet>.kbsec:nth-child(1){padding-right:28px}
-  body .kbdet>.kbsec:nth-child(2){padding-left:28px;border-left:1px solid var(--line)}
+  body .kbdet>.kbsec:nth-child(1){padding-right:20px}
+  body .kbdet>.kbsec:nth-child(2){padding-left:20px;border-left:1px solid var(--line)}
 }
 @container kbd (max-width:799px){
   body .kbdet>.kbsec:nth-child(2){border-top:1px solid var(--line);margin-top:24px;padding-top:24px}
@@ -814,12 +814,11 @@ body .dtable td.act button.sm:not(.acc):hover{color:var(--text);background:color
 /* teks jumlah di baris pencarian ikut berkotak (garis tepi, tanpa latar) seperti kolom cari dan tombol di sebelahnya */
 body .dtools .count,body .dsrch .count{display:inline-flex;align-items:center;align-self:stretch;min-height:0;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-s);background:transparent}
 /* Kata Baru, detail awalan: Kata ditemukan di kiri, Solve sekarang di kanan; turun jadi satu kolom (solve dulu) saat sempit */
-body .kbdet{display:flex;flex-direction:row;flex-wrap:wrap;gap:26px 36px;align-items:flex-start}
+body .kbdet{display:flex;flex-direction:row;flex-wrap:wrap;gap:0;align-items:stretch}
 body .kbdet>.kbsec{min-width:0}
 body .kbdet>.kbsec:nth-child(1){flex:1 1 360px}
 body .kbdet>.kbsec:nth-child(2){flex:1.4 1 460px}
 @container (max-width:340px){.kbsh .kblink .kbl{display:none}}
-body .kbdet{row-gap:0}
 @container kbd (max-width:799px){body .kbdet>.kbsec:nth-child(2){margin-top:12px!important;padding-top:14px!important;border-top:0!important}}
 /* tab pil: yang sedang dibuka terisi penuh, yang belum dibuka hanya garis tepi */
 body button.kpill:not(.on){background:transparent}
