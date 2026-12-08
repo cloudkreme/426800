@@ -2401,7 +2401,10 @@ function renderView() {
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
 // Changelog per komponen. d = tanggal rilis. Bridge: v = nomor versi Bridge (sama dengan konsol dan pembaruan Bridge).
 const BR_LOG = [
-  { v: '22', d: '2026-12-07', t: ['OCR langsung lewat PyTorch tanpa DataLoader (~4× lebih cepat, ~47 ms per scan)', 'Pembatalan otomatis scan lama saat tap cepat dan cek perubahan piksel tanpa beban CPU'] },
+  { v: '22', d: '2026-12-08', t: [
+    'OCR langsung lewat PyTorch tanpa DataLoader (~4× lebih cepat, ~47 ms per scan)',
+    'Cegah scan layar lama saat baru ganti giliran: tunggu perubahan layar dan ganti hasil transisi telat tanpa double scan',
+    'Kirim kejelasan per huruf dan tingkat kesepakatan baca ulang agar awalan baru 0 solve tidak salah dikoreksi'] },
   { v: '21', d: '2026-11-10', t: ['Scan pertama dan scan setelah jeda lama dibaca ulang sampai dua bacaan sama'] },
   { v: '20', d: '2026-11-09', t: ['Area scan awalan dan ban melebar saat teks terpotong di tepi', 'Gambar Scan terakhir ban memakai area yang sudah diperluas'] },
   { v: '19', d: '2026-11-09', t: ['Scan yang hasilnya sama dengan sebelumnya ditangkap ulang sampai 1 detik'] },
@@ -2417,6 +2420,12 @@ const BR_LOG = [
   { v: '9', d: '2026-11-07', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, update bertanda tangan'] },
 ];
 const WEB_LOG = [
+  { v: '1.35', d: '2026-12-08', t: [
+    'Strategi & Aman: peringkat defensif makin akurat, ekor 2 huruf berisiko tetap dihitung di late game, dan Combo 2 langkah tampil inline di bawah kata',
+    'Trap Untukku & Adaptif: awalan scan 0–1 solve tetap masuk Adaptif, sorotan putih lembut untuk Trap Habis/0 solve (tebal di Adaptif), kartu kesempatan terakhir berborder solid, dan ikon ∞ untuk balasan diri sendiri',
+    'Internet & Kata Luar Kamus: kotak internet 3 kolom ringkas dengan Pernah Terscan di atas, plus popup tinjau kata luar kamus akhir match dengan tombol Salin Untuk Bot',
+    'OCR: cegah eliminasi kata akibat double scan, validasi awalan 0 solve lewat dataset unggahan lokal, dan hindari koreksi paksa saat huruf terbaca jelas',
+    'Pemolesan UI: pencarian & ketik lebih responsif, tombol Lipat/Buka sinkron dengan grup, tooltip lebih ringkas, dan jarak garis pemisah Eksplor Kata Baru simetris'] },
   { v: '1.34', d: '2026-12-07', t: [
     'Tampilan diseragamkan: sudut elemen, bobot font, tinggi kontrol sejajar, tombol ikon persegi, dan teks bantu lebih ringkas',
     'Bar pencarian menyatu tanpa celah dengan border netral; label Instant tampil di layar lebar dan ikut hijau saat aktif',
