@@ -1867,7 +1867,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .w.g.lc:hover{opacity:.85}
 #side #grpList .grp.ad .sr.zero{--gc:#c8cdd9;position:relative;z-index:1;background:color-mix(in srgb,#c8cdd9 9%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,#c8cdd9 36%,transparent)}
 #side #grpList .grp.ad .sr.zero>.rkb{border-right-color:color-mix(in srgb,#c8cdd9 32%,var(--line))}
-#side #grpList .grp.ad .sr.zero>.sn{font-weight:500}
+#side #grpList .grp.ad .sr.zero>.sn{font-weight:600}
 #side #grpList .grp.ad .sr.zero .sv{color:#c8cdd9}
 #side #grpList .grp.ad .sr.lc{--gc:#c8cdd9;opacity:1;position:relative;z-index:1;background:color-mix(in srgb,#c8cdd9 4%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,#c8cdd9 36%,transparent)}
 #side #grpList .grp.ad .sr.lc>*{opacity:.48}
