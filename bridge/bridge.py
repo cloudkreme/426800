@@ -162,10 +162,8 @@ reader = None
 region = {"left": 0, "top": 0, "width": 300, "height": 80}
 ban_region = None   # area panel "Banned Prefixes" (kolom YOU / OPPONENT)
 ONLY_ROBLOX = True  # pengaman 2 lapis: abaikan shortcut scan di luar Roblox & cek kotak putih awalan game
-HIDE_CAPTURE = True  # sembunyikan Command Palette, Catatan, & jendela 426800 dari share screen/OBS/screenshot (WDA_EXCLUDEFROMCAPTURE)
-
-_STEALTH_WND_CLASS = "426800_StealthWebView2_Wnd"
-_STEALTH_WM_HIDE = 0x8000 + 42
+HIDE_CAPTURE = True  # sembunyikan Command Palette, Catatan, & Pilih Area dari share screen/OBS/screenshot (WDA_EXCLUDEFROMCAPTURE)
+CMD_GEOM: dict | None = None  # posisi & ukuran kustom Command Palette hasil drag/resize: {"x", "y", "w", "h"}
 _ui_want_hide_sync = False
 
 
@@ -183,50 +181,6 @@ def _set_capture_hide(hwnd: int, hide: bool) -> bool:
         return bool(u32.SetWindowDisplayAffinity(hwnd, 0x00000001))  # fallback WDA_MONITOR
     except Exception:
         return False
-
-
-def _sync_stealth_app_hide(hide: bool) -> None:
-    if os.name != "nt":
-        return
-    try:
-        import ctypes
-        u32 = ctypes.windll.user32
-        h = int(u32.FindWindowW(_STEALTH_WND_CLASS, None) or 0)
-        if h:
-            u32.PostMessageW(h, _STEALTH_WM_HIDE, 1 if hide else 0, 0)
-    except Exception:
-        pass
-
-
-def _open_web_app(url: str, force_stealth: bool = False) -> None:
-    """Buka web 426800 di jendela WebView2 Anti-Rekam (saat HIDE_CAPTURE aktif di Windows), fallback ke browser biasa."""
-    stealth_py = HERE / "stealth_app.py"
-    if os.name == "nt" and (HIDE_CAPTURE or force_stealth) and stealth_py.exists():
-        import subprocess
-        flag = "--hide" if HIDE_CAPTURE else "--show"
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        try:
-            proc = subprocess.Popen(
-                [sys.executable, str(stealth_py), url, flag],
-                cwd=str(HERE),
-                creationflags=flags,
-            )
-
-            def _watch():
-                try:
-                    rc = proc.wait(timeout=2.5)
-                    if rc == 2:  # WebView2 runtime tidak ditemukan -> fallback ke browser
-                        webbrowser.open(url)
-                except subprocess.TimeoutExpired:
-                    pass
-                except Exception:
-                    pass
-
-            threading.Thread(target=_watch, daemon=True).start()
-            return
-        except Exception:
-            pass
-    webbrowser.open(url)
 
 _NON_GAME_EXES = {
     "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "opera_gx.exe",
@@ -286,7 +240,7 @@ def _is_game_active() -> bool:
 
 # ---------- config ----------
 def load_config():
-    global region, ban_region, ONLY_ROBLOX, HIDE_CAPTURE
+    global region, ban_region, ONLY_ROBLOX, HIDE_CAPTURE, CMD_GEOM
     src = CONFIG if CONFIG.exists() else (LEGACY_CONFIG if LEGACY_CONFIG.exists() else None)    # pindahkan config lama (di folder Bridge) ke folder pengguna
     if src is not None:
         try:
@@ -302,6 +256,10 @@ def load_config():
             ONLY_ROBLOX = data["only_roblox"]
         if isinstance(data, dict) and isinstance(data.get("hide_capture"), bool):
             HIDE_CAPTURE = data["hide_capture"]
+        if isinstance(data, dict) and isinstance(data.get("cmd_geom"), dict):
+            cg = data["cmd_geom"]
+            if all(isinstance(cg.get(k), (int, float)) for k in ("x", "y", "w", "h")):
+                CMD_GEOM = {k: int(cg[k]) for k in ("x", "y", "w", "h")}
         hk = data.get("hotkeys") if isinstance(data, dict) else None
         if isinstance(hk, dict):
             for k in HOTKEYS:
@@ -311,7 +269,7 @@ def load_config():
 
 def save_config():
     tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS, "only_roblox": ONLY_ROBLOX, "hide_capture": HIDE_CAPTURE}, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS, "only_roblox": ONLY_ROBLOX, "hide_capture": HIDE_CAPTURE, "cmd_geom": CMD_GEOM}, indent=2), encoding="utf-8")
     os.replace(tmp, CONFIG)                         # tulis atomik: config tidak rusak bila Bridge ditutup saat menyimpan
 
 
@@ -1564,7 +1522,7 @@ def _ui_loop():
     global _cmd_open, _cmd_pinned, _cmd_root, _cmd_preview_fn, _cmd_seq, _cmd_opened_at, _cmd_closed_at
     global _cmd_want_open, _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus, _cmd_open_prev_hwnd
     global _note_open, _note_dirty, _note_want_open, _note_want_close, _note_pos
-    global _ui_started
+    global _ui_started, CMD_GEOM
     try:
         import tkinter as tk
         from tkinter import font as tkfont
@@ -1575,7 +1533,7 @@ def _ui_loop():
         root.overrideredirect(True)
         root.attributes("-topmost", True)
         try:
-            root.attributes("-alpha", 0.98)
+            root.attributes("-alpha", 0.99)
         except Exception:
             pass
 
@@ -1608,7 +1566,12 @@ def _ui_loop():
         top_in = tk.Frame(top, bg=C_CARD)
         top_in.pack(fill="x", expand=True, padx=16)
 
-        prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19), pady=0)
+        drag_grip = tk.Label(top_in, text="⠿", bg=C_CARD, fg=_mix_hex(C_MUTE, C_CARD, 0.55), font=(f_reg, 12), pady=0, cursor="fleur")
+        drag_grip.pack(side="left", padx=(0, 8), pady=(0, 1))
+        drag_grip.bind("<Enter>", lambda _e: drag_grip.configure(fg=C_TEXT))
+        drag_grip.bind("<Leave>", lambda _e: drag_grip.configure(fg=_mix_hex(C_MUTE, C_CARD, 0.55)))
+
+        prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19), pady=0, cursor="fleur")
         prompt.pack(side="left", padx=(0, 10), pady=(0, 4))
 
         pin_hk = [_fmt_hk(HOTKEYS.get("cmd_pin", "ctrl+alt+t"))]
@@ -1653,6 +1616,8 @@ def _ui_loop():
             ent.focus_set()
             on_change()
 
+        hint_kbs = []
+        hint_txs = []
         for sh_k, lbl, col, pf in HINT_ITEMS:
             item = tk.Frame(hints, bg=C_BG, cursor="hand2")
             item.pack(side="left", padx=(0, 10))
@@ -1662,6 +1627,8 @@ def _ui_loop():
             kb.pack()
             tx = tk.Label(item, text=lbl, bg=C_BG, fg=C_MUTE, font=(f_reg, 9), cursor="hand2")
             tx.pack(side="left")
+            hint_kbs.append(kb)
+            hint_txs.append(tx)
             for w in (item, kb_wrap, kb, tx):
                 w.bind("<Button-1>", lambda _e, v=pf: fill_sh(v))
 
@@ -1709,7 +1676,7 @@ def _ui_loop():
                 pin_wrap.configure(bg=C_LINE)
                 pin_lbl.configure(text=f"Pin · {hk}", bg=C_CARD, fg=C_MUTE)
             try:
-                root.attributes("-alpha", 0.98 if (focused_now[0] or not p) else 0.86)
+                root.attributes("-alpha", 0.99 if (focused_now[0] or not p) else 0.95)
             except Exception:
                 pass
             if not get_text().strip():
@@ -1732,6 +1699,8 @@ def _ui_loop():
             root.configure(bg=_mix_hex(C_OK, C_LINE, 0.55 if is_pinned() else 0.32))
             prompt.configure(fg=C_OK)
             bot.configure(bg=C_BG)
+            for rw in (rsz_rb, rsz_lb, rsz_b, rsz_br):
+                rw.configure(bg=C_BG)
 
         def apply_prev(m: dict):
             if m.get("empty") or not get_text().strip():
@@ -1747,6 +1716,8 @@ def _ui_loop():
             root.configure(bg=_mix_hex(col, C_LINE, 0.32))
             prompt.configure(fg=col)
             bot.configure(bg=pbg)
+            for rw in (rsz_rb, rsz_lb, rsz_b, rsz_br):
+                rw.configure(bg=pbg)
             hints.pack_forget()
             prev.configure(bg=pbg)
             if not prev.winfo_ismapped():
@@ -1754,8 +1725,10 @@ def _ui_loop():
 
             badge_wrap.configure(bg=_mix_hex(col, C_LINE, 0.50))
             badge.configure(text=str(m.get("badge") or ""), fg=col, bg=_mix_hex(col, C_BG, 0.14))
-            lbl_t.configure(text=str(m.get("title") or "")[:64], bg=pbg)
-            lbl_s.configure(text=str(m.get("sub") or "")[:44], bg=pbg)
+            max_t = max(56, int(bar_rect[2] / 8))
+            max_s = max(40, int(bar_rect[2] / 12))
+            lbl_t.configure(text=str(m.get("title") or "")[:max_t], bg=pbg)
+            lbl_s.configure(text=str(m.get("sub") or "")[:max_s], bg=pbg)
             if m.get("ok"):
                 go_wrap.configure(bg=_mix_hex(col, C_LINE, 0.45))
                 go_lbl.configure(fg=col, bg=pbg)
@@ -1902,23 +1875,31 @@ def _ui_loop():
                 HOTKEYS[k] for k in ("scan", "scan_ban")
                 if len(HOTKEYS.get(k, "")) == 1 and not HOTKEYS[k].isalnum() and HOTKEYS[k] != " "
             )
-            rbx_hwnd = _find_roblox_hwnd()
-            rc = _hwnd_rect(rbx_hwnd) if rbx_hwnd else None
-            if not rc and prev_hwnd[0]:
-                pexe, ptitle = _hwnd_info(prev_hwnd[0])
-                if pexe not in _BROWSER_EXES and "426800" not in ptitle.lower():
-                    cand = _hwnd_rect(prev_hwnd[0])
-                    if cand and cand[2] >= 800:
-                        rc = cand
-            if rc:
-                wl, wt, ww, _wh = rc
-                bw = min(680, max(540, ww - 40))
-                bx = max(12, min(sw - bw - 12, wl + (ww - bw) // 2))
-                by = max(14, min(sh - bh - 16, wt + 42))
+            if CMD_GEOM:
+                bw = max(MIN_W, min(MAX_W, int(CMD_GEOM.get("w", 680))))
+                bh_cur = max(MIN_H, min(MAX_H, int(CMD_GEOM.get("h", bh))))
+                bx = max(8, min(sw - bw - 8, int(CMD_GEOM.get("x", (sw - bw) // 2))))
+                by = max(8, min(sh - bh_cur - 8, int(CMD_GEOM.get("y", 42))))
             else:
-                bw = min(680, sw - 40)
-                bx, by = (sw - bw) // 2, max(36, int(sh * 0.05))
-            bar_rect[:] = [bx, by, bw, bh]
+                bh_cur = bh
+                rbx_hwnd = _find_roblox_hwnd()
+                rc = _hwnd_rect(rbx_hwnd) if rbx_hwnd else None
+                if not rc and prev_hwnd[0]:
+                    pexe, ptitle = _hwnd_info(prev_hwnd[0])
+                    if pexe not in _BROWSER_EXES and "426800" not in ptitle.lower():
+                        cand = _hwnd_rect(prev_hwnd[0])
+                        if cand and cand[2] >= 800:
+                            rc = cand
+                if rc:
+                    wl, wt, ww, _wh = rc
+                    bw = min(680, max(540, ww - 40))
+                    bx = max(12, min(sw - bw - 12, wl + (ww - bw) // 2))
+                    by = max(14, min(sh - bh_cur - 16, wt + 42))
+                else:
+                    bw = min(680, sw - 40)
+                    bx, by = (sw - bw) // 2, max(36, int(sh * 0.05))
+            bar_rect[:] = [bx, by, bw, bh_cur]
+            apply_bar_scale(bw, bh_cur)
 
             if deb[0] is not None:
                 try:
@@ -1934,7 +1915,7 @@ def _ui_loop():
             ph.place(x=3, rely=0.5, anchor="w")
             show_hints()
 
-            root.geometry(f"{bw}x{bh}+{bx}+{by}")
+            root.geometry(f"{bw}x{bh_cur}+{bx}+{by}")
             apply_bar_hide()
             root.deiconify()
             grab_focus()
@@ -1991,6 +1972,159 @@ def _ui_loop():
             return "break"
 
         go_lbl.bind("<Button-1>", on_enter)
+
+        # ---- Drag untuk memposisikan & Resize (tepi kiri/kanan/bawah + sudut kanan-bawah) ----
+        MIN_W, MAX_W = 480, max(680, min(sw - 24, 1440))
+        MIN_H, MAX_H = 104, max(180, min(sh - 40, 260))
+        bar_busy = [False]
+        last_scale_h = [0]
+
+        def apply_bar_scale(bw_cur: int, bh_cur: int):
+            if bh_cur == last_scale_h[0]:
+                return
+            last_scale_h[0] = bh_cur
+            s = max(0.92, min(2.0, bh_cur / 113.0))
+            th_new = max(54, round(bh_cur * 0.54))
+            bh_new = max(44, bh_cur - th_new - 3)
+            top.configure(height=th_new)
+            bot.configure(height=bh_new)
+            f_ent = max(12, round(13 * s))
+            f_pr = max(17, round(19 * s))
+            f_gr = max(10, round(12 * s))
+            f_pin = max(8, round(8 * (0.5 + 0.5 * s)))
+            f_sm = max(9, round(9 * (0.45 + 0.55 * s)))
+            f_md = max(10, round(10 * (0.45 + 0.55 * s)))
+            ent.configure(font=(f_reg, f_ent))
+            ph.configure(font=(f_reg, f_ent))
+            prompt.configure(font=(f_med, f_pr))
+            drag_grip.configure(font=(f_reg, f_gr))
+            pin_lbl.configure(font=(f_semi, f_pin))
+            badge.configure(font=(f_semi, f_sm))
+            go_lbl.configure(font=(f_med, f_sm))
+            lbl_t.configure(font=(f_med, f_md))
+            lbl_s.configure(font=(f_reg, f_sm))
+            for w in hint_kbs:
+                w.configure(font=(f_semi, f_sm))
+            for w in hint_txs:
+                w.configure(font=(f_reg, f_sm))
+
+        def persist_cmd_geom():
+            global CMD_GEOM
+            CMD_GEOM = {"x": int(bar_rect[0]), "y": int(bar_rect[1]), "w": int(bar_rect[2]), "h": int(bar_rect[3])}
+            try:
+                save_config()
+            except Exception:
+                pass
+
+        drag_st = {"x": 0, "y": 0, "moved": False}
+
+        def start_bar_drag(e):
+            bar_busy[0] = True
+            drag_st["x"] = e.x_root - bar_rect[0]
+            drag_st["y"] = e.y_root - bar_rect[1]
+            drag_st["moved"] = False
+
+        def do_bar_drag(e):
+            if not bar_busy[0]:
+                return
+            bw_c, bh_c = bar_rect[2], bar_rect[3]
+            nx = max(8, min(sw - bw_c - 8, e.x_root - drag_st["x"]))
+            ny = max(8, min(sh - bh_c - 8, e.y_root - drag_st["y"]))
+            if nx != bar_rect[0] or ny != bar_rect[1]:
+                bar_rect[0], bar_rect[1] = nx, ny
+                drag_st["moved"] = True
+                root.geometry(f"{bw_c}x{bh_c}+{nx}+{ny}")
+
+        def end_bar_drag(_e=None):
+            bar_busy[0] = False
+            btn_was_down[0] = False
+            if drag_st["moved"]:
+                persist_cmd_geom()
+            ent.focus_set()
+
+        def reset_bar_geom(_e=None):
+            global CMD_GEOM
+            CMD_GEOM = None
+            try:
+                save_config()
+            except Exception:
+                pass
+            bw_d = min(680, sw - 40)
+            bh_d = 113
+            rbx_h = _find_roblox_hwnd()
+            rc_d = _hwnd_rect(rbx_h) if rbx_h else None
+            if rc_d:
+                wl, wt, ww, _wh = rc_d
+                bw_d = min(680, max(540, ww - 40))
+                bx_d = max(12, min(sw - bw_d - 12, wl + (ww - bw_d) // 2))
+                by_d = max(14, min(sh - bh_d - 16, wt + 42))
+            else:
+                bx_d, by_d = (sw - bw_d) // 2, max(36, int(sh * 0.05))
+            bar_rect[:] = [bx_d, by_d, bw_d, bh_d]
+            apply_bar_scale(bw_d, bh_d)
+            root.geometry(f"{bw_d}x{bh_d}+{bx_d}+{by_d}")
+            ent.focus_set()
+
+        drag_grip.bind("<Double-Button-1>", reset_bar_geom)
+        for w in (top, top_in, drag_grip, prompt, bot, hints, prev, lbl_t, lbl_s, badge_wrap, badge):
+            w.bind("<ButtonPress-1>", start_bar_drag)
+            w.bind("<B1-Motion>", do_bar_drag)
+            w.bind("<ButtonRelease-1>", end_bar_drag)
+
+        rsz_st = {"mode": "", "rx": 0, "ry": 0, "x": 0, "y": 0, "w": 0, "h": 0, "moved": False}
+
+        def start_resize(mode: str, e):
+            bar_busy[0] = True
+            rsz_st.update(mode=mode, rx=e.x_root, ry=e.y_root, x=bar_rect[0], y=bar_rect[1], w=bar_rect[2], h=bar_rect[3], moved=False)
+
+        def do_resize(e):
+            if not bar_busy[0] or not rsz_st["mode"]:
+                return
+            dx = e.x_root - rsz_st["rx"]
+            dy = e.y_root - rsz_st["ry"]
+            nx, ny, nw_c, nh_c = rsz_st["x"], rsz_st["y"], rsz_st["w"], rsz_st["h"]
+            m = rsz_st["mode"]
+            if "r" in m:
+                nw_c = max(MIN_W, min(MAX_W, min(sw - nx - 8, rsz_st["w"] + dx)))
+            if "l" in m:
+                right = rsz_st["x"] + rsz_st["w"]
+                nw_c = max(MIN_W, min(MAX_W, min(right - 8, rsz_st["w"] - dx)))
+                nx = right - nw_c
+            if "b" in m:
+                nh_c = max(MIN_H, min(MAX_H, min(sh - ny - 8, rsz_st["h"] + dy)))
+            if (nx, ny, nw_c, nh_c) != tuple(bar_rect):
+                bar_rect[:] = [nx, ny, nw_c, nh_c]
+                rsz_st["moved"] = True
+                apply_bar_scale(nw_c, nh_c)
+                root.geometry(f"{nw_c}x{nh_c}+{nx}+{ny}")
+
+        def end_resize(_e=None):
+            bar_busy[0] = False
+            btn_was_down[0] = False
+            rsz_st["mode"] = ""
+            if rsz_st["moved"]:
+                persist_cmd_geom()
+            ent.focus_set()
+
+        rsz_rt = tk.Frame(top, bg=C_CARD, cursor="size_we", bd=0, highlightthickness=0)
+        rsz_rt.place(relx=1.0, rely=0.0, anchor="ne", width=6, relheight=1.0)
+        rsz_lt = tk.Frame(top, bg=C_CARD, cursor="size_we", bd=0, highlightthickness=0)
+        rsz_lt.place(relx=0.0, rely=0.0, anchor="nw", width=6, relheight=1.0)
+        rsz_rb = tk.Frame(bot, bg=C_BG, cursor="size_we", bd=0, highlightthickness=0)
+        rsz_rb.place(relx=1.0, rely=0.0, anchor="ne", width=6, relheight=1.0)
+        rsz_lb = tk.Frame(bot, bg=C_BG, cursor="size_we", bd=0, highlightthickness=0)
+        rsz_lb.place(relx=0.0, rely=0.0, anchor="nw", width=6, relheight=1.0)
+        rsz_b = tk.Frame(bot, bg=C_BG, cursor="size_ns", bd=0, highlightthickness=0)
+        rsz_b.place(relx=0.0, rely=1.0, anchor="sw", relwidth=1.0, height=5)
+        rsz_br = tk.Label(bot, text="◢", bg=C_BG, fg=_mix_hex(C_MUTE, C_BG, 0.55), font=(f_reg, 8), cursor="size_nw_se", bd=0, padx=0, pady=0)
+        rsz_br.place(relx=1.0, rely=1.0, anchor="se", width=14, height=14)
+        rsz_br.bind("<Enter>", lambda _e: rsz_br.configure(fg=C_OK))
+        rsz_br.bind("<Leave>", lambda _e: rsz_br.configure(fg=_mix_hex(C_MUTE, C_BG, 0.55)))
+
+        for w, mode in ((rsz_rt, "r"), (rsz_rb, "r"), (rsz_lt, "l"), (rsz_lb, "l"), (rsz_b, "b"), (rsz_br, "rb")):
+            w.bind("<ButtonPress-1>", lambda e, m=mode: start_resize(m, e))
+            w.bind("<B1-Motion>", do_resize)
+            w.bind("<ButtonRelease-1>", end_resize)
 
         def on_key(e):
             if e.char and e.char.lower() in scan_chars and not (e.state & 0x4):
@@ -2240,7 +2374,7 @@ def _ui_loop():
                             apply_prev(m)
 
             # 2) Click-outside / focus tracking saat Command Palette terlihat
-            if bar_vis[0] and u32_ref is not None:
+            if bar_vis[0] and not bar_busy[0] and u32_ref is not None:
                 now = time.monotonic()
                 if now - t0[0] >= 0.22 and now - last_outside[0] >= 0.035:
                     last_outside[0] = now
@@ -2481,18 +2615,12 @@ async def ws_handler(ws):
                     HIDE_CAPTURE = bool(msg.get("hide_capture"))
                     changed = True
                     _ui_want_hide_sync = True
-                    _sync_stealth_app_hide(HIDE_CAPTURE)
-                    log("ok", f"Sembunyikan dari Share Screen: {'aktif' if HIDE_CAPTURE else 'mati'}")
+                    log("ok", f"Sembunyikan Overlay dari Share Screen: {'aktif' if HIDE_CAPTURE else 'mati'}")
                 if changed:
                     save_config()
                 out = json.dumps({"type": "bridge_opts", "only_roblox": ONLY_ROBLOX, "hide_capture": HIDE_CAPTURE})
                 for c in list(clients):
                     await c.send(out)
-            elif msg.get("type") == "open_stealth_app":
-                tgt_url = str(msg.get("url") or "").strip()
-                if not (tgt_url.startswith("http://") or tgt_url.startswith("https://")):
-                    tgt_url = SITE_URL or f"http://127.0.0.1:{HTTP_PORT}"
-                _open_web_app(tgt_url, force_stealth=True)
             elif msg.get("type") == "trigger_ocr":
                 threading.Thread(target=do_scan, args=(False,), daemon=True).start()
             elif msg.get("type") == "reselect_region":
@@ -2548,11 +2676,11 @@ if __name__ == "__main__":
         pass
     if (HERE / "index.html").exists():               # versi lokal (folder kerja admin); paket teman hanya berisi Bridge
         threading.Thread(target=start_http, daemon=True).start()
-    if "--open" in sys.argv:                         # start.bat: buka web otomatis (di jendela anti-rekam bila aktif)
+    if "--open" in sys.argv:                         # start.bat: buka web otomatis
         if SITE_URL:
-            _open_web_app(SITE_URL)
+            webbrowser.open(SITE_URL)
         elif (HERE / "index.html").exists():
-            _open_web_app(f"http://127.0.0.1:{HTTP_PORT}")
+            webbrowser.open(f"http://127.0.0.1:{HTTP_PORT}")
         else:
             log("w", "Alamat situs belum diisi. Tulis alamatnya di site_url.txt (atau tanya admin).")
     ok, err = register_hotkeys(dict(HOTKEYS))

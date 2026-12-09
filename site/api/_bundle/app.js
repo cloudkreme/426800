@@ -6092,7 +6092,6 @@ function brClick() {
   brTipsRender(conn); ocrConfRender();
   if ($('brRbxBox')) $('brRbxBox').style.display = conn ? '' : 'none';
   if ($('brHideBox')) $('brHideBox').style.display = conn ? '' : 'none';
-  if ($('brAppBox')) $('brAppBox').style.display = conn ? '' : 'none';
   brOnlyRbxRender(); brHideCapRender();
   if (conn) {
     $('brOnTxt').textContent = `Bridge v${window.BRV || '?'} terhubung. Pilih aksi:`;
@@ -6298,23 +6297,8 @@ function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('w
 let BR_ONLY_RBX = true, BR_HIDE_CAP = true;
 function brOnlyRbxRender() { const b = $('brOnlyRbx'); if (!b) return; b.classList.toggle('on', BR_ONLY_RBX); b.setAttribute('aria-pressed', String(BR_ONLY_RBX)); }
 function setOnlyRoblox(on) { BR_ONLY_RBX = !!on; brOnlyRbxRender(); send({ type: 'set_bridge_opts', only_roblox: BR_ONLY_RBX }); }
-function brHideCapRender() {
-  const b = $('brHideCap'); if (b) { b.classList.toggle('on', BR_HIDE_CAP); b.setAttribute('aria-pressed', String(BR_HIDE_CAP)); }
-  const btn = $('brOpenApp'), d = $('brAppDesc');
-  if (btn && d) {
-    const inApp = !!window.__426800_STEALTH;
-    btn.style.display = inApp ? 'none' : '';
-    d.textContent = inApp
-      ? (BR_HIDE_CAP ? 'Aktif — jendela ini sedang tersembunyi dari share screen & screenshot.' : 'Berjalan di jendela khusus (mode sembunyikan sedang dimatikan).')
-      : 'Browser biasa tidak bisa disembunyikan dari share screen. Buka di jendela khusus agar seluruh web ikut tersembunyi.';
-  }
-}
+function brHideCapRender() { const b = $('brHideCap'); if (!b) return; b.classList.toggle('on', BR_HIDE_CAP); b.setAttribute('aria-pressed', String(BR_HIDE_CAP)); }
 function setHideCapture(on) { BR_HIDE_CAP = !!on; brHideCapRender(); send({ type: 'set_bridge_opts', hide_capture: BR_HIDE_CAP }); }
-function openStealthApp() {
-  if (!(ws && ws.readyState === 1)) { toast('Bridge belum terhubung'); return; }
-  send({ type: 'open_stealth_app', url: location.href });
-  toast('Membuka jendela 426800 Anti-Rekam…');
-}
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);
 function kbHasPrefix(p) {      // ada kata yang berawalan p di basis data unggahan (atau kata di luar kamus yang pernah terscan)? Instan (lokal, tanpa internet)
