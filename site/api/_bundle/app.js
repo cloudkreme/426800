@@ -7500,7 +7500,7 @@ function cmdInput() {
     else {
       prev.style.display = 'flex';
       prev.style.setProperty('--pc', col);
-      prev.innerHTML = `<span class="cmdbadge">${esc(p.badge || '')}</span><div class="cmdpt"><b>${esc(p.title || '')}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</div>${p.ok ? '<button type="button" class="cmdgo" onclick="cmdRunNow()">Enter</button>' : ''}`;
+      prev.innerHTML = `<span style="color:${col};font-weight:600;font-size:12px;margin-right:4px;flex-shrink:0">${esc(p.badge || '')}</span><div class="cmdpt"><b>${esc(p.title || '')}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</div>${p.ok ? '<button type="button" class="cmdgo" onclick="cmdRunNow()">Enter</button>' : ''}`;
     }
   }
   CMD_SEL = -1; cmdRenderSugs(raw, p);

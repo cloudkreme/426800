@@ -1582,10 +1582,8 @@ def _ui_loop():
         prompt.pack(side="left", padx=(0, 10), pady=(0, 4))
 
         pin_hk = [_fmt_hk(HOTKEYS.get("cmd_pin", "alt+t"))]
-        pin_wrap = tk.Frame(top_in, bg=C_LINE, padx=1, pady=1, cursor="hand2")
-        pin_wrap.pack(side="right", padx=(10, 0))
-        pin_lbl = tk.Label(pin_wrap, text=f"Pin · {pin_hk[0]}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 8), padx=8, pady=3, cursor="hand2")
-        pin_lbl.pack()
+        pin_lbl = tk.Label(top_in, text=f"Pin · {pin_hk[0]}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 9), padx=2, pady=2, cursor="hand2")
+        pin_lbl.pack(side="right", padx=(12, 0))
 
         ent = tk.Text(
             top_in, width=1, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT, insertwidth=2,
@@ -1835,10 +1833,8 @@ def _ui_loop():
             w.bind("<Leave>", lambda _e: help_btn.configure(fg=C_MUTE) if not help_open[0] else None)
 
         prev = tk.Frame(bot, bg=C_BG)
-        badge_wrap = tk.Frame(prev, bg=_mix_hex(C_OK, C_LINE, 0.50), padx=1, pady=1)
-        badge_wrap.pack(side="left", padx=(0, 10))
-        badge = tk.Label(badge_wrap, text="", bg=_mix_hex(C_OK, C_BG, 0.14), fg=C_OK, font=(f_semi, 9), padx=8, pady=3)
-        badge.pack()
+        badge = tk.Label(prev, text="", bg=C_BG, fg=C_OK, font=(f_semi, 9), padx=0, pady=2)
+        badge.pack(side="left", padx=(0, 12))
 
         lbl_t = tk.Label(prev, text="", bg=C_BG, fg=C_TEXT, font=(f_med, 10), anchor="w")
         lbl_t.pack(side="left")
@@ -1872,10 +1868,8 @@ def _ui_loop():
             p = is_pinned()
             hk = pin_hk[0]
             if p:
-                pin_wrap.configure(bg=_mix_hex(C_OK, C_LINE, 0.55))
-                pin_lbl.configure(text=f"Pinned · {hk}", bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
+                pin_lbl.configure(text=f"Pinned · {hk}", bg=C_CARD, fg=C_OK)
             else:
-                pin_wrap.configure(bg=C_LINE)
                 pin_lbl.configure(text=f"Pin · {hk}", bg=C_CARD, fg=C_MUTE)
             try:
                 root.attributes("-alpha", 0.99 if (focused_now[0] or not p) else 0.95)
@@ -1894,8 +1888,9 @@ def _ui_loop():
             sync_pin_ui()
             ent.focus_set()
 
-        for w in (pin_wrap, pin_lbl):
-            w.bind("<Button-1>", toggle_pin_click)
+        pin_lbl.bind("<Button-1>", toggle_pin_click)
+        pin_lbl.bind("<Enter>", lambda _e: pin_lbl.configure(fg=C_TEXT) if not is_pinned() else None)
+        pin_lbl.bind("<Leave>", lambda _e: pin_lbl.configure(fg=C_MUTE) if not is_pinned() else None)
 
         def show_hints():
             prev.pack_forget()
@@ -1935,8 +1930,7 @@ def _ui_loop():
             if not prev.winfo_ismapped():
                 prev.pack(fill="x", expand=True, padx=16)
 
-            badge_wrap.configure(bg=_mix_hex(col, C_LINE, 0.50))
-            badge.configure(text=str(m.get("badge") or ""), fg=col, bg=_mix_hex(col, C_BG, 0.14))
+            badge.configure(text=str(m.get("badge") or ""), fg=col, bg=pbg)
             max_t = max(56, int(bar_rect[2] / 8))
             max_s = max(40, int(bar_rect[2] / 12))
             lbl_t.configure(text=str(m.get("title") or "")[:max_t], bg=pbg)
@@ -2227,7 +2221,7 @@ def _ui_loop():
             f_ent = 13 + step
             f_pr = 19 + round(step * 1.2)
             f_gr = 12 + round(step * 0.65)
-            f_pin = 8 + round(step * 0.45)
+            f_pin = 9 + round(step * 0.5)
             f_sm = 9 + round(step * 0.55)
             f_md = 10 + round(step * 0.6)
             sig = (f_ent, f_pr, f_gr, f_pin, f_sm, f_md)
@@ -2340,7 +2334,7 @@ def _ui_loop():
             ent.focus_set()
 
         drag_grip.bind("<Double-Button-1>", reset_bar_geom)
-        for w in (top, top_in, drag_grip, prompt, bot, hints, hints_row, prev, lbl_t, lbl_s, badge_wrap, badge):
+        for w in (top, top_in, drag_grip, prompt, bot, hints, hints_row, prev, lbl_t, lbl_s, badge):
             w.bind("<ButtonPress-1>", start_bar_drag)
             w.bind("<B1-Motion>", do_bar_drag)
             w.bind("<ButtonRelease-1>", end_bar_drag)
