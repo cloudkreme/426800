@@ -1665,8 +1665,14 @@ def _ui_loop():
         top.pack(fill="x")
         top.pack_propagate(False)
 
+        pin_hk = [_fmt_hk(HOTKEYS.get("cmd_pin", "alt+t"))]
+        pin_lbl = tk.Label(top, text=f"Pin · {pin_hk[0]}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 9), padx=16, pady=0, anchor="center", cursor="hand2")
+        pin_lbl.pack(side="right", fill="y")
+        pin_div = tk.Frame(top, bg=C_LINE, width=1, bd=0, highlightthickness=0)
+        pin_div.pack(side="right", fill="y")
+
         top_in = tk.Frame(top, bg=C_CARD)
-        top_in.pack(fill="x", expand=True, padx=16)
+        top_in.pack(side="left", fill="x", expand=True, padx=(16, 12))
 
         drag_grip = tk.Label(top_in, text="⠿", bg=C_CARD, fg=_mix_hex(C_MUTE, C_CARD, 0.55), font=(f_reg, 12), pady=0, cursor="fleur")
         drag_grip.pack(side="left", padx=(0, 8), pady=(0, 1))
@@ -1675,10 +1681,6 @@ def _ui_loop():
 
         prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19), pady=0, cursor="fleur")
         prompt.pack(side="left", padx=(0, 10), pady=(0, 4))
-
-        pin_hk = [_fmt_hk(HOTKEYS.get("cmd_pin", "alt+t"))]
-        pin_lbl = tk.Label(top_in, text=f"Pin · {pin_hk[0]}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 9), padx=2, pady=2, cursor="hand2")
-        pin_lbl.pack(side="right", padx=(12, 0))
 
         noact_mode = (os.name == "nt" and _cmd_key_hooked)
         cur_f_ent = [13]
@@ -1969,13 +1971,22 @@ def _ui_loop():
             with _cmd_lock:
                 return _cmd_pinned
 
+        pin_hov = [False]
+        pin_rsz = [None]
+
         def sync_pin_ui():
             p = is_pinned()
             hk = pin_hk[0]
             if p:
-                pin_lbl.configure(text=f"Pinned · {hk}", bg=C_CARD, fg=C_OK)
+                pbg = _mix_hex(C_OK, C_CARD, 0.16 if pin_hov[0] else 0.10)
+                pin_lbl.configure(text=f"Pinned · {hk}", bg=pbg, fg=C_OK)
+                pin_div.configure(bg=_mix_hex(C_OK, C_LINE, 0.42))
             else:
-                pin_lbl.configure(text=f"Pin · {hk}", bg=C_CARD, fg=C_MUTE)
+                pbg = _mix_hex(C_TEXT, C_CARD, 0.05) if pin_hov[0] else C_CARD
+                pin_lbl.configure(text=f"Pin · {hk}", bg=pbg, fg=C_TEXT if pin_hov[0] else C_MUTE)
+                pin_div.configure(bg=C_LINE)
+            if pin_rsz[0] is not None:
+                pin_rsz[0].configure(bg=pbg)
             try:
                 root.attributes("-alpha", 0.99 if (focused_now[0] or not p) else 0.95)
             except Exception:
@@ -1993,9 +2004,17 @@ def _ui_loop():
             sync_pin_ui()
             set_typing(True)
 
+        def on_pin_enter(_e=None):
+            pin_hov[0] = True
+            sync_pin_ui()
+
+        def on_pin_leave(_e=None):
+            pin_hov[0] = False
+            sync_pin_ui()
+
         pin_lbl.bind("<Button-1>", toggle_pin_click)
-        pin_lbl.bind("<Enter>", lambda _e: pin_lbl.configure(fg=C_TEXT) if not is_pinned() else None)
-        pin_lbl.bind("<Leave>", lambda _e: pin_lbl.configure(fg=C_MUTE) if not is_pinned() else None)
+        pin_lbl.bind("<Enter>", on_pin_enter)
+        pin_lbl.bind("<Leave>", on_pin_leave)
 
         def show_hints():
             prev.pack_forget()
@@ -2712,6 +2731,8 @@ def _ui_loop():
 
         rsz_rt = tk.Frame(top, bg=C_CARD, cursor="size_we", bd=0, highlightthickness=0)
         rsz_rt.place(relx=1.0, rely=0.0, anchor="ne", width=6, relheight=1.0)
+        rsz_rt.lift()
+        pin_rsz[0] = rsz_rt
         rsz_lt = tk.Frame(top, bg=C_CARD, cursor="size_we", bd=0, highlightthickness=0)
         rsz_lt.place(relx=0.0, rely=0.0, anchor="nw", width=6, relheight=1.0)
         rsz_rb = tk.Frame(bot, bg=C_BG, cursor="size_we", bd=0, highlightthickness=0)
@@ -3031,7 +3052,7 @@ def _ui_loop():
             "note_xy": note_xy, "note_anchor_xy": note_anchor_xy, "note_cur_h": note_cur_h, "note_vis": note_vis,
             "bar_vis": bar_vis, "nw": nw, "set_help_open": set_help_open, "avoid_note_overlap": avoid_note_overlap,
             "relayout_hints": relayout_hints, "rebuild_help": rebuild_help, "apply_bar_geometry": apply_bar_geometry,
-            "hint_entries": hint_entries, "pin_lbl": pin_lbl, "nttl": nttl,
+            "hint_entries": hint_entries, "pin_lbl": pin_lbl, "pin_div": pin_div, "top": top, "nttl": nttl,
             "get_text": get_text, "noact_mode": noact_mode, "focused_now": focused_now,
             "bar_top_hwnd": bar_top_hwnd,
         }
