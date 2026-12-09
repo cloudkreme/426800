@@ -7459,8 +7459,8 @@ function cmdRenderSugs(raw, parsed) {
       + `<button type="button" onclick="cmdToggleHelp()" title="Semua perintah" style="flex-shrink:0;width:24px;height:24px;border-radius:4px;border:1px solid ${CMD_HELP_OPEN ? '#3dffb0' : 'var(--line)'};background:${CMD_HELP_OPEN ? 'rgba(61,255,176,.14)' : '#0d0e13'};color:${CMD_HELP_OPEN ? '#3dffb0' : 'var(--mute)'};font-weight:600;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">?</button>`
       + '</div>';
     if (CMD_HELP_OPEN) {
-      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;padding:10px 14px 12px;border-top:1px solid var(--line);background:#07080b">'
-        + CMD_EXAMPLES.map(ex => `<div onclick="cmdFill('${ex.fill}')" style="display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:4px;cursor:pointer" onmouseenter="this.style.background='#12141c'" onmouseleave="this.style.background=''"><div style="display:flex;align-items:baseline;gap:7px;font-size:12px"><b style="color:${ex.col};font-weight:600">${ex.sh}</b><span style="color:var(--text)">${ex.title}</span></div><small style="color:var(--mute);font-size:11px">${esc(ex.ex)}</small></div>`).join('')
+      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1px;border-top:1px solid color-mix(in srgb,#3dffb0 32%,var(--line));background:color-mix(in srgb,#3dffb0 32%,var(--line))">'
+        + CMD_EXAMPLES.map(ex => `<div onclick="cmdFill('${ex.fill}')" style="display:flex;flex-direction:column;gap:2px;padding:8px 12px;background:#07080b;cursor:pointer" onmouseenter="this.style.background='#12141c'" onmouseleave="this.style.background='#07080b'"><div style="display:flex;align-items:baseline;gap:7px;font-size:12px"><b style="color:${ex.col};font-weight:600">${ex.sh}</b><span style="color:var(--text)">${ex.title}</span></div><small style="color:var(--mute);font-size:11px">${esc(ex.ex)}</small></div>`).join('')
         + '</div>';
     }
     if (CMD_HIST.length && !CMD_HELP_OPEN) {

@@ -1705,15 +1705,18 @@ def _ui_loop():
 
         relayout_hints(bar_rect[2], force=True)
 
-        help_div = tk.Frame(box, bg=C_LINE, height=1)
+        def bar_border_col() -> str:
+            return _mix_hex(C_OK, C_LINE, 0.55 if is_pinned() else 0.32)
+
+        help_div = tk.Frame(box, bg=_mix_hex(C_OK, C_LINE, 0.32), height=1)
         help_box = tk.Frame(box, bg="#07080b", bd=0, highlightthickness=0)
-        help_grid = tk.Frame(help_box, bg="#07080b", padx=12, pady=8)
+        help_grid = tk.Frame(help_box, bg=_mix_hex(C_OK, C_LINE, 0.32), padx=0, pady=0, bd=0, highlightthickness=0)
         help_grid.pack(fill="both", expand=True)
         help_built_font = [9]
         help_cells = []
         _hbg = "#07080b"
         for _sh_k, _lbl, _ex, _col, _pf in HELP_ITEMS:
-            _cell = tk.Frame(help_grid, bg=_hbg, padx=8, pady=3, cursor="hand2")
+            _cell = tk.Frame(help_grid, bg=_hbg, padx=12, pady=6, cursor="hand2")
             _row1 = tk.Frame(_cell, bg=_hbg, cursor="hand2")
             _row1.pack(fill="x")
             _kl = tk.Label(_row1, text=_sh_k, bg=_hbg, fg=_col, font=(f_semi, 9), padx=0, pady=0, cursor="hand2")
@@ -1743,8 +1746,8 @@ def _ui_loop():
 
         def calc_help_height(cols: int, f_sm_c: int) -> int:
             rows = (len(HELP_ITEMS) + cols - 1) // cols
-            row_h = max(44, round(f_sm_c * 4.5 + 10))
-            est = rows * row_h + 20
+            row_h = max(48, round(f_sm_c * 4.8 + 12))
+            est = rows * row_h + max(0, rows - 1) + 2
             return min(est, max(160, sh - base_h[0] - 24))
 
         def rebuild_help(bw_cur: int, force: bool = False) -> bool:
@@ -1763,13 +1766,16 @@ def _ui_loop():
                     xl.configure(font=(f_reg, f_xs_c))
             if changed_layout:
                 help_cols[0] = cols
+                rows = (len(HELP_ITEMS) + cols - 1) // cols
                 for c in range(3):
                     help_grid.grid_columnconfigure(c, weight=0, uniform="")
                 for c in range(cols):
                     help_grid.grid_columnconfigure(c, weight=1, uniform="hc")
                 for i, (cell, _kl, _tl, _xl) in enumerate(help_cells):
                     r, c = divmod(i, cols)
-                    cell.grid(row=r, column=c, sticky="nsew", padx=3, pady=1)
+                    px = (0, 0) if c == cols - 1 else (0, 1)
+                    py = (0, 0) if r == rows - 1 else (0, 1)
+                    cell.grid(row=r, column=c, sticky="nsew", padx=px, pady=py)
             help_h[0] = calc_help_height(cols, f_sm_c)
             return True
 
@@ -1792,6 +1798,9 @@ def _ui_loop():
             help_open[0] = on
             sync_help_btn()
             if on:
+                bcol = bar_border_col()
+                help_div.configure(bg=bcol)
+                help_grid.configure(bg=bcol)
                 rebuild_help(bar_rect[2], force=True)
                 box.configure(bg="#07080b")
                 help_div.pack(fill="x")
@@ -1873,7 +1882,10 @@ def _ui_loop():
             except Exception:
                 pass
             if not get_text().strip():
-                root.configure(bg=_mix_hex(C_OK, C_LINE, 0.55 if p else 0.32))
+                bcol = _mix_hex(C_OK, C_LINE, 0.55 if p else 0.32)
+                root.configure(bg=bcol)
+                help_div.configure(bg=bcol)
+                help_grid.configure(bg=bcol)
 
         def toggle_pin_click(_e=None):
             global _cmd_pinned
@@ -1889,7 +1901,10 @@ def _ui_loop():
             prev.pack_forget()
             if not hints.winfo_ismapped():
                 hints.pack(fill="x", expand=True, padx=16)
-            root.configure(bg=_mix_hex(C_OK, C_LINE, 0.55 if is_pinned() else 0.32))
+            bcol = bar_border_col()
+            root.configure(bg=bcol)
+            help_div.configure(bg=bcol)
+            help_grid.configure(bg=bcol)
             prompt.configure(fg=C_OK)
             bot.configure(bg=C_BG)
             box.configure(bg="#07080b" if help_open[0] else C_BG)
@@ -2413,9 +2428,9 @@ def _ui_loop():
         rsz_lb = tk.Frame(bot, bg=C_BG, cursor="size_we", bd=0, highlightthickness=0)
         rsz_lb.place(relx=0.0, rely=0.0, anchor="nw", width=6, relheight=1.0)
         rsz_rh = tk.Frame(help_box, bg="#07080b", cursor="size_we", bd=0, highlightthickness=0)
-        rsz_rh.place(relx=1.0, rely=0.0, anchor="ne", width=6, relheight=1.0)
+        rsz_rh.place(relx=1.0, rely=0.0, anchor="ne", width=3, relheight=1.0)
         rsz_lh = tk.Frame(help_box, bg="#07080b", cursor="size_we", bd=0, highlightthickness=0)
-        rsz_lh.place(relx=0.0, rely=0.0, anchor="nw", width=6, relheight=1.0)
+        rsz_lh.place(relx=0.0, rely=0.0, anchor="nw", width=3, relheight=1.0)
         rsz_b = tk.Frame(box, bg=C_BG, cursor="size_ns", bd=0, highlightthickness=0)
         rsz_b.place(relx=0.0, rely=1.0, anchor="sw", relwidth=1.0, height=5)
         rsz_br = tk.Label(box, text="◢", bg=C_BG, fg=_mix_hex(C_MUTE, C_BG, 0.55), font=(f_reg, 8), cursor="size_nw_se", bd=0, padx=0, pady=0)
