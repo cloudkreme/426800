@@ -162,6 +162,71 @@ reader = None
 region = {"left": 0, "top": 0, "width": 300, "height": 80}
 ban_region = None   # area panel "Banned Prefixes" (kolom YOU / OPPONENT)
 ONLY_ROBLOX = True  # pengaman 2 lapis: abaikan shortcut scan di luar Roblox & cek kotak putih awalan game
+HIDE_CAPTURE = True  # sembunyikan Command Palette, Catatan, & jendela 426800 dari share screen/OBS/screenshot (WDA_EXCLUDEFROMCAPTURE)
+
+_STEALTH_WND_CLASS = "426800_StealthWebView2_Wnd"
+_STEALTH_WM_HIDE = 0x8000 + 42
+_ui_want_hide_sync = False
+
+
+def _set_capture_hide(hwnd: int, hide: bool) -> bool:
+    """Terapkan WDA_EXCLUDEFROMCAPTURE (0x11) pada HWND milik proses ini agar tak terlihat di share screen/screenshot."""
+    if os.name != "nt" or not hwnd:
+        return False
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        if not hide:
+            return bool(u32.SetWindowDisplayAffinity(hwnd, 0x00000000))
+        if u32.SetWindowDisplayAffinity(hwnd, 0x00000011):  # WDA_EXCLUDEFROMCAPTURE (Win10 2004+ / Win11)
+            return True
+        return bool(u32.SetWindowDisplayAffinity(hwnd, 0x00000001))  # fallback WDA_MONITOR
+    except Exception:
+        return False
+
+
+def _sync_stealth_app_hide(hide: bool) -> None:
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        h = int(u32.FindWindowW(_STEALTH_WND_CLASS, None) or 0)
+        if h:
+            u32.PostMessageW(h, _STEALTH_WM_HIDE, 1 if hide else 0, 0)
+    except Exception:
+        pass
+
+
+def _open_web_app(url: str, force_stealth: bool = False) -> None:
+    """Buka web 426800 di jendela WebView2 Anti-Rekam (saat HIDE_CAPTURE aktif di Windows), fallback ke browser biasa."""
+    stealth_py = HERE / "stealth_app.py"
+    if os.name == "nt" and (HIDE_CAPTURE or force_stealth) and stealth_py.exists():
+        import subprocess
+        flag = "--hide" if HIDE_CAPTURE else "--show"
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        try:
+            proc = subprocess.Popen(
+                [sys.executable, str(stealth_py), url, flag],
+                cwd=str(HERE),
+                creationflags=flags,
+            )
+
+            def _watch():
+                try:
+                    rc = proc.wait(timeout=2.5)
+                    if rc == 2:  # WebView2 runtime tidak ditemukan -> fallback ke browser
+                        webbrowser.open(url)
+                except subprocess.TimeoutExpired:
+                    pass
+                except Exception:
+                    pass
+
+            threading.Thread(target=_watch, daemon=True).start()
+            return
+        except Exception:
+            pass
+    webbrowser.open(url)
 
 _NON_GAME_EXES = {
     "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "opera_gx.exe",
@@ -221,7 +286,7 @@ def _is_game_active() -> bool:
 
 # ---------- config ----------
 def load_config():
-    global region, ban_region, ONLY_ROBLOX
+    global region, ban_region, ONLY_ROBLOX, HIDE_CAPTURE
     src = CONFIG if CONFIG.exists() else (LEGACY_CONFIG if LEGACY_CONFIG.exists() else None)    # pindahkan config lama (di folder Bridge) ke folder pengguna
     if src is not None:
         try:
@@ -235,6 +300,8 @@ def load_config():
             _loaded["ban"] = True
         if isinstance(data, dict) and isinstance(data.get("only_roblox"), bool):
             ONLY_ROBLOX = data["only_roblox"]
+        if isinstance(data, dict) and isinstance(data.get("hide_capture"), bool):
+            HIDE_CAPTURE = data["hide_capture"]
         hk = data.get("hotkeys") if isinstance(data, dict) else None
         if isinstance(hk, dict):
             for k in HOTKEYS:
@@ -244,7 +311,7 @@ def load_config():
 
 def save_config():
     tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS, "only_roblox": ONLY_ROBLOX}, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps({"region": region, "ban_region": ban_region, "hotkeys": HOTKEYS, "only_roblox": ONLY_ROBLOX, "hide_capture": HIDE_CAPTURE}, indent=2), encoding="utf-8")
     os.replace(tmp, CONFIG)                         # tulis atomik: config tidak rusak bila Bridge ditutup saat menyimpan
 
 
@@ -468,6 +535,15 @@ def select_region():
     root.attributes("-alpha", 0.3)
     root.attributes("-topmost", True)
     root.configure(bg="black", cursor="crosshair")
+    if os.name == "nt" and HIDE_CAPTURE:
+        try:
+            import ctypes
+            root.update_idletasks()
+            h = int(root.winfo_id())
+            th = int(ctypes.windll.user32.GetParent(h) or 0) or h
+            _set_capture_hide(th, True)
+        except Exception:
+            pass
     canvas = tk.Canvas(root, bg="black", highlightthickness=0)
     canvas.pack(fill="both", expand=True)
     state = {"x": 0, "y": 0, "rect": None}
@@ -1744,6 +1820,22 @@ def _ui_loop():
 
             deb[0] = root.after(8, send_it)
 
+        def apply_bar_hide():
+            if os.name != "nt":
+                return
+            try:
+                import ctypes
+                hwnd = int(root.winfo_id())
+                par = int(ctypes.windll.user32.GetParent(hwnd) or 0)
+                th = par or hwnd
+                bar_top_hwnd[0] = th
+                _cmd_own_hwnds.add(hwnd)
+                if par:
+                    _cmd_own_hwnds.add(par)
+                _set_capture_hide(th, HIDE_CAPTURE)
+            except Exception:
+                pass
+
         def grab_focus():
             try:
                 root.attributes("-topmost", True)
@@ -1765,6 +1857,7 @@ def _ui_loop():
                         except Exception:
                             pass
                         bar_styled[0] = True
+                    _set_capture_hide(th, HIDE_CAPTURE)
                     _focus_hwnd(th)
                 root.lift()
                 root.focus_force()
@@ -1842,6 +1935,7 @@ def _ui_loop():
             show_hints()
 
             root.geometry(f"{bw}x{bh}+{bx}+{by}")
+            apply_bar_hide()
             root.deiconify()
             grab_focus()
 
@@ -2014,6 +2108,7 @@ def _ui_loop():
                     except Exception:
                         pass
                     note_styled[0] = True
+                _set_capture_hide(th, HIDE_CAPTURE)
                 u32.SetWindowPos(th, -1, 0, 0, 0, 0, 0x0010 | 0x0002 | 0x0001)
             except Exception:
                 pass
@@ -2077,6 +2172,7 @@ def _ui_loop():
 
         # Panaskan jendela & style sekali di awal agar show pertama juga instan
         root.update_idletasks()
+        apply_bar_hide()
         apply_note_styles()
         _ui_ready.set()
 
@@ -2095,7 +2191,11 @@ def _ui_loop():
 
         def tick():
             global _cmd_want_open, _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus, _cmd_open_prev_hwnd
-            global _note_want_open, _note_want_close, _note_dirty
+            global _note_want_open, _note_want_close, _note_dirty, _ui_want_hide_sync
+            if _ui_want_hide_sync:
+                _ui_want_hide_sync = False
+                apply_bar_hide()
+                apply_note_styles()
             # 1) Command Palette events
             if _cmd_want_open or _cmd_want_close or _cmd_want_pin_sync or _cmd_want_focus or _cmd_inbox:
                 want_o = want_c = want_p = want_f = False
@@ -2268,7 +2368,7 @@ def clean_words(raw: str) -> list[str]:
 
 
 async def ws_handler(ws):
-    global hk_paused, ONLY_ROBLOX
+    global hk_paused, ONLY_ROBLOX, HIDE_CAPTURE, _ui_want_hide_sync
     clients.add(ws)
     log("ok", f"Web Client Terhubung! {_C(90)}(Total client: {len(clients)}){_C(0)}")
     await ws.send(json.dumps({"type": "status", "message": "connected"}))
@@ -2277,7 +2377,7 @@ async def ws_handler(ws):
     await ws.send(json.dumps({"type": "ban_area", "set": bool(ban_region)}))
     await ws.send(json.dumps(areas_payload()))
     await ws.send(json.dumps({"type": "version", "version": BRIDGE_VERSION, "updatable": UPDATABLE and not _updated}))
-    await ws.send(json.dumps({"type": "bridge_opts", "only_roblox": ONLY_ROBLOX}))
+    await ws.send(json.dumps({"type": "bridge_opts", "only_roblox": ONLY_ROBLOX, "hide_capture": HIDE_CAPTURE}))
     try:
         async for raw in ws:
             try:
@@ -2372,13 +2472,27 @@ async def ws_handler(ws):
             elif msg.get("type") == "reselect_ban_region":
                 threading.Thread(target=do_reselect_ban, daemon=True).start()
             elif msg.get("type") == "set_bridge_opts":
+                changed = False
                 if "only_roblox" in msg:
                     ONLY_ROBLOX = bool(msg.get("only_roblox"))
-                    save_config()
+                    changed = True
                     log("ok", f"Hanya di Roblox: {'aktif' if ONLY_ROBLOX else 'mati'}")
-                out = json.dumps({"type": "bridge_opts", "only_roblox": ONLY_ROBLOX})
+                if "hide_capture" in msg:
+                    HIDE_CAPTURE = bool(msg.get("hide_capture"))
+                    changed = True
+                    _ui_want_hide_sync = True
+                    _sync_stealth_app_hide(HIDE_CAPTURE)
+                    log("ok", f"Sembunyikan dari Share Screen: {'aktif' if HIDE_CAPTURE else 'mati'}")
+                if changed:
+                    save_config()
+                out = json.dumps({"type": "bridge_opts", "only_roblox": ONLY_ROBLOX, "hide_capture": HIDE_CAPTURE})
                 for c in list(clients):
                     await c.send(out)
+            elif msg.get("type") == "open_stealth_app":
+                tgt_url = str(msg.get("url") or "").strip()
+                if not (tgt_url.startswith("http://") or tgt_url.startswith("https://")):
+                    tgt_url = SITE_URL or f"http://127.0.0.1:{HTTP_PORT}"
+                _open_web_app(tgt_url, force_stealth=True)
             elif msg.get("type") == "trigger_ocr":
                 threading.Thread(target=do_scan, args=(False,), daemon=True).start()
             elif msg.get("type") == "reselect_region":
@@ -2434,11 +2548,11 @@ if __name__ == "__main__":
         pass
     if (HERE / "index.html").exists():               # versi lokal (folder kerja admin); paket teman hanya berisi Bridge
         threading.Thread(target=start_http, daemon=True).start()
-    if "--open" in sys.argv:                         # start.bat: buka web otomatis
+    if "--open" in sys.argv:                         # start.bat: buka web otomatis (di jendela anti-rekam bila aktif)
         if SITE_URL:
-            webbrowser.open(SITE_URL)
+            _open_web_app(SITE_URL)
         elif (HERE / "index.html").exists():
-            webbrowser.open(f"http://127.0.0.1:{HTTP_PORT}")
+            _open_web_app(f"http://127.0.0.1:{HTTP_PORT}")
         else:
             log("w", "Alamat situs belum diisi. Tulis alamatnya di site_url.txt (atau tanya admin).")
     ok, err = register_hotkeys(dict(HOTKEYS))
