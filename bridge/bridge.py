@@ -6,6 +6,7 @@ Bridge OCR -> Web.
 - Web dibuka di http://127.0.0.1:8000
 """
 import asyncio
+import collections
 import base64
 import os
 import json
@@ -294,6 +295,7 @@ def _action_fn(name):
 
 _cmd_open = False
 _cmd_pinned = False
+_cmd_typing = False          # True saat Command Palette aktif menerima ketikan tanpa mencuri fokus dari Roblox (anti-AFK)
 _cmd_root = None
 _cmd_preview_fn = None
 _cmd_seq = 0
@@ -306,7 +308,99 @@ _cmd_want_focus = False
 _cmd_open_prev_hwnd = 0
 _cmd_own_hwnds: set[int] = set()
 _cmd_inbox: list = []
+_cmd_key_q: collections.deque = collections.deque()
+_cmd_suppressed_scans: set[int] = set()
+_cmd_key_hooked = False
 _cmd_lock = threading.RLock()
+
+_MOD_KEY_NAMES = {
+    "ctrl", "left ctrl", "right ctrl",
+    "shift", "left shift", "right shift",
+    "alt", "left alt", "right alt", "alt gr", "left alt gr", "right alt gr",
+    "windows", "left windows", "right windows",
+    "caps lock", "num lock", "scroll lock",
+}
+_EDIT_NAV_NAMES = {
+    "enter", "esc", "backspace", "delete", "left", "right",
+    "home", "end", "space", "up", "down", "page up", "page down",
+}
+
+
+def _cmd_key_hook(event):
+    """Tangkap ketikan Command Palette lewat hook keyboard global agar Roblox tetap fokus (tidak terdeteksi AFK)."""
+    sc = getattr(event, "scan_code", 0) or 0
+    raw = getattr(event, "name", None) or ""
+    nm = raw.lower()
+    if nm in _MOD_KEY_NAMES:
+        return True
+    if event.event_type == "up":
+        if sc in _cmd_suppressed_scans:
+            _cmd_suppressed_scans.discard(sc)
+            return False
+        return True
+    if event.event_type != "down" or hk_paused or not _cmd_open:
+        return True
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        ctrl = bool(u32.GetAsyncKeyState(0x11) & 0x8000)
+        alt = bool(u32.GetAsyncKeyState(0x12) & 0x8000)
+        shift = bool(u32.GetAsyncKeyState(0x10) & 0x8000)
+        win = bool((u32.GetAsyncKeyState(0x5B) & 0x8000) or (u32.GetAsyncKeyState(0x5C) & 0x8000))
+    except Exception:
+        ctrl = alt = shift = win = False
+
+    if not _cmd_typing:
+        # Mode Pin tidak aktif mengetik: jika tekan shortcut fokus (default Tab), fokuskan tanpa bocor ke Roblox
+        hk_f = HOTKEYS.get("cmd_focus", "tab")
+        if hk_f and "+" not in hk_f and nm == hk_f and not (ctrl or alt or shift or win):
+            _cmd_suppressed_scans.add(sc)
+            _cmd_focus_req()
+            return False
+        return True
+
+    if alt or win:
+        return True
+    if ctrl:
+        cmd_hks = (HOTKEYS.get("cmd", ""), HOTKEYS.get("cmd_pin", ""))
+        if f"ctrl+{nm}" in cmd_hks or (shift and f"ctrl+shift+{nm}" in cmd_hks):
+            return True
+        if nm in ("a", "c", "x", "v", "z", "backspace", "left", "right", "delete"):
+            _cmd_suppressed_scans.add(sc)
+            _cmd_key_q.append((raw, True, shift))
+            return False
+        return True
+
+    # Tanpa Ctrl/Alt/Win
+    if nm in (HOTKEYS.get("cmd", ""), HOTKEYS.get("cmd_pin", "")):
+        return True
+    if raw and len(raw) == 1 and not raw.isalnum() and raw != " ":
+        rl = raw.lower()
+        for hk_name in ("scan", "scan_ban"):
+            if HOTKEYS.get(hk_name, "") == rl:
+                _cmd_suppressed_scans.add(sc)
+                _fire(_action_fn(hk_name), hk_name)
+                return False
+    if nm == "tab":
+        _cmd_suppressed_scans.add(sc)
+        return False
+    if nm in _EDIT_NAV_NAMES or (raw and len(raw) == 1):
+        _cmd_suppressed_scans.add(sc)
+        _cmd_key_q.append((raw, False, shift))
+        return False
+    return True
+
+
+def _ensure_cmd_key_hook():
+    global _cmd_key_hooked
+    if _cmd_key_hooked or os.name != "nt":
+        return
+    try:
+        keyboard.hook(_cmd_key_hook, suppress=True)
+        _cmd_key_hooked = True
+    except Exception:
+        _cmd_key_hooked = False
+
 
 _ui_started = False
 _ui_ready = threading.Event()
@@ -316,6 +410,7 @@ _ui_lock = threading.Lock()
 def _ensure_ui():
     """Pastikan satu thread Tk persisten (Command Palette + Catatan) sudah dipanaskan agar muncul instan (<15ms)."""
     global _ui_started
+    _ensure_cmd_key_hook()
     if _ui_started:
         return
     with _ui_lock:
@@ -1526,7 +1621,7 @@ def do_note_overlay():
 
 def _ui_loop():
     """Satu thread Tk persisten (dipanaskan sekali saat Bridge mulai) untuk Command Palette (<15ms) & kartu Catatan."""
-    global _cmd_open, _cmd_pinned, _cmd_root, _cmd_preview_fn, _cmd_seq, _cmd_opened_at, _cmd_closed_at
+    global _cmd_open, _cmd_pinned, _cmd_typing, _cmd_root, _cmd_preview_fn, _cmd_seq, _cmd_opened_at, _cmd_closed_at
     global _cmd_want_open, _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus, _cmd_open_prev_hwnd
     global _note_open, _note_dirty, _note_want_open, _note_want_close, _note_pos
     global _ui_started, CMD_GEOM
@@ -1585,17 +1680,26 @@ def _ui_loop():
         pin_lbl = tk.Label(top_in, text=f"Pin · {pin_hk[0]}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 9), padx=2, pady=2, cursor="hand2")
         pin_lbl.pack(side="right", padx=(12, 0))
 
+        noact_mode = (os.name == "nt" and _cmd_key_hooked)
+        cur_f_ent = [13]
         ent = tk.Text(
-            top_in, width=1, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT, insertwidth=2,
+            top_in, width=1, height=1, bg=C_CARD, fg=C_TEXT, insertbackground=C_TEXT,
+            insertwidth=0 if noact_mode else 2,
             selectbackground=_mix_hex(C_OK, C_CARD, 0.30), selectforeground=C_TEXT,
+            inactiveselectbackground=_mix_hex(C_OK, C_CARD, 0.30),
             relief="flat", bd=0, highlightthickness=0, pady=0, wrap="none", undo=True,
             font=(f_reg, 13),
         )
         ent.pack(side="left", fill="x", expand=True)
 
+        caret = tk.Frame(ent, bg=C_TEXT, width=2, bd=0, highlightthickness=0)
+        caret_on = [True]
+        caret_last = [0.0]
+        ent_sel_anchor = ["1.0"]
+
         ph = tk.Label(ent, text="Perintah atau catatan…", bg=C_CARD, fg=C_MUTE, font=(f_reg, 13), bd=0, padx=0, pady=0)
         ph.place(x=3, rely=0.5, anchor="w")
-        ph.bind("<Button-1>", lambda _e: ent.focus_set())
+        ph.bind("<Button-1>", lambda _e: set_typing(True))
 
         tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
 
@@ -1642,7 +1746,8 @@ def _ui_loop():
                 set_help_open(False)
             ent.delete("1.0", "end")
             ent.insert("1.0", prefix)
-            ent.focus_set()
+            ent.mark_set("insert", "end-1c")
+            set_typing(True)
             on_change()
 
         help_wrap = tk.Frame(hints, bg=C_LINE, padx=1, pady=1, cursor="hand2")
@@ -1821,7 +1926,7 @@ def _ui_loop():
                 apply_bar_geometry()
             avoid_note_overlap()
             if refocus:
-                ent.focus_set()
+                set_typing(True)
 
         def toggle_help(_e=None):
             set_help_open(not help_open[0], refocus=True)
@@ -1886,7 +1991,7 @@ def _ui_loop():
             with _cmd_lock:
                 _cmd_pinned = not _cmd_pinned
             sync_pin_ui()
-            ent.focus_set()
+            set_typing(True)
 
         pin_lbl.bind("<Button-1>", toggle_pin_click)
         pin_lbl.bind("<Enter>", lambda _e: pin_lbl.configure(fg=C_TEXT) if not is_pinned() else None)
@@ -2001,18 +2106,195 @@ def _ui_loop():
 
             deb[0] = root.after(8, send_it)
 
+        def update_caret(reset_blink: bool = False):
+            if not noact_mode:
+                return
+            if reset_blink:
+                caret_on[0] = True
+                caret_last[0] = time.monotonic()
+            if not bar_vis[0] or not focused_now[0] or not caret_on[0]:
+                caret.place_forget()
+                return
+            try:
+                ent.see("insert")
+                bb = ent.bbox("insert")
+                if bb:
+                    cx, cy, _cw, ch = bb
+                    caret.place(x=max(1, cx), y=max(0, cy + 1), width=2, height=max(14, ch - 2))
+                    caret.lift()
+                    return
+            except Exception:
+                pass
+            ch_fb = max(16, round(cur_f_ent[0] * 1.35))
+            caret.place(x=1, rely=0.5, anchor="w", width=2, height=ch_fb)
+            caret.lift()
+
+        def set_typing(on: bool):
+            global _cmd_typing
+            on = bool(on)
+            focused_now[0] = on
+            _cmd_typing = on if noact_mode else False
+            if not on:
+                _cmd_key_q.clear()
+                caret.place_forget()
+            else:
+                if not noact_mode:
+                    try:
+                        ent.focus_set()
+                    except Exception:
+                        pass
+                else:
+                    root.after_idle(lambda: update_caret(True))
+            sync_pin_ui()
+
+        def _del_sel() -> bool:
+            try:
+                s0, s1 = ent.index("sel.first"), ent.index("sel.last")
+                ent.delete(s0, s1)
+                return True
+            except Exception:
+                return False
+
+        def handle_hook_key(raw_name: str, ctrl: bool, shift: bool):
+            if not bar_vis[0] or not focused_now[0]:
+                return
+            nm = (raw_name or "").lower()
+            if ctrl:
+                if nm == "a":
+                    ent.tag_remove("sel", "1.0", "end")
+                    ent.tag_add("sel", "1.0", "end-1c")
+                    ent.mark_set("insert", "end-1c")
+                elif nm in ("c", "x"):
+                    try:
+                        txt = ent.get("sel.first", "sel.last")
+                        root.clipboard_clear()
+                        root.clipboard_append(txt)
+                        if nm == "x":
+                            ent.delete("sel.first", "sel.last")
+                            on_change()
+                    except Exception:
+                        pass
+                elif nm == "v":
+                    try:
+                        clip = str(root.clipboard_get() or "").replace("\r", " ").replace("\n", " ")
+                        if clip:
+                            _del_sel()
+                            ent.insert("insert", clip)
+                            on_change()
+                    except Exception:
+                        pass
+                elif nm == "z":
+                    try:
+                        ent.edit_undo()
+                        on_change()
+                    except Exception:
+                        pass
+                elif nm == "backspace":
+                    if not _del_sel():
+                        cur = ent.get("1.0", "insert")
+                        m = re.search(r"(?:\S+\s*|\s+)$", cur)
+                        if m:
+                            ent.delete(f"1.{m.start()}", "insert")
+                    on_change()
+                elif nm == "delete":
+                    if not _del_sel():
+                        cur = ent.get("insert", "end-1c")
+                        m = re.match(r"(?:\s*\S+|\s+)", cur)
+                        if m:
+                            ent.delete("insert", f"insert+{m.end()}c")
+                    on_change()
+                elif nm in ("left", "right"):
+                    ent.tag_remove("sel", "1.0", "end")
+                    if nm == "left":
+                        cur = ent.get("1.0", "insert")
+                        m = re.search(r"(?:\S+\s*|\s+)$", cur)
+                        ent.mark_set("insert", f"1.{m.start()}" if m else "1.0")
+                    else:
+                        cur = ent.get("insert", "end-1c")
+                        m = re.match(r"(?:\s*\S+|\s+)", cur)
+                        if m:
+                            ent.mark_set("insert", f"insert+{m.end()}c")
+                update_caret(True)
+                return
+
+            if nm == "esc":
+                on_escape()
+                return
+            if nm == "enter":
+                on_enter()
+                return
+            if nm == "backspace":
+                if not _del_sel() and ent.compare("insert", ">", "1.0"):
+                    ent.delete("insert-1c", "insert")
+                on_change()
+                update_caret(True)
+                return
+            if nm == "delete":
+                if not _del_sel() and ent.compare("insert", "<", "end-1c"):
+                    ent.delete("insert", "insert+1c")
+                on_change()
+                update_caret(True)
+                return
+            if nm in ("left", "right", "home", "end"):
+                old_ins = ent.index("insert")
+                if shift:
+                    try:
+                        s0, s1 = ent.index("sel.first"), ent.index("sel.last")
+                        anc = s1 if ent.compare(old_ins, "==", s0) else s0
+                    except Exception:
+                        anc = old_ins
+                else:
+                    ent.tag_remove("sel", "1.0", "end")
+                    anc = None
+                if nm == "left" and ent.compare("insert", ">", "1.0"):
+                    ent.mark_set("insert", "insert-1c")
+                elif nm == "right" and ent.compare("insert", "<", "end-1c"):
+                    ent.mark_set("insert", "insert+1c")
+                elif nm == "home":
+                    ent.mark_set("insert", "1.0")
+                elif nm == "end":
+                    ent.mark_set("insert", "end-1c")
+                if shift and anc is not None:
+                    new_ins = ent.index("insert")
+                    ent.tag_remove("sel", "1.0", "end")
+                    if ent.compare(anc, "<", new_ins):
+                        ent.tag_add("sel", anc, new_ins)
+                    elif ent.compare(new_ins, "<", anc):
+                        ent.tag_add("sel", new_ins, anc)
+                update_caret(True)
+                return
+            if nm in ("up", "down", "page up", "page down"):
+                return
+            ch = " " if nm == "space" else (raw_name if len(raw_name) == 1 else "")
+            if ch:
+                _del_sel()
+                ent.insert("insert", ch)
+                on_change()
+                update_caret(True)
+
         def apply_bar_hide():
             if os.name != "nt":
                 return
             try:
                 import ctypes
+                u32 = ctypes.windll.user32
                 hwnd = int(root.winfo_id())
-                par = int(ctypes.windll.user32.GetParent(hwnd) or 0)
+                par = int(u32.GetParent(hwnd) or 0)
                 th = par or hwnd
                 bar_top_hwnd[0] = th
                 _cmd_own_hwnds.add(hwnd)
                 if par:
                     _cmd_own_hwnds.add(par)
+                if noact_mode:
+                    ex = u32.GetWindowLongW(th, -20)
+                    u32.SetWindowLongW(th, -20, ex | 0x08000000 | 0x00000080)
+                if not bar_styled[0]:
+                    try:
+                        val = ctypes.c_int(3)
+                        ctypes.windll.dwmapi.DwmSetWindowAttribute(th, 33, ctypes.byref(val), ctypes.sizeof(val))
+                    except Exception:
+                        pass
+                    bar_styled[0] = True
                 _set_capture_hide(th, HIDE_CAPTURE)
             except Exception:
                 pass
@@ -2020,26 +2302,16 @@ def _ui_loop():
         def grab_focus():
             try:
                 root.attributes("-topmost", True)
-                if not bar_styled[0]:
-                    root.update_idletasks()
-                hwnd = int(root.winfo_id())
-                if os.name == "nt":
-                    import ctypes
-                    par = int(ctypes.windll.user32.GetParent(hwnd) or 0)
-                    th = par or hwnd
-                    bar_top_hwnd[0] = th
-                    _cmd_own_hwnds.add(hwnd)
-                    if par:
-                        _cmd_own_hwnds.add(par)
-                    if not bar_styled[0]:
-                        try:
-                            val = ctypes.c_int(3)  # DWMWCP_ROUNDSMALL (~5px)
-                            ctypes.windll.dwmapi.DwmSetWindowAttribute(th, 33, ctypes.byref(val), ctypes.sizeof(val))
-                        except Exception:
-                            pass
-                        bar_styled[0] = True
-                    _set_capture_hide(th, HIDE_CAPTURE)
-                    _focus_hwnd(th)
+                apply_bar_hide()
+                if noact_mode:
+                    if bar_top_hwnd[0]:
+                        import ctypes
+                        ctypes.windll.user32.SetWindowPos(bar_top_hwnd[0], -1, 0, 0, 0, 0, 0x0010 | 0x0002 | 0x0001)
+                    ent.mark_set("insert", "end-1c")
+                    set_typing(True)
+                    return
+                if os.name == "nt" and bar_top_hwnd[0]:
+                    _focus_hwnd(bar_top_hwnd[0])
                 root.lift()
                 root.focus_force()
                 ent.focus_force()
@@ -2050,7 +2322,7 @@ def _ui_loop():
                 pass
 
         def hide_bar(back=True):
-            global _cmd_open, _cmd_pinned, _cmd_want_open, _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus, _cmd_closed_at
+            global _cmd_open, _cmd_pinned, _cmd_typing, _cmd_want_open, _cmd_want_close, _cmd_want_pin_sync, _cmd_want_focus, _cmd_closed_at
             if deb[0] is not None:
                 try:
                     root.after_cancel(deb[0])
@@ -2064,6 +2336,9 @@ def _ui_loop():
                 help_div.pack_forget()
                 sync_help_btn()
                 bar_rect[3] = base_h[0]
+            _cmd_typing = False
+            _cmd_key_q.clear()
+            caret.place_forget()
             bar_vis[0] = False
             try:
                 root.withdraw()
@@ -2080,7 +2355,15 @@ def _ui_loop():
                 _cmd_inbox.clear()
                 _cmd_closed_at = time.monotonic()
             if back and prev_hwnd[0] and prev_hwnd[0] not in _cmd_own_hwnds:
-                _focus_hwnd(prev_hwnd[0])
+                if not noact_mode:
+                    _focus_hwnd(prev_hwnd[0])
+                elif os.name == "nt":
+                    try:
+                        import ctypes
+                        if int(ctypes.windll.user32.GetForegroundWindow() or 0) in _cmd_own_hwnds:
+                            _focus_hwnd(prev_hwnd[0])
+                    except Exception:
+                        pass
 
         def show_bar(open_prev: int):
             global _cmd_open, _cmd_opened_at
@@ -2131,6 +2414,7 @@ def _ui_loop():
                 except Exception:
                     pass
                 deb[0] = None
+            _cmd_key_q.clear()
             ent.delete("1.0", "end")
             for tg in list(ent.tag_names()):
                 if tg.startswith("hi_"):
@@ -2142,10 +2426,16 @@ def _ui_loop():
             root.geometry(f"{bw}x{bh_cur}+{bx}+{by}")
             apply_bar_hide()
             root.deiconify()
-            grab_focus()
+            if noact_mode and bar_top_hwnd[0]:
+                try:
+                    import ctypes
+                    ctypes.windll.user32.SetWindowPos(bar_top_hwnd[0], -1, bx, by, bw, bh_cur, 0x0010 | 0x0040)
+                except Exception:
+                    pass
 
             now = time.monotonic()
             bar_vis[0] = True
+            grab_focus()
             avoid_note_overlap()
             t0[0] = now
             was_fg[0] = False
@@ -2162,6 +2452,9 @@ def _ui_loop():
                 _cmd_inbox.clear()
 
         def return_focus_prev():
+            if noact_mode:
+                set_typing(False)
+                return
             tgt = prev_hwnd[0] or _find_roblox_hwnd()
             if tgt and tgt not in _cmd_own_hwnds:
                 _focus_hwnd(tgt)
@@ -2193,6 +2486,7 @@ def _ui_loop():
                 if get_text():
                     ent.delete("1.0", "end")
                     on_change()
+                    update_caret(True)
                 else:
                     return_focus_prev()
                 return "break"
@@ -2229,6 +2523,7 @@ def _ui_loop():
                 return
             last_font_sig[0] = sig
             cur_f_sm[0] = f_sm
+            cur_f_ent[0] = f_ent
             font_k_meas.configure(size=f_sm)
             font_t_meas.configure(size=f_sm)
             ent.configure(font=(f_reg, f_ent))
@@ -2247,6 +2542,8 @@ def _ui_loop():
             for w in hint_txs:
                 w.configure(font=(f_reg, f_sm))
             relayout_hints(bw_cur)
+            if noact_mode and bar_vis[0] and focused_now[0]:
+                root.after_idle(lambda: update_caret(False))
 
         def persist_cmd_geom():
             global CMD_GEOM
@@ -2303,7 +2600,7 @@ def _ui_loop():
             btn_was_down[0] = False
             if drag_st["moved"]:
                 persist_cmd_geom()
-            ent.focus_set()
+            set_typing(True)
 
         def reset_bar_geom(_e=None):
             global CMD_GEOM
@@ -2331,7 +2628,7 @@ def _ui_loop():
             relayout_hints(bw_d)
             root.geometry(f"{bw_d}x{bh_d}+{bx_d}+{by_d}")
             avoid_note_overlap()
-            ent.focus_set()
+            set_typing(True)
 
         drag_grip.bind("<Double-Button-1>", reset_bar_geom)
         for w in (top, top_in, drag_grip, prompt, bot, hints, hints_row, prev, lbl_t, lbl_s, badge):
@@ -2411,7 +2708,7 @@ def _ui_loop():
             rsz_st["mode"] = ""
             if rsz_st["moved"]:
                 persist_cmd_geom()
-            ent.focus_set()
+            set_typing(True)
 
         rsz_rt = tk.Frame(top, bg=C_CARD, cursor="size_we", bd=0, highlightthickness=0)
         rsz_rt.place(relx=1.0, rely=0.0, anchor="ne", width=6, relheight=1.0)
@@ -2436,6 +2733,49 @@ def _ui_loop():
             w.bind("<ButtonPress-1>", lambda e, m=mode: start_resize(m, e))
             w.bind("<B1-Motion>", do_resize)
             w.bind("<ButtonRelease-1>", end_resize)
+
+        if noact_mode:
+            def on_ent_click(e):
+                try:
+                    idx = ent.index(f"@{e.x},{e.y}")
+                    ent.tag_remove("sel", "1.0", "end")
+                    ent.mark_set("insert", idx)
+                    ent_sel_anchor[0] = idx
+                except Exception:
+                    pass
+                set_typing(True)
+                update_caret(True)
+                return "break"
+
+            def on_ent_drag(e):
+                try:
+                    idx = ent.index(f"@{e.x},{e.y}")
+                    ent.mark_set("insert", idx)
+                    ent.tag_remove("sel", "1.0", "end")
+                    anc = ent_sel_anchor[0]
+                    if ent.compare(anc, "<", idx):
+                        ent.tag_add("sel", anc, idx)
+                    elif ent.compare(idx, "<", anc):
+                        ent.tag_add("sel", idx, anc)
+                except Exception:
+                    pass
+                update_caret(True)
+                return "break"
+
+            def on_ent_dbl(_e):
+                try:
+                    ent.tag_remove("sel", "1.0", "end")
+                    ent.tag_add("sel", "1.0", "end-1c")
+                    ent.mark_set("insert", "end-1c")
+                except Exception:
+                    pass
+                set_typing(True)
+                update_caret(True)
+                return "break"
+
+            ent.bind("<Button-1>", on_ent_click)
+            ent.bind("<B1-Motion>", on_ent_drag)
+            ent.bind("<Double-Button-1>", on_ent_dbl)
 
         def on_key(e):
             if e.char and e.char.lower() in scan_chars and not (e.state & 0x4):
@@ -2692,6 +3032,8 @@ def _ui_loop():
             "bar_vis": bar_vis, "nw": nw, "set_help_open": set_help_open, "avoid_note_overlap": avoid_note_overlap,
             "relayout_hints": relayout_hints, "rebuild_help": rebuild_help, "apply_bar_geometry": apply_bar_geometry,
             "hint_entries": hint_entries, "pin_lbl": pin_lbl, "nttl": nttl,
+            "get_text": get_text, "noact_mode": noact_mode, "focused_now": focused_now,
+            "bar_top_hwnd": bar_top_hwnd,
         }
         _ui_ready.set()
 
@@ -2758,6 +3100,20 @@ def _ui_loop():
                         if m.get("id") == _cmd_seq:
                             apply_prev(m)
 
+            # 1b) Proses antrean ketikan dari hook keyboard global + kedip kursor (mode anti-AFK)
+            if noact_mode and bar_vis[0]:
+                while _cmd_key_q:
+                    k_raw, k_ctrl, k_shift = _cmd_key_q.popleft()
+                    handle_hook_key(k_raw, k_ctrl, k_shift)
+                    if not bar_vis[0]:
+                        break
+                if bar_vis[0] and focused_now[0]:
+                    now_c = time.monotonic()
+                    if now_c - caret_last[0] >= 0.52:
+                        caret_last[0] = now_c
+                        caret_on[0] = not caret_on[0]
+                        update_caret(False)
+
             # 2) Click-outside / focus tracking saat Command Palette terlihat
             if bar_vis[0] and not bar_busy[0] and u32_ref is not None:
                 now = time.monotonic()
@@ -2769,7 +3125,29 @@ def _ui_loop():
                         fg = int(u32_ref.GetForegroundWindow() or 0)
                         down = bool((u32_ref.GetAsyncKeyState(0x01) & 0x8000) or (u32_ref.GetAsyncKeyState(0x02) & 0x8000))
                         bx, by, bw, bht = bar_rect
-                        if pinned:
+                        if noact_mode:
+                            if pinned:
+                                if fg and fg not in _cmd_own_hwnds:
+                                    prev_hwnd[0] = fg
+                                if down and not btn_was_down[0]:
+                                    pt = POINT_cls()
+                                    if u32_ref.GetCursorPos(ctypes.byref(pt)):
+                                        inside = (bx <= pt.x <= bx + bw and by <= pt.y <= by + bht)
+                                        if inside and not focused_now[0]:
+                                            grab_focus()
+                                        elif not inside and focused_now[0]:
+                                            set_typing(False)
+                                btn_was_down[0] = down
+                            else:
+                                if prev_hwnd[0] and fg and fg != prev_hwnd[0] and fg not in _cmd_own_hwnds:
+                                    hide_bar(False)
+                                elif bar_vis[0] and down and not btn_was_down[0]:
+                                    pt = POINT_cls()
+                                    if u32_ref.GetCursorPos(ctypes.byref(pt)):
+                                        if not (bx <= pt.x <= bx + bw and by <= pt.y <= by + bht):
+                                            hide_bar(False)
+                                btn_was_down[0] = down
+                        elif pinned:
                             if _cmd_own_hwnds and fg:
                                 if fg in _cmd_own_hwnds:
                                     was_fg[0] = True
@@ -2830,6 +3208,8 @@ def _ui_loop():
     except Exception as e:  # noqa: BLE001
         log("e", f"Overlay UI error: {e}")
     finally:
+        _cmd_typing = False
+        _cmd_key_q.clear()
         _cmd_preview_fn = None
         _cmd_root = None
         _ui_ready.clear()
