@@ -1563,7 +1563,7 @@ def _ui_loop():
         bh = top_h + bot_h + 3
         bar_rect = [0, 0, min(680, sw - 40), bh]
 
-        box = tk.Frame(root, bg=C_CARD, bd=0, highlightthickness=0)
+        box = tk.Frame(root, bg=C_BG, bd=0, highlightthickness=0)
         box.pack(fill="both", expand=True, padx=1, pady=1)
 
         top = tk.Frame(box, bg=C_CARD, height=top_h)
@@ -1672,25 +1672,63 @@ def _ui_loop():
                 w.bind("<Enter>", lambda _e, t=tx: t.configure(fg=C_TEXT))
                 w.bind("<Leave>", lambda _e, t=tx: t.configure(fg=C_MUTE))
 
-        def relayout_hints(bw_cur: int):
-            avail = max(140, bw_cur - 34 - 44)
+        last_hint_n = [0]
+
+        def relayout_hints(bw_cur: int, force: bool = False):
+            help_w = max(34, font_k_meas.measure("?") + 26)
+            avail = max(120, bw_cur - 34 - help_w - 14)
             used_w = 0
             gap = 22
-            for idx, (item, sh_k, lbl) in enumerate(hint_entries):
+            n_fit = 0
+            for idx, (_item, sh_k, lbl) in enumerate(hint_entries):
                 iw = font_k_meas.measure(sh_k) + 6 + font_t_meas.measure(lbl) + 2
                 if idx == 0 or used_w + iw <= avail:
-                    item.pack(side="left", padx=(0, gap))
+                    n_fit = idx + 1
                     used_w += iw + gap
                 else:
+                    break
+            old_n = last_hint_n[0]
+            if not force and n_fit == old_n:
+                return
+            if force:
+                for item, _, _ in hint_entries:
                     item.pack_forget()
+                for idx in range(n_fit):
+                    hint_entries[idx][0].pack(side="left", padx=(0, gap))
+            elif n_fit > old_n:
+                for idx in range(old_n, n_fit):
+                    hint_entries[idx][0].pack(side="left", padx=(0, gap))
+            else:
+                for idx in range(n_fit, old_n):
+                    hint_entries[idx][0].pack_forget()
+            last_hint_n[0] = n_fit
 
-        relayout_hints(bar_rect[2])
+        relayout_hints(bar_rect[2], force=True)
 
         help_div = tk.Frame(box, bg=C_LINE, height=1)
         help_box = tk.Frame(box, bg="#07080b", bd=0, highlightthickness=0)
         help_grid = tk.Frame(help_box, bg="#07080b", padx=12, pady=8)
         help_grid.pack(fill="both", expand=True)
-        help_built_font = [0]
+        help_built_font = [9]
+        help_cells = []
+        _hbg = "#07080b"
+        for _sh_k, _lbl, _ex, _col, _pf in HELP_ITEMS:
+            _cell = tk.Frame(help_grid, bg=_hbg, padx=8, pady=3, cursor="hand2")
+            _row1 = tk.Frame(_cell, bg=_hbg, cursor="hand2")
+            _row1.pack(fill="x")
+            _kl = tk.Label(_row1, text=_sh_k, bg=_hbg, fg=_col, font=(f_semi, 9), padx=0, pady=0, cursor="hand2")
+            _kl.pack(side="left", padx=(0, 6))
+            _tl = tk.Label(_row1, text=_lbl, bg=_hbg, fg=C_TEXT, font=(f_reg, 9), padx=0, pady=0, cursor="hand2")
+            _tl.pack(side="left")
+            _xl = tk.Label(_cell, text=_ex, bg=_hbg, fg=C_MUTE, font=(f_reg, 8), anchor="w", padx=0, pady=0, cursor="hand2")
+            _xl.pack(fill="x", pady=(1, 0))
+            _hov = _mix_hex(_col, _hbg, 0.10)
+            _ws = (_cell, _row1, _kl, _tl, _xl)
+            for _w in _ws:
+                _w.bind("<Button-1>", lambda _e, v=_pf: fill_sh(v))
+                _w.bind("<Enter>", lambda _e, ws=_ws, bg=_hov: [x.configure(bg=bg) for x in ws])
+                _w.bind("<Leave>", lambda _e, ws=_ws, bg=_hbg: [x.configure(bg=bg) for x in ws])
+            help_cells.append((_cell, _kl, _tl, _xl))
 
         def calc_help_cols(bw_cur: int) -> int:
             return 3 if bw_cur >= 920 else (2 if bw_cur >= 600 else 1)
@@ -1703,40 +1741,37 @@ def _ui_loop():
                 help_wrap.configure(bg=C_LINE)
                 help_btn.configure(bg=C_CARD, fg=C_MUTE)
 
-        def rebuild_help(bw_cur: int, force: bool = False):
+        def calc_help_height(cols: int, f_sm_c: int) -> int:
+            rows = (len(HELP_ITEMS) + cols - 1) // cols
+            row_h = max(44, round(f_sm_c * 4.5 + 10))
+            est = rows * row_h + 20
+            return min(est, max(160, sh - base_h[0] - 24))
+
+        def rebuild_help(bw_cur: int, force: bool = False) -> bool:
             cols = calc_help_cols(bw_cur)
             f_sm_c = cur_f_sm[0]
             f_xs_c = max(8, f_sm_c - 1)
-            if not force and cols == help_cols[0] and f_sm_c == help_built_font[0]:
-                return
-            help_cols[0] = cols
-            help_built_font[0] = f_sm_c
-            for ch in help_grid.winfo_children():
-                ch.destroy()
-            for c in range(3):
-                help_grid.grid_columnconfigure(c, weight=0, uniform="")
-            for c in range(cols):
-                help_grid.grid_columnconfigure(c, weight=1, uniform="hc")
-            hbg = "#07080b"
-            for i, (sh_k, lbl, ex, col, pf) in enumerate(HELP_ITEMS):
-                r, c = divmod(i, cols)
-                cell = tk.Frame(help_grid, bg=hbg, padx=8, pady=3, cursor="hand2")
-                cell.grid(row=r, column=c, sticky="nsew", padx=3, pady=1)
-                row1 = tk.Frame(cell, bg=hbg, cursor="hand2")
-                row1.pack(fill="x")
-                kl = tk.Label(row1, text=sh_k, bg=hbg, fg=col, font=(f_semi, f_sm_c), padx=0, pady=0, cursor="hand2")
-                kl.pack(side="left", padx=(0, 6))
-                tl = tk.Label(row1, text=lbl, bg=hbg, fg=C_TEXT, font=(f_reg, f_sm_c), padx=0, pady=0, cursor="hand2")
-                tl.pack(side="left")
-                xl = tk.Label(cell, text=ex, bg=hbg, fg=C_MUTE, font=(f_reg, f_xs_c), anchor="w", padx=0, pady=0, cursor="hand2")
-                xl.pack(fill="x", pady=(1, 0))
-                hov = _mix_hex(col, hbg, 0.10)
-                def _bind_cell(w_list, bg_on, bg_off, pref):
-                    for w in w_list:
-                        w.bind("<Button-1>", lambda _e, v=pref: fill_sh(v))
-                        w.bind("<Enter>", lambda _e, ws=w_list, bg=bg_on: [x.configure(bg=bg) for x in ws])
-                        w.bind("<Leave>", lambda _e, ws=w_list, bg=bg_off: [x.configure(bg=bg) for x in ws])
-                _bind_cell((cell, row1, kl, tl, xl), hov, hbg, pf)
+            changed_layout = force or cols != help_cols[0]
+            changed_font = f_sm_c != help_built_font[0]
+            if not changed_layout and not changed_font:
+                return False
+            if changed_font:
+                help_built_font[0] = f_sm_c
+                for _cell, kl, tl, xl in help_cells:
+                    kl.configure(font=(f_semi, f_sm_c))
+                    tl.configure(font=(f_reg, f_sm_c))
+                    xl.configure(font=(f_reg, f_xs_c))
+            if changed_layout:
+                help_cols[0] = cols
+                for c in range(3):
+                    help_grid.grid_columnconfigure(c, weight=0, uniform="")
+                for c in range(cols):
+                    help_grid.grid_columnconfigure(c, weight=1, uniform="hc")
+                for i, (cell, _kl, _tl, _xl) in enumerate(help_cells):
+                    r, c = divmod(i, cols)
+                    cell.grid(row=r, column=c, sticky="nsew", padx=3, pady=1)
+            help_h[0] = calc_help_height(cols, f_sm_c)
+            return True
 
         def apply_bar_geometry():
             bx_c, by_c, bw_c = bar_rect[0], bar_rect[1], bar_rect[2]
@@ -1750,12 +1785,7 @@ def _ui_loop():
         def set_help_open(on: bool, refocus: bool = False):
             on = bool(on)
             if on == help_open[0]:
-                if on:
-                    rebuild_help(bar_rect[2])
-                    help_box.update_idletasks()
-                    rows = (len(HELP_ITEMS) + help_cols[0] - 1) // help_cols[0]
-                    hh = max(help_grid.winfo_reqheight() + 6, rows * (cur_f_sm[0] * 3 + 14) + 16)
-                    help_h[0] = min(hh, max(160, sh - base_h[0] - 24))
+                if on and rebuild_help(bar_rect[2]):
                     apply_bar_geometry()
                     avoid_note_overlap()
                 return
@@ -1763,20 +1793,21 @@ def _ui_loop():
             sync_help_btn()
             if on:
                 rebuild_help(bar_rect[2], force=True)
+                box.configure(bg="#07080b")
                 help_div.pack(fill="x")
                 help_box.pack(fill="both", expand=True)
                 for rw in (rsz_b, rsz_br):
                     rw.configure(bg="#07080b")
                     rw.lift()
                 help_box.update_idletasks()
-                rows = (len(HELP_ITEMS) + help_cols[0] - 1) // help_cols[0]
-                hh = max(help_grid.winfo_reqheight() + 6, rows * (cur_f_sm[0] * 3 + 14) + 16)
-                help_h[0] = min(hh, max(160, sh - base_h[0] - 24))
+                req_h = help_grid.winfo_reqheight() + 8
+                help_h[0] = min(max(req_h, calc_help_height(help_cols[0], cur_f_sm[0])), max(160, sh - base_h[0] - 24))
                 apply_bar_geometry()
             else:
                 help_h[0] = 0
                 help_box.pack_forget()
                 help_div.pack_forget()
+                box.configure(bg=C_BG)
                 for rw in (rsz_b, rsz_br):
                     rw.configure(bg=C_BG)
                     rw.lift()
@@ -1861,8 +1892,11 @@ def _ui_loop():
             root.configure(bg=_mix_hex(C_OK, C_LINE, 0.55 if is_pinned() else 0.32))
             prompt.configure(fg=C_OK)
             bot.configure(bg=C_BG)
-            for rw in (rsz_rb, rsz_lb, rsz_b, rsz_br):
+            box.configure(bg="#07080b" if help_open[0] else C_BG)
+            for rw in (rsz_rb, rsz_lb):
                 rw.configure(bg=C_BG)
+            for rw in (rsz_b, rsz_br):
+                rw.configure(bg="#07080b" if help_open[0] else C_BG)
 
         def apply_prev(m: dict):
             if m.get("empty") or not get_text().strip():
@@ -1878,6 +1912,7 @@ def _ui_loop():
             root.configure(bg=_mix_hex(col, C_LINE, 0.32))
             prompt.configure(fg=col)
             bot.configure(bg=pbg)
+            box.configure(bg=pbg)
             for rw in (rsz_rb, rsz_lb, rsz_b, rsz_br):
                 rw.configure(bg=pbg)
             hints.pack_forget()
@@ -2162,28 +2197,35 @@ def _ui_loop():
         MIN_H, MAX_H = 104, max(180, min(sh - 40, 260))
         bar_busy = [False]
         last_scale_h = [0]
+        last_font_sig = [None]
 
         def apply_bar_scale(bw_cur: int, bh_cur: int):
             if bh_cur == last_scale_h[0]:
                 return
             last_scale_h[0] = bh_cur
-            s = max(0.92, min(2.0, bh_cur / 113.0))
             th_new = max(54, round(bh_cur * 0.54))
             bh_new = max(44, bh_cur - th_new - 3)
             top.configure(height=th_new)
             bot.configure(height=bh_new)
-            f_ent = max(12, round(13 * s))
-            f_pr = max(17, round(19 * s))
-            f_gr = max(10, round(12 * s))
-            f_pin = max(8, round(8 * (0.5 + 0.5 * s)))
-            f_sm = max(9, round(9 * (0.45 + 0.55 * s)))
-            f_md = max(10, round(10 * (0.45 + 0.55 * s)))
+            s = max(0.92, min(1.85, bh_cur / 113.0))
+            step = max(0, min(6, round((s - 1.0) * 7.5)))
+            f_ent = 13 + step
+            f_pr = 19 + round(step * 1.2)
+            f_gr = 12 + round(step * 0.65)
+            f_pin = 8 + round(step * 0.45)
+            f_sm = 9 + round(step * 0.55)
+            f_md = 10 + round(step * 0.6)
+            sig = (f_ent, f_pr, f_gr, f_pin, f_sm, f_md)
+            if sig == last_font_sig[0]:
+                return
+            last_font_sig[0] = sig
             cur_f_sm[0] = f_sm
             font_k_meas.configure(size=f_sm)
             font_t_meas.configure(size=f_sm)
             ent.configure(font=(f_reg, f_ent))
             ph.configure(font=(f_reg, f_ent))
             prompt.configure(font=(f_med, f_pr))
+            prompt.pack_configure(pady=(0, max(2, round(4 * (f_pr / 19.0)))))
             drag_grip.configure(font=(f_reg, f_gr))
             pin_lbl.configure(font=(f_semi, f_pin))
             help_btn.configure(font=(f_semi, f_sm))
@@ -2206,6 +2248,22 @@ def _ui_loop():
                 pass
 
         drag_st = {"x": 0, "y": 0, "moved": False}
+        drag_pend = [None]
+        drag_job = [None]
+
+        def flush_drag():
+            drag_job[0] = None
+            pt = drag_pend[0]
+            drag_pend[0] = None
+            if pt is None:
+                return
+            nx, ny = pt
+            bw_c, bh_c = bar_rect[2], bar_rect[3]
+            if nx != bar_rect[0] or ny != bar_rect[1]:
+                bar_rect[0], bar_rect[1] = nx, ny
+                drag_st["moved"] = True
+                root.geometry(f"{bw_c}x{bh_c}+{nx}+{ny}")
+                avoid_note_overlap()
 
         def start_bar_drag(e):
             bar_busy[0] = True
@@ -2219,13 +2277,19 @@ def _ui_loop():
             bw_c, bh_c = bar_rect[2], bar_rect[3]
             nx = max(8, min(sw - bw_c - 8, e.x_root - drag_st["x"]))
             ny = max(8, min(sh - bh_c - 8, e.y_root - drag_st["y"]))
-            if nx != bar_rect[0] or ny != bar_rect[1]:
-                bar_rect[0], bar_rect[1] = nx, ny
-                drag_st["moved"] = True
-                root.geometry(f"{bw_c}x{bh_c}+{nx}+{ny}")
-                avoid_note_overlap()
+            drag_pend[0] = (nx, ny)
+            if drag_job[0] is None:
+                drag_job[0] = root.after_idle(flush_drag)
 
         def end_bar_drag(_e=None):
+            if drag_job[0] is not None:
+                try:
+                    root.after_cancel(drag_job[0])
+                except Exception:
+                    pass
+                drag_job[0] = None
+            if drag_pend[0] is not None:
+                flush_drag()
             bar_busy[0] = False
             btn_was_down[0] = False
             if drag_st["moved"]:
@@ -2267,11 +2331,31 @@ def _ui_loop():
             w.bind("<ButtonRelease-1>", end_bar_drag)
 
         rsz_st = {"mode": "", "rx": 0, "ry": 0, "x": 0, "y": 0, "w": 0, "h": 0, "moved": False}
+        rsz_pend = [None]
+        rsz_job = [None]
+
+        def flush_resize():
+            rsz_job[0] = None
+            st = rsz_pend[0]
+            rsz_pend[0] = None
+            if st is None:
+                return
+            nx, ny, nw_c, nh_c = st
+            if (nx, ny, nw_c, nh_c) == (bar_rect[0], bar_rect[1], bar_rect[2], base_h[0]):
+                return
+            base_h[0] = nh_c
+            bar_rect[0], bar_rect[1], bar_rect[2] = nx, ny, nw_c
+            rsz_st["moved"] = True
+            apply_bar_scale(nw_c, nh_c)
+            relayout_hints(nw_c)
+            if help_open[0]:
+                rebuild_help(nw_c)
+            apply_bar_geometry()
+            avoid_note_overlap()
 
         def start_resize(mode: str, e):
             bar_busy[0] = True
-            if "b" in mode and help_open[0]:
-                set_help_open(False)
+            rsz_pend[0] = None
             rsz_st.update(mode=mode, rx=e.x_root, ry=e.y_root, x=bar_rect[0], y=bar_rect[1], w=bar_rect[2], h=base_h[0], moved=False)
 
         def do_resize(e):
@@ -2288,23 +2372,31 @@ def _ui_loop():
                 nw_c = max(MIN_W, min(MAX_W, min(right - 8, rsz_st["w"] - dx)))
                 nx = right - nw_c
             if "b" in m:
-                nh_c = max(MIN_H, min(MAX_H, min(sh - ny - 8, rsz_st["h"] + dy)))
-            if (nx, ny, nw_c, nh_c) != (bar_rect[0], bar_rect[1], bar_rect[2], base_h[0]):
-                base_h[0] = nh_c
-                bar_rect[0], bar_rect[1], bar_rect[2] = nx, ny, nw_c
-                rsz_st["moved"] = True
-                apply_bar_scale(nw_c, nh_c)
-                relayout_hints(nw_c)
+                max_bh = MAX_H
                 if help_open[0]:
-                    rebuild_help(nw_c)
-                    help_box.update_idletasks()
-                    rows = (len(HELP_ITEMS) + help_cols[0] - 1) // help_cols[0]
-                    hh = max(help_grid.winfo_reqheight() + 6, rows * (cur_f_sm[0] * 3 + 14) + 16)
-                    help_h[0] = min(hh, max(160, sh - base_h[0] - 24))
-                apply_bar_geometry()
-                avoid_note_overlap()
+                    max_bh = min(MAX_H, max(MIN_H, sh - ny - help_h[0] - 12))
+                nh_c = max(MIN_H, min(max_bh, min(sh - ny - 8, rsz_st["h"] + dy)))
+            rsz_pend[0] = (nx, ny, nw_c, nh_c)
+            if rsz_job[0] is None:
+                rsz_job[0] = root.after_idle(flush_resize)
 
         def end_resize(_e=None):
+            if rsz_job[0] is not None:
+                try:
+                    root.after_cancel(rsz_job[0])
+                except Exception:
+                    pass
+                rsz_job[0] = None
+            if rsz_pend[0] is not None:
+                flush_resize()
+            if help_open[0]:
+                help_box.update_idletasks()
+                req_h = help_grid.winfo_reqheight() + 8
+                hh = min(max(req_h, calc_help_height(help_cols[0], cur_f_sm[0])), max(160, sh - base_h[0] - 24))
+                if hh != help_h[0]:
+                    help_h[0] = hh
+                    apply_bar_geometry()
+                    avoid_note_overlap()
             bar_busy[0] = False
             btn_was_down[0] = False
             rsz_st["mode"] = ""
