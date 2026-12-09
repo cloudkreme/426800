@@ -2124,9 +2124,10 @@ function comboOf(e) {                               // ubah kejadian tombol jadi
   parts.push(key); return parts.join('+');
 }
 // ---------- shortcut OCR: global lewat bridge Python, disinkronkan ke bridge.py (config.json) ----------
-const OCR_DEFS = [{ id: 'scan', label: 'Scan OCR', def: '\\' }, { id: 'region', label: 'Pilih Area OCR', def: "'" }, { id: 'scan_ban', label: 'Scan Ban', def: ']' }, { id: 'region_ban', label: 'Pilih Area Ban', def: '[' }, { id: 'cmd', label: 'Command Palette', def: 'ctrl+k' }, { id: 'cmd_pin', label: 'Always On Top Command Palette', def: 'ctrl+alt+t' }, { id: 'cmd_focus', label: 'Fokus Command Palette', def: 'tab' }];
+const OCR_DEFS = [{ id: 'scan', label: 'Scan OCR', def: '\\' }, { id: 'region', label: 'Pilih Area OCR', def: "'" }, { id: 'scan_ban', label: 'Scan Ban', def: ']' }, { id: 'region_ban', label: 'Pilih Area Ban', def: '[' }, { id: 'cmd', label: 'Command Palette', def: 'ctrl+k' }, { id: 'cmd_pin', label: 'Always On Top Command Palette', def: 'alt+t' }, { id: 'cmd_focus', label: 'Fokus Command Palette', def: 'tab' }];
 const OCR_MC = {};
-let OCR = Object.assign({ scan: '\\', region: "'", scan_ban: ']', region_ban: '[', cmd: 'ctrl+k', cmd_pin: 'ctrl+alt+t', cmd_focus: 'tab' }, lsGet('wh_ocrkeys_v1', {})), OCR_REC = null, OCR_PEND = false, OCR_MODS = new Set(), OCR_T = 0;
+let OCR = Object.assign({ scan: '\\', region: "'", scan_ban: ']', region_ban: '[', cmd: 'ctrl+k', cmd_pin: 'alt+t', cmd_focus: 'tab' }, lsGet('wh_ocrkeys_v1', {})), OCR_REC = null, OCR_PEND = false, OCR_MODS = new Set(), OCR_T = 0;
+if (OCR.cmd_pin === 'ctrl+alt+t') { OCR.cmd_pin = 'alt+t'; lsSet('wh_ocrkeys_v1', OCR); }
 const ocrFmt = h => (h || '').split('+').map(p => p.length === 1 ? p.toUpperCase() : p.split(' ').map(w => w.replace(/^./, c => c.toUpperCase())).join(' ')).join('+');
 const OCR_MODN = { Control: 'ctrl', Alt: 'alt', Shift: 'shift', Meta: 'windows' }, OCR_ORD = ['ctrl', 'alt', 'shift', 'windows'];
 const OCR_CODES = { Backslash: '\\', Slash: '/', Period: '.', Comma: ',', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', Space: 'space', Enter: 'enter', Tab: 'tab', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end', PageUp: 'page up', PageDown: 'page down', Insert: 'insert' };
@@ -2438,7 +2439,7 @@ const BR_LOG = [
     'Kirim kejelasan per huruf dan tingkat kesepakatan baca ulang agar awalan baru 0 solve tidak salah dikoreksi',
     'Pengaman game Roblox: abaikan shortcut scan di luar Roblox, cek kotak putih awalan game, dan opsi Hanya di game Roblox di popup Bridge',
     'Deteksi geometris khusus awalan huruf I/II/III agar tidak terbaca tunggal oleh OCR',
-    'Overlay Command Palette terpadu (Ctrl+K di web maupun Roblox, Always On Top Ctrl+Alt+T, autofokus Tab, font Inter, highlight NLP, tetap bisa scan saat mengetik)'] },
+    'Overlay Command Palette terpadu (Ctrl+K di web maupun Roblox, Always On Top Alt+T, autofokus Tab, font Inter, highlight NLP, tetap bisa scan saat mengetik)'] },
   { v: '21', d: '2026-11-10', t: ['Scan pertama dan scan setelah jeda lama dibaca ulang sampai dua bacaan sama'] },
   { v: '20', d: '2026-11-09', t: ['Area scan awalan dan ban melebar saat teks terpotong di tepi', 'Gambar Scan terakhir ban memakai area yang sudah diperluas'] },
   { v: '19', d: '2026-11-09', t: ['Scan yang hasilnya sama dengan sebelumnya ditangkap ulang sampai 1 detik'] },
@@ -6728,17 +6729,29 @@ notesBadgeSync();
 // ================================ Command Palette NLP (Todoist-style, Ctrl+K) ================================
 const CMD_CONN = new Set(['dan', 'sama', 'serta', 'atau', 'juga', 'yang', 'dong', 'nih', 'deh', 'aja']);
 const CMD_EXAMPLES = [
-  { ico: 'check_circle', col: '#3dffb0', title: 'Valid', sh: 'v', ex: 'v zv qw', fill: 'v ' },
-  { ico: 'playlist_add', col: '#ffcc44', title: 'Trap', sh: 't', ex: 't zv tiga', fill: 't ' },
-  { ico: 'block', col: '#ff5f7e', title: 'Blacklist', sh: 'b', ex: 'b zx qw', fill: 'b ' },
-  { ico: 'lock_open', col: '#60a5fa', title: 'Lepas BL', sh: 'unb', ex: 'unb zx', fill: 'unb ' },
-  { ico: 'menu_book', col: '#a78bfa', title: 'Kamus', sh: 'k', ex: 'k abcd', fill: 'k ' },
-  { ico: 'sticky_note_2', col: '#38bdf8', title: 'Catatan', sh: 'n', ex: 'n lawan ban il', fill: 'n ' },
-  { ico: 'gavel', col: '#ff9f43', title: 'Ban', sh: 'bk / bl', ex: 'bl ng il', fill: 'bl ' },
-  { ico: 'do_not_disturb_on', col: '#ff9f43', title: 'Limit Brutal', sh: 'limit', ex: 'ii limit', fill: ' limit' },
+  { ico: 'check_circle', col: '#3dffb0', title: 'Tambah Trap Valid', sh: 'v', ex: 'v zv qw', fill: 'v ' },
+  { ico: 'playlist_add', col: '#ffcc44', title: 'Tambah Trap ke Grup', sh: 't', ex: 't zv tiga', fill: 't ' },
+  { ico: 'block', col: '#ff5f7e', title: 'Blacklist Trap', sh: 'b', ex: 'b zx qw', fill: 'b ' },
+  { ico: 'lock_open', col: '#60a5fa', title: 'Whitelist Trap', sh: 'unb', ex: 'unb zx · whitelist zx', fill: 'unb ' },
+  { ico: 'menu_book', col: '#a78bfa', title: 'Tambah Kata', sh: 'k', ex: 'k abcd', fill: 'k ' },
+  { ico: 'sticky_note_2', col: '#38bdf8', title: 'Note', sh: 'n', ex: 'n lawan ban il', fill: 'n ' },
+  { ico: 'gavel', col: '#ff9f43', title: 'Ban', sh: 'ban', ex: 'ban ii · aku ng · lawan il', fill: 'ban ' },
+  { ico: 'delete_outline', col: '#ff5f7e', title: 'Hapus', sh: 'hapus', ex: 'hapus ban / kata / trap', fill: 'hapus ' },
+  { ico: 'do_not_disturb_on', col: '#ff9f43', title: 'Limit Brutal', sh: 'limit', ex: 'ii limit · unlimit ii', fill: ' limit' },
+  { ico: 'tune', col: '#ffcc44', title: 'Ganti Mode', sh: 'mode', ex: 'normal · brutal · ranked 7', fill: 'ranked ' },
+  { ico: 'swap_horiz', col: '#3dffb0', title: 'Giliran Pertama', sh: 'pertama', ex: 'aku pertama · lawan pertama', fill: 'aku pertama' },
+  { ico: 'restart_alt', col: '#ff9f43', title: 'Reset / Preset', sh: 'reset', ex: 'reset · preset <nama> · \escape', fill: 'reset' },
 ];
+const CMD_BAN_PROSE = new Set([
+  'suka', 'spam', 'sering', 'main', 'pake', 'pakai', 'selalu', 'lagi', 'baru', 'bisa', 'gak', 'ga',
+  'nggak', 'ngga', 'tidak', 'tdk', 'ada', 'punya', 'kalah', 'menang', 'hati', 'awas', 'takut', 'bingung',
+  'lupa', 'mati', 'hidup', 'mau', 'coba', 'udah', 'sudah', 'belum', 'jangan', 'harus', 'perlu', 'kalau',
+  'kalo', 'pas', 'saat', 'waktu', 'tadi', 'nanti', 'besok', 'terus', 'sangat', 'banget', 'parah', 'jago',
+  'noob', 'cepat', 'lambat', 'lama', 'susah', 'gampang', 'mudah', 'bagus', 'jelek', 'kayak', 'kaya',
+  'seperti', 'ambil', 'kasih', 'buat', 'bikin', 'masuk', 'keluar', 'cari', 'lihat', 'tahu', 'tau',
+]);
 let CMD_HIST = (lsGet('wh_cmdhist_v1', []) || []).slice(0, 6);
-let CMD_SEL = -1, CMD_SUGS = [];
+let CMD_SEL = -1, CMD_SUGS = [], CMD_HELP_OPEN = false;
 function cmdHistPush(q) {
   const t = q.trim(); if (!t) return;
   CMD_HIST = [t, ...CMD_HIST.filter(x => x !== t)].slice(0, 6);
@@ -6823,17 +6836,17 @@ function cmdParse(raw) {
   if ((m = trimmed.match(/^(n|note|notes|catatan|catat|memo)\s*[:\-]?\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#38bdf8');
     const body = m[2].trim();
-    return { kind: 'note', ok: !!body, text: body, badge: 'Catatan', color: '#38bdf8', title: body, sub: '+ deskripsi match · always on top', chips: [], spans };
+    return { kind: 'note', ok: !!body, text: body, badge: 'Note', color: '#38bdf8', title: body, sub: '+ deskripsi match · always on top', chips: [], spans };
   }
-  if (/^(?:n|note|notes|catatan|memo|(?:buka|lihat)\s+catatan)$/i.test(trimmed)) {
+  if (/^(?:n|note|notes|catatan|memo|(?:buka|lihat)\s+(?:catatan|note))$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#38bdf8');
-    return { kind: 'openNotes', ok: true, badge: 'Catatan', color: '#38bdf8', title: 'Buka Catatan', sub: `${NOTES.filter(x => !x.done).length}/${NOTES.length}`, chips: [], spans };
+    return { kind: 'openNotes', ok: true, badge: 'Note', color: '#38bdf8', title: 'Buka Note', sub: `${NOTES.filter(x => !x.done).length}/${NOTES.length}`, chips: [], spans };
   }
 
-  // 2) Escape awal \ -> paksa jadi catatan (bukan shortcut)
+  // 2) Escape awal \ -> paksa jadi note (bukan shortcut)
   if (trimmed.startsWith('\\') && trimmed.length > 1) {
     const body = cmdUnescape(trimmed.slice(1)).trim();
-    if (body) return { kind: 'note', escaped: true, ok: true, text: body, badge: 'Catatan', color: '#38bdf8', title: body, sub: '+ deskripsi match · always on top', chips: [], spans: [] };
+    if (body) return { kind: 'note', escaped: true, ok: true, text: body, badge: 'Note', color: '#38bdf8', title: body, sub: '+ deskripsi match · always on top', chips: [], spans: [] };
   }
 
   // 3) Perintah tunggal: reset, putus rantai, simpan, buka daftar, mode, giliran pertama, ban, preset
@@ -6877,32 +6890,102 @@ function cmdParse(raw) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
     return { kind: 'first', side: 'opp', ok: true, badge: 'Giliran', color: '#ff9f43', title: 'Lawan Pertama', sub: 'tersimpan untuk match ini', chips: [], spans };
   }
-  if ((m = trimmed.match(/^(?:hapus|kosongkan|clear)\s+ban(?:\s+(lawan|opp|musuh|semua|all))?$/i))) {
-    const oppOnly = /^(lawan|opp|musuh)$/i.test(m[1] || '');
-    cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
-    return { kind: 'clearBan', oppOnly, ok: true, badge: 'Ban', color: '#ff9f43', title: oppOnly ? 'Kosongkan Ban Lawan' : 'Kosongkan Ban', sub: '', chips: [], spans };
-  }
   if ((m = trimmed.match(/^preset\s+(.+)$/i))) {
     const preObj = cmdFindPreset(cmdUnescape(m[1].trim()));
     cmdAddSpans(spans, lead, lead + trimmed.length, preObj ? '#c084fc' : '#ff5f7e');
     return { kind: 'preset', ok: !!preObj, presetId: preObj ? preObj.id : '', presetName: preObj ? preObj.name : '', badge: 'Preset', color: preObj ? '#c084fc' : '#ff5f7e', title: preObj ? preObj.name : `Preset “${m[1].trim()}” tidak ada`, sub: preObj ? `${preObj.groups.length} grup` : '', chips: [], spans };
   }
 
-  // 4) Lepas Blacklist (unb / unblacklist)
-  if ((m = trimmed.match(/^(unb|unblacklist|(?:lepas|hapus|keluarin|keluarkan|batal)\s+blacklist)\s+(.+)$/i))) {
+  // 4) Whitelist Trap (unb / unbl / unblacklist / whitelist / white / lepas blacklist)
+  if ((m = trimmed.match(/^(unb|unbl|unblacklist|whitelist|white|(?:lepas|hapus|keluarin|keluarkan|batal)\s+(?:bl|blacklist))\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
-    return { kind: 'unbl', ok: items.length > 0, items, badge: 'Lepas BL', color: '#60a5fa', title: items.join(', ') || '…', sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
+    return { kind: 'unbl', ok: items.length > 0, items, badge: 'Whitelist', color: '#60a5fa', title: items.join(', ') || '…', sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(lepas|hapus|keluarin|keluarkan)\s+(.+?)\s+((?:dari\s+)?blacklist)$/i))) {
+  if ((m = trimmed.match(/^(lepas|hapus|keluarin|keluarkan)\s+(.+?)\s+((?:dari\s+)?(?:bl|blacklist))$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
     cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#60a5fa');
-    if (items.length) return { kind: 'unbl', ok: true, items, badge: 'Lepas BL', color: '#60a5fa', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
+    if (items.length) return { kind: 'unbl', ok: true, items, badge: 'Whitelist', color: '#60a5fa', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
+  }
+
+  // 4b) Hapus spesifik: hapus ban <x>, hapus kata <x>, hapus trap <x>, hapus valid <x>, kosongkan ban
+  if ((m = trimmed.match(/^(?:hapus|kosongkan|clear)\s+ban(?:\s+(lawan|opp|musuh|semua|all))?$/i))) {
+    const oppOnly = /^(lawan|opp|musuh)$/i.test(m[1] || '');
+    cmdAddSpans(spans, lead, lead + trimmed.length, '#ff9f43');
+    return { kind: 'clearBan', oppOnly, ok: true, badge: 'Ban', color: '#ff9f43', title: oppOnly ? 'Kosongkan Ban Lawan' : 'Kosongkan Ban', sub: '', chips: [], spans };
+  }
+  if ((m = trimmed.match(/^(unban|(?:hapus|del|rm|buang|lepas)\s+(?:bk|banku|bl|ban(?:\s+(lawan|opp|musuh|aku|saya|me|kamu|ku))?))\s+(.+)$/i))) {
+    const head = m[1].toLowerCase();
+    const side = /\b(bl|lawan|opp|musuh)\b/.test(head) ? 'opp' : /\b(bk|banku|aku|saya|me|kamu|ku)\b/.test(head) ? 'me' : 'any';
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
+    const bodyStart = lead + trimmed.indexOf(m[3], m[1].length);
+    const toks = cmdTokSpans(m[3], bodyStart, 2, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
+    return { kind: 'delBan', side, ok: items.length > 0, items, badge: 'Hapus Ban', color: '#ff5f7e', title: items.join(', ') || '…', sub: side === 'opp' ? 'dari ban lawan' : side === 'me' ? 'dari ban kamu' : 'dari daftar ban', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^((?:hapus|del|rm|buang)\s+(?:kata|word|kamus))\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 2, 40), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
+    const found = items.filter(w => WSET.has(w));
+    return { kind: 'delWord', ok: items.length > 0, items, found, badge: 'Hapus Kata', color: '#ff5f7e', title: items.join(', ') || '…', sub: found.length ? `${found.length} ada di kamus` : (items.length ? 'tidak ada di kamus' : ''), chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(unvalid|(?:hapus|del|rm|buang)\s+valid(?:\s+trap)?)\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
+    return { kind: 'delValid', ok: items.length > 0, items, badge: 'Hapus Valid', color: '#ff5f7e', title: items.join(', ') || '…', sub: '', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^((?:hapus|del|rm|buang)\s+trap)\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
+    const bodyOff = lead + trimmed.indexOf(m[2], m[1].length);
+    let work = m[2], presetSpec = '', grpSpec = '';
+    const tagSpans = [];
+    const preList = (PRE[GM] && PRE[GM].list) || [];
+    const preNames = preList.map(p => p.name).filter(Boolean);
+    const eraseWork = (s, e, kind, spec) => {
+      if (kind === 'pre') presetSpec = spec; else grpSpec = spec;
+      tagSpans.push({ kind, s: bodyOff + s, e: bodyOff + e });
+      work = work.slice(0, s) + ' '.repeat(e - s) + work.slice(e);
+    };
+    const atM = work.match(/(^|\s)@([^\s#@]+)/i);
+    if (atM && !(atM.index + atM[1].length > 0 && work[atM.index + atM[1].length - 1] === '\\')) {
+      const s = atM.index + atM[1].length;
+      eraseWork(s, s + atM[2].length + 1, 'pre', atM[2].trim());
+    } else {
+      const pm = cmdMatchNamedAfter(work, /(?:^|\s)preset\s+/i, preNames);
+      if (pm) eraseWork(pm.start + (/^\s/.test(work.slice(pm.start)) ? 1 : 0), pm.end, 'pre', pm.spec);
+    }
+    const preObj = cmdFindPreset(presetSpec);
+    const gNames = ((preObj && preObj.groups) || GROUPS).map(g => g.name).filter(Boolean);
+    const hm = work.match(/(^|\s)#([^\s#@]+)/i);
+    if (hm && !(hm.index + hm[1].length > 0 && work[hm.index + hm[1].length - 1] === '\\')) {
+      const s = hm.index + hm[1].length;
+      eraseWork(s, s + hm[2].length + 1, 'grp', hm[2].trim());
+    } else {
+      const gm = cmdMatchNamedAfter(work, /(?:^|\s)(?:dari\s+)?grup\s+/i, gNames) || cmdMatchNamedAfter(work, /(?:^|\s)dari\s+/i, gNames);
+      if (gm) eraseWork(gm.start + (/^\s/.test(work.slice(gm.start)) ? 1 : 0), gm.end, 'grp', gm.spec);
+    }
+    const grpObj = grpSpec && preObj ? cmdFindGroup(preObj, grpSpec) : null;
+    tagSpans.forEach(t => cmdAddSpans(spans, t.s, t.e, t.kind === 'pre' ? '#c084fc' : '#ffcc44'));
+    const toks = cmdTokSpans(work, bodyOff, 1, MAXABS[GM]), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
+    const err = presetSpec && !preObj ? `Preset “${presetSpec}” tidak ada` : grpSpec && !grpObj ? `Grup “${grpSpec}” tidak ada` : !items.length ? '…' : '';
+    return {
+      kind: 'delTrap', ok: !err && items.length > 0, items,
+      presetId: preObj ? preObj.id : '', groupIdx: grpObj ? grpObj.idx : null,
+      badge: 'Hapus Trap', color: '#ff5f7e',
+      title: err || (grpObj ? `${items.join(', ')} ← ${grpObj.name}` : items.join(', ')),
+      sub: err ? '' : (grpObj ? '' : 'dari semua grup di preset aktif'),
+      chips: items, spans
+    };
   }
 
   // 5) Valid (v / valid)
@@ -6922,7 +7005,7 @@ function cmdParse(raw) {
     if (items.length) return { kind: 'valid', ok: true, items, badge: 'Valid', color: '#3dffb0', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
   }
 
-  // 6) Ban Kamu (bk / banku / ban kamu) & Ban Lawan (bl / ban lawan) — SEBELUM blacklist b!
+  // 6) Ban Universal (ban <x>) + Ban Kamu (bk / banku / ban kamu / aku <x>) + Ban Lawan (bl / ban lawan / lawan <x>)
   if ((m = trimmed.match(/^(bk|banku|bl|ban\s+(lawan|opp|musuh|aku|saya|me|kamu|ku))\s+(.+)$/i))) {
     const h = m[1].toLowerCase(), side = (h === 'bl' || /^(lawan|opp|musuh)$/i.test(m[2] || '')) ? 'opp' : 'me';
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff9f43');
@@ -6930,6 +7013,30 @@ function cmdParse(raw) {
     const toks = cmdTokSpans(m[3], bodyStart, 2, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff9f43'));
     return { kind: 'ban', side, ok: items.length > 0, items, badge: side === 'opp' ? 'Ban Lawan' : 'Ban Kamu', color: '#ff9f43', title: items.join(', ') || '…', sub: '', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(ban)\s+(.+)$/i))) {
+    cmdAddSpans(spans, lead, lead + m[1].length, '#ff9f43');
+    const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+    const toks = cmdTokSpans(m[2], bodyStart, 2, 7), items = [...new Set(toks.map(x => x.w))];
+    toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff9f43'));
+    return { kind: 'ban', side: 'any', ok: items.length > 0, items, badge: 'Ban', color: '#ff9f43', title: items.join(', ') || '…', sub: 'tambah ke daftar ban', chips: items, spans };
+  }
+  if ((m = trimmed.match(/^(aku|lawan)\s+(.+)$/i))) {
+    const rawParts = m[2].trim().split(/[\s,;+]+/).filter(Boolean);
+    const okParts = rawParts.length > 0 && rawParts.every(w => {
+      const lw = w.toLowerCase();
+      return CMD_CONN.has(lw) || (/^\\?[a-zA-Z]{2,7}$/.test(w) && !CMD_BAN_PROSE.has(lw));
+    });
+    if (okParts) {
+      const side = m[1].toLowerCase() === 'lawan' ? 'opp' : 'me';
+      const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
+      const toks = cmdTokSpans(m[2], bodyStart, 2, 7), items = [...new Set(toks.map(x => x.w))];
+      if (items.length) {
+        cmdAddSpans(spans, lead, lead + m[1].length, '#ff9f43');
+        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff9f43'));
+        return { kind: 'ban', side, ok: true, items, badge: side === 'opp' ? 'Ban Lawan' : 'Ban Kamu', color: '#ff9f43', title: items.join(', '), sub: '', chips: items, spans };
+      }
+    }
   }
 
   // 7) Blacklist (b / blacklist)
@@ -7060,6 +7167,17 @@ function cmdParse(raw) {
       }
     }
   }
+  if ((m = trimmed.match(/^(.+?)\s+(whitelist|white|unblacklist)$/i)) && !/\\(?:whitelist|white|unblacklist)\b/i.test(m[2])) {
+    const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
+    if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^\\?[a-zA-Z]{1,7}$/.test(w))) {
+      const toks = cmdTokSpans(m[1], lead, 1, 7), items = [...new Set(toks.map(x => x.w))];
+      if (items.length) {
+        toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#60a5fa'));
+        cmdAddSpans(spans, lead + trimmed.length - m[2].length, lead + trimmed.length, '#60a5fa');
+        return { kind: 'unbl', ok: true, items, badge: 'Whitelist', color: '#60a5fa', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
+      }
+    }
+  }
   if ((m = trimmed.match(/^(.+?)\s+(bisa\s+(?:spawn|muncul)|valid)$/i)) && !/\\(?:valid|spawn|muncul)\b/i.test(m[2])) {
     const rawParts = m[1].trim().split(/[\s,;+]+/).filter(Boolean);
     if (rawParts.length > 0 && rawParts.every(w => CMD_CONN.has(w.toLowerCase()) || /^\\?[a-zA-Z]{1,7}$/.test(w))) {
@@ -7111,7 +7229,7 @@ function cmdParse(raw) {
 
   // 12) Fallback Catatan implisit
   const noteTxt = cmdUnescape(trimmed);
-  return { kind: 'note', implicit: true, ok: true, text: noteTxt, badge: 'Catatan', color: '#38bdf8', title: noteTxt, sub: '+ deskripsi match · always on top', chips: [], spans: [] };
+  return { kind: 'note', implicit: true, ok: true, text: noteTxt, badge: 'Note', color: '#38bdf8', title: noteTxt, sub: '+ deskripsi match · always on top', chips: [], spans: [] };
 }
 
 function cmdHighlight(raw, spans) {
@@ -7138,7 +7256,7 @@ function cmdExec(raw, fromBridge = false) {
   cmdHistPush(raw);
   if (p.kind === 'note') {
     noteAdd(p.text, true);
-    toast(`Catatan: ${p.text.slice(0, 42)}`);
+    toast(`Note: ${p.text.slice(0, 42)}`);
     return true;
   }
   if (p.kind === 'openNotes') { openNotes(); return true; }
@@ -7175,6 +7293,65 @@ function cmdExec(raw, fromBridge = false) {
     return true;
   }
   if (p.kind === 'clearBan') { if (p.oppOnly) banClearOpp(); else banClearAll(); return true; }
+  if (p.kind === 'delBan') {
+    const rm = new Set(p.items);
+    let removed = 0;
+    const sides = p.side === 'me' ? ['me'] : p.side === 'opp' ? ['opp'] : ['opp', 'me'];
+    sides.forEach(sk => {
+      const before = (BAN[sk] || []).filter(Boolean);
+      const after = before.filter(w => !rm.has(w));
+      removed += before.length - after.length;
+      BAN[sk] = after;
+    });
+    if (removed) {
+      banChanged();
+      if ($('banModal') && $('banModal').style.display === 'flex') banRender();
+      toast(removed === 1 ? `Ban “${p.items[0]}” dihapus` : `${removed} ban dihapus`);
+    } else toast(`“${p.items.join(', ')}” tidak ada di daftar ban`);
+    return true;
+  }
+  if (p.kind === 'delWord') {
+    const cSet = new Set(CUSTOM), bSet = new Set(BASE);
+    const rmC = p.items.filter(w => cSet.has(w)), rmB = p.items.filter(w => bSet.has(w));
+    if (!rmC.length && !rmB.length) { toast('Kata tidak ada di kamus'); return true; }
+    if (!CLOUD && (!ws || ws.readyState !== 1)) { toast('Bridge belum jalan'); return false; }
+    const ops = [];
+    if (rmC.length) ops.push({ tab: 'custom', remove: rmC, add: [] });
+    if (rmB.length) ops.push({ tab: 'base', remove: rmB, add: [] });
+    const cnt = new Set([...rmC, ...rmB]).size;
+    dbRun(ops, cnt === 1 ? `“${p.items[0]}” dihapus dari kamus` : `${cnt} kata dihapus dari kamus`);
+    return true;
+  }
+  if (p.kind === 'delValid') {
+    let removed = 0;
+    p.items.forEach(t => { if (VALIDM.delete(t)) removed++; });
+    if (removed) { validSave(); blRefresh(); toast(removed === 1 ? `“${p.items[0]}” dihapus dari Valid` : `${removed} trap dihapus dari Valid`); }
+    else toast('Tidak ada di daftar Valid');
+    return true;
+  }
+  if (p.kind === 'delTrap') {
+    const pre = (PRE[GM] && PRE[GM].list || []).find(x => x.id === p.presetId);
+    if (!pre) { toast('Preset tidak ditemukan'); return false; }
+    const rm = new Set(p.items);
+    let removed = 0, grpTouched = 0;
+    const targets = (p.groupIdx !== null && p.groupIdx !== undefined && pre.groups[p.groupIdx]) ? [pre.groups[p.groupIdx]] : pre.groups;
+    targets.forEach(g => {
+      const before = g.suffixes.length;
+      g.suffixes = g.suffixes.filter(s => !rm.has(s));
+      if (g.suffixes.length < before) { removed += before - g.suffixes.length; grpTouched++; }
+    });
+    if (removed) {
+      if (pre.id === PRE[GM].active) { GROUPS = pre.groups; changed(); } else saveGroups();
+      renderPresetBar();
+      toast(removed === 1 ? `Trap “${p.items[0]}” dihapus` : `${removed} trap dihapus dari ${grpTouched} grup`);
+      return true;
+    }
+    let rmV = 0;
+    p.items.forEach(t => { if (VALIDM.delete(t)) rmV++; });
+    if (rmV) { validSave(); blRefresh(); toast(`${rmV} trap dihapus dari Valid`); return true; }
+    toast(`Trap “${p.items.join(', ')}” tidak ditemukan`);
+    return true;
+  }
   if (p.kind === 'valid') {
     p.items.forEach(t => { VALIDM.delete(t); VALIDM.add(t); BL.delete(t); delete BL_HIT[t]; CONF[t] = Math.max(CONF[t] || 0, 1); });
     blHitSave(); validSave(); confSave(); blRefresh();
@@ -7190,7 +7367,7 @@ function cmdExec(raw, fromBridge = false) {
   if (p.kind === 'unbl') {
     p.items.forEach(t => { BL.delete(t); delete BL_HIT[t]; });
     blHitSave(); blRefresh();
-    toast(p.items.length === 1 ? `“${p.items[0]}” dilepas dari blacklist` : `${p.items.length} trap dilepas dari blacklist`);
+    toast(p.items.length === 1 ? `“${p.items[0]}” di-whitelist` : `${p.items.length} trap di-whitelist`);
     return true;
   }
   if (p.kind === 'word') {
@@ -7202,6 +7379,20 @@ function cmdExec(raw, fromBridge = false) {
     return true;
   }
   if (p.kind === 'ban') {
+    if (p.side === 'any') {
+      const curOpp = (BAN.opp || []).filter(Boolean), curMe = (BAN.me || []).filter(Boolean);
+      const have = new Set([...curOpp, ...curMe]);
+      let added = 0;
+      for (const w of p.items) {
+        if (have.has(w)) continue;
+        if (curOpp.length < BAN_SLOTS) { curOpp.push(w); have.add(w); added++; }
+        else if (curMe.length < BAN_SLOTS) { curMe.push(w); have.add(w); added++; }
+      }
+      BAN.opp = curOpp; BAN.me = curMe; banChanged();
+      if ($('banModal') && $('banModal').style.display === 'flex') banRender();
+      toast(added ? `${added} ban ditambahkan` : 'Ban sudah ada atau penuh');
+      return true;
+    }
     const cur = (BAN[p.side] || []).filter(Boolean);
     let added = 0;
     for (const w of p.items) { if (!cur.includes(w) && cur.length < BAN_SLOTS) { cur.push(w); added++; } }
@@ -7241,26 +7432,38 @@ function openCmd(forceWeb = false) {
   }
   const m = $('cmdModal'); if (!m) return;
   if (m.style.display === 'flex') { closeCmd(); return; }
-  $('cmdIn').value = ''; CMD_SEL = -1; cmdInput();
+  $('cmdIn').value = ''; CMD_SEL = -1; CMD_HELP_OPEN = false; cmdInput();
   m.style.display = 'flex';
   setTimeout(() => $('cmdIn').focus(), 20);
 }
-function closeCmd() { const m = $('cmdModal'); if (m) m.style.display = 'none'; }
+function closeCmd() { CMD_HELP_OPEN = false; const m = $('cmdModal'); if (m) m.style.display = 'none'; }
 function cmdScroll() { const hi = $('cmdHi'), inp = $('cmdIn'); if (hi && inp) hi.scrollLeft = inp.scrollLeft; }
 function cmdPickSug(i) {
   const s = CMD_SUGS[i]; if (!s) return;
   if (s.run) { closeCmd(); cmdExec(s.run); return; }
-  const inp = $('cmdIn'); inp.value = s.fill || ''; CMD_SEL = -1; cmdInput(); inp.focus();
+  const inp = $('cmdIn'); inp.value = s.fill || ''; CMD_SEL = -1; CMD_HELP_OPEN = false; cmdInput(); inp.focus();
   try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) { }
 }
-function cmdFill(v) { const inp = $('cmdIn'); if (!inp) return; inp.value = v; CMD_SEL = -1; cmdInput(); inp.focus(); }
+function cmdFill(v) { const inp = $('cmdIn'); if (!inp) return; inp.value = v; CMD_SEL = -1; CMD_HELP_OPEN = false; cmdInput(); inp.focus(); }
+function cmdToggleHelp() { CMD_HELP_OPEN = !CMD_HELP_OPEN; cmdInput(); }
 function cmdRenderSugs(raw, parsed) {
   const box = $('cmdList'); if (!box) return;
   const q = raw.trim().toLowerCase();
   CMD_SUGS = []; let html = '';
   if (!q) {
-    html += '<div class="cmdhints">' + CMD_EXAMPLES.slice(0, 7).map(ex => `<span onclick="cmdFill('${ex.fill}')" style="--hc:${ex.col}"><kbd>${ex.sh}</kbd>${ex.title}</span>`).join('') + '</div>';
-    if (CMD_HIST.length) {
+    const primary = CMD_EXAMPLES.slice(0, 7);
+    html += '<div style="display:flex;align-items:center;gap:14px;padding:10px 14px;border-top:1px solid var(--line);background:#000">'
+      + '<div style="display:flex;align-items:center;gap:18px;flex:1;overflow:hidden;white-space:nowrap">'
+      + primary.map(ex => `<span onclick="cmdFill('${ex.fill}')" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--mute);flex-shrink:0"><b style="color:${ex.col};font-weight:600">${ex.sh}</b>${ex.title}</span>`).join('')
+      + '</div>'
+      + `<button type="button" onclick="cmdToggleHelp()" title="Semua perintah" style="flex-shrink:0;width:24px;height:24px;border-radius:4px;border:1px solid ${CMD_HELP_OPEN ? '#3dffb0' : 'var(--line)'};background:${CMD_HELP_OPEN ? 'rgba(61,255,176,.14)' : '#0d0e13'};color:${CMD_HELP_OPEN ? '#3dffb0' : 'var(--mute)'};font-weight:600;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">?</button>`
+      + '</div>';
+    if (CMD_HELP_OPEN) {
+      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;padding:10px 14px 12px;border-top:1px solid var(--line);background:#07080b">'
+        + CMD_EXAMPLES.map(ex => `<div onclick="cmdFill('${ex.fill}')" style="display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:4px;cursor:pointer" onmouseenter="this.style.background='#12141c'" onmouseleave="this.style.background=''"><div style="display:flex;align-items:baseline;gap:7px;font-size:12px"><b style="color:${ex.col};font-weight:600">${ex.sh}</b><span style="color:var(--text)">${ex.title}</span></div><small style="color:var(--mute);font-size:11px">${esc(ex.ex)}</small></div>`).join('')
+        + '</div>';
+    }
+    if (CMD_HIST.length && !CMD_HELP_OPEN) {
       CMD_HIST.slice(0, 4).forEach(h => {
         const idx = CMD_SUGS.length, hp = cmdParse(h);
         CMD_SUGS.push({ run: h, fill: h });
@@ -7288,6 +7491,7 @@ function cmdMark() { document.querySelectorAll('#cmdList .cmdrow').forEach(b => 
 function cmdInput() {
   const inp = $('cmdIn'), hi = $('cmdHi'), prev = $('cmdPrev'), card = $('cmdCard'); if (!inp) return;
   const raw = inp.value, p = cmdParse(raw);
+  if (raw.trim()) CMD_HELP_OPEN = false;
   const col = p.color || '#3dffb0';
   if (card) card.style.setProperty('--pc', col);
   if (hi) { hi.innerHTML = cmdHighlight(raw, p.spans); cmdScroll(); }

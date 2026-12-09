@@ -152,7 +152,7 @@ def _allowed_origins() -> list:
         if u.scheme and u.netloc:
             out.append(f"{u.scheme}://{u.netloc}")
     return out
-HOTKEYS = {"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k", "cmd_pin": "ctrl+alt+t", "cmd_focus": "tab"}   # bisa diubah dari web (menu Shortcuts), disimpan di config.json
+HOTKEYS = {"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k", "cmd_pin": "alt+t", "cmd_focus": "tab"}   # bisa diubah dari web (menu Shortcuts), disimpan di config.json
 _hk_handles: dict = {}
 hk_paused = False   # web sedang merekam shortcut baru: jangan picu scan / pilih area
 
@@ -265,6 +265,13 @@ def load_config():
             for k in HOTKEYS:
                 if isinstance(hk.get(k), str) and hk[k].strip():
                     HOTKEYS[k] = hk[k].strip().lower()
+        if HOTKEYS.get("cmd_pin") == "ctrl+alt+t":
+            HOTKEYS["cmd_pin"] = "alt+t"
+            if CONFIG.exists():
+                try:
+                    save_config()
+                except Exception:
+                    pass
 
 
 def save_config():
@@ -1474,7 +1481,7 @@ def _mix_hex(c1: str, c2: str, t: float) -> str:
 
 
 def _fmt_hk(hk_str: str) -> str:
-    return "+".join(p.upper() if len(p) == 1 else p.title() for p in (hk_str or "ctrl+alt+t").split("+"))
+    return "+".join(p.upper() if len(p) == 1 else p.title() for p in (hk_str or "alt+t").split("+"))
 
 
 def do_cmd_overlay():
@@ -1574,7 +1581,7 @@ def _ui_loop():
         prompt = tk.Label(top_in, text="›", bg=C_CARD, fg=C_OK, font=(f_med, 19), pady=0, cursor="fleur")
         prompt.pack(side="left", padx=(0, 10), pady=(0, 4))
 
-        pin_hk = [_fmt_hk(HOTKEYS.get("cmd_pin", "ctrl+alt+t"))]
+        pin_hk = [_fmt_hk(HOTKEYS.get("cmd_pin", "alt+t"))]
         pin_wrap = tk.Frame(top_in, bg=C_LINE, padx=1, pady=1, cursor="hand2")
         pin_wrap.pack(side="right", padx=(10, 0))
         pin_lbl = tk.Label(pin_wrap, text=f"Pin · {pin_hk[0]}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 8), padx=8, pady=3, cursor="hand2")
@@ -1595,42 +1602,197 @@ def _ui_loop():
         tk.Frame(box, bg=C_LINE, height=1).pack(fill="x")
 
         bot = tk.Frame(box, bg=C_BG, height=bot_h)
-        bot.pack(fill="both", expand=True)
+        bot.pack(fill="x")
         bot.pack_propagate(False)
 
         hints = tk.Frame(bot, bg=C_BG)
         hints.pack(fill="x", expand=True, padx=16)
         HINT_ITEMS = [
-            ("v", "Valid", "#3dffb0", "v "),
-            ("t", "Trap", "#ffcc44", "t "),
-            ("b", "Blacklist", "#ff5f7e", "b "),
-            ("unb", "Lepas BL", "#60a5fa", "unb "),
-            ("k", "Kamus", "#a78bfa", "k "),
-            ("n", "Catatan", "#38bdf8", "n "),
-            ("bk/bl", "Ban", "#ff9f43", "bl "),
+            ("v", "Tambah Trap Valid", "#3dffb0", "v "),
+            ("t", "Tambah Trap ke Grup", "#ffcc44", "t "),
+            ("b", "Blacklist Trap", "#ff5f7e", "b "),
+            ("unb", "Whitelist Trap", "#60a5fa", "unb "),
+            ("k", "Tambah Kata", "#a78bfa", "k "),
+            ("n", "Note", "#38bdf8", "n "),
+            ("ban", "Ban", "#ff9f43", "ban "),
+        ]
+        HELP_ITEMS = [
+            ("v", "Tambah Trap Valid", "v zv, qx", "#3dffb0", "v "),
+            ("t", "Tambah Trap ke Grup", "t zv #1 · t zv grup tiga", "#ffcc44", "t "),
+            ("b", "Blacklist Trap", "b zv, qx", "#ff5f7e", "b "),
+            ("unb / white", "Whitelist Trap", "unb zv · white zv", "#60a5fa", "unb "),
+            ("k / tambah", "Tambah Kata", "k abcd, efgh", "#a78bfa", "k "),
+            ("n / note", "Note", "n lawan suka akhiran e", "#38bdf8", "n "),
+            ("ban / aku / lawan", "Ban", "ban inae · aku ii · lawan ng", "#ff9f43", "ban "),
+            ("hapus ...", "Hapus Ban / Kata / Trap", "hapus ban inae · hapus kata x", "#ff5f7e", "hapus "),
+            ("limit", "Limit Akhiran (Brutal)", "ii limit · lepas limit ii", "#ff9f43", "limit "),
+            ("normal / brutal / ranked", "Ganti Mode", "brutal · normal · ranked", "#a78bfa", "brutal"),
+            ("aku / lawan pertama", "Giliran Pertama", "aku pertama · lawan pertama", "#3dffb0", "aku pertama"),
+            ("reset / preset / \\", "Lainnya", "reset · preset baru · \\v teks", "#7b8094", "reset"),
         ]
 
+        help_open = [False]
+        help_cols = [0]
+        help_h = [0]
+        base_h = [bh]
+        cur_f_sm = [9]
+        font_k_meas = tkfont.Font(root=root, family=f_semi, size=9)
+        font_t_meas = tkfont.Font(root=root, family=f_reg, size=9)
+
         def fill_sh(prefix: str):
+            if help_open[0]:
+                set_help_open(False)
             ent.delete("1.0", "end")
             ent.insert("1.0", prefix)
             ent.focus_set()
             on_change()
 
+        help_wrap = tk.Frame(hints, bg=C_LINE, padx=1, pady=1, cursor="hand2")
+        help_wrap.pack(side="right", padx=(14, 0))
+        help_btn = tk.Label(help_wrap, text="?", bg=C_CARD, fg=C_MUTE, font=(f_semi, 9), padx=7, pady=2, cursor="hand2")
+        help_btn.pack()
+
+        hints_row = tk.Frame(hints, bg=C_BG)
+        hints_row.pack(side="left", fill="x", expand=True)
+
         hint_kbs = []
         hint_txs = []
+        hint_entries = []
         for sh_k, lbl, col, pf in HINT_ITEMS:
-            item = tk.Frame(hints, bg=C_BG, cursor="hand2")
-            item.pack(side="left", padx=(0, 10))
-            kb_wrap = tk.Frame(item, bg=_mix_hex(col, C_LINE, 0.45), padx=1, pady=1, cursor="hand2")
-            kb_wrap.pack(side="left", padx=(0, 5))
-            kb = tk.Label(kb_wrap, text=sh_k, bg=_mix_hex(col, C_CARD, 0.14), fg=col, font=(f_semi, 9), padx=6, pady=2, cursor="hand2")
-            kb.pack()
-            tx = tk.Label(item, text=lbl, bg=C_BG, fg=C_MUTE, font=(f_reg, 9), cursor="hand2")
+            item = tk.Frame(hints_row, bg=C_BG, cursor="hand2")
+            kb = tk.Label(item, text=sh_k, bg=C_BG, fg=col, font=(f_semi, 9), padx=0, pady=2, cursor="hand2")
+            kb.pack(side="left", padx=(0, 6))
+            tx = tk.Label(item, text=lbl, bg=C_BG, fg=C_MUTE, font=(f_reg, 9), padx=0, pady=2, cursor="hand2")
             tx.pack(side="left")
             hint_kbs.append(kb)
             hint_txs.append(tx)
-            for w in (item, kb_wrap, kb, tx):
+            hint_entries.append((item, sh_k, lbl))
+            for w in (item, kb, tx):
                 w.bind("<Button-1>", lambda _e, v=pf: fill_sh(v))
+                w.bind("<Enter>", lambda _e, t=tx: t.configure(fg=C_TEXT))
+                w.bind("<Leave>", lambda _e, t=tx: t.configure(fg=C_MUTE))
+
+        def relayout_hints(bw_cur: int):
+            avail = max(140, bw_cur - 34 - 44)
+            used_w = 0
+            gap = 22
+            for idx, (item, sh_k, lbl) in enumerate(hint_entries):
+                iw = font_k_meas.measure(sh_k) + 6 + font_t_meas.measure(lbl) + 2
+                if idx == 0 or used_w + iw <= avail:
+                    item.pack(side="left", padx=(0, gap))
+                    used_w += iw + gap
+                else:
+                    item.pack_forget()
+
+        relayout_hints(bar_rect[2])
+
+        help_div = tk.Frame(box, bg=C_LINE, height=1)
+        help_box = tk.Frame(box, bg="#07080b", bd=0, highlightthickness=0)
+        help_grid = tk.Frame(help_box, bg="#07080b", padx=12, pady=8)
+        help_grid.pack(fill="both", expand=True)
+        help_built_font = [0]
+
+        def calc_help_cols(bw_cur: int) -> int:
+            return 3 if bw_cur >= 920 else (2 if bw_cur >= 600 else 1)
+
+        def sync_help_btn():
+            if help_open[0]:
+                help_wrap.configure(bg=_mix_hex(C_OK, C_LINE, 0.55))
+                help_btn.configure(bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
+            else:
+                help_wrap.configure(bg=C_LINE)
+                help_btn.configure(bg=C_CARD, fg=C_MUTE)
+
+        def rebuild_help(bw_cur: int, force: bool = False):
+            cols = calc_help_cols(bw_cur)
+            f_sm_c = cur_f_sm[0]
+            f_xs_c = max(8, f_sm_c - 1)
+            if not force and cols == help_cols[0] and f_sm_c == help_built_font[0]:
+                return
+            help_cols[0] = cols
+            help_built_font[0] = f_sm_c
+            for ch in help_grid.winfo_children():
+                ch.destroy()
+            for c in range(3):
+                help_grid.grid_columnconfigure(c, weight=0, uniform="")
+            for c in range(cols):
+                help_grid.grid_columnconfigure(c, weight=1, uniform="hc")
+            hbg = "#07080b"
+            for i, (sh_k, lbl, ex, col, pf) in enumerate(HELP_ITEMS):
+                r, c = divmod(i, cols)
+                cell = tk.Frame(help_grid, bg=hbg, padx=8, pady=3, cursor="hand2")
+                cell.grid(row=r, column=c, sticky="nsew", padx=3, pady=1)
+                row1 = tk.Frame(cell, bg=hbg, cursor="hand2")
+                row1.pack(fill="x")
+                kl = tk.Label(row1, text=sh_k, bg=hbg, fg=col, font=(f_semi, f_sm_c), padx=0, pady=0, cursor="hand2")
+                kl.pack(side="left", padx=(0, 6))
+                tl = tk.Label(row1, text=lbl, bg=hbg, fg=C_TEXT, font=(f_reg, f_sm_c), padx=0, pady=0, cursor="hand2")
+                tl.pack(side="left")
+                xl = tk.Label(cell, text=ex, bg=hbg, fg=C_MUTE, font=(f_reg, f_xs_c), anchor="w", padx=0, pady=0, cursor="hand2")
+                xl.pack(fill="x", pady=(1, 0))
+                hov = _mix_hex(col, hbg, 0.10)
+                def _bind_cell(w_list, bg_on, bg_off, pref):
+                    for w in w_list:
+                        w.bind("<Button-1>", lambda _e, v=pref: fill_sh(v))
+                        w.bind("<Enter>", lambda _e, ws=w_list, bg=bg_on: [x.configure(bg=bg) for x in ws])
+                        w.bind("<Leave>", lambda _e, ws=w_list, bg=bg_off: [x.configure(bg=bg) for x in ws])
+                _bind_cell((cell, row1, kl, tl, xl), hov, hbg, pf)
+
+        def apply_bar_geometry():
+            bx_c, by_c, bw_c = bar_rect[0], bar_rect[1], bar_rect[2]
+            tot_h = base_h[0] + (help_h[0] if help_open[0] else 0)
+            if by_c + tot_h > sh - 8:
+                by_c = max(8, sh - tot_h - 8)
+                bar_rect[1] = by_c
+            bar_rect[3] = tot_h
+            root.geometry(f"{bw_c}x{tot_h}+{bx_c}+{by_c}")
+
+        def set_help_open(on: bool, refocus: bool = False):
+            on = bool(on)
+            if on == help_open[0]:
+                if on:
+                    rebuild_help(bar_rect[2])
+                    help_box.update_idletasks()
+                    rows = (len(HELP_ITEMS) + help_cols[0] - 1) // help_cols[0]
+                    hh = max(help_grid.winfo_reqheight() + 6, rows * (cur_f_sm[0] * 3 + 14) + 16)
+                    help_h[0] = min(hh, max(160, sh - base_h[0] - 24))
+                    apply_bar_geometry()
+                    avoid_note_overlap()
+                return
+            help_open[0] = on
+            sync_help_btn()
+            if on:
+                rebuild_help(bar_rect[2], force=True)
+                help_div.pack(fill="x")
+                help_box.pack(fill="both", expand=True)
+                for rw in (rsz_b, rsz_br):
+                    rw.configure(bg="#07080b")
+                    rw.lift()
+                help_box.update_idletasks()
+                rows = (len(HELP_ITEMS) + help_cols[0] - 1) // help_cols[0]
+                hh = max(help_grid.winfo_reqheight() + 6, rows * (cur_f_sm[0] * 3 + 14) + 16)
+                help_h[0] = min(hh, max(160, sh - base_h[0] - 24))
+                apply_bar_geometry()
+            else:
+                help_h[0] = 0
+                help_box.pack_forget()
+                help_div.pack_forget()
+                for rw in (rsz_b, rsz_br):
+                    rw.configure(bg=C_BG)
+                    rw.lift()
+                apply_bar_geometry()
+            avoid_note_overlap()
+            if refocus:
+                ent.focus_set()
+
+        def toggle_help(_e=None):
+            set_help_open(not help_open[0], refocus=True)
+            return "break"
+
+        for w in (help_wrap, help_btn):
+            w.bind("<Button-1>", toggle_help)
+            w.bind("<Enter>", lambda _e: help_btn.configure(fg=C_OK) if not help_open[0] else None)
+            w.bind("<Leave>", lambda _e: help_btn.configure(fg=C_MUTE) if not help_open[0] else None)
 
         prev = tk.Frame(bot, bg=C_BG)
         badge_wrap = tk.Frame(prev, bg=_mix_hex(C_OK, C_LINE, 0.50), padx=1, pady=1)
@@ -1779,6 +1941,8 @@ def _ui_loop():
             if not raw_all.strip():
                 apply_prev({"empty": True})
                 return
+            if help_open[0]:
+                set_help_open(False)
             if not clients:
                 apply_prev({"empty": False, "badge": "Offline", "color": "#ff5f7e", "title": "Web 426800 belum terbuka", "sub": "", "ok": False})
                 return
@@ -1849,11 +2013,19 @@ def _ui_loop():
                 except Exception:
                     pass
                 deb[0] = None
+            if help_open[0]:
+                help_open[0] = False
+                help_h[0] = 0
+                help_box.pack_forget()
+                help_div.pack_forget()
+                sync_help_btn()
+                bar_rect[3] = base_h[0]
             bar_vis[0] = False
             try:
                 root.withdraw()
             except Exception:
                 pass
+            avoid_note_overlap()
             with _cmd_lock:
                 _cmd_open = False
                 _cmd_pinned = False
@@ -1869,7 +2041,7 @@ def _ui_loop():
         def show_bar(open_prev: int):
             global _cmd_open, _cmd_opened_at
             prev_hwnd[0] = open_prev or _find_roblox_hwnd()
-            pin_hk[0] = _fmt_hk(HOTKEYS.get("cmd_pin", "ctrl+alt+t"))
+            pin_hk[0] = _fmt_hk(HOTKEYS.get("cmd_pin", "alt+t"))
             scan_chars.clear()
             scan_chars.update(
                 HOTKEYS[k] for k in ("scan", "scan_ban")
@@ -1898,8 +2070,16 @@ def _ui_loop():
                 else:
                     bw = min(680, sw - 40)
                     bx, by = (sw - bw) // 2, max(36, int(sh * 0.05))
+            if help_open[0]:
+                help_open[0] = False
+                help_h[0] = 0
+                help_box.pack_forget()
+                help_div.pack_forget()
+                sync_help_btn()
+            base_h[0] = bh_cur
             bar_rect[:] = [bx, by, bw, bh_cur]
             apply_bar_scale(bw, bh_cur)
+            relayout_hints(bw)
 
             if deb[0] is not None:
                 try:
@@ -1922,6 +2102,7 @@ def _ui_loop():
 
             now = time.monotonic()
             bar_vis[0] = True
+            avoid_note_overlap()
             t0[0] = now
             was_fg[0] = False
             if os.name == "nt":
@@ -1961,6 +2142,9 @@ def _ui_loop():
             return "break"
 
         def on_escape(_e=None):
+            if help_open[0]:
+                set_help_open(False, refocus=True)
+                return "break"
             if is_pinned():
                 if get_text():
                     ent.delete("1.0", "end")
@@ -1994,11 +2178,15 @@ def _ui_loop():
             f_pin = max(8, round(8 * (0.5 + 0.5 * s)))
             f_sm = max(9, round(9 * (0.45 + 0.55 * s)))
             f_md = max(10, round(10 * (0.45 + 0.55 * s)))
+            cur_f_sm[0] = f_sm
+            font_k_meas.configure(size=f_sm)
+            font_t_meas.configure(size=f_sm)
             ent.configure(font=(f_reg, f_ent))
             ph.configure(font=(f_reg, f_ent))
             prompt.configure(font=(f_med, f_pr))
             drag_grip.configure(font=(f_reg, f_gr))
             pin_lbl.configure(font=(f_semi, f_pin))
+            help_btn.configure(font=(f_semi, f_sm))
             badge.configure(font=(f_semi, f_sm))
             go_lbl.configure(font=(f_med, f_sm))
             lbl_t.configure(font=(f_med, f_md))
@@ -2007,10 +2195,11 @@ def _ui_loop():
                 w.configure(font=(f_semi, f_sm))
             for w in hint_txs:
                 w.configure(font=(f_reg, f_sm))
+            relayout_hints(bw_cur)
 
         def persist_cmd_geom():
             global CMD_GEOM
-            CMD_GEOM = {"x": int(bar_rect[0]), "y": int(bar_rect[1]), "w": int(bar_rect[2]), "h": int(bar_rect[3])}
+            CMD_GEOM = {"x": int(bar_rect[0]), "y": int(bar_rect[1]), "w": int(bar_rect[2]), "h": int(base_h[0])}
             try:
                 save_config()
             except Exception:
@@ -2034,6 +2223,7 @@ def _ui_loop():
                 bar_rect[0], bar_rect[1] = nx, ny
                 drag_st["moved"] = True
                 root.geometry(f"{bw_c}x{bh_c}+{nx}+{ny}")
+                avoid_note_overlap()
 
         def end_bar_drag(_e=None):
             bar_busy[0] = False
@@ -2049,6 +2239,8 @@ def _ui_loop():
                 save_config()
             except Exception:
                 pass
+            if help_open[0]:
+                set_help_open(False)
             bw_d = min(680, sw - 40)
             bh_d = 113
             rbx_h = _find_roblox_hwnd()
@@ -2060,13 +2252,16 @@ def _ui_loop():
                 by_d = max(14, min(sh - bh_d - 16, wt + 42))
             else:
                 bx_d, by_d = (sw - bw_d) // 2, max(36, int(sh * 0.05))
+            base_h[0] = bh_d
             bar_rect[:] = [bx_d, by_d, bw_d, bh_d]
             apply_bar_scale(bw_d, bh_d)
+            relayout_hints(bw_d)
             root.geometry(f"{bw_d}x{bh_d}+{bx_d}+{by_d}")
+            avoid_note_overlap()
             ent.focus_set()
 
         drag_grip.bind("<Double-Button-1>", reset_bar_geom)
-        for w in (top, top_in, drag_grip, prompt, bot, hints, prev, lbl_t, lbl_s, badge_wrap, badge):
+        for w in (top, top_in, drag_grip, prompt, bot, hints, hints_row, prev, lbl_t, lbl_s, badge_wrap, badge):
             w.bind("<ButtonPress-1>", start_bar_drag)
             w.bind("<B1-Motion>", do_bar_drag)
             w.bind("<ButtonRelease-1>", end_bar_drag)
@@ -2075,7 +2270,9 @@ def _ui_loop():
 
         def start_resize(mode: str, e):
             bar_busy[0] = True
-            rsz_st.update(mode=mode, rx=e.x_root, ry=e.y_root, x=bar_rect[0], y=bar_rect[1], w=bar_rect[2], h=bar_rect[3], moved=False)
+            if "b" in mode and help_open[0]:
+                set_help_open(False)
+            rsz_st.update(mode=mode, rx=e.x_root, ry=e.y_root, x=bar_rect[0], y=bar_rect[1], w=bar_rect[2], h=base_h[0], moved=False)
 
         def do_resize(e):
             if not bar_busy[0] or not rsz_st["mode"]:
@@ -2092,11 +2289,20 @@ def _ui_loop():
                 nx = right - nw_c
             if "b" in m:
                 nh_c = max(MIN_H, min(MAX_H, min(sh - ny - 8, rsz_st["h"] + dy)))
-            if (nx, ny, nw_c, nh_c) != tuple(bar_rect):
-                bar_rect[:] = [nx, ny, nw_c, nh_c]
+            if (nx, ny, nw_c, nh_c) != (bar_rect[0], bar_rect[1], bar_rect[2], base_h[0]):
+                base_h[0] = nh_c
+                bar_rect[0], bar_rect[1], bar_rect[2] = nx, ny, nw_c
                 rsz_st["moved"] = True
                 apply_bar_scale(nw_c, nh_c)
-                root.geometry(f"{nw_c}x{nh_c}+{nx}+{ny}")
+                relayout_hints(nw_c)
+                if help_open[0]:
+                    rebuild_help(nw_c)
+                    help_box.update_idletasks()
+                    rows = (len(HELP_ITEMS) + help_cols[0] - 1) // help_cols[0]
+                    hh = max(help_grid.winfo_reqheight() + 6, rows * (cur_f_sm[0] * 3 + 14) + 16)
+                    help_h[0] = min(hh, max(160, sh - base_h[0] - 24))
+                apply_bar_geometry()
+                avoid_note_overlap()
 
         def end_resize(_e=None):
             bar_busy[0] = False
@@ -2114,14 +2320,18 @@ def _ui_loop():
         rsz_rb.place(relx=1.0, rely=0.0, anchor="ne", width=6, relheight=1.0)
         rsz_lb = tk.Frame(bot, bg=C_BG, cursor="size_we", bd=0, highlightthickness=0)
         rsz_lb.place(relx=0.0, rely=0.0, anchor="nw", width=6, relheight=1.0)
-        rsz_b = tk.Frame(bot, bg=C_BG, cursor="size_ns", bd=0, highlightthickness=0)
+        rsz_rh = tk.Frame(help_box, bg="#07080b", cursor="size_we", bd=0, highlightthickness=0)
+        rsz_rh.place(relx=1.0, rely=0.0, anchor="ne", width=6, relheight=1.0)
+        rsz_lh = tk.Frame(help_box, bg="#07080b", cursor="size_we", bd=0, highlightthickness=0)
+        rsz_lh.place(relx=0.0, rely=0.0, anchor="nw", width=6, relheight=1.0)
+        rsz_b = tk.Frame(box, bg=C_BG, cursor="size_ns", bd=0, highlightthickness=0)
         rsz_b.place(relx=0.0, rely=1.0, anchor="sw", relwidth=1.0, height=5)
-        rsz_br = tk.Label(bot, text="◢", bg=C_BG, fg=_mix_hex(C_MUTE, C_BG, 0.55), font=(f_reg, 8), cursor="size_nw_se", bd=0, padx=0, pady=0)
+        rsz_br = tk.Label(box, text="◢", bg=C_BG, fg=_mix_hex(C_MUTE, C_BG, 0.55), font=(f_reg, 8), cursor="size_nw_se", bd=0, padx=0, pady=0)
         rsz_br.place(relx=1.0, rely=1.0, anchor="se", width=14, height=14)
         rsz_br.bind("<Enter>", lambda _e: rsz_br.configure(fg=C_OK))
         rsz_br.bind("<Leave>", lambda _e: rsz_br.configure(fg=_mix_hex(C_MUTE, C_BG, 0.55)))
 
-        for w, mode in ((rsz_rt, "r"), (rsz_rb, "r"), (rsz_lt, "l"), (rsz_lb, "l"), (rsz_b, "b"), (rsz_br, "rb")):
+        for w, mode in ((rsz_rt, "r"), (rsz_rb, "r"), (rsz_rh, "r"), (rsz_lt, "l"), (rsz_lb, "l"), (rsz_lh, "l"), (rsz_b, "b"), (rsz_br, "rb")):
             w.bind("<ButtonPress-1>", lambda e, m=mode: start_resize(m, e))
             w.bind("<B1-Motion>", do_resize)
             w.bind("<ButtonRelease-1>", end_resize)
@@ -2165,6 +2375,8 @@ def _ui_loop():
         nw = 296
         note_vis = [False]
         note_xy = [max(12, sw - nw - 24), 56]
+        note_anchor_xy = [note_xy[0], note_xy[1]]
+        note_cur_h = [96]
         note_styled = [False]
 
         nbox = tk.Frame(note_win, bg=C_CARD, bd=0, highlightthickness=0)
@@ -2174,7 +2386,7 @@ def _ui_loop():
         nhdr.pack(fill="x")
         nhdr.pack_propagate(False)
 
-        nttl = tk.Label(nhdr, text="Catatan", bg=C_BG, fg=C_NOTE, font=(f_semi, 9), padx=10, cursor="fleur")
+        nttl = tk.Label(nhdr, text="Note", bg=C_BG, fg=C_NOTE, font=(f_semi, 9), padx=10, cursor="fleur")
         nttl.pack(side="left")
         ncnt = tk.Label(nhdr, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 8), cursor="fleur")
         ncnt.pack(side="left")
@@ -2210,12 +2422,70 @@ def _ui_loop():
             ndrag["x"] = e.x_root - note_win.winfo_x()
             ndrag["y"] = e.y_root - note_win.winfo_y()
 
+        def _rects_hit(ax, ay, aw, ah, bx, by, bw_r, bh_r, pad=10):
+            return not (ax + aw + pad <= bx or bx + bw_r + pad <= ax or ay + ah + pad <= by or by + bh_r + pad <= ay)
+
+        def _rect_area(ax, ay, aw, ah, bx, by, bw_r, bh_r):
+            ox = max(0, min(ax + aw, bx + bw_r) - max(ax, bx))
+            oy = max(0, min(ay + ah, by + bh_r) - max(ay, by))
+            return ox * oy
+
+        def avoid_note_overlap():
+            if not note_vis[0]:
+                return
+            nh = max(60, int(note_cur_h[0]))
+            ax = max(8, min(sw - nw - 8, int(note_anchor_xy[0])))
+            ay = max(8, min(sh - nh - 8, int(note_anchor_xy[1])))
+            if not bar_vis[0]:
+                if note_xy[0] != ax or note_xy[1] != ay:
+                    note_xy[0], note_xy[1] = ax, ay
+                    note_win.geometry(f"{nw}x{nh}+{ax}+{ay}")
+                return
+            bx, by, bw_r, bh_r = bar_rect
+            if not _rects_hit(ax, ay, nw, nh, bx, by, bw_r, bh_r, pad=10):
+                if note_xy[0] != ax or note_xy[1] != ay:
+                    note_xy[0], note_xy[1] = ax, ay
+                    note_win.geometry(f"{nw}x{nh}+{ax}+{ay}")
+                return
+            gap = 12
+            raw_cands = [
+                (max(8, min(sw - nw - 8, ax)), by + bh_r + gap),                      # bawah
+                (bx - nw - gap, max(8, min(sh - nh - 8, ay))),                        # kiri
+                (bx + bw_r + gap, max(8, min(sh - nh - 8, ay))),                      # kanan
+                (max(8, min(sw - nw - 8, ax)), by - nh - gap),                        # atas
+                (bx - nw - gap, by + bh_r + gap),                                     # kiri-bawah
+                (bx + bw_r + gap, by + bh_r + gap),                                   # kanan-bawah
+                (8, sh - nh - 8),
+                (sw - nw - 8, sh - nh - 8),
+                (8, 8),
+                (sw - nw - 8, 8),
+            ]
+            valid = []
+            for cx, cy in raw_cands:
+                cx, cy = int(cx), int(cy)
+                if 8 <= cx <= sw - nw - 8 and 8 <= cy <= sh - nh - 8:
+                    if not _rects_hit(cx, cy, nw, nh, bx, by, bw_r, bh_r, pad=6):
+                        dist = (cx - ax) ** 2 + (cy - ay) ** 2
+                        valid.append((dist, cx, cy))
+            if valid:
+                valid.sort(key=lambda t: t[0])
+                tx, ty = valid[0][1], valid[0][2]
+            else:
+                corners = [(8, sh - nh - 8), (sw - nw - 8, sh - nh - 8), (8, 8), (sw - nw - 8, 8)]
+                corners.sort(key=lambda pt: (_rect_area(pt[0], pt[1], nw, nh, bx, by, bw_r, bh_r), (pt[0] - ax) ** 2 + (pt[1] - ay) ** 2))
+                tx, ty = corners[0]
+            if note_xy[0] != tx or note_xy[1] != ty:
+                note_xy[0], note_xy[1] = tx, ty
+                note_win.geometry(f"{nw}x{nh}+{tx}+{ty}")
+
         def do_ndrag(e):
             global _note_pos
+            nh = max(60, int(note_cur_h[0]))
             px = max(8, min(sw - nw - 8, e.x_root - ndrag["x"]))
-            py = max(8, min(sh - 60, e.y_root - ndrag["y"]))
+            py = max(8, min(sh - nh - 8, e.y_root - ndrag["y"]))
             note_win.geometry(f"+{px}+{py}")
             note_xy[0], note_xy[1] = px, py
+            note_anchor_xy[0], note_anchor_xy[1] = px, py
             with _note_lock:
                 _note_pos = (px, py)
 
@@ -2268,10 +2538,15 @@ def _ui_loop():
                 ).pack(side="left", fill="x", expand=True)
             note_win.update_idletasks()
             nh = min(max(66, nbox.winfo_reqheight() + 2), max(220, int(sh * 0.45)))
+            note_cur_h[0] = nh
             if sp:
-                note_xy[0] = max(8, min(sw - nw - 8, int(sp[0])))
-                note_xy[1] = max(8, min(sh - nh - 8, int(sp[1])))
+                note_anchor_xy[0] = max(8, min(sw - nw - 8, int(sp[0])))
+                note_anchor_xy[1] = max(8, min(sh - nh - 8, int(sp[1])))
+            note_xy[0] = max(8, min(sw - nw - 8, note_anchor_xy[0]))
+            note_xy[1] = max(8, min(sh - nh - 8, note_anchor_xy[1]))
             note_win.geometry(f"{nw}x{nh}+{note_xy[0]}+{note_xy[1]}")
+            if note_vis[0]:
+                avoid_note_overlap()
 
         def show_note():
             global _note_open, _note_dirty, _note_want_open, _note_want_close
@@ -2281,23 +2556,25 @@ def _ui_loop():
                     return
                 sp = _note_pos
             if sp:
-                note_xy[0] = max(8, min(sw - nw - 8, int(sp[0])))
-                note_xy[1] = max(8, min(sh - 80, int(sp[1])))
+                note_anchor_xy[0] = max(8, min(sw - nw - 8, int(sp[0])))
+                note_anchor_xy[1] = max(8, min(sh - 80, int(sp[1])))
             else:
                 rbx = _find_roblox_hwnd()
                 rc = _hwnd_rect(rbx) if rbx else None
                 if rc:
                     wl, wt, ww, _wh = rc
-                    note_xy[0] = max(12, min(sw - nw - 12, wl + ww - nw - 16))
-                    note_xy[1] = max(14, min(sh - 120, wt + 42))
+                    note_anchor_xy[0] = max(12, min(sw - nw - 12, wl + ww - nw - 16))
+                    note_anchor_xy[1] = max(14, min(sh - 120, wt + 42))
                 else:
-                    note_xy[0] = max(12, sw - nw - 24)
-                    note_xy[1] = 56
+                    note_anchor_xy[0] = max(12, sw - nw - 24)
+                    note_anchor_xy[1] = 56
+            note_xy[0], note_xy[1] = note_anchor_xy[0], note_anchor_xy[1]
             render_notes()
             apply_note_styles()
             note_win.deiconify()
             apply_note_styles()
             note_vis[0] = True
+            avoid_note_overlap()
             with _note_lock:
                 _note_open = True
                 _note_want_open = False
@@ -2308,6 +2585,13 @@ def _ui_loop():
         root.update_idletasks()
         apply_bar_hide()
         apply_note_styles()
+        root._ui_ctl = {
+            "bar_rect": bar_rect, "base_h": base_h, "help_open": help_open, "help_cols": help_cols,
+            "note_xy": note_xy, "note_anchor_xy": note_anchor_xy, "note_cur_h": note_cur_h, "note_vis": note_vis,
+            "bar_vis": bar_vis, "nw": nw, "set_help_open": set_help_open, "avoid_note_overlap": avoid_note_overlap,
+            "relayout_hints": relayout_hints, "rebuild_help": rebuild_help, "apply_bar_geometry": apply_bar_geometry,
+            "hint_entries": hint_entries, "pin_lbl": pin_lbl, "nttl": nttl,
+        }
         _ui_ready.set()
 
         u32_ref = None
@@ -2686,7 +2970,7 @@ if __name__ == "__main__":
     ok, err = register_hotkeys(dict(HOTKEYS))
     if not ok:
         log("w", f"Shortcut dari config tidak valid, pakai bawaan: {err}")
-        ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k", "cmd_pin": "ctrl+alt+t", "cmd_focus": "tab"})
+        ok, err = register_hotkeys({"scan": "\\", "region": "'", "scan_ban": "]", "region_ban": "[", "cmd": "ctrl+k", "cmd_pin": "alt+t", "cmd_focus": "tab"})
     if _loaded["region"]:
         log("ok", f"Area scan tersimpan dimuat ({region['width']}x{region['height']})" + (f", area ban ({ban_region['width']}x{ban_region['height']})" if _loaded["ban"] and ban_region else ""))
         save_config()                               # salin ke folder pengguna bila sebelumnya masih di folder Bridge
