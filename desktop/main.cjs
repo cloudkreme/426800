@@ -46,7 +46,7 @@ async function desktopProtocol(request) {
         mainWindow.setContentProtection(options.hideCapture);
       }
       if (typeof options.keepGameFocus === 'boolean' && process.platform === 'win32') {
-        mainWindow.setFocusable(!options.keepGameFocus);
+        setKeepGameFocus(mainWindow, options.keepGameFocus);
       }
       return new Response(null, { status: 204 });
     } catch { return new Response(null, { status: 400 }); }
@@ -101,6 +101,25 @@ async function desktopProtocol(request) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
   headers.set('Content-Type', types[path.extname(filepath)] + '; charset=utf-8');
   return new Response(file.body, { status: file.status, headers });
+}
+
+let focusMode = null;
+
+function setKeepGameFocus(window, enabled) {
+  if (enabled) {
+    if (focusMode) return;
+    const wasAlwaysOnTop = window.isAlwaysOnTop();
+    window.setAlwaysOnTop(true);
+    window.setFocusable(false);
+    if (window.isFocused()) window.blur();
+    window.showInactive();
+    focusMode = { wasAlwaysOnTop };
+    return;
+  }
+  if (!focusMode) return;
+  window.setFocusable(true);
+  window.setAlwaysOnTop(focusMode.wasAlwaysOnTop);
+  focusMode = null;
 }
 
 let bridge;
@@ -241,13 +260,17 @@ function openWindow() {
   if (process.platform === 'win32') mainWindow.setContentProtection(captureProtectionEnabled());
   mainWindow.once('ready-to-show', () => mainWindow?.show());
   mainWindow.loadURL(APP_URL + '/index.html');
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.on('closed', () => { mainWindow = null; focusMode = null; });
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
+    if (focusMode && mainWindow) {
+      mainWindow.showInactive();
+      return;
+    }
     if (mainWindow?.isMinimized()) mainWindow.restore();
     mainWindow?.focus();
   });
