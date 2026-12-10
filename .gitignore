@@ -24,3 +24,4 @@ ocr_log/
 .env*
 
 supabase/.temp/
+site/.public-site/

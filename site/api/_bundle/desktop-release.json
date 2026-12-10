@@ -1,1 +1,6 @@
-null
+{
+  "version": "1.1.0",
+  "platform": "win32-x64",
+  "sha256": "f48b6e5644b860baa823838fd41147e288a6dc558ad7c056b247530c5b6a5d3a",
+  "size": 505467633
+}

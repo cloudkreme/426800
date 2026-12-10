@@ -1,6 +1,6 @@
 # 426800 untuk Windows
 
-Installer Windows x64 tersedia di branch [desktop-downloads](https://github.com/cloudkreme/426800/tree/desktop-downloads).
+Masuk ke [426800 versi web](https://426800.vercel.app), lalu pilih **Lainnya → Pembaruan → Windows → Unduh Installer Windows**. Akun dan perangkat harus disetujui sebelum bisa mengunduh installer Windows x64.
 Tutup Bridge lama sebelum membuka 426800 dari Start Menu. Masuk dengan akun 426800.
 Aplikasi desktop didaftarkan sebagai perangkat tersendiri, yang bisa memerlukan persetujuan admin.
 
@@ -29,8 +29,7 @@ dan NSIS 3.11+.
     node --test desktop/test/update.test.cjs
 
 Build menghasilkan .exe dan .sha256. Naikkan versi di desktop/package.json dan
-sinkronkan lockfile sebelum membuat rilis berikutnya. Hasil build disimpan lewat
-Git LFS di branch desktop-downloads.
+sinkronkan lockfile sebelum membuat rilis berikutnya.
 
 Untuk menerbitkan ke updater, buat rencana potongan menggunakan
 `node desktop/publish-release.cjs plan INSTALLER PLAN_JSON`. Deploy fungsi

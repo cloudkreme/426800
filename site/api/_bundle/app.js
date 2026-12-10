@@ -2586,21 +2586,53 @@ const US_LOG = [
   { v: '2.1.0', d: '2026-12-07', t: ['Rilis awal: kirim hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari Discord ke 426800'] },
 ];
 const DL_TABS = [['br', 'Bridge', BR_LOG], ['web', 'Web', WEB_LOG], ['us', 'Userscript', US_LOG]];
+if (!DESKTOP_WINDOW && window.desktopDl) DL_TABS.push(['win', 'Windows']);
 let DLT = 'br';
+let desktopDlStatus = '';
+let desktopDlBusy = false;
 function openDl() { DLT = 'br'; renderDl(); $('dlModal').style.display = 'flex'; }
 function closeDl() { $('dlModal').style.display = 'none'; }
 function dlTab(k) { DLT = k; renderDl(); }
 function renderDl() {
-  $('dlTabs').innerHTML = DL_TABS.map(([k, n, log]) => `<button class="dbt${DLT === k ? ' active' : ''}" style="flex:1" onclick="dlTab('${k}')">${n} <b>v${esc(log[0].v)}</b></button>`).join('');
+  $('dlTabs').innerHTML = DL_TABS.map(([k, n, log]) => `<button class="dbt${DLT === k ? ' active' : ''}" style="flex:1" onclick="dlTab('${k}')">${n}${log ? ' <b>v' + esc(log[0].v) + '</b>' : ''}</button>`).join('');
+  const b = $('dlBtn');
+  if (DLT === 'win') {
+    $('dlBody').innerHTML = '<p class="status">Installer 426800 untuk Windows x64</p><p class="status" id="desktopDlStatus" role="status"></p>';
+    $('desktopDlStatus').textContent = desktopDlStatus;
+    b.style.display = '';
+    b.innerHTML = '<span class="ms">download</span> Unduh Installer Windows';
+    b.disabled = desktopDlBusy;
+    b.title = '';
+    return;
+  }
   const log = DL_TABS.find(x => x[0] === DLT)[2];
   $('dlBody').innerHTML = log.map(e => `<div class="dlg"><div class="dlh"><b>v${esc(e.v)}</b><span>${esc(new Date(e.d + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }))}</span></div><ul>${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
-  const b = $('dlBtn');
   b.style.display = DLT === 'web' ? 'none' : '';
   b.innerHTML = `<span class="ms">download</span> ${DLT === 'us' ? 'Unduh userscript' : 'Unduh Bridge'}`;
   b.disabled = DLT === 'br' && !(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
   b.title = b.disabled ? 'Belum diunggah admin' : '';
 }
-function dlAct() { if (DLT === 'br') bridgeDl(); else if (DLT === 'us') usDl(); }
+function dlAct() { if (DLT === 'br') bridgeDl(); else if (DLT === 'us') usDl(); else if (DLT === 'win') downloadWindows(); }
+async function downloadWindows() {
+  if (desktopDlBusy) return;
+  const setStatus = text => {
+    desktopDlStatus = text;
+    const status = $('desktopDlStatus');
+    if (status) status.textContent = text;
+  };
+  desktopDlBusy = true;
+  $('dlBtn').disabled = true;
+  setStatus('Menyiapkan unduhan…');
+  try {
+    await window.desktopDl(setStatus);
+    setStatus('Installer dikirim ke unduhan browser.');
+  } catch (error) {
+    setStatus(error.message || 'Unduhan gagal. Coba lagi.');
+  } finally {
+    desktopDlBusy = false;
+    if (DLT === 'win') $('dlBtn').disabled = false;
+  }
+}
 async function usDl() {
   try {
     const r = await fetch('/discord_cek_kata.user.js', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);

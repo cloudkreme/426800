@@ -40,7 +40,7 @@ Folder `wordhelper\`, `WordHelper_Package\`, `models_cadangan\`, file `update.js
 
 ## 3. Atur login
 
-1. **Authentication → Sign In / Providers → Email**: matikan **Confirm email**. Pendaftaran sengaja dibiarkan terbuka; setiap akun baru tetap tidak bisa apa-apa sebelum kamu menyetujuinya.
+1. Terapkan migrasi di [supabase/migrations](../supabase/migrations) setelah menjalankan skema dasar. Pendaftaran memakai [undangan sekali pakai](PENDAFTARAN_UNDANGAN.md) dan akun baru menunggu persetujuan admin.
 2. (Disarankan) **Authentication → Attack Protection**: nyalakan CAPTCHA supaya tidak ada yang membanjiri antrean pendaftaran.
 
 ## 4. Catat URL dan Publishable key
@@ -68,7 +68,7 @@ Di Supabase: **Project Settings → API Keys**. Catat:
 
 1. <https://vercel.com> → **Sign Up → Continue with GitHub**.
 2. **Add New… → Project** → pada `426800-web` klik **Import**. Bila repositori tidak muncul: **Adjust GitHub App Permissions** dan izinkan repositori itu.
-3. Di halaman konfigurasi: **Framework Preset = Other**, **Root Directory → Edit → `site`**, kosongkan Build Command dan Install Command → **Deploy**.
+3. Di halaman konfigurasi, pilih **Framework Preset = Other** dan **Root Directory = site**, lalu pilih **Deploy**. Biarkan konfigurasi build mengikuti [vercel.json](../site/vercel.json).
 4. Catat alamatnya (mis. `https://426800-web.vercel.app`). Nama bisa diubah di **Settings → General → Project Name**.
 5. Jika temanmu melihat halaman login Vercel, buka **Settings → Deployment Protection** dan pastikan produksi tidak dilindungi login Vercel.
 6. Kembali ke Supabase: **Authentication → URL Configuration → Site URL** = alamat itu.

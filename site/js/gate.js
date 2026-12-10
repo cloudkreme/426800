@@ -428,6 +428,47 @@
     const a = document.createElement('a'); a.href = r.data.signedUrl; a.download = BRIDGE_FILE; document.body.appendChild(a); a.click(); a.remove();
   }
   window.bridgeDl = bridgeDl;
+  window.desktopDl = async (setStatus) => {
+    const result = await sb.auth.getSession();
+    const token = result.data?.session?.access_token;
+    if (result.error || !token) throw new Error('Masuk kembali untuk mengunduh.');
+    const response = await fetch('/api/bundle?desktop=1', {
+      headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
+    });
+    if (response.status === 204) throw new Error('Installer belum tersedia.');
+    if (!response.ok) throw new Error('Gagal memeriksa installer. Periksa izin perangkatmu.');
+    const release = await response.json();
+    if (!release || release.platform !== 'win32-x64' ||
+        !/^(0|[1-9][0-9]{0,3})(\.(0|[1-9][0-9]{0,3})){2}$/.test(release.version) ||
+        !/^[a-f0-9]{64}$/.test(release.sha256) ||
+        !Number.isSafeInteger(release.size) || release.size <= 0 || release.size > 1024 ** 3) {
+      throw new Error('Informasi installer tidak valid.');
+    }
+
+    const partSize = 5 * 1024 * 1024;
+    const bytes = new Uint8Array(release.size);
+    for (let offset = 0, index = 0; offset < release.size; offset += partSize, index += 1) {
+      setStatus('Mengunduh ' + Math.floor(offset / release.size * 100) + '%…');
+      const part = String(index).padStart(3, '0');
+      const { data, error } = await sb.storage.from('bridge').download('desktop/' + release.sha256 + '/' + part);
+      if (error || data?.size !== Math.min(partSize, release.size - offset)) {
+        throw new Error('Unduhan terputus. Coba lagi.');
+      }
+      bytes.set(new Uint8Array(await data.arrayBuffer()), offset);
+    }
+
+    setStatus('Memeriksa installer…');
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const sha256 = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+    if (sha256 !== release.sha256) throw new Error('Pemeriksaan installer gagal. Coba lagi.');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    link.download = '426800-Setup-' + release.version + '-x64.exe';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  };
   function bridgeUi() {                           // status unduhan Bridge dibaca modal Pembaruan lewat WH_CLOUD.bridgeOk
     const ok = !!(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
   }

@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node build-public.cjs",
+  "outputDirectory": ".public-site",
   "headers": [
     {
       "source": "/(.*)",
@@ -33,7 +35,7 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/daftar",
       "destination": "/index.html"
     }
   ]
