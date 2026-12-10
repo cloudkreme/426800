@@ -144,14 +144,21 @@ async function checkForUpdate(authorization) {
     const receipt = path.join(__dirname, 'update-complete.txt');
     if (mainWindow && !mainWindow.isDestroyed() && fs.existsSync(receipt) &&
         fs.readFileSync(receipt, 'utf8').trim() === config.installedVersion) {
-      await showWhatsNew(mainWindow, config.installedVersion, require('./release-notes.json'), true);
+      const receiptResult = await showWhatsNew(mainWindow, config.installedVersion, require('./release-notes.json'), true);
+      if (receiptResult === 'defer') return;
       fs.rmSync(receipt, { force: true });
     }
-    const release = await getUpdate(config);
-    if (!release || offeredUpdates.has(release.sha256) || !mainWindow || mainWindow.isDestroyed()) return;
     const window = mainWindow;
+    if (!window || window.isDestroyed()) return;
+    if (readyUpdate) {
+      await showReadyUpdate(window);
+      return;
+    }
+    const release = await getUpdate(config);
+    if (!release || offeredUpdates.has(release.sha256) || window.isDestroyed()) return;
     const offer = await showWhatsNew(window, release.version, release.notes);
-    if (offer.response !== 0 || window.isDestroyed()) {
+    if (offer === 'defer') return;
+    if (offer !== 'apply' || window.isDestroyed()) {
       offeredUpdates.add(release.sha256);
       return;
     }
@@ -162,24 +169,7 @@ async function checkForUpdate(authorization) {
       updatesDir: UPDATES_DIR,
       bootstrapDir: app.getAppPath()
     });
-    if (readyUpdate && !window.isDestroyed()) {
-      window.setProgressBar(-1);
-      const result = await showUpdateDialog(window, {
-        title: 'Pembaruan Siap Dipasang',
-        heading: 'Versi ' + readyUpdate.version,
-        notes: readyUpdate.notes,
-        action: 'Mulai Ulang',
-        cancel: true
-      });
-      if (result.response === 0) {
-        installingUpdate = true;
-        try { await activateUpdate(UPDATES_DIR, readyUpdate); }
-        finally { installingUpdate = false; }
-        app.relaunch();
-        app.quit();
-      }
-      offeredUpdates.add(release.sha256);
-    }
+    if (readyUpdate && !window.isDestroyed()) await showReadyUpdate(window);
   } catch (error) {
     console.warn('Desktop update:', error.message);
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -196,6 +186,22 @@ async function checkForUpdate(authorization) {
   }
 }
 
+async function showReadyUpdate(window) {
+  window.setProgressBar(-1);
+  const result = await showUpdateDialog(window, {
+    title: 'v' + readyUpdate.version + ' siap dipasang. Muat ulang?',
+    action: 'Muat Ulang',
+    cancel: true,
+    later: 'Nanti Saja'
+  });
+  if (result !== 'apply' || window.isDestroyed()) return;
+  installingUpdate = true;
+  try { await activateUpdate(UPDATES_DIR, readyUpdate); }
+  finally { installingUpdate = false; }
+  app.relaunch();
+  app.quit();
+}
+
 function showWhatsNew(window, version, notes, installed = false) {
   return showUpdateDialog(window, {
     title: 'Yang Baru di 426800',
@@ -207,8 +213,7 @@ function showWhatsNew(window, version, notes, installed = false) {
 }
 
 async function showUpdateDialog(window, content) {
-  const result = await window.webContents.executeJavaScript('window.showDesktopUpdateDialog(' + JSON.stringify(content) + ')');
-  return { response: result === 'apply' ? 0 : 1 };
+  return window.webContents.executeJavaScript('window.showDesktopUpdateDialog(' + JSON.stringify(content) + ')');
 }
 
 function startBridge() {

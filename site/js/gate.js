@@ -475,14 +475,16 @@
   function bridgeUi() {                           // status unduhan Bridge dibaca modal Pembaruan lewat WH_CLOUD.bridgeOk
     const ok = !!(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
   }
-  function postStart() {
-    bridgeUi();
-    if (DESKTOP && SESSION?.access_token && window.WH_BRIDGE_TOKEN && typeof window.showDesktopUpdateDialog === 'function') {
+  window.checkDesktopUpdateAfterReset = () => {
+    if (DESKTOP && SESSION?.access_token && window.WH_BRIDGE_TOKEN) {
       fetch('/api/update-check', {
         headers: { Authorization: 'Bearer ' + SESSION.access_token, 'X-426800-Bridge': window.WH_BRIDGE_TOKEN },
         cache: 'no-store'
       }).catch(() => {});
     }
+  };
+  function postStart() {
+    bridgeUi();
     const row = g('acctRow'); if (row) row.style.display = '';
     if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; }
     if (PROFILE.is_admin) { adminPoll(); adT = setInterval(adminPoll, 12000); }

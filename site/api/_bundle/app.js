@@ -2444,8 +2444,10 @@ function renderView() {
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
-window.showDesktopUpdateDialog = ({ title, heading, notes, action, cancel }) => {
+let desktopResetCompleted = false;
+window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action, cancel, later = 'Nanti' }) => {
   const modal = $('desktopUpdateModal');
+  if (!desktopResetCompleted || matchInProgress()) return Promise.resolve('defer');
   if (modal.open) return Promise.resolve('dismiss');
   $('desktopUpdateTitle').textContent = title;
   $('desktopUpdateHeading').textContent = heading;
@@ -2455,6 +2457,8 @@ window.showDesktopUpdateDialog = ({ title, heading, notes, action, cancel }) => 
     return item;
   }));
   $('desktopUpdateAction').textContent = action;
+  $('desktopUpdateBody').hidden = !heading && !notes.length;
+  $('desktopUpdateLater').textContent = later;
   $('desktopUpdateLater').hidden = !cancel;
   modal.returnValue = 'dismiss';
   modal.showModal();
@@ -5956,9 +5960,13 @@ function pick(w) {
   toast(`Disalin: ${w}`);
   usedChanged();
 }
+function matchInProgress() {
+  return !!(used.size || Object.keys(AD.seen).length || AD.manual.length || ADS.size ||
+    AD.log?.length || AD.note?.length || AD.lim?.length || AD.first || AD.player ||
+    RND.n || BAN.opp.some(Boolean));
+}
 function resetUsed() {
-  const hadAd = Object.keys(AD.seen).length || AD.manual.length || ADS.size || (AD.log && AD.log.length) || (AD.note && AD.note.length) || (AD.lim && AD.lim.length) || !!AD.first || !!AD.player;
-  if (!used.size && !hadAd && !RND.n && !BAN.opp.some(Boolean)) return;
+  if (!matchInProgress()) return;
   if ($('msModal').style.display === 'flex') return;
   msOpenSave(null, true);
   $('msReview').append($('oodReview'));
@@ -5969,6 +5977,8 @@ function finishMatchReset() {
   USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, manual: [...AD.manual], spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], note: [...(AD.note || [])], noteIds: [...(AD.noteIds || [])], lim: [...(AD.lim || [])], first: AD.first || '', player: AD.player || '', off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
   const hasDef = BAN.def.some(Boolean);
   used.clear(); INF.ev = []; adReset(); OOD_PROMPTED.clear(); TRAP_PROMPTED.clear(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
+  desktopResetCompleted = true;
+  window.checkDesktopUpdateAfterReset?.();
 }
 function undoUsed() {
   const a = USED_UNDO.pop(); if (!a) { toast('Tidak ada yang dibatalkan'); return; }
