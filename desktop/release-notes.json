@@ -1,7 +1,4 @@
 [
-  "Admin bisa membuat dan menyalin tautan pendaftaran dalam satu klik. Undangan yang tidak berlaku menampilkan 403 Access Denied.",
-  "Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.",
-  "Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.",
-  "Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.",
-  "Tombol Periksa di desktop menampilkan status Bridge bawaan."
+  "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+  "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
 ]

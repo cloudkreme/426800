@@ -13,9 +13,9 @@ tangkapan layar jendela 426800. Efeknya mengikuti dukungan Windows dan aplikasi
 perekam. **Klik Tanpa Pindah Fokus** tersedia per sesi. Matikan saat perlu mengetik
 di aplikasi. Status AFK dikendalikan oleh Roblox.
 
-Mulai v1.1.1, 426800 menampilkan **Yang Baru di 426800** setelah sesi akun dan
-perangkat disetujui, jika ada patch yang cocok. **Unduh Update** mengambil paket
-dari bucket privat dan memeriksa SHA-256. **Mulai Ulang** memasangnya. Menutup
+Mulai v1.1.7, 426800 menampilkan **Yang Baru di 426800** setelah sesi akun dan
+perangkat disetujui, jika ada paket yang cocok. **Unduh Update** mengambil paket
+melalui API terproteksi dan memeriksa SHA-256. **Mulai Ulang** mengaktifkannya. Menutup
 aplikasi biasa tidak memasang pembaruan. Versi lama memerlukan peningkatan awal
 ke versi yang mendukung patch. Installer belum memakai sertifikat Authenticode.
 
@@ -38,11 +38,14 @@ batas waktu, dan hash SHA-256 dari kredensial unggah satu rilis. Unggah dengan
 Pastikan jumlah dan ukuran potongan cocok, nonaktifkan fungsi memakai release.ts
 bawaan, kemudian commit objek `manifest` ke site/api/_bundle/desktop-release.json.
 
-Untuk rilis yang memakai Electron, Python dan model OCR yang sama dengan versi
-dasar, buat patch dengan `bash desktop/build-patch.sh BASE_VERSION FULL_STAGE OUT`.
-Patch memuat kode aplikasi dan Bridge, lalu menyalin runtime versi terpasang ke
-direktori versi baru di Windows. Jalankan
-`node desktop/publish-release.cjs plan PATCH PLAN_JSON BASE_VERSION NOTES_JSON`
-dengan catatan berupa array string. Setelah unggahan terverifikasi, terbitkan
-objek `manifest` ke site/api/_bundle/desktop-update.json. Uji pemasangan dari
-versi dasar sebelum menerbitkan manifest.
+Mulai v1.1.7, aplikasi bisa memasang paket data tanpa menjalankan installer.
+Tombol **Unduh Update** menyiapkan kode UI dan Bridge. **Mulai Ulang** mengaktifkan
+paket yang telah diverifikasi. Electron, Python, SDK Supabase lokal, dan model
+OCR dipakai kembali dari instalasi yang sama.
+
+Untuk menerbitkan rilis dengan runtime yang kompatibel, naikkan versi paket,
+perbarui release-notes.json, jalankan `node desktop/package-update.cjs`,
+lalu commit hasilnya di site/api/_bundle/desktop-update.json. API Vercel
+menyajikan paket itu kepada akun dan perangkat yang disetujui.
+Untuk migrasi instalasi lama ke v1.1.7, build patch satu kali dengan
+`bash desktop/build-patch.sh BASE_VERSION FULL_STAGE OUT`.

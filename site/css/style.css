@@ -1276,9 +1276,12 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .release-body .status:empty{display:none}
 .release-action{padding:12px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
 .release-action[hidden],#desktopUpdateModal:not([open]){display:none}
-#desktopUpdateModal{margin:auto;width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);color:var(--text)}
+#desktopUpdateModal{margin:auto;padding:0;width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);color:var(--text)}
 #desktopUpdateModal::backdrop{background:rgba(0,0,0,.8)}
 .release-form{display:flex;flex-direction:column;gap:12px}
+#desktopUpdateModal .mhead{margin:0;padding:12px 16px;border-bottom:1px solid var(--line)}
+#desktopUpdateModal .release-body,#desktopUpdateModal .release-actions{margin-inline:16px}
+#desktopUpdateModal .release-actions{margin-bottom:16px}
 .release-actions{display:flex;gap:8px}
 .release-actions>.release-action{flex:1}
 .ordrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}

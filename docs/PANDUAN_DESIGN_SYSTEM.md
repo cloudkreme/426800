@@ -87,7 +87,7 @@ Periksa perilaku dan contoh perintah di [app.js](../site/api/_bundle/app.js) dan
 ### Pembaruan
 
 - **Lainnya → Unduh** menyediakan dua tab, **Aplikasi** dan **Userscript**. Tampilkan catatan versi terkini dan tombol unduh di masing-masing tab. Selama installer diunduh, pil di kanan bawah menampilkan progres saat popup ditutup atau pengguna pindah tab di dalam popup.
-- Mulai v1.1.1, desktop memeriksa patch setelah akun dan perangkat lolos pemeriksaan sesi. **Yang Baru di 426800** menampilkan catatan versi. Unduh dimulai saat pengguna memilih **Unduh Update**, lalu pemasangan dimulai ketika pengguna memilih **Mulai Ulang**. [Implementasi dialog](../desktop/main.cjs) · [Panduan desktop](../desktop/README.md)
+- Mulai v1.1.7, desktop memeriksa pembaruan setelah akun dan perangkat lolos pemeriksaan sesi. **Yang Baru di 426800** menampilkan catatan versi. **Unduh Update** menyiapkan paket di latar belakang. **Mulai Ulang** membuka versi baru dengan runtime Bridge yang sudah terpasang. [Implementasi dialog](../desktop/main.cjs) · [Panduan desktop](../desktop/README.md)
 
 ## 6. Copywriting dan aksesibilitas
 

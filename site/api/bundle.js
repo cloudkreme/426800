@@ -60,9 +60,13 @@ module.exports = async function handler(req, res) {
       const release = require('./_bundle/desktop-release.json');
       return release ? res.status(200).json(release) : res.status(204).end();
     }
-    if (req.query?.desktop === 'update') {
-      const release = require('./_bundle/desktop-update.json');
-      return release ? res.status(200).json(release) : res.status(204).end();
+    if (req.query?.desktop === 'update' || req.query?.desktop === 'payload') {
+      const update = require('./_bundle/desktop-update.json');
+      if (!update || req.query.runtime !== '1') return res.status(204).end();
+      if (req.query.desktop === 'update') return res.status(200).json(update.release);
+      if (req.query.sha !== update.release.sha256) return res.status(404).end();
+      res.setHeader('Content-Type', 'application/octet-stream');
+      return res.status(200).send(Buffer.from(update.payload, 'base64'));
     }
     if (req.query?.session === '1') return res.status(204).end();
     const bundle = readBundle();

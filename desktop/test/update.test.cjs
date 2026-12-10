@@ -3,67 +3,62 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { gzipSync } = require('node:zlib');
 const test = require('node:test');
-const { PART_SIZE, getUpdate, stageUpdate, fileMatches } = require('../update.cjs');
+const { UPDATE_FILES, getUpdate, stageUpdate, activateUpdate } = require('../update.cjs');
 
-async function setup(t, alter = '') {
-  const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), '426800-test-update-'));
-  t.after(() => fs.rm(cacheDir, { recursive: true, force: true }));
-  const data = Buffer.alloc(PART_SIZE + 41, 42);
+async function setup(t, change) {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), '426800-update-test-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  await fs.mkdir(path.join(root, 'site/js'), { recursive: true });
+  await fs.writeFile(path.join(root, 'site/js/supabase.js'), 'bootstrap SDK');
+  const files = Object.fromEntries(UPDATE_FILES.map(file => [file, Buffer.from(file).toString('base64')]));
+  files['package.json'] = Buffer.from('{"version":"1.1.8"}').toString('base64');
+  if (change === 'unexpected') files['../untrusted'] = 'YQ==';
+  const payload = gzipSync(JSON.stringify(files));
   const release = {
-    version: '1.2.0', baseVersion: '1.1.0', kind: 'patch', notes: ['Rilis baru'], platform: 'win32-x64', size: data.length,
-    sha256: createHash('sha256').update(data).digest('hex')
+    version: '1.1.8', runtime: 1, kind: 'app-data', notes: ['Rilis baru'], platform: 'win32-x64',
+    size: payload.length, sha256: createHash('sha256').update(payload).digest('hex')
   };
   const requests = [];
   const fetch = async (url, options) => {
     requests.push(url);
     assert.equal(options.redirect, 'error');
     assert.equal(options.headers.Authorization, 'Bearer test-user-session');
-    if (url === 'https://426800.vercel.app/api/bundle?desktop=update') {
-      return Response.json(release);
-    }
-    assert.match(url, new RegExp('^https://ecakcbhjznzpabsdikph\\.supabase\\.co/storage/v1/object/authenticated/bridge/desktop/' + release.sha256 + '/00[01]$'));
-    const part = url.endsWith('000') ? data.subarray(0, PART_SIZE) : data.subarray(PART_SIZE);
-    if (url.endsWith('001') && alter === 'corrupt') return new Response(Buffer.alloc(part.length));
-    if (url.endsWith('001') && alter === 'truncate') return new Response(part.subarray(0, 10));
-    return new Response(part);
+    if (url.endsWith('desktop=update')) return Response.json(release);
+    assert(url.endsWith('desktop=payload&sha=' + release.sha256));
+    return new Response(change === 'corrupt' ? Buffer.alloc(payload.length) : payload);
   };
-  return { cacheDir, data, release, requests, fetch, authorization: 'Bearer test-user-session', installedVersion: '1.1.0' };
+  return {
+    updatesDir: path.join(root, 'updates'), bootstrapDir: root, release, requests, fetch,
+    authorization: 'Bearer test-user-session', installedVersion: '1.1.7'
+  };
 }
 
-test('checking shows release notes without downloading the patch', async t => {
+test('checking returns notes without downloading or activating an update', async t => {
   const config = await setup(t);
   assert.deepEqual(await getUpdate(config), config.release);
   assert.equal(config.requests.length, 1);
-  assert.deepEqual(await fs.readdir(config.cacheDir), []);
-  assert.equal(await getUpdate({ ...config, installedVersion: '1.0.0' }), null);
+  assert.equal(await getUpdate({ ...config, installedVersion: '1.1.8' }), null);
+  await assert.rejects(fs.access(config.updatesDir), { code: 'ENOENT' });
 });
 
-test('stages the complete Windows patch and verifies cached bytes before reuse', async t => {
+test('verified data is staged separately and only activated explicitly', async t => {
   const config = await setup(t);
-  const update = await stageUpdate(config);
-  assert.equal(update.version, '1.2.0');
-  assert.deepEqual(await fs.readFile(update.filepath), config.data);
-  assert.equal(config.requests.length, 3);
-  assert.equal((await stageUpdate(config)).filepath, update.filepath);
-  assert.equal(config.requests.length, 4);
-  await fs.writeFile(update.filepath, 'tampered');
-  assert.equal(await fileMatches(update.filepath, update), false);
-  await stageUpdate(config);
-  assert.equal(await fileMatches(update.filepath, update), true);
+  const release = await stageUpdate(config);
+  assert.equal(await fs.readFile(path.join(release.dir, 'site/js/supabase.js'), 'utf8'), 'bootstrap SDK');
+  const active = path.join(config.updatesDir, 'active');
+  await assert.rejects(fs.access(active), { code: 'ENOENT' });
+  await fs.writeFile(active, 'release-old');
+  await activateUpdate(config.updatesDir, release);
+  assert.equal(await fs.readFile(active, 'utf8'), path.basename(release.dir));
+  assert.equal(await fs.readFile(path.join(release.dir, 'update-complete.txt'), 'utf8'), '1.1.8');
 });
-test('rejects corrupt and incomplete parts without leaving an installable file', async t => {
-  for (const alter of ['corrupt', 'truncate']) {
-    const config = await setup(t, alter);
-    await assert.rejects(stageUpdate(config), /checksum mismatch|Incomplete desktop update part/);
-    assert.deepEqual(await fs.readdir(config.cacheDir), []);
+
+test('corrupt data and unexpected paths cannot activate a release', async t => {
+  for (const [change, message] of [['corrupt', /checksum/], ['unexpected', /Unexpected/]]) {
+    const config = await setup(t, change);
+    await assert.rejects(stageUpdate(config), message);
+    await assert.rejects(fs.access(config.updatesDir), { code: 'ENOENT' });
   }
-});
-test('rejects unapproved, invalid, equal and older releases', async t => {
-  const config = await setup(t);
-  assert.equal(await stageUpdate({ ...config, installedVersion: '1.2.0' }), null);
-  assert.equal(await stageUpdate({ ...config, installedVersion: '2.0.0' }), null);
-  await assert.rejects(stageUpdate({ ...config, fetch: async () => new Response(null, { status: 403 }) }), /HTTP 403/);
-  await assert.rejects(stageUpdate({ ...config, fetch: async () => Response.json({ ...config.release, sha256: '../outside' }) }), /Invalid desktop release metadata/);
-  assert.deepEqual(await fs.readdir(config.cacheDir), []);
 });

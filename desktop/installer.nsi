@@ -83,14 +83,16 @@ runtime_source_ready:
   Abort "Runtime Bridge tidak lengkap. Pasang ulang 426800 dengan installer lengkap."
 runtime_valid:
   ClearErrors
-  ExecWait '"$SYSDIR\robocopy.exe" "$7" "$INSTDIR\versions\${VERSION}" /E /XJ /R:1 /W:1 /XD "$7\resources\app"' $5
-  IfErrors copy_failed
+  nsExec::Exec '"$SYSDIR\robocopy.exe" "$7" "$INSTDIR\versions\${VERSION}" /E /XJ /R:1 /W:1 /XD "$7\resources\app"'
+  Pop $5
+  StrCmp $5 "error" copy_failed
   ${If} $5 >= 8
     Goto copy_failed
   ${EndIf}
   ClearErrors
-  ExecWait '"$INSTDIR\versions\${VERSION}\resources\python\python.exe" -I -B -c "import asyncio, logging, easyocr, websockets"' $5
-  IfErrors copy_failed
+  nsExec::Exec '"$INSTDIR\versions\${VERSION}\resources\python\python.exe" -I -B -c "import asyncio, logging, easyocr, websockets"'
+  Pop $5
+  StrCmp $5 "error" copy_failed
   ${If} $5 != 0
     Goto copy_failed
   ${EndIf}

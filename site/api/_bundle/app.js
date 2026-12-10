@@ -6028,7 +6028,7 @@ function brClick() {
   }
   const cloud = !!CLOUD, ok = cloud && window.WH_CLOUD && WH_CLOUD.bridgeOk;
   $('brSteps').innerHTML = cloud
-    ? (ok ? '<li>Klik <b>Unduh Bridge</b> di bawah, lalu ekstrak zip-nya.</li>' : (CLOUD.isAdmin ? '<li>File Bridge belum diunggah. Unggah <b>426800-Bridge.zip</b> di <b>Lainnya → Admin → Bridge</b>, lalu tombol Unduh muncul di sini.</li>' : '<li>File Bridge belum tersedia. Hubungi admin.</li>')) +
+    ? (ok ? '<li>Klik <b>Unduh Bridge</b> di bawah, lalu ekstrak zip-nya.</li>' : '<li>File Bridge belum tersedia.</li>') +
       '<li>Jalankan <b>install.bat</b> sekali saja (butuh Python 3.10–3.14).</li><li>Jalankan <b>start.bat</b> dan biarkan jendelanya tetap terbuka saat bermain.</li><li>Kalau browser menanyakan izin akses jaringan lokal, pilih <b>Izinkan</b>.</li><li>Klik <b>Periksa</b>.</li>'
     : '<li>Jalankan <b>start.bat</b> (atau <b>python bridge.py</b>) di folder program ini dan biarkan jendelanya terbuka.</li><li>Klik <b>Periksa</b>.</li>';
   if (DESKTOP_WINDOW) $('brSteps').innerHTML = '<li>Bridge dimulai otomatis saat 426800 dibuka.</li><li>Kalau gagal mulai, tutup dan buka lagi 426800.</li>';

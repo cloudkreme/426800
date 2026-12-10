@@ -545,7 +545,7 @@
   async function adminRender() {
     const body = g('adminBody'); if (!body || !SESSION || !PROFILE.is_admin) return;
     const tab0 = ADM.tab;
-    g('adminTabs').innerHTML = [['user', 'Pengguna'], ['bridge', 'Bridge'], ['dict', 'Kamus']].map(([k, l]) => '<button class="' + (ADM.tab === k ? 'on' : '') + '" onclick="admTab(\'' + k + '\')">' + l + (k === 'user' && lastPend > 0 ? ' <span class="gchip w">' + lastPend + '</span>' : '') + '</button>').join('');
+    g('adminTabs').innerHTML = [['user', 'Pengguna'], ['dict', 'Kamus']].map(([k, l]) => '<button class="' + (ADM.tab === k ? 'on' : '') + '" onclick="admTab(\'' + k + '\')">' + l + (k === 'user' && lastPend > 0 ? ' <span class="gchip w">' + lastPend + '</span>' : '') + '</button>').join('');
     let h = '';
     if (ADM.tab === 'user') {
       const uid = SESSION.user.id;
@@ -579,10 +579,8 @@
           '<td>' + esc(d.label || 'Perangkat') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td>' +
           acts(d.status === 'approved' ? ibtn('warn', "WHA.dev('" + d.id + "','revoked')", 'block', 'Cabut izin: perangkat ini tidak bisa masuk sampai diizinkan lagi') : ibtn('ok', "WHA.dev('" + d.id + "','approved')", 'check', 'Izinkan perangkat ini'), del) + '</tr>'));
       });
-      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir Aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '<div class="asub" style="margin-top:6px"><b>Blokir</b>: cabut izin perangkat. <b>Sampah</b>: hapus akun, data, &amp; semua perangkat permanen.</div></div>';
-    } else if (ADM.tab === 'bridge') {
-      h += '<div class="asec"><div class="at">File Unduhan Bridge</div><div class="asub">' + (window.WH_CLOUD.bridgeOk ? 'Sudah ada (unggah ulang untuk ganti).' : 'Belum ada file.') + ' ' + BRIDGE_FILE + ' (maks. 50 MB).</div><div class="arow"><label class="fpk"><span>Pilih file .zip</span><input id="acctBridgeFile" type="file" accept=".zip" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridge()">Unggah</button>' + (window.WH_CLOUD.bridgeOk ? '<button class="gbtn" onclick="WHA.bridgeDel()">Hapus</button>' : '') + '</div></div>' +
-        '<div class="asec"><div class="at">Update Bridge</div><div class="asub">Buat via tools/sign_update.py lalu unggah update.json ke pengguna.</div><div class="arow"><label class="fpk"><span>Pilih file .json</span><input id="acctUpdFile" type="file" accept=".json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.bridgeUpd()">Unggah</button></div></div>';
+      h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir Aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '</div>';
+
     } else {
       h += '<div class="asec"><div class="at">Kamus Default (Semua Anggota)</div><div class="asub">Kamus bawaan semua akun (Impor &amp; Ekspor hanya ubah kamus pribadi).</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
     }
@@ -653,14 +651,6 @@
       if (error) return toast('Gagal: ' + authErr(error));
       g('acctPw').value = ''; toast('Password diganti');
     },
-    bridge: async () => {
-      const f = g('acctBridgeFile') && g('acctBridgeFile').files[0];
-      if (!f) return toast('Pilih file zip dulu');
-      toast('Mengunggah…');
-      const r = await sb.storage.from('bridge').upload(BRIDGE_FILE, f, { upsert: true, contentType: 'application/zip' });
-      if (r.error) return toast('Gagal: ' + r.error.message);
-      await loadSettings(); bridgeUi(); toast('Bridge diunggah'); adminRender();
-    },
     defDict: async () => {
       const f = g('acctDefFile') && g('acctDefFile').files[0];
       if (!f) return toast('Pilih file kamus dulu');
@@ -673,20 +663,6 @@
       if (!confirm('Kembalikan kamus default ke versi sebelumnya?')) return;
       try { await restoreDict(); toast('Kamus default dipulihkan'); loadBase(); } catch (e) { toast('Gagal: ' + ((e && e.message) || e)); }
     },
-    bridgeUpd: async () => {
-      const f = g('acctUpdFile') && g('acctUpdFile').files[0];
-      if (!f) return toast('Pilih update.json dulu');
-      let j; try { j = JSON.parse(await f.text()); } catch (e) {}
-      if (!j || !j.version || !j.code || !j.sig) return toast('Bukan file update.json yang valid');
-      const r = await sb.storage.from('bridge').upload('update.json', f, { upsert: true, contentType: 'application/json' });
-      toast(r.error ? 'Gagal: ' + r.error.message : 'Update versi ' + j.version + ' diunggah');
-    },
-    bridgeDel: async () => {
-      if (!confirm('Hapus file Bridge dari penyimpanan?')) return;
-      const r = await sb.storage.from('bridge').remove([BRIDGE_FILE]);
-      if (r.error) return toast('Gagal: ' + r.error.message);
-      await loadSettings(); bridgeUi(); toast('File Bridge dihapus'); adminRender();
-    }
   };
   window.WHG = { login, signup, logout };
 

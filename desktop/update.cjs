@@ -2,12 +2,17 @@ const { createHash, timingSafeEqual } = require('node:crypto');
 const { createReadStream } = require('node:fs');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+const { gunzipSync } = require('node:zlib');
 
 const PART_SIZE = 5 * 1024 * 1024;
 const VERSION = /^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$/;
-const FEED = 'https://426800.vercel.app/api/bundle?desktop=update';
-const STORAGE = 'https://ecakcbhjznzpabsdikph.supabase.co/storage/v1/object/authenticated/bridge/desktop/';
-const KEY = 'sb_publishable_IuhF60QLdYdpyb1Ke6onsw_u6QrUnW5';
+const API = 'https://426800.vercel.app/api/bundle?runtime=1&desktop=';
+const UPDATE_FILES = [
+  'main.cjs', 'update.cjs', 'package.json', 'release-notes.json', '426800.ico', 'bridge.py',
+  'site/index.html', 'site/config.js', 'site/favicon-42.svg', 'site/css/style.css',
+  'site/js/gate.js', 'site/api/_bundle/app.html', 'site/api/_bundle/app.js', 'site/discord_cek_kata.user.js'
+];
 
 function newer(version, installed) {
   const candidate = VERSION.exec(version);
@@ -51,7 +56,7 @@ async function readLimited(response, limit) {
 
 async function getUpdate({ fetch, authorization, installedVersion }) {
   // Trust metadata only from the authenticated production deployment, separately from the binary store.
-  const response = await fetch(FEED, {
+  const response = await fetch(API + 'update', {
     headers: { Authorization: authorization },
     redirect: 'error',
     signal: AbortSignal.timeout(12000)
@@ -62,7 +67,7 @@ async function getUpdate({ fetch, authorization, installedVersion }) {
   }
   const release = JSON.parse(await readLimited(response, 4096));
   if (!validRelease(release)) throw Error('Invalid desktop release metadata');
-  if (release.kind !== 'patch' || release.baseVersion !== installedVersion ||
+  if (release.kind !== 'app-data' || release.runtime !== 1 || release.size > PART_SIZE ||
       !newer(release.version, installedVersion)) return null;
   if (!Array.isArray(release.notes) || !release.notes.length ||
       release.notes.some(note => typeof note !== 'string' || !note.trim() || note.length > 240)) {
@@ -71,40 +76,51 @@ async function getUpdate({ fetch, authorization, installedVersion }) {
   return release;
 }
 
-async function stageUpdate({ fetch, authorization, installedVersion, cacheDir, expectedRelease, onProgress }) {
+async function stageUpdate({ fetch, authorization, installedVersion, updatesDir, bootstrapDir, expectedRelease, onProgress }) {
   const release = await getUpdate({ fetch, authorization, installedVersion });
   if (!release) return null;
   if (expectedRelease && release.sha256 !== expectedRelease.sha256) throw Error('Desktop release changed');
-  await fs.mkdir(cacheDir, { recursive: true });
-  const filepath = path.join(cacheDir, '426800-' + release.sha256 + '.exe');
-  if (await fileMatches(filepath, release)) return { ...release, filepath };
-  await fs.rm(filepath, { force: true });
-  const dir = await fs.mkdtemp(path.join(cacheDir, 'download-'));
+  const response = await fetch(API + 'payload&sha=' + release.sha256, {
+    headers: { Authorization: authorization }, redirect: 'error', signal: AbortSignal.timeout(45000)
+  });
+  const payload = await readLimited(response, release.size);
+  if (payload.length !== release.size ||
+      createHash('sha256').update(payload).digest('hex') !== release.sha256) {
+    throw Error('Desktop update checksum mismatch');
+  }
+  const files = JSON.parse(gunzipSync(payload, { maxOutputLength: 20 * 1024 * 1024 }));
+  if (!files || Object.keys(files).length !== UPDATE_FILES.length ||
+      UPDATE_FILES.some(name => !Object.hasOwn(files, name) || typeof files[name] !== 'string')) {
+    throw Error('Unexpected desktop update files');
+  }
+  const pkg = JSON.parse(Buffer.from(files['package.json'], 'base64'));
+  if (pkg.version !== release.version) throw Error('Mismatched desktop update version');
+  await fs.mkdir(updatesDir, { recursive: true });
+  const dir = await fs.mkdtemp(path.join(updatesDir, 'release-'));
   try {
-    const candidate = path.join(dir, 'installer.exe');
-    const handle = await fs.open(candidate, 'wx');
-    try {
-      for (let offset = 0, index = 0; offset < release.size; offset += PART_SIZE, index += 1) {
-        const expected = Math.min(PART_SIZE, release.size - offset);
-        const part = await fetch(STORAGE + release.sha256 + '/' + String(index).padStart(3, '0'), {
-          headers: { Authorization: authorization, apikey: KEY },
-          redirect: 'error',
-          signal: AbortSignal.timeout(45000)
-        });
-        const data = await readLimited(part, expected);
-        if (data.length !== expected) throw Error('Incomplete desktop update part');
-        await handle.writeFile(data);
-        onProgress?.(Math.floor((offset + expected) / release.size * 100));
-      }
-    } finally {
-      await handle.close();
+    for (const name of UPDATE_FILES) {
+      const target = path.join(dir, name);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.writeFile(target, Buffer.from(files[name], 'base64'), { flag: 'wx' });
     }
-    if (!await fileMatches(candidate, release)) throw Error('Desktop installer checksum mismatch');
-    await fs.rename(candidate, filepath);
-    return { ...release, filepath };
-  } finally {
+    const sdk = 'site/js/supabase.js';
+    await fs.copyFile(path.join(bootstrapDir, sdk), path.join(dir, sdk));
+    onProgress?.(100);
+    return { ...release, dir };
+  } catch (error) {
     await fs.rm(dir, { recursive: true, force: true });
+    throw error;
   }
 }
 
-module.exports = { PART_SIZE, validRelease, newer, fileMatches, getUpdate, stageUpdate };
+async function activateUpdate(updatesDir, release) {
+  const name = path.basename(release.dir);
+  if (path.dirname(release.dir) !== updatesDir || !/^release-[a-zA-Z0-9]+$/.test(name)) throw Error('Invalid staged release');
+  await fs.writeFile(path.join(release.dir, 'update-complete.txt'), release.version);
+  const pending = path.join(updatesDir, 'active-' + randomUUID());
+  await fs.writeFile(pending, name, { flag: 'wx' });
+  try { await fs.rename(pending, path.join(updatesDir, 'active')); }
+  finally { await fs.rm(pending, { force: true }); }
+}
+
+module.exports = { PART_SIZE, UPDATE_FILES, validRelease, newer, fileMatches, getUpdate, stageUpdate, activateUpdate };

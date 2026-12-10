@@ -1,6 +1,6 @@
 const { app, BrowserWindow, net, protocol, shell } = require('electron');
 const { randomBytes } = require('node:crypto');
-const { getUpdate, stageUpdate, fileMatches } = require('./update.cjs');
+const { getUpdate, stageUpdate, activateUpdate } = require('./update.cjs');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,6 +8,8 @@ const { pathToFileURL } = require('node:url');
 
 const BRIDGE_TOKEN = randomBytes(32).toString('hex');
 const APP_URL = 'app://desktop';
+const APP_VERSION = require('./package.json').version;
+const UPDATES_DIR = path.join(app.getAppPath(), 'updates');
 const SESSION_URL = 'https://426800.vercel.app/api/bundle?session=1';
 const WEB_FILES = new Set([
   '/index.html', '/config.js', '/css/style.css', '/favicon-42.svg',
@@ -58,7 +60,7 @@ async function desktopProtocol(request) {
       { headers: { 'Cache-Control': 'no-store' } });
   }
   if (url.pathname === '/api/app-release') {
-    return Response.json({ version: app.getVersion(), notes: require('./release-notes.json') });
+    return Response.json({ version: APP_VERSION, notes: require('./release-notes.json') });
   }
   if (url.pathname === '/api/bundle' && url.searchParams.get('desktop') === 'installer') {
     const authorization = request.headers.get('Authorization');
@@ -118,7 +120,7 @@ function captureProtectionEnabled() {
 async function checkForUpdate(authorization) {
   if (checkingUpdate || installingUpdate) return;
   checkingUpdate = true;
-  const config = { fetch: net.fetch, authorization, installedVersion: app.getVersion() };
+  const config = { fetch: net.fetch, authorization, installedVersion: APP_VERSION };
   try {
     const receipt = path.join(__dirname, 'update-complete.txt');
     if (mainWindow && !mainWindow.isDestroyed() && fs.existsSync(receipt) &&
@@ -138,7 +140,8 @@ async function checkForUpdate(authorization) {
       ...config,
       expectedRelease: release,
       onProgress: percent => { if (!window.isDestroyed()) window.setProgressBar(percent / 100); },
-      cacheDir: path.join(app.getPath('userData'), 'desktop-update')
+      updatesDir: UPDATES_DIR,
+      bootstrapDir: app.getAppPath()
     });
     if (readyUpdate && !window.isDestroyed()) {
       window.setProgressBar(-1);
@@ -150,7 +153,10 @@ async function checkForUpdate(authorization) {
         cancel: true
       });
       if (result.response === 0) {
-        await installUpdate();
+        installingUpdate = true;
+        try { await activateUpdate(UPDATES_DIR, readyUpdate); }
+        finally { installingUpdate = false; }
+        app.relaunch();
         app.quit();
       }
       offeredUpdates.add(release.sha256);
@@ -186,25 +192,6 @@ async function showUpdateDialog(window, content) {
   return { response: result === 'apply' ? 0 : 1 };
 }
 
-async function installUpdate() {
-  const release = readyUpdate;
-  const bridgePid = bridge?.pid;
-  installingUpdate = true;
-  try {
-    if (!await fileMatches(release.filepath, release)) throw Error('Cached installer checksum mismatch');
-    const args = ['/S', '/RESTART', '/APP_PID=' + process.pid];
-    if (bridgePid) args.push('/BRIDGE_PID=' + bridgePid);
-    const installer = spawn(release.filepath, args, { detached: true, windowsHide: true, stdio: 'ignore' });
-    await new Promise((resolve, reject) => {
-      installer.once('spawn', resolve);
-      installer.once('error', reject);
-    });
-    installer.unref();
-  } finally {
-    installingUpdate = false;
-  }
-}
-
 function startBridge() {
   const data = path.join(app.getPath('userData'), 'bridge');
   fs.mkdirSync(data, { recursive: true });
@@ -212,10 +199,14 @@ function startBridge() {
   const fd = fs.openSync(log, 'w');
   try {
     const python = path.join(process.resourcesPath, 'python', 'python.exe');
-    const worker = path.join(process.resourcesPath, 'bridge', 'bridge.py');
+    const bundledBridge = path.join(process.resourcesPath, 'bridge');
+    const updatedWorker = path.join(__dirname, 'bridge.py');
+    const worker = fs.existsSync(updatedWorker) ? updatedWorker : path.join(bundledBridge, 'bridge.py');
     bridge = spawn(python, ['-u', worker], {
       cwd: data,
-      env: { ...process.env, WH_DESKTOP: '1', WH_BRIDGE_TOKEN: BRIDGE_TOKEN, WH_BRIDGE_DATA: data, PYTHONNOUSERSITE: '1' },
+      env: { ...process.env, WH_DESKTOP: '1', WH_BRIDGE_TOKEN: BRIDGE_TOKEN, WH_BRIDGE_DATA: data,
+        WH_BRIDGE_MODELS: path.join(bundledBridge, 'models'), WH_SITE_URL: 'https://426800.vercel.app',
+        PYTHONNOUSERSITE: '1' },
       windowsHide: true,
       stdio: ['ignore', fd, fd]
     });

@@ -3491,7 +3491,7 @@ if __name__ == "__main__":
     load_config()
     _ensure_ui()
     log("i", "Memuat model OCR (pertama kali bisa mengunduh, tunggu sebentar)...")
-    MODELS = HERE / "models" if DESKTOP else DATA_DIR / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
+    MODELS = Path(os.environ.get("WH_BRIDGE_MODELS", str(HERE / "models"))) if DESKTOP else DATA_DIR / "models"
     kw = {"model_storage_directory": str(MODELS)} if MODELS.exists() and any(MODELS.glob("*.pth")) else {}
     reader = easyocr.Reader(["en"], gpu=False, verbose=False, **kw)
     _init_fast_ocr()
