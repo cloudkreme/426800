@@ -48,6 +48,7 @@ async function desktopProtocol(request) {
       if (typeof options.keepGameFocus === 'boolean' && process.platform === 'win32') {
         setKeepGameFocus(mainWindow, options.keepGameFocus);
       }
+      if (options.minimize === true) mainWindow.minimize();
       return new Response(null, { status: 204 });
     } catch { return new Response(null, { status: 400 }); }
   }
@@ -229,6 +230,7 @@ function startBridge() {
     bridge = spawn(python, ['-u', worker], {
       cwd: data,
       env: { ...process.env, WH_DESKTOP: '1', WH_BRIDGE_TOKEN: BRIDGE_TOKEN, WH_BRIDGE_DATA: data,
+        WH_APP_HWND: mainWindow.getNativeWindowHandle().readBigUInt64LE().toString(),
         WH_BRIDGE_MODELS: path.join(bundledBridge, 'models'), WH_SITE_URL: 'https://426800.vercel.app',
         PYTHONNOUSERSITE: '1' },
       windowsHide: true,
@@ -273,6 +275,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => {
     if (focusMode && mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.showInactive();
       return;
     }
@@ -282,8 +285,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     app.setAppUserModelId('426800');
     protocol.handle('app', desktopProtocol);
-    if (process.platform === 'win32') startBridge();
     openWindow();
+    if (process.platform === 'win32') startBridge();
   });
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => bridge?.kill());

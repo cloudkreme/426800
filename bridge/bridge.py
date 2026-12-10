@@ -319,6 +319,9 @@ _cmd_key_q: collections.deque = collections.deque()
 _cmd_suppressed_scans: set[int] = set()
 _cmd_key_hooked = False
 _cmd_lock = threading.RLock()
+_desktop_input_peer = None
+_desktop_input_until = 0.0
+_desktop_app_hwnd = int(os.environ.get("WH_APP_HWND", "0")) if DESKTOP else 0
 
 _MOD_KEY_NAMES = {
     "ctrl", "left ctrl", "right ctrl",
@@ -333,8 +336,42 @@ _EDIT_NAV_NAMES = {
 }
 
 
+def _desktop_input_key(raw, nm, ctrl, alt, shift, win):
+    """Relay an explicitly selected input while Roblox is foreground and the pointer is on 426800."""
+    global _desktop_input_peer, _desktop_input_until
+    peer = _desktop_input_peer
+    if not peer or not loop or time.monotonic() >= _desktop_input_until or alt or win:
+        return False
+    if ctrl and nm != "a":
+        return False
+    if not ctrl and not (nm in _EDIT_NAV_NAMES or len(raw) == 1):
+        return False
+    import ctypes
+    from ctypes import wintypes
+    u32 = ctypes.windll.user32
+    u32.GetForegroundWindow.restype = wintypes.HWND
+    u32.WindowFromPoint.argtypes = [wintypes.POINT]
+    u32.WindowFromPoint.restype = wintypes.HWND
+    u32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+    u32.GetAncestor.restype = wintypes.HWND
+    cursor = wintypes.POINT()
+    fg = u32.GetForegroundWindow()
+    if not fg or fg != _find_roblox_hwnd() or not u32.GetCursorPos(ctypes.byref(cursor)) or (
+        u32.GetAncestor(u32.WindowFromPoint(cursor), 2) != _desktop_app_hwnd
+    ):
+        _desktop_input_peer = None
+        return False
+    _desktop_input_until = time.monotonic() + 45
+    if nm == "esc":
+        _desktop_input_peer = None
+    asyncio.run_coroutine_threadsafe(peer.send(json.dumps({
+        "type": "desktop_input_key", "key": raw, "ctrl": ctrl, "shift": shift
+    })), loop)
+    return True
+
+
 def _cmd_key_hook(event):
-    """Tangkap ketikan Command Palette lewat hook keyboard global agar Roblox tetap fokus (tidak terdeteksi AFK)."""
+    """Relay keyboard input to the palette or a selected desktop field."""
     sc = getattr(event, "scan_code", 0) or 0
     raw = getattr(event, "name", None) or ""
     nm = raw.lower()
@@ -345,7 +382,7 @@ def _cmd_key_hook(event):
             _cmd_suppressed_scans.discard(sc)
             return False
         return True
-    if event.event_type != "down" or hk_paused or not _cmd_open:
+    if event.event_type != "down" or hk_paused or not (_cmd_open or _desktop_input_peer):
         return True
     try:
         import ctypes
@@ -357,6 +394,12 @@ def _cmd_key_hook(event):
     except Exception:
         ctrl = alt = shift = win = False
 
+    if not _cmd_typing and _desktop_input_peer:
+        if _desktop_input_key(raw, nm, ctrl, alt, shift, win):
+            _cmd_suppressed_scans.add(sc)
+            return False
+    if not _cmd_open:
+        return True
     if not _cmd_typing:
         # Mode Pin tidak aktif mengetik: jika tekan shortcut fokus (default Tab), fokuskan tanpa bocor ke Roblox
         hk_f = HOTKEYS.get("cmd_focus", "tab")
@@ -3312,7 +3355,7 @@ def clean_words(raw: str) -> list[str]:
 
 
 async def ws_handler(ws):
-    global hk_paused, ONLY_ROBLOX, HIDE_CAPTURE, _ui_want_hide_sync
+    global hk_paused, ONLY_ROBLOX, HIDE_CAPTURE, _ui_want_hide_sync, _desktop_input_peer, _desktop_input_until
     clients.add(ws)
     log("ok", f"Web Client Terhubung! {_C(90)}(Total client: {len(clients)}){_C(0)}")
     await ws.send(json.dumps({"type": "status", "message": "connected"}))
@@ -3415,6 +3458,9 @@ async def ws_handler(ws):
                 await ws.send(json.dumps(areas_payload()))
             elif msg.get("type") == "reselect_ban_region":
                 threading.Thread(target=do_reselect_ban, daemon=True).start()
+            elif msg.get("type") == "desktop_input" and DESKTOP and _desktop_app_hwnd:
+                _desktop_input_peer = ws if msg.get("active") is True else None
+                _desktop_input_until = time.monotonic() + 45
             elif msg.get("type") == "set_bridge_opts":
                 changed = False
                 if "only_roblox" in msg:
@@ -3442,6 +3488,8 @@ async def ws_handler(ws):
             elif msg.get("type") == "match_notes":
                 _note_sync(msg.get("notes") or [], bool(msg.get("show", True)))
     finally:
+        if _desktop_input_peer is ws:
+            _desktop_input_peer = None
         clients.discard(ws)
         log("w", f"Web Client Terputus {_C(90)}(Total client: {len(clients)}){_C(0)}")
         if not clients:

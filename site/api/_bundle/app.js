@@ -6031,7 +6031,6 @@ function brClick() {
   if ($('brHideBox')) $('brHideBox').style.display = conn ? '' : 'none';
   brOnlyRbxRender(); brHideCapRender();
   if (conn) {
-    $('brOnTxt').textContent = 'Pilih aksi Bridge.';
     $('brSc1').textContent = `Baca awalan dari layar (${ocrFmt(OCR.scan)})`; $('brSc2').textContent = `Atur kotak yang dibaca (${ocrFmt(OCR.region)})`;
     brAreasRender(); try { send({ type: 'get_areas' }); } catch (e) { }
     $('brModal').style.display = 'flex'; return;
@@ -6293,6 +6292,57 @@ function ocrConfRender() {
 }
 function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('wh_ocrconf_v1', OCRC); ocrConfRender(); }
 let BR_ONLY_RBX = true, BR_HIDE_CAP = true, BR_KEEP_FOCUS = false;
+let desktopInput = null;
+function setDesktopInput(field) {
+  if (!field && !desktopInput) return;
+  desktopInput = field;
+  if (ws?.readyState === 1) send({ type: 'desktop_input', active: Boolean(field) });
+}
+document.addEventListener('click', event => {
+  if (!BR_KEEP_FOCUS) return;
+  const field = event.target.closest('textarea,input[type="text"],input[type="search"],input[type="url"]');
+  if (!field || field.disabled || field.readOnly || field.selectionStart == null) return setDesktopInput(null);
+  field.focus({ preventScroll: true });
+  setDesktopInput(field);
+});
+document.addEventListener('focusout', event => {
+  if (event.target === desktopInput) setDesktopInput(null);
+});
+document.documentElement.addEventListener('mouseleave', () => setDesktopInput(null));
+document.addEventListener('visibilitychange', () => { if (document.hidden) setDesktopInput(null); });
+function desktopInputKey(message) {
+  const field = desktopInput;
+  if (!BR_KEEP_FOCUS || !field?.isConnected || !field.getClientRects().length || document.activeElement !== field) {
+    setDesktopInput(null);
+    return;
+  }
+  const raw = message.key, lower = raw.toLowerCase();
+  const keys = { enter: 'Enter', esc: 'Escape', backspace: 'Backspace', delete: 'Delete',
+    left: 'ArrowLeft', right: 'ArrowRight', home: 'Home', end: 'End', up: 'ArrowUp', down: 'ArrowDown', space: ' ' };
+  const key = keys[lower] || (message.shift ? raw.toUpperCase() : raw);
+  const handled = !field.dispatchEvent(new KeyboardEvent('keydown', {
+    key, ctrlKey: message.ctrl, shiftKey: message.shift, bubbles: true, cancelable: true
+  }));
+  if (key === 'Escape') { setDesktopInput(null); field.blur(); return; }
+  if (handled || !field.isConnected) return;
+  if (message.ctrl) { if (lower === 'a') field.select(); return; }
+  let start = field.selectionStart, end = field.selectionEnd, value = key;
+  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) {
+    const position = key === 'Home' ? 0 : key === 'End' ? field.value.length :
+      key === 'ArrowLeft' ? Math.max(0, start - Number(start === end)) : Math.min(field.value.length, end + Number(start === end));
+    field.setSelectionRange(position, position);
+    return;
+  }
+  if (key === 'Backspace' || key === 'Delete') {
+    if (start === end && key === 'Backspace') start = Math.max(0, start - 1);
+    else if (start === end) end = Math.min(field.value.length, end + 1);
+    value = '';
+  } else if (key === 'Enter' && field.tagName === 'TEXTAREA') value = '\n';
+  else if (key.length !== 1) return;
+  if (field.maxLength >= 0 && field.value.length - (end - start) + value.length > field.maxLength) return;
+  field.setRangeText(value, start, end, 'end');
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
 async function setDesktopWindowOption(option) {
   if (!DESKTOP_WINDOW) return;
   const response = await fetch('/api/desktop-window', {
@@ -6307,9 +6357,16 @@ async function setKeepGameFocus(on) {
   try { await setDesktopWindowOption({ keepGameFocus: on }); }
   catch { return toast('Pengaturan fokus gagal diubah'); }
   BR_KEEP_FOCUS = on;
+  $('desktopMinimize').hidden = !on;
+  if (!on) setDesktopInput(null);
   const button = $('brKeepFocus');
   button.classList.toggle('on', on);
   button.setAttribute('aria-pressed', String(on));
+}
+async function minimizeFocusWindow() {
+  setDesktopInput(null);
+  try { await setDesktopWindowOption({ minimize: true }); }
+  catch { toast('Jendela gagal diminimalkan'); }
 }
 function brOnlyRbxRender() { const b = $('brOnlyRbx'); if (!b) return; b.classList.toggle('on', BR_ONLY_RBX); b.setAttribute('aria-pressed', String(BR_ONLY_RBX)); }
 function setOnlyRoblox(on) { BR_ONLY_RBX = !!on; brOnlyRbxRender(); send({ type: 'set_bridge_opts', only_roblox: BR_ONLY_RBX }); }
@@ -6403,6 +6460,7 @@ function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridg
 }
 function onBridgeMsg(m) {
   {
+    if (m.type === 'desktop_input_key') { desktopInputKey(m); return; }
     if (m.type === 'scanning') { scanPill(m.what); return; }
     if (m.type === 'ocr_result' || m.type === 'ban_result' || m.type === 'toast' || m.type === 'custom_words' || m.type === 'dict_reload') scanPill(null);
     if (m.type === 'version') {

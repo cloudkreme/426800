@@ -1284,6 +1284,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #desktopUpdateModal .release-actions{margin-bottom:16px}
 .release-actions{display:flex;gap:8px}
 .release-actions>.release-action{flex:1}
+#desktopMinimize[hidden]{display:none}
 .ordrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ordit{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);padding:2px}
 .ordit b{font-size:12px;padding:0 6px}

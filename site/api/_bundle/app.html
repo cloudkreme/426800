@@ -12,6 +12,7 @@
     <button id="btnAddTrap" onclick="openAddTrap()" aria-label="Tambah Trap"><span class="ms">add</span><span class="ms ic2">warning</span><span class="bt"> Trap</span></button>
     <button id="sideBtn" onclick="toggleSide()" title="Atur Trap"><span class="ms">view_sidebar</span></button>
     <button id="moreBtn" onclick="openSettings()" aria-label="Lainnya"><span class="ms">more_horiz</span></button>
+    <button id="desktopMinimize" type="button" onclick="minimizeFocusWindow()" aria-label="Minimalkan 426800" hidden><span class="ms">minimize</span></button>
     <span id="customN" style="display:none">0</span>
   </div>
   <div class="row srch">
@@ -179,13 +180,12 @@
   <div class="modal md" style="overflow-y:auto">
     <div class="mhead"><b class="mtitle ic"><span class="ms" id="brIco">sensors_off</span><span id="brTtl">Bridge Belum Terhubung</span></b><button class="sm sq" onclick="closeBr()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="brOn" style="display:none;flex-direction:column;gap:10px">
-      <div class="status" id="brOnTxt" style="line-height:1.6;font-size:13px"></div>
       <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="arPick()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
     </div>
     <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><span style="font-weight:500">Batas Keyakinan Scan</span><button type="button" class="msdd" id="ocrConfBtn" onclick="ocrConfMenu(event)"></button><small id="ocrConfD" style="color:var(--mute);line-height:1.5"></small></div>
     <div class="kbox" id="brRbxBox" style="display:none"><div><span style="font-weight:500">Hanya di game Roblox</span><small>Abaikan shortcut di app lain dan cek kotak putih game.</small></div><button type="button" class="sw on" id="brOnlyRbx" onclick="setOnlyRoblox(!BR_ONLY_RBX)" aria-pressed="true"></button></div>
     <div class="kbox" id="brHideBox" style="display:none"><div><span style="font-weight:500">Sembunyikan dari Share Screen</span><small id="brHideDesc">Sembunyikan overlay Bridge dari tangkapan layar yang mendukung.</small></div><button type="button" class="sw on" id="brHideCap" onclick="setHideCapture(!BR_HIDE_CAP)" aria-pressed="true"></button></div>
-    <div class="kbox" id="brFocusBox" style="display:none"><div><span style="font-weight:500">Klik Tanpa Pindah Fokus</span><small>Jendela tetap di atas dan bisa diklik saat keyboard fokus ke game. Matikan untuk mengetik di 426800.</small></div><button type="button" class="sw" id="brKeepFocus" onclick="setKeepGameFocus(!BR_KEEP_FOCUS)" aria-pressed="false"></button></div>
+    <div class="kbox" id="brFocusBox" style="display:none"><div><span style="font-weight:500">Klik Tanpa Pindah Fokus</span><small>Klik kolom untuk mengetik sambil Roblox tetap fokus. Jaga penunjuk di atas 426800 saat mengetik.</small></div><button type="button" class="sw" id="brKeepFocus" onclick="setKeepGameFocus(!BR_KEEP_FOCUS)" aria-pressed="false"></button></div>
     <div id="brAreas"></div>
     <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
     <div class="status" style="line-height:1.6;font-size:13px">Untuk baca layar (OCR) &amp; shortcut global. Cari tetap jalan tanpanya.</div>
