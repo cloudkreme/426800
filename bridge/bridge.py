@@ -31,6 +31,8 @@ import easyocr
 import websockets
 
 HERE = Path(__file__).parent
+DESKTOP = os.environ.get("WH_DESKTOP") == "1"
+DATA_DIR = Path(os.environ.get("WH_BRIDGE_DATA", HERE)) if DESKTOP else HERE
 
 # ---- tampilan konsol: banner dan log berwarna
 if os.name == "nt":
@@ -75,7 +77,7 @@ def banner(version):
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
 BRIDGE_VERSION = 22
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
-UPDATABLE = not (HERE / "index.html").exists()
+UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
 
 
@@ -148,6 +150,8 @@ def _allowed_origins() -> list:
     """Hanya halaman dari alamat ini yang boleh menyambung ke Bridge (situs lain di internet ditolak)."""
     import urllib.parse
     out = [f"http://127.0.0.1:{HTTP_PORT}", f"http://localhost:{HTTP_PORT}"]
+    if DESKTOP:
+        out.append("app://desktop")
     if SITE_URL:
         u = urllib.parse.urlsplit(SITE_URL)
         if u.scheme and u.netloc:
@@ -642,14 +646,14 @@ def areas_payload() -> dict:
         pass
     img = None
     try:
-        p = HERE / "last_ocr.png"
+        p = DATA_DIR / "last_ocr.png"
         if p.exists() and p.stat().st_size < 60000:
             img = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     except Exception:
         pass
     bimg = None
     try:
-        p = HERE / "last_ban.png"
+        p = DATA_DIR / "last_ban.png"
         if p.exists() and p.stat().st_size < 250000:
             bimg = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     except Exception:
@@ -913,7 +917,7 @@ def do_scan_ban():
         with mss.mss() as sct:
             shot = _grab_ban(sct)
         try:
-            cv2.imwrite(str(HERE / "last_ban.png"), shot)  # potongan area ban yang dibaca, untuk ditampilkan di popup status
+            cv2.imwrite(str(DATA_DIR / "last_ban.png"), shot)  # potongan area ban yang dibaca, untuk ditampilkan di popup status
         except Exception:
             pass
         you, opp = ocr_ban(shot)
@@ -1280,9 +1284,9 @@ def _save_log_async(gray, text):
     """Simpan last_ocr.png dan ocr_log di latar belakang sesudah hasil dikirim ke browser (tidak menambah jeda scan)."""
     global _ocr_n
     try:
-        dst = HERE / "last_ocr.png"
+        dst = DATA_DIR / "last_ocr.png"
         cv2.imwrite(str(dst), gray)
-        d = HERE / "ocr_log"
+        d = DATA_DIR / "ocr_log"
         d.mkdir(exist_ok=True)
         _ocr_n += 1
         idx = _ocr_n % 40
@@ -3294,9 +3298,9 @@ def broadcast(msg: dict):
         asyncio.run_coroutine_threadsafe(ws.send(data), loop)
 
 
-CUSTOM = HERE / "custom_words.txt"
-WORDS_FILE = HERE / "words.txt"
-WORDS_BACKUP = HERE / "words_backup.txt"
+CUSTOM = DATA_DIR / "custom_words.txt"
+WORDS_FILE = DATA_DIR / "words.txt"
+WORDS_BACKUP = DATA_DIR / "words_backup.txt"
 
 
 def load_custom() -> list[str]:
@@ -3486,7 +3490,7 @@ if __name__ == "__main__":
     load_config()
     _ensure_ui()
     log("i", "Memuat model OCR (pertama kali bisa mengunduh, tunggu sebentar)...")
-    MODELS = HERE / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
+    MODELS = HERE / "models" if DESKTOP else DATA_DIR / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
     kw = {"model_storage_directory": str(MODELS)} if MODELS.exists() and any(MODELS.glob("*.pth")) else {}
     reader = easyocr.Reader(["en"], gpu=False, verbose=False, **kw)
     _init_fast_ocr()

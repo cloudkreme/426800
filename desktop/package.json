@@ -1,0 +1,7 @@
+{
+  "name": "426800-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "productName": "426800",
+  "main": "main.cjs"
+}

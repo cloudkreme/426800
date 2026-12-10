@@ -6,6 +6,7 @@
   'use strict';
   const CFG = window.WH_CONFIG || {};
   const QS = new URLSearchParams(location.search);
+  const DESKTOP = location.protocol === 'app:' && location.hostname === 'desktop';
   const LOCALH = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(location.hostname);
   const FORCE = LOCALH && QS.get('cloud') === '1';
   const MOCK = LOCALH && QS.get('mock') === '1';
@@ -25,7 +26,11 @@
     const run = async () => {
       try {
         let html = '', js = '';
-        if (token && !MOCK) {
+        if (DESKTOP) {
+          const check = await fetch('/api/session', { headers: { Authorization: 'Bearer ' + token } });
+          if (!check.ok) throw new Error('Izin sesi HTTP ' + check.status);
+        }
+        if (token && !MOCK && !DESKTOP) {
           const r = await fetch('/api/bundle', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const data = await r.json();
@@ -87,7 +92,7 @@
       document.head.appendChild(s);
     });
   }
-  const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+  const SB_SRC = DESKTOP ? '/js/supabase.js' : 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
 
   function deviceId() {
     let id = null;
@@ -103,7 +108,7 @@
     const ua = navigator.userAgent;
     const os = /Windows/i.test(ua) ? 'Windows' : /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Perangkat';
     const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-    return os + ' · ' + br;
+    return os + ' · ' + (DESKTOP ? '426800 App' : br);
   }
   async function getGeo() {                 // hanya provinsi & negara; IP tidak disimpan di sistem ini
     if (MOCK) return { region: 'Jawa Barat', country: 'ID' };
