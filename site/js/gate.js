@@ -515,8 +515,8 @@
   const STAT = { pending: ['Menunggu', 'w'], approved: ['Diizinkan', 'ok'], denied: ['Ditolak', 'bad'], revoked: ['Dicabut', 'bad'], rejected: ['Ditolak', 'bad'] };
   const chip = s => '<span class="gchip ' + (STAT[s] ? STAT[s][1] : '') + '">' + (STAT[s] ? STAT[s][0] : esc(s)) + '</span>';
   const where = d => esc(d.label || 'Perangkat') + ' · ' + (d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : 'provinsi tidak diketahui');
-  window.openAcct = function () { g('acctModal').style.display = 'flex'; acctRender(); };
-  window.closeAcct = function () { g('acctModal').style.display = 'none'; };
+  window.openAcct = function () { if (SESSION) { showSettingPanel('acctModal'); acctRender(); } };
+  window.closeAcct = function () { closeSettingsHub(); };
   const dtf = x => { if (!x) return '—'; const d = new Date(x), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + '.' + p(d.getMinutes()); };
   const locf = d => d.geo_region ? esc(d.geo_region) + (d.geo_country ? ', ' + esc(d.geo_country) : '') : '—';
   window.fpName = inp => { const t = inp.parentNode.querySelector('span'); t.textContent = inp.files[0] ? inp.files[0].name : 'Pilih file'; };
@@ -541,8 +541,8 @@
     body.innerHTML = h;
   }
   const ADM = { tab: 'user', inviteUrl: '', inviteBusy: false, inviteTimer: 0 };
-  window.openAdmin = function () { g('adminModal').style.display = 'flex'; adminRender(); };
-  window.closeAdmin = function () { g('adminModal').style.display = 'none'; };
+  window.openAdmin = function () { if (PROFILE?.is_admin) { showSettingPanel('adminModal'); adminRender(); } };
+  window.closeAdmin = function () { closeSettingsHub(); };
   window.admTab = function (t) { ADM.tab = t; adminRender(); };
   async function adminRender() {
     const body = g('adminBody'); if (!body || !SESSION || !PROFILE.is_admin) return;

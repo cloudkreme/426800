@@ -2194,8 +2194,8 @@ function renderShortcuts() {
     OCR_DEFS.map(d => `<div class="srow"><span>${d.label}</span><button class="kbd${OCR_REC === d.id ? ' rec' : ''}" onclick="ocrRecord('${d.id}')">${OCR_REC === d.id ? 'Tekan tombol…' : OCR_PEND ? 'Menyimpan…' : ocrFmt(OCR[d.id])}</button></div>`).join('') +
     SC_FIXED.map(([l, k]) => `<div class="srow fixed"><span>${l}</span><span class="kbd off">${k}</span></div>`).join('');
 }
-function openShortcuts() { SC_REC = null; renderShortcuts(); $('scModal').style.display = 'flex'; }
-function closeShortcuts() { SC_REC = null; ocrCancel(); $('scModal').style.display = 'none'; }
+function openShortcuts() { SC_REC = null; renderShortcuts(); showSettingPanel('scModal'); }
+function closeShortcuts() { closeSettingsHub(); }
 function scRecord(id) { ocrCancel(); SC_REC = SC_REC === id ? null : id; renderShortcuts(); }
 function resetShortcuts() { SC = Object.fromEntries(SC_DEFS.map(d => [d.id, d.def])); SC_REC = null; ocrCancel(); scSave(); if (OCR_DEFS.some(d => OCR[d.id] !== d.def)) ocrSend(Object.fromEntries(OCR_DEFS.map(d => [d.id, d.def]))); renderShortcuts(); toast('Dikembalikan'); }
 // perekam: aktif saat sebuah pintasan diklik; berjalan paling awal supaya tidak memicu aksi lain
@@ -2413,8 +2413,8 @@ function groupMenu(ev, gi) {
     { t: g.off ? '<span class="ms">visibility</span> Tampilkan Grup' : '<span class="ms">visibility_off</span> Sembunyikan Grup', fn: `toggleOff(${gi})` },
     '-', { t: '<span class="ms">delete</span> Hapus Grup', fn: `delGroup(${gi})` }]);
 }
-function openOdds() { OM = null; oddsInputs(); EO = null; rndRender(); $('oddsModal').style.display = 'flex'; }
-function closeOdds() { OM = null; $('oddsModal').style.display = 'none'; }
+function openOdds() { OM = null; oddsInputs(); EO = null; rndRender(); showSettingPanel('oddsModal'); }
+function closeOdds() { closeSettingsHub(); }
 const OPAC = { def: Object.assign({ 0: 100, 1: 80, 2: 60, n: 50 }, lsGet('wh_opac_v1', {})), off: { 0: 100, 1: 80, 2: 60, n: 50 } };
 Object.assign(OPAC.def, (lsGet('wh_opac_v2', {}) || {}).def || {}); Object.assign(OPAC.off, (lsGet('wh_opac_v2', {}) || {}).off || {});
 const opacOf = k => Math.max(20, Math.min(100, +OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] || 100)) / 100;
@@ -2555,8 +2555,8 @@ function accTog(id) { ACC = ACC === id ? '' : id; accApply(); if (ACC) { adsFit(
 function viewTab(k) {      // k = 'match' membuka bagian Mode Adaptif
   if (k === 'match') ACC = 'ada'; renderAds(); accApply(); adsFit(); irowFit();
 }
-function openView(tab) { renderView(); $('viewModal').style.display = 'flex'; viewTab(tab); }
-function closeView() { $('viewModal').style.display = 'none'; }
+function openView(tab) { renderView(); showSettingPanel('viewModal'); viewTab(tab); }
+function closeView() { closeSettingsHub(); }
 const blSave = () => lsSet('wh_bl_v1', [...BL]);
 const BL_HIT = Object.assign({}, lsGet('wh_blhit_v1', {}) || {});      // jumlah kemunculan bersih awalan di blacklist; > 3× (ke-4) lepas otomatis ke Valid
 const blHitSave = () => lsSet('wh_blhit_v1', BL_HIT);
@@ -2874,8 +2874,43 @@ function closeBan() { $('banModal').style.display = 'none'; }
 function openBlTab(k) { BLT = k; BLOPEN = ''; BLSEL.clear(); openBl(); }
 function openBl() { renderBl(); $('blModal').style.display = 'flex'; setTimeout(() => $('blIn').focus(), 30); }
 function closeBl() { $('blModal').style.display = 'none'; }
-function openRules() { RM = GM; fillCfg(); $('ruleModal').style.display = 'flex'; }
-function closeRules() { $('ruleModal').style.display = 'none'; }
+function openRules() { RM = GM; fillCfg(); showSettingPanel('ruleModal'); }
+function closeRules() { closeSettingsHub(); }
+
+const settingNav = [...document.querySelectorAll('[data-setting]')];
+let activeSettingPanel = '';
+function clearSettingPanel() {
+  if (activeSettingPanel === 'scModal') { SC_REC = null; ocrCancel(); }
+  if (activeSettingPanel === 'oddsModal') OM = null;
+  if (activeSettingPanel) $(activeSettingPanel).style.display = 'none';
+  activeSettingPanel = '';
+}
+function showSettingPanel(id) {
+  const panel = $(id), content = $('settingsContent');
+  const switching = activeSettingPanel !== id;
+  if (switching) {
+    clearSettingPanel();
+    activeSettingPanel = id;
+    if (panel.parentElement !== content) {
+      panel.classList.add('setting-panel');
+      content.append(panel);
+    }
+  }
+  closeSettings();
+  RETSET = false;
+  settingNav.forEach(button => {
+    if (button.dataset.setting === id) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  });
+  panel.style.display = 'flex';
+  $('settingsHubModal').style.display = 'flex';
+  if (switching) content.scrollTop = 0;
+}
+function openSettingsHub() { openView(); }
+function closeSettingsHub() {
+  clearSettingPanel();
+  $('settingsHubModal').style.display = 'none';
+}
 function openSettings() {
 matchNoteSync(false);
   const cls = document.body.classList, here = cls.contains('v-db') ? "openDb('base')" : cls.contains('v-kb') ? "setView('kb')" : cls.contains('v-disc') ? "setView('disc')" : '';
@@ -5892,8 +5927,8 @@ function bkExportDict(fmt) {
   else dlFile(`426800-kamus-${day}.txt`, BASE.join('\n'), 'text/plain');
   toast(`${BASE.length.toLocaleString('id-ID')} kata diekspor`);
 }
-function openBackup() { renderBackup(); $('bkModal').style.display = 'flex'; }
-function closeBackup() { $('bkModal').style.display = 'none'; }
+function openBackup() { renderBackup(); showSettingPanel('bkModal'); }
+function closeBackup() { closeSettingsHub(); }
 function bkExport(k, fmt = 'json') {
   if (k === 'dict') { bkExportDict(fmt); return; }
   const it = BK_ITEMS[k], items = it.get(), day = stampS();
@@ -6033,7 +6068,7 @@ function brClick() {
   if (conn) {
     $('brSc1').textContent = `Baca awalan dari layar (${ocrFmt(OCR.scan)})`; $('brSc2').textContent = `Atur kotak yang dibaca (${ocrFmt(OCR.region)})`;
     brAreasRender(); try { send({ type: 'get_areas' }); } catch (e) { }
-    $('brModal').style.display = 'flex'; return;
+    showSettingPanel('brModal'); return;
   }
   const cloud = !!CLOUD, ok = cloud && window.WH_CLOUD && WH_CLOUD.bridgeOk;
   $('brSteps').innerHTML = cloud
@@ -6042,7 +6077,7 @@ function brClick() {
     : '<li>Jalankan <b>start.bat</b> (atau <b>python bridge.py</b>) di folder program ini dan biarkan jendelanya terbuka.</li><li>Klik <b>Periksa</b>.</li>';
   if (DESKTOP_WINDOW) $('brSteps').innerHTML = '<li>Bridge dimulai otomatis saat 426800 dibuka.</li><li>Kalau gagal mulai, tutup dan buka lagi 426800.</li>';
   $('brDl').style.display = ok && !DESKTOP_WINDOW ? '' : 'none'; $('brMsg').textContent = '';
-  $('brModal').style.display = 'flex';
+  showSettingPanel('brModal');
 }
 let BRAREAS = null, ARPEND = '';
 const ARREL = lsGet('wh_area_rel_v1', {}) || {};      // area default disimpan sebagai pecahan layar (x, y, lebar, tinggi), ikut akun; di layar lain otomatis jadi piksel yang sesuai
@@ -6105,7 +6140,7 @@ function arSave() {
   if (AREMODE === 'cur') { send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none'; return; }
   ARREL[AREDIT] = arToRel(v, S); lsSet('wh_area_rel_v1', ARREL); send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none';
 }
-function closeBr() { $('brModal').style.display = 'none'; }
+function closeBr() { closeSettingsHub(); }
 let bridgeReady = false;
 let bridgeWasReady = false;
 
@@ -6129,14 +6164,14 @@ async function renderBridgePending(socket) {
 
 function brRefresh() {
   const m = $('brMsg'), btn = $('brChk');
-  if (ws && ws.readyState === 1) { closeBr(); toast('Bridge terhubung'); return; }
+  if (ws && ws.readyState === 1 && bridgeReady) { brClick(); toast('Bridge terhubung'); return; }
   m.textContent = 'Memeriksa…'; btn.disabled = true;
   let done = false, t;
   const end = async ok => {
     if (done) return;
     done = true; clearTimeout(t);
     try {
-      if (ok) { m.textContent = 'Terhubung.'; setTimeout(closeBr, 700); return; }
+      if (ok) { m.textContent = 'Terhubung.'; if (activeSettingPanel === 'brModal' && bridgeReady) brClick(); return; }
       if (!DESKTOP_WINDOW) { m.textContent = 'Belum terhubung. Buka start.bat, lalu coba lagi.'; return; }
       const response = await fetch('/api/bridge-status', { cache: 'no-store' });
       const running = response.ok && (await response.json()).running;
@@ -6560,10 +6595,11 @@ document.addEventListener('scroll', e => { if (e.target.classList && e.target.ma
 addEventListener('resize', discFade);
 // ---- tombol Back browser menutup popup (satu lapis), bukan pindah halaman; dari popup yang dibuka lewat Pengaturan kembali ke Pengaturan ----
 let RETSET = false;
-const MOD_OPEN = { bl: () => openBl(), clean: () => openClean(), ad: () => openAd(), ban: () => openBan(), kbign: () => kbIgnOpen(), set: () => openSettings(), sc: () => openShortcuts(), dict: () => openDict(), rule: () => openRules(), notes: () => openNotes() };
+const MOD_OPEN = { bl: () => openBl(), clean: () => openClean(), ad: () => openAd(), ban: () => openBan(), kbign: () => kbIgnOpen(), set: () => openSettings(), settingshub: () => openSettingsHub(), sc: () => openShortcuts(), dict: () => openDict(), rule: () => openRules(), notes: () => openNotes() };
 const hashView = () => { const v = location.hash.split('+')[0]; return v === '#' ? '' : v; }, hashMod = () => location.hash.split('+')[1] || '';
 (function () {
-  const mods = [...document.querySelectorAll('[id$="Modal"]')], ORDER = []; let flag = false, ign = 0;
+  const embedded = new Set(settingNav.map(button => button.dataset.setting));
+  const mods = [...document.querySelectorAll('[id$="Modal"]')].filter(m => !embedded.has(m.id)), ORDER = []; let flag = false, ign = 0;
   const vis = m => m.style.display !== 'none' && m.style.display !== '';
   const nameOf = m => m.id.replace(/Modal$/, '').toLowerCase();
   const sync = () => {
@@ -6587,7 +6623,8 @@ const hashView = () => { const v = location.hash.split('+')[0]; return v === '#'
     flag = false;
     if (!top) return;
     const back = RETSET && top !== $('setModal');
-    top.style.display = 'none';
+    if (top === $('settingsHubModal')) closeSettingsHub();
+    else top.style.display = 'none';
     if (back) openSettings();
     sync();
   });
