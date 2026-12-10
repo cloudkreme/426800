@@ -55,6 +55,10 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
+    if (req.query?.desktop === '1') {
+      const release = require('./_bundle/desktop-release.json');
+      return release ? res.status(200).json(release) : res.status(204).end();
+    }
     if (req.query?.session === '1') return res.status(204).end();
     const bundle = readBundle();
     return res.status(200).json(bundle);

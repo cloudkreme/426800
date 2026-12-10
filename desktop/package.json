@@ -1,7 +1,10 @@
 {
   "name": "426800-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "productName": "426800",
-  "main": "main.cjs"
+  "main": "main.cjs",
+  "devDependencies": {
+    "resedit": "3.1.1"
+  }
 }

@@ -34,6 +34,11 @@
         if (DESKTOP) {
           const check = await fetch('/api/session', { headers: { Authorization: 'Bearer ' + token } });
           if (!check.ok) throw new Error('Izin sesi HTTP ' + check.status);
+          const bridgeAuth = await fetch('/api/bridge-token', { cache: 'no-store' });
+          if (bridgeAuth.ok) {
+            const token = await bridgeAuth.text();
+            if (/^[0-9a-f]{64}$/.test(token)) window.WH_BRIDGE_TOKEN = token;
+          }
         }
         if (token && !MOCK && !DESKTOP) {
           const r = await fetch('/api/bundle', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });

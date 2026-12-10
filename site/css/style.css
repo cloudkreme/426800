@@ -32,6 +32,9 @@
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .dot { width:9px; height:9px; border-radius:50%; background:#555; }
   .dot.on { background:var(--ok); box-shadow:0 0 6px var(--ok); }
+  .dot.loading { background:var(--ok); animation:bridge-loading 1.2s ease-in-out infinite; }
+  @keyframes bridge-loading { 0%, 100% { opacity:.35; } 50% { opacity:1; } }
+  @media (prefers-reduced-motion:reduce) { .dot.loading { animation:none; opacity:.6; } }
   .status { font-size:12px; color:var(--mute); }
   button, .tab { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:var(--r-s); padding:7px 12px; font-size:13px; cursor:pointer; }
   .tab.active { border-color:var(--ok); color:var(--ok); }
@@ -1966,7 +1969,6 @@ td.tact{height:1px}
 #msdTbl td.x,.adt td.x,.bltab.adsm td.x,.labt td.x{height:1px}
 .msx2{height:100%}
 /* ===== command palette nlp & catatan ===== */
-#notesBadge{margin-left:auto;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);font-size:11px;font-weight:500;border-radius:var(--r-m);padding:1px 7px}
 .cmdscrim{align-items:flex-start;padding-top:min(6vh,48px)}
 .cmdm{width:min(680px,calc(100vw - 24px))!important;max-width:680px!important;padding:0!important;gap:0!important;overflow:hidden;border-color:color-mix(in srgb,var(--pc,var(--ok)) 32%,var(--line));box-shadow:0 22px 64px rgba(0,0,0,.76)}
 .cmdtop{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--card)}

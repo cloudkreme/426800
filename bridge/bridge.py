@@ -18,6 +18,8 @@ import webbrowser
 import http.server
 import socketserver
 import functools
+import hmac
+from http import HTTPStatus
 import warnings
 from pathlib import Path
 
@@ -32,6 +34,7 @@ import websockets
 
 HERE = Path(__file__).parent
 DESKTOP = os.environ.get("WH_DESKTOP") == "1"
+DESKTOP_TOKEN = os.environ.get("WH_BRIDGE_TOKEN", "")
 DATA_DIR = Path(os.environ.get("WH_BRIDGE_DATA", HERE)) if DESKTOP else HERE
 
 # ---- tampilan konsol: banner dan log berwarna
@@ -149,9 +152,9 @@ SITE_URL = _site_url()
 def _allowed_origins() -> list:
     """Hanya halaman dari alamat ini yang boleh menyambung ke Bridge (situs lain di internet ditolak)."""
     import urllib.parse
-    out = [f"http://127.0.0.1:{HTTP_PORT}", f"http://localhost:{HTTP_PORT}"]
     if DESKTOP:
-        out.append("app://desktop")
+        return ["app://desktop"]
+    out = [f"http://127.0.0.1:{HTTP_PORT}", f"http://localhost:{HTTP_PORT}"]
     if SITE_URL:
         u = urllib.parse.urlsplit(SITE_URL)
         if u.scheme and u.netloc:
@@ -1652,7 +1655,7 @@ def _ui_loop():
         C_OK = "#3dffb0"
         C_NOTE = "#38bdf8"
 
-        root.configure(bg=_mix_hex(C_OK, C_LINE, 0.32))
+        root.configure(bg=C_LINE)
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         top_h, bot_h = 60, 50
         bh = top_h + bot_h + 3
@@ -1804,12 +1807,9 @@ def _ui_loop():
 
         relayout_hints(bar_rect[2], force=True)
 
-        def bar_border_col() -> str:
-            return _mix_hex(C_OK, C_LINE, 0.55 if is_pinned() else 0.32)
-
-        help_div = tk.Frame(box, bg=_mix_hex(C_OK, C_LINE, 0.32), height=1)
+        help_div = tk.Frame(box, bg=C_LINE, height=1)
         help_box = tk.Frame(box, bg="#07080b", bd=0, highlightthickness=0)
-        help_grid = tk.Frame(help_box, bg=_mix_hex(C_OK, C_LINE, 0.32), padx=0, pady=0, bd=0, highlightthickness=0)
+        help_grid = tk.Frame(help_box, bg=C_LINE, padx=0, pady=0, bd=0, highlightthickness=0)
         help_grid.pack(fill="both", expand=True)
         help_built_font = [9]
         help_cells = []
@@ -1837,10 +1837,8 @@ def _ui_loop():
 
         def sync_help_btn():
             if help_open[0]:
-                help_wrap.configure(bg=_mix_hex(C_OK, C_LINE, 0.55))
                 help_btn.configure(bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
             else:
-                help_wrap.configure(bg=C_LINE)
                 help_btn.configure(bg=C_CARD, fg=C_MUTE)
 
         def calc_help_height(cols: int, f_sm_c: int) -> int:
@@ -1897,9 +1895,6 @@ def _ui_loop():
             help_open[0] = on
             sync_help_btn()
             if on:
-                bcol = bar_border_col()
-                help_div.configure(bg=bcol)
-                help_grid.configure(bg=bcol)
                 rebuild_help(bar_rect[2], force=True)
                 box.configure(bg="#07080b")
                 help_div.pack(fill="x")
@@ -2011,11 +2006,6 @@ def _ui_loop():
                 root.attributes("-alpha", 0.99 if (focused_now[0] or not p) else 0.95)
             except Exception:
                 pass
-            if not get_text().strip():
-                bcol = _mix_hex(C_OK, C_LINE, 0.55 if p else 0.32)
-                root.configure(bg=bcol)
-                help_div.configure(bg=bcol)
-                help_grid.configure(bg=bcol)
 
         def toggle_pin_click(_e=None):
             global _cmd_pinned
@@ -2041,10 +2031,6 @@ def _ui_loop():
             prev.pack_forget()
             if not hints.winfo_ismapped():
                 hints.pack(fill="x", expand=True, padx=16)
-            bcol = bar_border_col()
-            root.configure(bg=bcol)
-            help_div.configure(bg=bcol)
-            help_grid.configure(bg=bcol)
             prompt.configure(fg=C_OK)
             bot.configure(bg=C_BG)
             box.configure(bg="#07080b" if help_open[0] else C_BG)
@@ -2064,7 +2050,6 @@ def _ui_loop():
             if not re.fullmatch(r"#[0-9a-fA-F]{6}", col):
                 col = C_OK
             pbg = _mix_hex(col, C_BG, 0.07)
-            root.configure(bg=_mix_hex(col, C_LINE, 0.32))
             prompt.configure(fg=col)
             bot.configure(bg=pbg)
             box.configure(bg=pbg)
@@ -3470,11 +3455,26 @@ def start_http():
         httpd.serve_forever()
 
 
+def authorize_desktop_socket(connection, request):
+    offered = [
+        token.strip()
+        for header in request.headers.get_all("Sec-WebSocket-Protocol")
+        for token in header.split(",")
+    ]
+    if any(re.fullmatch(r"[0-9a-f]{64}", token) and hmac.compare_digest(token, DESKTOP_TOKEN) for token in offered):
+        return None
+    return connection.respond(HTTPStatus.FORBIDDEN, "Unauthorized desktop Bridge connection")
+
+
 async def main():
     global loop
     loop = asyncio.get_running_loop()
-    origins = _allowed_origins() + [None]                # None = klien non-browser (mis. skrip uji)
-    async with websockets.serve(ws_handler, "127.0.0.1", WS_PORT, max_size=None, origins=origins):
+    if DESKTOP and not re.fullmatch(r"[0-9a-f]{64}", DESKTOP_TOKEN):
+        raise RuntimeError("Desktop Bridge token missing")
+    options = {"origins": _allowed_origins(), "max_size": None}
+    if DESKTOP:
+        options.update(process_request=authorize_desktop_socket, subprotocols=["426800"], max_size=4 * 1024 * 1024)
+    async with websockets.serve(ws_handler, "127.0.0.1", WS_PORT, **options):
         log("ok", f"Web Bridge Server berjalan di ws://127.0.0.1:{WS_PORT}")
         if SITE_URL:
             log("i", f"Situs     : {SITE_URL}  {_C(90)}(buka di Chrome/Edge){_C(0)}")
