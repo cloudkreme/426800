@@ -1,7 +1,7 @@
 # Undangan Pendaftaran
 
-Buka **Lainnya → Admin → Pengguna → Undangan Pendaftaran**, pilih **Buat Tautan**,
-lalu **Salin Tautan**. Bagikan tautan secara pribadi. Setiap tautan berlaku 24 jam,
+Buka **Lainnya → Admin**, lalu klik **Tautan Pendaftaran** di sebelah tombol tutup.
+Saat tombol menampilkan **Tautan Disalin**, bagikan tautan secara pribadi. Setiap tautan berlaku 24 jam,
 dapat dipakai sekali, dan membuat akun berstatus menunggu persetujuan.
 
 Halaman utama menampilkan login. Akun lama tetap bisa masuk lewat web atau desktop.

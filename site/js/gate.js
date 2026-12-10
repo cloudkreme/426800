@@ -170,8 +170,7 @@
     const e = g(su ? 'gUser' : 'gEmail'); if (e) e.focus();
   }
   function invalidInvite() {
-    show('<div class="gh">Undangan Tidak Tersedia</div><div class="gtxt">Minta tautan baru dari admin.</div>' +
-      '<a class="gnote" href="/">Kembali Ke Halaman Masuk</a>');
+    show('<div class="gh">403 Access Denied</div>');
   }
   const val = id => (g(id) ? g(id).value : '');
   function msg(t, ok) { const m = g('gMsg'); if (m) { m.textContent = t; m.className = 'gmsg ' + (ok ? 'gok' : 'gerr'); m.style.display = 'block'; } }
@@ -539,7 +538,7 @@
     h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Keluar</button></div>';
     body.innerHTML = h;
   }
-  const ADM = { tab: 'user', inviteUrl: '', inviteBusy: false };
+  const ADM = { tab: 'user', inviteUrl: '', inviteBusy: false, inviteTimer: 0 };
   window.openAdmin = function () { g('adminModal').style.display = 'flex'; adminRender(); };
   window.closeAdmin = function () { g('adminModal').style.display = 'none'; };
   window.admTab = function (t) { ADM.tab = t; adminRender(); };
@@ -563,9 +562,6 @@
       const btn = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '">' + t + '</button>';
       const ibtn = (cls, fn, icon, tip) => '<button type="button" class="' + cls + '" onclick="' + fn + '" data-tip="' + tip + '"><span class="ms">' + icon + '</span></button>';
       const acts = (a, b) => '<td class="stk tact"><div class="tacts">' + (a || '<span class="tact-sp"></span>') + b + '</div></td>';
-      h += '<div class="asec"><div class="at">Undangan Pendaftaran</div><div class="asub">Satu pemakaian, berlaku 24 jam.</div>' +
-        '<div class="arow pwr"><button class="gbtn" onclick="WHA.makeInvite()"' + (ADM.inviteBusy ? ' disabled' : '') + '>Buat Tautan</button>' +
-        (ADM.inviteUrl ? '<input id="adminInviteUrl" type="text" aria-label="Tautan Pendaftaran" readonly value="' + esc(ADM.inviteUrl) + '"><button class="gbtn" onclick="WHA.copyInvite()">Salin Tautan</button>' : '') + '</div></div>';
       h += '<div class="asec"><div class="at">Pendaftaran Baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Mendaftar', 'Aksi'], newReg.map(m => {
         const d = (byUser[m.m_id] || [])[0];
         return '<tr><td>' + esc(m.m_email) + '</td><td>' + esc(m.m_roblox || '—') + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td>' + acts(ibtn('ok', "WHA.approve('" + m.m_id + "')", 'check', 'Setujui'), ibtn('bad', "WHA.reject('" + m.m_id + "')", 'close', 'Tolak')) + '</tr>';
@@ -600,26 +596,50 @@
   };
   window.WHA = {
     makeInvite: async () => {
-      if (ADM.inviteBusy) return;
+      const btn = g('adminInviteBtn');
+      if (!btn || ADM.inviteBusy) return;
       ADM.inviteBusy = true;
-      const btn = g('adminBody')?.querySelector('[onclick="WHA.makeInvite()"]');
-      if (btn) btn.disabled = true;
+      btn.disabled = true;
       try {
-        const response = await sb.rpc('admin_create_signup_invite');
-        if (response.error || !/^[0-9a-f]{64}$/.test(response.data || '')) throw Error();
-        const target = new URL('/daftar', DESKTOP || LOCALH ? WEB_ORIGIN : location.origin);
-        target.hash = response.data;
-        ADM.inviteUrl = target.href;
+        if (!ADM.inviteUrl) {
+          const response = await sb.rpc('admin_create_signup_invite');
+          if (response.error || !/^[0-9a-f]{64}$/.test(response.data || '')) throw Error();
+          const target = new URL('/daftar', DESKTOP || LOCALH ? WEB_ORIGIN : location.origin);
+          target.hash = response.data;
+          ADM.inviteUrl = target.href;
+        }
       } catch {
         toast('Tautan undangan gagal dibuat.');
+        ADM.inviteBusy = false;
+        btn.disabled = false;
+        return;
+      }
+      try {
+        try { await navigator.clipboard.writeText(ADM.inviteUrl); }
+        catch {
+          const field = document.createElement('textarea');
+          field.value = ADM.inviteUrl;
+          field.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+          document.body.appendChild(field);
+          try {
+            field.select();
+            if (!document.execCommand('copy')) throw Error();
+          } finally { field.remove(); }
+        }
+        ADM.inviteUrl = '';
+        btn.textContent = 'Tautan Disalin';
+        btn.classList.add('ok');
+        clearTimeout(ADM.inviteTimer);
+        ADM.inviteTimer = setTimeout(() => {
+          btn.textContent = 'Tautan Pendaftaran';
+          btn.classList.remove('ok');
+        }, 2500);
+      } catch {
+        toast('Tautan gagal disalin. Klik lagi untuk mencoba.');
       } finally {
         ADM.inviteBusy = false;
-        await adminRender();
+        btn.disabled = false;
       }
-    },
-    copyInvite: async () => {
-      try { await navigator.clipboard.writeText(ADM.inviteUrl); toast('Tautan disalin'); }
-      catch { const input = g('adminInviteUrl'); input?.focus(); input?.select(); }
     },
     approve: id => rpcDo('admin_approve_user', { p_uid: id }, 'Pendaftaran disetujui'),
     reject: id => { if (confirm('Tolak pendaftaran ini?')) rpcDo('admin_reject_user', { p_uid: id }, 'Pendaftaran ditolak'); },

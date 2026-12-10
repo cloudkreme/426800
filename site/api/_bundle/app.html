@@ -200,7 +200,7 @@
 </div>
 <div id="adminModal" class="scrim" style="display:none;z-index:25" onclick="if(event.target===this)closeAdmin()">
   <div class="modal lg" style="max-height:88vh;overflow-y:auto">
-    <div class="mhead"><b class="mtitle ic"><span class="ms">admin_panel_settings</span> Admin</b><button class="sm sq" onclick="closeAdmin();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><b class="mtitle ic"><span class="ms">admin_panel_settings</span> Admin</b><button type="button" id="adminInviteBtn" class="gbtn hb" onclick="WHA.makeInvite()" aria-live="polite">Tautan Pendaftaran</button><button class="sm sq" onclick="closeAdmin();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="atab" id="adminTabs"></div>
     <div id="adminBody"></div>
   </div>
