@@ -6357,16 +6357,10 @@ async function setKeepGameFocus(on) {
   try { await setDesktopWindowOption({ keepGameFocus: on }); }
   catch { return toast('Pengaturan fokus gagal diubah'); }
   BR_KEEP_FOCUS = on;
-  $('desktopMinimize').hidden = !on;
   if (!on) setDesktopInput(null);
   const button = $('brKeepFocus');
   button.classList.toggle('on', on);
   button.setAttribute('aria-pressed', String(on));
-}
-async function minimizeFocusWindow() {
-  setDesktopInput(null);
-  try { await setDesktopWindowOption({ minimize: true }); }
-  catch { toast('Jendela gagal diminimalkan'); }
 }
 function brOnlyRbxRender() { const b = $('brOnlyRbx'); if (!b) return; b.classList.toggle('on', BR_ONLY_RBX); b.setAttribute('aria-pressed', String(BR_ONLY_RBX)); }
 function setOnlyRoblox(on) { BR_ONLY_RBX = !!on; brOnlyRbxRender(); send({ type: 'set_bridge_opts', only_roblox: BR_ONLY_RBX }); }

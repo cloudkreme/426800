@@ -48,7 +48,6 @@ async function desktopProtocol(request) {
       if (typeof options.keepGameFocus === 'boolean' && process.platform === 'win32') {
         setKeepGameFocus(mainWindow, options.keepGameFocus);
       }
-      if (options.minimize === true) mainWindow.minimize();
       return new Response(null, { status: 204 });
     } catch { return new Response(null, { status: 400 }); }
   }
