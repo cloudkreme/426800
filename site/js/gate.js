@@ -6,6 +6,12 @@
   'use strict';
   const CFG = window.WH_CONFIG || {};
   const QS = new URLSearchParams(location.search);
+  const DESKTOP = location.protocol === 'app:' && location.hostname === 'desktop';
+  const INVITE_ROUTE = !DESKTOP && location.pathname === '/daftar';
+  const inviteFragment = INVITE_ROUTE ? location.hash.slice(1) : '';
+  const INVITE_CODE = /^[0-9a-f]{64}$/.test(inviteFragment) ? inviteFragment : '';
+  const WEB_ORIGIN = 'https://426800.vercel.app';
+  const DEVICE_FIELDS = 'id,user_id,label,kind,status,geo_region,geo_country,session_id,note,requested_at,last_seen';
   const LOCALH = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(location.hostname);
   const FORCE = LOCALH && QS.get('cloud') === '1';
   const MOCK = LOCALH && QS.get('mock') === '1';
@@ -25,7 +31,16 @@
     const run = async () => {
       try {
         let html = '', js = '';
-        if (token && !MOCK) {
+        if (DESKTOP) {
+          const check = await fetch('/api/session', { headers: { Authorization: 'Bearer ' + token } });
+          if (!check.ok) throw new Error('Izin sesi HTTP ' + check.status);
+          const bridgeAuth = await fetch('/api/bridge-token', { cache: 'no-store' });
+          if (bridgeAuth.ok) {
+            const token = await bridgeAuth.text();
+            if (/^[0-9a-f]{64}$/.test(token)) window.WH_BRIDGE_TOKEN = token;
+          }
+        }
+        if (token && !MOCK && !DESKTOP) {
           const r = await fetch('/api/bundle', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const data = await r.json();
@@ -83,11 +98,15 @@
   function loadScript(src) {
     return new Promise((res, rej) => {
       const s = document.createElement('script'); s.src = src;
+      if (src === SB_SRC && !DESKTOP) {
+        s.integrity = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
+        s.crossOrigin = 'anonymous';
+      }
       s.onload = res; s.onerror = () => rej(new Error('Gagal memuat pustaka. Cek koneksi internetmu.'));
       document.head.appendChild(s);
     });
   }
-  const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+  const SB_SRC = DESKTOP ? '/js/supabase.js' : 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
 
   function deviceId() {
     let id = null;
@@ -103,7 +122,7 @@
     const ua = navigator.userAgent;
     const os = /Windows/i.test(ua) ? 'Windows' : /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Perangkat';
     const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-    return os + ' · ' + br;
+    return os + ' · ' + (DESKTOP ? '426800 App' : br);
   }
   async function getGeo() {                 // hanya provinsi & negara; IP tidak disimpan di sistem ini
     if (MOCK) return { region: 'Jawa Barat', country: 'ID' };
@@ -135,9 +154,9 @@
 
   // ---------- layar masuk / daftar ----------
   function authScreen(tab, msg) {
-    const su = tab === 'signup';
+    const su = tab === 'signup' && Boolean(INVITE_CODE);
     show(
-      '<div class="gtabs"><button class="' + (su ? '' : 'on') + '" onclick="WHG.tab(\'login\')">Masuk</button><button class="' + (su ? 'on' : '') + '" onclick="WHG.tab(\'signup\')">Daftar</button></div>' +
+      '<div class="gh">' + (su ? 'Daftar 426800' : 'Masuk Ke 426800') + '</div>' +
       '<form class="gform" onsubmit="event.preventDefault();WHG.' + (su ? 'signup' : 'login') + '()">' +
       (su ? '<label class="gl"><span>Username Roblox</span><input id="gUser" type="text" autocomplete="username" maxlength="20" required></label>' : '') +
       '<label class="gl"><span>Email</span><input id="gEmail" type="email" autocomplete="email" required></label>' +
@@ -146,8 +165,13 @@
       '<div class="gmsg ' + (msg && msg.ok ? 'gok' : 'gerr') + '" id="gMsg" style="display:' + (msg ? 'block' : 'none') + '">' + esc(msg ? msg.t : '') + '</div>' +
       '<button class="gbtn pri" id="gGo" type="submit">' + (su ? 'Kirim Pendaftaran' : 'Masuk') + '</button></form>' +
       (su ? '<div class="gnote">Pendaftaran perlu disetujui admin. Admin melihat email, jenis perangkat, dan perkiraan provinsimu. Setelah disetujui, kamu hanya bisa masuk dari perangkat ini.</div>'
-          : ''));
+          : '') +
+      (su ? '<a class="gnote" href="/">Kembali Ke Halaman Masuk</a>' : ''));
     const e = g(su ? 'gUser' : 'gEmail'); if (e) e.focus();
+  }
+  function invalidInvite() {
+    show('<div class="gh">Undangan Tidak Tersedia</div><div class="gtxt">Minta tautan baru dari admin.</div>' +
+      '<a class="gnote" href="/">Kembali Ke Halaman Masuk</a>');
   }
   const val = id => (g(id) ? g(id).value : '');
   function msg(t, ok) { const m = g('gMsg'); if (m) { m.textContent = t; m.className = 'gmsg ' + (ok ? 'gok' : 'gerr'); m.style.display = 'block'; } }
@@ -162,14 +186,29 @@
     SESSION = data.session; afterLogin();
   }
   async function signup() {
+    if (!INVITE_CODE || !g('gUser')) return;
     const email = val('gEmail').trim(), user = val('gUser').trim(), p1 = val('gPass'), p2 = val('gPass2');
     if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Email tidak valid.');
     if (!/^[A-Za-z0-9_]{3,20}$/.test(user)) return msg('Username Roblox: 3–20 karakter, hanya huruf, angka, atau _.');
     if (p1.length < 8) return msg('Password minimal 8 karakter.');
     if (p1 !== p2) return msg('Kedua password tidak sama.');
     busy(true);
-    const { data, error } = await sb.auth.signUp({ email, password: p1, options: { data: { roblox_username: user } } });
-    if (error) { busy(false); return msg(authErr(error)); }
+    try {
+      const check = await sb.rpc('signup_invite_available', { p_code: INVITE_CODE });
+      if (check.error) { busy(false); return msg('Undangan gagal diperiksa. Coba lagi.'); }
+      if (!check.data) return invalidInvite();
+    } catch { busy(false); return msg('Undangan gagal diperiksa. Coba lagi.'); }
+    const { data, error } = await sb.auth.signUp({
+      email, password: p1, options: { emailRedirectTo: new URL('/', location.href).href, data: { roblox_username: user, signup_invite: INVITE_CODE } }
+    });
+    if (error) {
+      busy(false);
+      if (error.code === 'unexpected_failure' || /database error saving new user/i.test(error.message)) {
+        return msg('Undangan gagal dipakai. Coba lagi atau minta tautan baru dari admin.');
+      }
+      return msg(authErr(error));
+    }
+    history.replaceState(null, '', '/');
     if (!data || !data.session) return authScreen('login', { ok: true, t: 'Pendaftaran dibuat. Cek emailmu untuk konfirmasi, lalu masuk.' });
     SESSION = data.session; afterLogin();
   }
@@ -432,9 +471,11 @@
   const tbl = (head, rows, empty) => '<div class="atw"><table class="atb"><thead><tr>' + head.map(x => '<th' + (x === 'Aksi' ? ' class="stk tact"' : '') + '>' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="ate">' + empty + '</td></tr>') + '</tbody></table></div>';
   async function acctRender() {
     const body = g('acctBody'); if (!body || !SESSION) return;
-    const uid = SESSION.user.id, myDev = deviceId();
+    const uid = SESSION.user.id;
+    let currentSession = '';
+    try { currentSession = JSON.parse(atob(SESSION.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id; } catch {}
     let devs = [];
-    try { const dv = await sb.from('devices').select('*').order('requested_at', { ascending: false }); devs = dv.data || []; } catch (e) {}
+    try { const dv = await sb.from('devices').select(DEVICE_FIELDS).order('requested_at', { ascending: false }); devs = dv.data || []; } catch (e) {}
     const mine = devs.filter(x => x.user_id === uid);
     let h = '<div class="asec"><div class="at">Akun</div>' +
       '<div class="akv"><span>Email</span><b>' + esc(PROFILE.email) + '</b></div>' +
@@ -442,12 +483,12 @@
       '<div class="akv"><span>Peran</span><b>' + (PROFILE.is_admin ? 'Admin' : 'Anggota') + '</b></div>' +
       '<div class="akv"><span>Data Tersimpan</span><b>' + (state.sync === 'err' ? '<span style="color:#ff5f7e">gagal, akan dicoba lagi</span>' : state.syncAt ? 'tersinkron ' + ago(state.syncAt) : 'tersinkron') + '</b></div></div>';
     h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir Aktif', 'Status'], mine.map(d =>
-      '<tr><td>' + esc(d.label || 'Perangkat') + (d.device_id === myDev ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
+      '<tr><td>' + esc(d.label || 'Perangkat') + (currentSession && d.session_id === currentSession ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
     h += '<div class="asec"><div class="at">Ganti Password</div><div class="arow pwr"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
     h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Keluar</button></div>';
     body.innerHTML = h;
   }
-  const ADM = { tab: 'user' };
+  const ADM = { tab: 'user', inviteUrl: '', inviteBusy: false };
   window.openAdmin = function () { g('adminModal').style.display = 'flex'; adminRender(); };
   window.closeAdmin = function () { g('adminModal').style.display = 'none'; };
   window.admTab = function (t) { ADM.tab = t; adminRender(); };
@@ -460,7 +501,7 @@
       const uid = SESSION.user.id;
       let devs = [], members = [];
       try {
-        const [dv, mem] = await Promise.all([sb.from('devices').select('*').order('requested_at', { ascending: false }), sb.rpc('admin_list_members')]);
+        const [dv, mem] = await Promise.all([sb.from('devices').select(DEVICE_FIELDS).order('requested_at', { ascending: false }), sb.rpc('admin_list_members')]);
         devs = dv.data || []; members = mem.data || [];
       } catch (e) {}
       const byUser = {}; devs.forEach(d => { (byUser[d.user_id] = byUser[d.user_id] || []).push(d); });
@@ -471,6 +512,9 @@
       const btn = (cls, fn, t) => '<button class="gbtn ' + cls + '" onclick="' + fn + '">' + t + '</button>';
       const ibtn = (cls, fn, icon, tip) => '<button type="button" class="' + cls + '" onclick="' + fn + '" data-tip="' + tip + '"><span class="ms">' + icon + '</span></button>';
       const acts = (a, b) => '<td class="stk tact"><div class="tacts">' + (a || '<span class="tact-sp"></span>') + b + '</div></td>';
+      h += '<div class="asec"><div class="at">Undangan Pendaftaran</div><div class="asub">Satu pemakaian, berlaku 24 jam.</div>' +
+        '<div class="arow pwr"><button class="gbtn" onclick="WHA.makeInvite()"' + (ADM.inviteBusy ? ' disabled' : '') + '>Buat Tautan</button>' +
+        (ADM.inviteUrl ? '<input id="adminInviteUrl" type="text" aria-label="Tautan Pendaftaran" readonly value="' + esc(ADM.inviteUrl) + '"><button class="gbtn" onclick="WHA.copyInvite()">Salin Tautan</button>' : '') + '</div></div>';
       h += '<div class="asec"><div class="at">Pendaftaran Baru <span class="gchip w">' + newReg.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Mendaftar', 'Aksi'], newReg.map(m => {
         const d = (byUser[m.m_id] || [])[0];
         return '<tr><td>' + esc(m.m_email) + '</td><td>' + esc(m.m_roblox || '—') + '</td><td>' + (d ? esc(d.label || 'Perangkat') : '—') + '</td><td>' + (d ? locf(d) : '—') + '</td><td>' + dtf(m.m_created) + '</td>' + acts(ibtn('ok', "WHA.approve('" + m.m_id + "')", 'check', 'Setujui'), ibtn('bad', "WHA.reject('" + m.m_id + "')", 'close', 'Tolak')) + '</tr>';
@@ -504,6 +548,28 @@
     await Promise.all([acctRender(), adminRender()]); adminPoll();
   };
   window.WHA = {
+    makeInvite: async () => {
+      if (ADM.inviteBusy) return;
+      ADM.inviteBusy = true;
+      const btn = g('adminBody')?.querySelector('[onclick="WHA.makeInvite()"]');
+      if (btn) btn.disabled = true;
+      try {
+        const response = await sb.rpc('admin_create_signup_invite');
+        if (response.error || !/^[0-9a-f]{64}$/.test(response.data || '')) throw Error();
+        const target = new URL('/daftar', DESKTOP || LOCALH ? WEB_ORIGIN : location.origin);
+        target.hash = response.data;
+        ADM.inviteUrl = target.href;
+      } catch {
+        toast('Tautan undangan gagal dibuat.');
+      } finally {
+        ADM.inviteBusy = false;
+        await adminRender();
+      }
+    },
+    copyInvite: async () => {
+      try { await navigator.clipboard.writeText(ADM.inviteUrl); toast('Tautan disalin'); }
+      catch { const input = g('adminInviteUrl'); input?.focus(); input?.select(); }
+    },
     approve: id => rpcDo('admin_approve_user', { p_uid: id }, 'Pendaftaran disetujui'),
     reject: id => { if (confirm('Tolak pendaftaran ini?')) rpcDo('admin_reject_user', { p_uid: id }, 'Pendaftaran ditolak'); },
     delUser: id => { if (confirm('Hapus akun ini beserta semua datanya? Tidak bisa dibatalkan.')) rpcDo('admin_delete_user', { p_uid: id }, 'Akun dihapus'); },
@@ -551,7 +617,7 @@
       await loadSettings(); bridgeUi(); toast('File Bridge dihapus'); adminRender();
     }
   };
-  window.WHG = { tab: authScreen, login, signup, logout };
+  window.WHG = { login, signup, logout };
 
   // ---------- mulai ----------
   (async function init() {
@@ -562,7 +628,16 @@
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && started) location.reload(); });
     let s = null;
     try { s = (await sb.auth.getSession()).data.session; } catch (e) {}
-    if (!s) return authScreen('login');
+    if (!s) {
+      if (!INVITE_ROUTE) return authScreen('login');
+      if (!INVITE_CODE) return invalidInvite();
+      try {
+        const check = await sb.rpc('signup_invite_available', { p_code: INVITE_CODE });
+        if (check.error) return errorScr('Undangan gagal diperiksa. Coba lagi.');
+        return check.data ? authScreen('signup') : invalidInvite();
+      } catch { return errorScr('Undangan gagal diperiksa. Coba lagi.'); }
+    }
+    if (INVITE_ROUTE) history.replaceState(null, '', '/');
     SESSION = s; afterLogin();
   })();
 })();

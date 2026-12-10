@@ -6,6 +6,7 @@ async function pdGet() { try { const db = await pdOpen(); return await new Promi
 async function pdSet(v) { const db = await pdOpen(); await new Promise((res, rej) => { const t = db.transaction('d', 'readwrite'); t.objectStore('d').put(v, 'p'); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 async function pdDel() { try { const db = await pdOpen(); await new Promise(res => { const t = db.transaction('d', 'readwrite'); t.objectStore('d').delete('p'); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }            // mode web: kamus bersama + perubahan pribadi (hapus/tambah) milik akun
 const CLOUD = window.WH_CLOUD || null;
+const DESKTOP_WINDOW = Boolean(window.WH_BRIDGE_TOKEN);
 const $ = id => document.getElementById(id);
 const clean = s => s.toLowerCase().replace(/[^a-z]/g, '');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -150,6 +151,7 @@ if (AD.mgv !== 2) { AD.mg = {}; AD.mgv = 2; }      // pilihan Gabung/Pisah lama 
 if (!AD.bv) { AD.ban = false; AD.bv = 1; }      // Baca ban-ku mati bawaan (sebelumnya sempat menyala sendiri)
 const INF = { prev: '', beforePrev: '', ev: [], runT: 0, pvT: 0, cntT: 0 };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
 if (!Array.isArray(AD.log)) AD.log = [];
+AD.manual = Array.isArray(AD.manual) ? [...new Set(AD.manual.filter(t => typeof t === 'string' && /^[a-z]{1,7}$/.test(t)))] : [];
 if (!Array.isArray(AD.lim)) AD.lim = [];
 if (typeof AD.first !== 'string') AD.first = '';
 const ADS = new Set(AD.spent || []);
@@ -236,7 +238,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
+const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, manual: AD.manual, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', off: AD.off || 0, inf: AD.inf !== false, ban: !!AD.ban, bv: 1, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, bc: AD.bc || '', at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
 let ADB = new Set();      // awalan hasil tebakan dari ban kamu (diisi tiap adList dihitung): selalu masuk blok Serangan dari ban, berapa pun sisa solve-nya
 const adMerged = t => t !== 'a-5' && t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya); Serangan dari ban tidak pernah digabung
 function adMergeTog(t) { if (t === 'a-5') return; AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
@@ -251,7 +253,7 @@ const adBanSet = () => {              // awalan yang diprediksi akan kamu serang
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: semua tingkat Adaptif (habis, sisa 1, 2, 3) selalu di atas grup #1, berurutan -4 sampai -1
 // kandidat Adaptif: hanya awalan yang benar-benar pernah muncul (terlihat di scan); trap yang belum pernah spawn tidak ikut
 function adKeys(near) {
-  const k = new Set(Object.keys(AD.seen));
+  const k = new Set([...Object.keys(AD.seen), ...AD.manual]);
   return [...k];
 }
 function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
@@ -260,10 +262,11 @@ function adList() {                                  // daftar awalan adaptif, u
   const M = MAXLEN[GM], out = [], LS = adLastSet(), keys = new Set(adKeys(true)); LS.forEach(t => keys.add(t));      // trap kesempatan terakhir ikut walau belum tentu ada di AD.seen
   for (const t of keys) {
     const rem = solvesLeft(t);
-    if (capHit(t) || adDead(t, rem) || BL.has(t) || banSet().has(t) || t.length > M || !adReal(t)) continue;
-    if (AD.sc === 'mine' || AD.sc === 'valid') { const mine = GROUPS.some(g => g.suffixes.includes(t)); if (!mine && (AD.sc === 'mine' || !(VALIDM.has(t) || CONF[t]))) continue; }
+    const manual = AD.manual.includes(t);
+    if (capHit(t) || adDead(t, rem) || BL.has(t) || banSet().has(t) || t.length > M || (!manual && !adReal(t))) continue;
+    if (!manual && (AD.sc === 'mine' || AD.sc === 'valid')) { const mine = GROUPS.some(g => g.suffixes.includes(t)); if (!mine && (AD.sc === 'mine' || !(VALIDM.has(t) || CONF[t]))) continue; }
     const ec = endCount(t);
-    if (rem > 3 || (startCount(t) >= 2 && !endOk(t, ec, rem))) continue;
+    if (rem > 3 || (!manual && startCount(t) >= 2 && !endOk(t, ec, rem))) continue;
     out.push({ t, rem, ec, last: LS.has(t) });
   }
   { const have = new Set(out.map(x => x.t)); ADB.forEach(t => { if (have.has(t) || capHit(t) || adDead(t) || BL.has(t) || banSet().has(t) || t.length > M || startCount(t) < 2) return; out.push({ t, rem: solvesLeft(t), ec: endCount(t) }); }); }
@@ -310,7 +313,7 @@ function adSeen(v) {
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
   return true;
 }
-function adReset() { AD.seen = {}; ADS.clear(); AD.log = []; AD.ood = []; AD.note = []; AD.noteIds = []; AD.lim = []; AD.first = ''; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); NOTE_PIN_ON = false; try { matchNoteSync(); } catch (_) { } }
+function adReset() { AD.seen = {}; AD.manual = []; ADS.clear(); AD.log = []; AD.ood = []; AD.note = []; AD.noteIds = []; AD.lim = []; AD.first = ''; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); NOTE_PIN_ON = false; try { matchNoteSync(); } catch (_) { } }
 let ADTAB = 'log';
 // ================================ Match: simpan hasil sebelum direset ================================
 // ban hanya ada di mode Ranked; match Normal/Brutal dianggap tanpa ban walau tersimpan dengan ban sisa
@@ -914,7 +917,7 @@ function renderAd0() {
       return `<tr class="blr${ADSO.has(r.t) ? ' open' : ''}" style="${!r.sp && r.rem > 3 ? 'opacity:.6' : ''}" onclick="adSumTog('${r.t}',event)"><td class="tn">${r.t}${(w => w ? `<small class="bnr" style="display:block;font-weight:400;color:var(--mute);text-transform:none;white-space:normal">${w}</small>` : '')(r.sp ? '' : adWhy(r.t))}</td><td class="n">${r.n}×</td><td class="n rsg">${`<span class="rp rk-ratio" style="--gc:${SIG4[cls4(tk)]};--fl:100%" data-tip="Kekuatan awal: ${endCount(r.t).toLocaleString('id-ID')} kata berakhiran ÷ ${r.tot || '0 di kamus'} solve">${TIER_NAME[tk]}${sigSvg(cls4(tk) + 1)}</span>`}</td><td class="n" style="${r.sp ? 'color:var(--mute)' : r.rem <= 0 ? 'color:#ff5f7e' : r.rem === 1 ? 'color:#ffcc44' : r.rem === 2 ? 'color:#a3e635' : ''}">${r.sp ? 'Terpakai' : r.rem <= 0 ? 'Habis' : r.tot === 0 ? '0 di kamus' : r.rem + '/' + r.tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adForget('${r.t}')" title="Hapus"><span class="ms">close</span></button></td></tr>${ADSO.has(r.t) ? blDetail(r.t, 5) : ''}`; }).join('')}</tbody></table>
     <button onclick="adResetUi()"><span class="ms">restart_alt</span> Reset Adaptif</button>` : '<div class="status">Belum ada awalan tercatat.</div>');
 }
-function adForget(t) { delete AD.seen[t]; ADS.delete(t); adSave(); renderAd(); renderGroups(); search(); }
+function adForget(t) { AD.manual = AD.manual.filter(candidate => candidate !== t); delete AD.seen[t]; ADS.delete(t); adSave(); renderAd(); renderGroups(); search(); }
 function adResetUi() { adReset(); renderAd(); renderGroups(); search(); }
 function openAd() {
   $('adModal').style.display = 'flex'; ADMAIN = 'now';
@@ -1157,7 +1160,7 @@ function syncCaches() {
   EO = null;                       // pisahkan cache statis (tidak tergantung ronde) vs peluang ronde supaya scan cepat tidak membakar semua cache tiap ronde
   const O = ODDS[oddsKey()] || {}, M = MAXLEN[GM];
   let omask = 0; for (let L = 1; L <= M; L++) if ((+O[L] || 0) > 0) omask |= (1 << L);
-  const st = [GM, M, RANKED, CMB, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, omask, [...banSet()].join(','), CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
+  const st = [GM, M, RANKED, CMB, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), AD.manual.join(','), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, omask, [...banSet()].join(','), CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
     GROUPS.map(g => g.off ? '' : g.suffixes.join(',')).join(';')].join('|');
   const rEff = RND.on ? Math.min(RND.n, RND.full) + '/' + RND.full : '';      // setelah mencapai RND.full, peluang ronde tidak lagi berubah
   const sig = st + '|' + rEff + '|' + JSON.stringify(O) + '|' + EVV;
@@ -2940,7 +2943,6 @@ function closeBl() { $('blModal').style.display = 'none'; }
 function openRules() { RM = GM; fillCfg(); $('ruleModal').style.display = 'flex'; }
 function closeRules() { $('ruleModal').style.display = 'none'; }
 function openSettings() {
-  notesBadgeSync();
 matchNoteSync(false);
   const cls = document.body.classList, here = cls.contains('v-db') ? "openDb('base')" : cls.contains('v-kb') ? "setView('kb')" : cls.contains('v-disc') ? "setView('disc')" : '';
   document.querySelectorAll('#setModal .mrow').forEach(r => r.classList.toggle('here', !!here && (r.getAttribute('onclick') || '').includes(here)));
@@ -5994,7 +5996,7 @@ function bkImport(file) {
 }
 function resetBtnState() {       // redup bila belum ada yang bisa direset; beraksen bila sudah ada (pengingat untuk reset)
   try {
-    const can = !!(used.size || Object.keys(AD.seen).length || ADS.size || RND.n || BAN.opp.some(Boolean));
+    const can = !!(used.size || Object.keys(AD.seen).length || AD.manual.length || ADS.size || RND.n || BAN.opp.some(Boolean));
     const b = $('btnReset'); if (b) { b.classList.toggle('on', can); b.classList.toggle('off', !can); }
   } catch (e) {}
 }
@@ -6019,10 +6021,10 @@ function pick(w) {
   usedChanged();
 }
 function resetUsed() {
-  const hadAd = Object.keys(AD.seen).length || ADS.size || (AD.log && AD.log.length) || (AD.note && AD.note.length) || (AD.lim && AD.lim.length) || !!AD.first;
+  const hadAd = Object.keys(AD.seen).length || AD.manual.length || ADS.size || (AD.log && AD.log.length) || (AD.note && AD.note.length) || (AD.lim && AD.lim.length) || !!AD.first;
   if (!used.size && !hadAd && !RND.n && !BAN.opp.some(Boolean)) return;
   const pendOod = oodPending(), pendTrap = trapPending();
-  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], note: [...(AD.note || [])], noteIds: [...(AD.noteIds || [])], lim: [...(AD.lim || [])], first: AD.first || '', off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
+  USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, manual: [...AD.manual], spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], note: [...(AD.note || [])], noteIds: [...(AD.noteIds || [])], lim: [...(AD.lim || [])], first: AD.first || '', off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
   const hasDef = BAN.def.some(Boolean);
   used.clear(); INF.ev = []; adReset(); OOD_PROMPTED.clear(); TRAP_PROMPTED.clear(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
   if (pendOod.length || pendTrap.length) oodPromptIfAny(pendOod, pendTrap);
@@ -6030,7 +6032,7 @@ function resetUsed() {
 function undoUsed() {
   const a = USED_UNDO.pop(); if (!a) { toast('Tidak ada yang dibatalkan'); return; }
   if (a.cleanup) { if (restoreGroups(a.cleanup, 'before')) toast('Dibatalkan'); USED_REDO.push(a); return; }
-  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.log = a.ad.log || []; AD.ood = a.ad.ood || []; AD.note = a.ad.note || []; AD.noteIds = a.ad.noteIds || []; AD.lim = a.ad.lim || []; AD.first = a.ad.first || ''; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); if (AD.note.length) NOTE_PIN_ON = true; matchNoteSync(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
+  if (a.add) a.add.forEach(w => used.delete(w)); else { a.clear.forEach(w => used.add(w)); if (a.ad) { AD.seen = a.ad.seen; AD.manual = a.ad.manual || []; AD.log = a.ad.log || []; AD.ood = a.ad.ood || []; AD.note = a.ad.note || []; AD.noteIds = a.ad.noteIds || []; AD.lim = a.ad.lim || []; AD.first = a.ad.first || ''; AD.off = a.ad.off || 0; ADS.clear(); a.ad.spent.forEach(x => ADS.add(x)); adSave(); if (AD.note.length) NOTE_PIN_ON = true; matchNoteSync(); } if (a.rnd != null) { RND.n = a.rnd; EO = null; rndSave(); } if (a.opp) { BAN.opp = a.opp; if (a.me) BAN.me = a.me; banSave(); banBar(); } }
   USED_REDO.push(a);
   toast(a.add ? 'Dibatalkan' : `${a.clear.length} kata dipulihkan`); usedChanged();
 }
@@ -6087,7 +6089,9 @@ function brTipsRender(on) {
   $('brTips').innerHTML = L.map(([q, a]) => `<details class="brtip"><summary>${q}</summary><p>${a}</p></details>`).join('');
 }
 function brClick() {
-  const conn = !!(ws && ws.readyState === 1);
+  const conn = !!(ws && ws.readyState === 1 && bridgeReady);
+  if ($('brFocusBox')) $('brFocusBox').style.display = DESKTOP_WINDOW ? '' : 'none';
+  if (DESKTOP_WINDOW && $('brHideDesc')) $('brHideDesc').textContent = 'Sembunyikan jendela 426800 dan overlay Bridge dari tangkapan layar yang mendukung.';
   $('brIco').textContent = conn ? 'sensors' : 'sensors_off'; $('brTtl').textContent = conn ? 'Bridge Terhubung' : 'Bridge Belum Terhubung';
   $('brOn').style.display = conn ? 'flex' : 'none'; $('brOff').style.display = conn ? 'none' : 'flex';
   brTipsRender(conn); ocrConfRender();
@@ -6105,7 +6109,8 @@ function brClick() {
     ? (ok ? '<li>Klik <b>Unduh Bridge</b> di bawah, lalu ekstrak zip-nya.</li>' : (CLOUD.isAdmin ? '<li>File Bridge belum diunggah. Unggah <b>426800-Bridge.zip</b> di <b>Lainnya → Admin → Bridge</b>, lalu tombol Unduh muncul di sini.</li>' : '<li>File Bridge belum tersedia. Hubungi admin.</li>')) +
       '<li>Jalankan <b>install.bat</b> sekali saja (butuh Python 3.10–3.14).</li><li>Jalankan <b>start.bat</b> dan biarkan jendelanya tetap terbuka saat bermain.</li><li>Kalau browser menanyakan izin akses jaringan lokal, pilih <b>Izinkan</b>.</li><li>Klik <b>Periksa</b>.</li>'
     : '<li>Jalankan <b>start.bat</b> (atau <b>python bridge.py</b>) di folder program ini dan biarkan jendelanya terbuka.</li><li>Klik <b>Periksa</b>.</li>';
-  $('brDl').style.display = ok ? '' : 'none'; $('brMsg').textContent = '';
+  if (DESKTOP_WINDOW) $('brSteps').innerHTML = '<li>Bridge dimulai otomatis saat 426800 dibuka.</li><li>Kalau gagal mulai, tutup dan buka lagi 426800.</li>';
+  $('brDl').style.display = ok && !DESKTOP_WINDOW ? '' : 'none'; $('brMsg').textContent = '';
   $('brModal').style.display = 'flex';
 }
 let BRAREAS = null, ARPEND = '';
@@ -6170,6 +6175,27 @@ function arSave() {
   ARREL[AREDIT] = arToRel(v, S); lsSet('wh_area_rel_v1', ARREL); send({ type: 'set_region', which: AREDIT, ...v }); $('arModal').style.display = 'none';
 }
 function closeBr() { $('brModal').style.display = 'none'; }
+let bridgeReady = false;
+let bridgeWasReady = false;
+
+function openBridgeSocket() {
+  const address = 'ws://127.0.0.1:6789';
+  return DESKTOP_WINDOW ? new WebSocket(address, ['426800', window.WH_BRIDGE_TOKEN]) : new WebSocket(address);
+}
+
+async function renderBridgePending(socket) {
+  let starting = false;
+  if (DESKTOP_WINDOW && !bridgeWasReady) {
+    try {
+      const response = await fetch('/api/bridge-status', { cache: 'no-store' });
+      starting = response.ok && (await response.json()).running;
+    } catch {}
+  }
+  if (socket !== ws || bridgeReady) return;
+  $('dot').className = starting ? 'dot loading' : 'dot';
+  $('status').textContent = starting ? 'Bridge sedang memuat OCR…' : 'Bridge offline';
+}
+
 function brRefresh() {
   const m = $('brMsg'), btn = $('brChk');
   if (ws && ws.readyState === 1) { closeBr(); toast('Bridge terhubung'); return; }
@@ -6177,17 +6203,43 @@ function brRefresh() {
   let done = false, t;
   const end = ok => { if (done) return; done = true; clearTimeout(t); btn.disabled = false; if (ok) { m.textContent = 'Terhubung.'; setTimeout(closeBr, 700); } else m.textContent = 'Belum terhubung. Buka jendela start.bat, lalu coba lagi.'; };
   try {
-    const s = new WebSocket('ws://127.0.0.1:6789');
+    const s = openBridgeSocket();
     t = setTimeout(() => { try { s.close(); } catch (e) {} end(false); }, 2500);
-    s.onopen = () => { try { s.close(); } catch (e) {} end(true); };
+    s.onmessage = event => {
+      try { if (JSON.parse(event.data)?.type === 'version') { s.close(); end(true); } }
+      catch {}
+    };
     s.onerror = () => end(false);
   } catch (e) { end(false); }
 }
 function connect() {
-  ws = new WebSocket('ws://127.0.0.1:6789');
-  ws.onopen = () => { $('dot').className = 'dot on'; $('status').textContent = 'Bridge terhubung'; if ($('brModal').style.display === 'flex') { $('brMsg').textContent = 'Terhubung.'; setTimeout(closeBr, 700); } try { matchNoteSync(); } catch (_) { } };
-  ws.onclose = () => { $('dot').className = 'dot'; $('status').textContent = 'Bridge offline'; try { matchNoteSync(); } catch (_) { } setTimeout(connect, 2000); };
-  ws.onmessage = e => onBridgeMsg(JSON.parse(e.data));
+  const socket = openBridgeSocket();
+  ws = socket;
+  renderBridgePending(socket);
+  socket.onclose = () => {
+    if (ws !== socket) return;
+    bridgeReady = false;
+    renderBridgePending(socket);
+    try { matchNoteSync(); } catch (_) {}
+    setTimeout(connect, 2000);
+  };
+  socket.onmessage = event => {
+    if (ws !== socket) return;
+    let message;
+    try { message = JSON.parse(event.data); } catch { return; }
+    if (!bridgeReady && message?.type === 'version') {
+      bridgeReady = true;
+      bridgeWasReady = true;
+      $('dot').className = 'dot on';
+      $('status').textContent = 'Bridge terhubung';
+      if ($('brModal').style.display === 'flex') {
+        $('brMsg').textContent = 'Terhubung.';
+        setTimeout(closeBr, 700);
+      }
+      try { matchNoteSync(); } catch (_) {}
+    }
+    if (message && typeof message.type === 'string') onBridgeMsg(message);
+  };
 }
 const OCR_CONF = { i: 'lj', l: 'ij', u: 'nv', n: 'ur', c: 'eo', e: 'co', o: 'cae', a: 'oe', v: 'uy', y: 'v', s: 'eg', g: 'qos', q: 'g', t: 'f', f: 't', h: 'bn', b: 'h', m: 'n', d: 'o', w: 'v', r: 'n', k: 'x', x: 'k', z: 's', p: 'q', j: 'i' };
 function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yang sebenarnya "ii"
@@ -6295,7 +6347,25 @@ function ocrConfRender() {
   if (d) d.textContent = (OCR_LV.find(x => x[0] === OCRC) || OCR_LV[0])[2];
 }
 function setOcrConf(v) { OCRC = OCR_LV.some(x => x[0] === +v) ? +v : 0; lsSet('wh_ocrconf_v1', OCRC); ocrConfRender(); }
-let BR_ONLY_RBX = true, BR_HIDE_CAP = true;
+let BR_ONLY_RBX = true, BR_HIDE_CAP = true, BR_KEEP_FOCUS = false;
+async function setDesktopWindowOption(option) {
+  if (!DESKTOP_WINDOW) return;
+  const response = await fetch('/api/desktop-window', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-426800-Bridge': window.WH_BRIDGE_TOKEN },
+    body: JSON.stringify(option)
+  });
+  if (!response.ok) throw Error('Pengaturan jendela gagal diubah');
+}
+
+async function setKeepGameFocus(on) {
+  try { await setDesktopWindowOption({ keepGameFocus: on }); }
+  catch { return toast('Pengaturan fokus gagal diubah'); }
+  BR_KEEP_FOCUS = on;
+  const button = $('brKeepFocus');
+  button.classList.toggle('on', on);
+  button.setAttribute('aria-pressed', String(on));
+}
 function brOnlyRbxRender() { const b = $('brOnlyRbx'); if (!b) return; b.classList.toggle('on', BR_ONLY_RBX); b.setAttribute('aria-pressed', String(BR_ONLY_RBX)); }
 function setOnlyRoblox(on) { BR_ONLY_RBX = !!on; brOnlyRbxRender(); send({ type: 'set_bridge_opts', only_roblox: BR_ONLY_RBX }); }
 function brHideCapRender() { const b = $('brHideCap'); if (!b) return; b.classList.toggle('on', BR_HIDE_CAP); b.setAttribute('aria-pressed', String(BR_HIDE_CAP)); }
@@ -6448,7 +6518,11 @@ function onBridgeMsg(m) {
       applyShortcutTitles(); if ($('scModal').style.display === 'flex') renderShortcuts();
     } else if (m.type === 'bridge_opts') {
       if (typeof m.only_roblox === 'boolean') { BR_ONLY_RBX = m.only_roblox; brOnlyRbxRender(); }
-      if (typeof m.hide_capture === 'boolean') { BR_HIDE_CAP = m.hide_capture; brHideCapRender(); }
+      if (typeof m.hide_capture === 'boolean') {
+        BR_HIDE_CAP = m.hide_capture;
+        brHideCapRender();
+        setDesktopWindowOption({ hideCapture: BR_HIDE_CAP }).catch(() => toast('Pengaturan share screen gagal diubah'));
+      }
     } else if (m.type === 'areas') {
       arTrack(m); BRAREAS = m; if ($('brModal').style.display === 'flex') brAreasRender();
     } else if (m.type === 'ban_area') {
@@ -6577,14 +6651,9 @@ if (['#eksplor', '#database', '#kata-baru'].includes(hashView())) setView(viewFr
 { const m0 = hashMod(); if (m0 && MOD_OPEN[m0]) { history.replaceState({ modal: 1 }, '', location.href); modalSetFlag(true); setTimeout(() => { try { MOD_OPEN[m0](); } catch (e) { } }, 900); } }
 
 // ================================ Catatan (Notes) & Auto-Tempel Deskripsi Match ================================
-let NOTES = (lsGet('wh_notes_v1', []) || []).filter(n => n && typeof n.text === 'string');
+let NOTES = (lsGet('wh_notes_v1', []) || []).filter(n => n && typeof n.text === 'string' && typeof n.id === 'string' && /^[a-z0-9_-]{1,80}$/i.test(n.id));
 let NOTE_TAB = 'all';
-function notesBadgeSync() {
-  const b = $('notesBadge'); if (!b) return;
-  const n = NOTES.filter(x => !x.done).length;
-  b.textContent = n; b.style.display = n ? '' : 'none';
-}
-function notesSave() { lsSet('wh_notes_v1', NOTES); notesBadgeSync(); }
+function notesSave() { lsSet('wh_notes_v1', NOTES); }
 function curModeTag() {
   const gm = msRank(), rl = gm === 'ranked' ? LEN : 0;
   return { mode: msModeLbl({ gm, rl }), col: msModeCol({ gm, rl }) };
@@ -6684,10 +6753,9 @@ function noteClearDone() {
 function renderNotes() {
   const list = $('notesList'); if (!list) return;
   const q = ($('noteQ') ? $('noteQ').value : '').trim().toLowerCase();
-  const actN = NOTES.filter(x => !x.done).length, doneN = NOTES.length - actN;
-  if ($('notesCnt')) $('notesCnt').textContent = NOTES.length ? `(${actN} aktif · ${NOTES.length} total)` : '';
+  const doneN = NOTES.some(x => x.done);
   if ($('noteTabs')) {
-    $('noteTabs').innerHTML = [['all', `Semua (${NOTES.length})`], ['open', `Aktif (${actN})`], ['done', `Selesai (${doneN})`]]
+    $('noteTabs').innerHTML = [['all', 'Semua'], ['open', 'Aktif'], ['done', 'Selesai']]
       .map(([k, l]) => `<button type="button" class="dbt${NOTE_TAB === k ? ' active' : ''}" onclick="noteTab('${k}')">${l}</button>`).join('');
   }
   if ($('notesClearDone')) $('notesClearDone').style.display = doneN ? '' : 'none';
@@ -6710,7 +6778,7 @@ function renderNotes() {
         <div class="notetxt">${esc(n.text)}</div>
         <div class="notemeta">
           <span>${esc(msDate(n.ts))}</span>
-          ${n.mode ? `<span class="notetag" style="--tc:${n.col || 'var(--mute)'}">${esc(n.mode)}</span>` : ''}
+          ${n.mode ? `<span class="notetag" style="--tc:${/^#[a-f0-9]{6}$/i.test(n.col) ? n.col : 'var(--mute)'}">${esc(n.mode)}</span>` : ''}
           ${n.opp ? `<span class="notetag" style="--tc:#a78bfa">vs ${esc(msOppNorm(n.opp))}</span>` : ''}
           ${att ? '<span class="notetag" style="--tc:#3dffb0">Match ini</span>' : ''}
         </div>
@@ -6724,13 +6792,12 @@ function renderNotes() {
     </div>`;
   }).join('');
 }
-notesBadgeSync();
 
 // ================================ Command Palette NLP (Todoist-style, Ctrl+K) ================================
 const CMD_CONN = new Set(['dan', 'sama', 'serta', 'atau', 'juga', 'yang', 'dong', 'nih', 'deh', 'aja']);
 const CMD_EXAMPLES = [
   { ico: 'check_circle', col: '#3dffb0', title: 'Tambah Trap Valid', sh: 'v', ex: 'v zv qw', fill: 'v ' },
-  { ico: 'playlist_add', col: '#ffcc44', title: 'Tambah Trap ke Grup', sh: 't', ex: 't zv tiga', fill: 't ' },
+  { ico: 'playlist_add', col: '#ffcc44', title: 'Tambah Trap ke Grup', sh: 't', ex: 't zv tiga · t aniak adaptif', fill: 't ' },
   { ico: 'block', col: '#ff5f7e', title: 'Blacklist Trap', sh: 'b', ex: 'b zx qw', fill: 'b ' },
   { ico: 'lock_open', col: '#60a5fa', title: 'Whitelist Trap', sh: 'unb', ex: 'unb zx · whitelist zx', fill: 'unb ' },
   { ico: 'menu_book', col: '#a78bfa', title: 'Tambah Kata', sh: 'k', ex: 'k abcd', fill: 'k ' },
@@ -6840,7 +6907,7 @@ function cmdParse(raw) {
   }
   if (/^(?:n|note|notes|catatan|memo|(?:buka|lihat)\s+(?:catatan|note))$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#38bdf8');
-    return { kind: 'openNotes', ok: true, badge: 'Note', color: '#38bdf8', title: 'Buka Note', sub: `${NOTES.filter(x => !x.done).length}/${NOTES.length}`, chips: [], spans };
+    return { kind: 'openNotes', ok: true, badge: 'Note', color: '#38bdf8', title: 'Buka Catatan', sub: '', chips: [], spans };
   }
 
   // 2) Escape awal \ -> paksa jadi note (bukan shortcut)
@@ -7054,6 +7121,21 @@ function cmdParse(raw) {
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
     cmdAddSpans(spans, lead + trimmed.length - m[3].length, lead + trimmed.length, '#ff5f7e');
     if (items.length) return { kind: 'bl', ok: true, items, badge: 'Blacklist', color: '#ff5f7e', title: items.join(', '), sub: items.length > 1 ? `${items.length} trap` : '', chips: items, spans };
+  }
+
+  const adaptive = trimmed.match(/^(t|trap|tambah(?:in)?(?:\s+trap)?|masukin(?:\s+trap)?|masukkan(?:\s+trap)?)\s+(.+?)\s+(?:ke\s+)?adaptif$/i);
+  if (adaptive) {
+    const bodyOffset = lead + trimmed.indexOf(adaptive[2], adaptive[1].length);
+    const toks = cmdTokSpans(adaptive[2], bodyOffset, 1, 7);
+    const items = [...new Set(toks.map(t => t.w))];
+    const limit = MAXLEN[GM];
+    const invalid = items.find(t => t.length > limit || capHit(t) || adDead(t) || BL.has(t) || banSet().has(t) || solvesLeft(t) > 3);
+    cmdAddSpans(spans, lead, lead + adaptive[1].length, ADC);
+    toks.forEach(t => cmdAddSpans(spans, t.s, t.e, ADC));
+    cmdAddSpans(spans, lead + trimmed.length - 'adaptif'.length, lead + trimmed.length, ADC);
+    return { kind: 'manualAdaptive', ok: items.length > 0 && !invalid, items, badge: 'Adaptif', color: ADC,
+      title: invalid ? `“${invalid}” belum bisa masuk Adaptif` : items.join(', ') + ' → Adaptif',
+      sub: invalid ? 'Cek batas panjang, ban, dan sisa solve (maks. 3).' : 'Match ini', chips: items, spans };
   }
 
   // 8) Trap (t / trap / masukin ... ke ... / grup <nama> / #<nama>) — kenali preset & grup milik pengguna secara natural!
@@ -7399,6 +7481,13 @@ function cmdExec(raw, fromBridge = false) {
     BAN[p.side] = cur; banChanged();
     if ($('banModal') && $('banModal').style.display === 'flex') banRender();
     toast(added ? `${added} ban ${p.side === 'opp' ? 'lawan' : 'kamu'} ditambahkan` : 'Ban sudah ada atau penuh');
+    return true;
+  }
+  if (p.kind === 'manualAdaptive') {
+    AD.manual = [...new Set([...AD.manual, ...p.items])];
+    AD.on = true;
+    adSave(); renderAd(); renderGroups(); search();
+    toast(p.items.join(', ') + ' → Adaptif');
     return true;
   }
   if (p.kind === 'trap') {

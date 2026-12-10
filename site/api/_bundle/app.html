@@ -30,7 +30,7 @@
       <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
       <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
       <button class="mrow" onclick="closeSettings();openCmd()"><span class="mi"><span class="ms">terminal</span></span>Command Palette</button>
-      <button class="mrow" onclick="RETSET=true;closeSettings();openNotes()"><span class="mi"><span class="ms">sticky_note_2</span></span>Catatan<span id="notesBadge" style="display:none">0</span></button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openNotes()"><span class="mi"><span class="ms">sticky_note_2</span></span>Catatan</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openShortcuts()"><span class="mi"><span class="ms">keyboard</span></span>Pintasan Keyboard</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openBackup()"><span class="mi"><span class="ms">backup</span></span>Impor &amp; Ekspor</button>
     </div></div>
@@ -174,7 +174,8 @@
     </div>
     <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><span style="font-weight:500">Batas Keyakinan Scan</span><button type="button" class="msdd" id="ocrConfBtn" onclick="ocrConfMenu(event)"></button><small id="ocrConfD" style="color:var(--mute);line-height:1.5"></small></div>
     <div class="kbox" id="brRbxBox" style="display:none"><div><span style="font-weight:500">Hanya di game Roblox</span><small>Abaikan shortcut di app lain dan cek kotak putih game.</small></div><button type="button" class="sw on" id="brOnlyRbx" onclick="setOnlyRoblox(!BR_ONLY_RBX)" aria-pressed="true"></button></div>
-    <div class="kbox" id="brHideBox" style="display:none"><div><span style="font-weight:500">Sembunyikan Overlay dari Share Screen</span><small>Command Palette, Catatan, dan Pilih Area tidak terekam di Discord/OBS/Zoom/screenshot.</small></div><button type="button" class="sw on" id="brHideCap" onclick="setHideCapture(!BR_HIDE_CAP)" aria-pressed="true"></button></div>
+    <div class="kbox" id="brHideBox" style="display:none"><div><span style="font-weight:500">Sembunyikan dari Share Screen</span><small id="brHideDesc">Sembunyikan overlay Bridge dari tangkapan layar yang mendukung.</small></div><button type="button" class="sw on" id="brHideCap" onclick="setHideCapture(!BR_HIDE_CAP)" aria-pressed="true"></button></div>
+    <div class="kbox" id="brFocusBox" style="display:none"><div><span style="font-weight:500">Klik Tanpa Pindah Fokus</span><small>Klik aplikasi tanpa mengambil fokus keyboard dari game. Matikan untuk mengetik di aplikasi.</small></div><button type="button" class="sw" id="brKeepFocus" onclick="setKeepGameFocus(!BR_KEEP_FOCUS)" aria-pressed="false"></button></div>
     <div id="brAreas"></div>
     <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
     <div class="status" style="line-height:1.6;font-size:13px">Untuk baca layar (OCR) &amp; shortcut global. Cari tetap jalan tanpanya.</div>
@@ -463,7 +464,7 @@
 </div>
 <div id="notesModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this){closeNotes();if(RETSET)openSettings()}">
   <div class="modal lg" style="overflow:hidden">
-    <div class="mhead"><b class="mtitle">Catatan <span id="notesCnt" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="closeNotes();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><b class="mtitle">Catatan</b><button class="sm sq" onclick="closeNotes();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="noteadd"><input id="noteIn" type="text" placeholder="Tulis catatan baru…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')noteSubmit()"><button type="button" onclick="noteSubmit()" style="border-color:var(--ok);color:var(--ok)"><span class="ms">add</span> Tambah</button></div>
     <label class="status noteatt"><input type="checkbox" id="noteAttach" checked> Tempel ke deskripsi match saat ini</label>
     <div class="notefil"><input id="noteQ" type="search" placeholder="Cari catatan…" autocomplete="off" spellcheck="false" oninput="renderNotes()"><div class="seg" id="noteTabs"></div></div>

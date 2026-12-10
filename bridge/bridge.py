@@ -18,6 +18,8 @@ import webbrowser
 import http.server
 import socketserver
 import functools
+import hmac
+from http import HTTPStatus
 import warnings
 from pathlib import Path
 
@@ -31,6 +33,9 @@ import easyocr
 import websockets
 
 HERE = Path(__file__).parent
+DESKTOP = os.environ.get("WH_DESKTOP") == "1"
+DESKTOP_TOKEN = os.environ.get("WH_BRIDGE_TOKEN", "")
+DATA_DIR = Path(os.environ.get("WH_BRIDGE_DATA", HERE)) if DESKTOP else HERE
 
 # ---- tampilan konsol: banner dan log berwarna
 if os.name == "nt":
@@ -75,7 +80,7 @@ def banner(version):
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
 BRIDGE_VERSION = 22
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
-UPDATABLE = not (HERE / "index.html").exists()
+UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
 
 
@@ -147,6 +152,8 @@ SITE_URL = _site_url()
 def _allowed_origins() -> list:
     """Hanya halaman dari alamat ini yang boleh menyambung ke Bridge (situs lain di internet ditolak)."""
     import urllib.parse
+    if DESKTOP:
+        return ["app://desktop"]
     out = [f"http://127.0.0.1:{HTTP_PORT}", f"http://localhost:{HTTP_PORT}"]
     if SITE_URL:
         u = urllib.parse.urlsplit(SITE_URL)
@@ -642,14 +649,14 @@ def areas_payload() -> dict:
         pass
     img = None
     try:
-        p = HERE / "last_ocr.png"
+        p = DATA_DIR / "last_ocr.png"
         if p.exists() and p.stat().st_size < 60000:
             img = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     except Exception:
         pass
     bimg = None
     try:
-        p = HERE / "last_ban.png"
+        p = DATA_DIR / "last_ban.png"
         if p.exists() and p.stat().st_size < 250000:
             bimg = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     except Exception:
@@ -913,7 +920,7 @@ def do_scan_ban():
         with mss.mss() as sct:
             shot = _grab_ban(sct)
         try:
-            cv2.imwrite(str(HERE / "last_ban.png"), shot)  # potongan area ban yang dibaca, untuk ditampilkan di popup status
+            cv2.imwrite(str(DATA_DIR / "last_ban.png"), shot)  # potongan area ban yang dibaca, untuk ditampilkan di popup status
         except Exception:
             pass
         you, opp = ocr_ban(shot)
@@ -1280,9 +1287,9 @@ def _save_log_async(gray, text):
     """Simpan last_ocr.png dan ocr_log di latar belakang sesudah hasil dikirim ke browser (tidak menambah jeda scan)."""
     global _ocr_n
     try:
-        dst = HERE / "last_ocr.png"
+        dst = DATA_DIR / "last_ocr.png"
         cv2.imwrite(str(dst), gray)
-        d = HERE / "ocr_log"
+        d = DATA_DIR / "ocr_log"
         d.mkdir(exist_ok=True)
         _ocr_n += 1
         idx = _ocr_n % 40
@@ -1648,7 +1655,7 @@ def _ui_loop():
         C_OK = "#3dffb0"
         C_NOTE = "#38bdf8"
 
-        root.configure(bg=_mix_hex(C_OK, C_LINE, 0.32))
+        root.configure(bg=C_LINE)
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         top_h, bot_h = 60, 50
         bh = top_h + bot_h + 3
@@ -1800,12 +1807,9 @@ def _ui_loop():
 
         relayout_hints(bar_rect[2], force=True)
 
-        def bar_border_col() -> str:
-            return _mix_hex(C_OK, C_LINE, 0.55 if is_pinned() else 0.32)
-
-        help_div = tk.Frame(box, bg=_mix_hex(C_OK, C_LINE, 0.32), height=1)
+        help_div = tk.Frame(box, bg=C_LINE, height=1)
         help_box = tk.Frame(box, bg="#07080b", bd=0, highlightthickness=0)
-        help_grid = tk.Frame(help_box, bg=_mix_hex(C_OK, C_LINE, 0.32), padx=0, pady=0, bd=0, highlightthickness=0)
+        help_grid = tk.Frame(help_box, bg=C_LINE, padx=0, pady=0, bd=0, highlightthickness=0)
         help_grid.pack(fill="both", expand=True)
         help_built_font = [9]
         help_cells = []
@@ -1833,10 +1837,8 @@ def _ui_loop():
 
         def sync_help_btn():
             if help_open[0]:
-                help_wrap.configure(bg=_mix_hex(C_OK, C_LINE, 0.55))
                 help_btn.configure(bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
             else:
-                help_wrap.configure(bg=C_LINE)
                 help_btn.configure(bg=C_CARD, fg=C_MUTE)
 
         def calc_help_height(cols: int, f_sm_c: int) -> int:
@@ -1893,9 +1895,6 @@ def _ui_loop():
             help_open[0] = on
             sync_help_btn()
             if on:
-                bcol = bar_border_col()
-                help_div.configure(bg=bcol)
-                help_grid.configure(bg=bcol)
                 rebuild_help(bar_rect[2], force=True)
                 box.configure(bg="#07080b")
                 help_div.pack(fill="x")
@@ -2007,11 +2006,6 @@ def _ui_loop():
                 root.attributes("-alpha", 0.99 if (focused_now[0] or not p) else 0.95)
             except Exception:
                 pass
-            if not get_text().strip():
-                bcol = _mix_hex(C_OK, C_LINE, 0.55 if p else 0.32)
-                root.configure(bg=bcol)
-                help_div.configure(bg=bcol)
-                help_grid.configure(bg=bcol)
 
         def toggle_pin_click(_e=None):
             global _cmd_pinned
@@ -2037,10 +2031,6 @@ def _ui_loop():
             prev.pack_forget()
             if not hints.winfo_ismapped():
                 hints.pack(fill="x", expand=True, padx=16)
-            bcol = bar_border_col()
-            root.configure(bg=bcol)
-            help_div.configure(bg=bcol)
-            help_grid.configure(bg=bcol)
             prompt.configure(fg=C_OK)
             bot.configure(bg=C_BG)
             box.configure(bg="#07080b" if help_open[0] else C_BG)
@@ -2060,7 +2050,6 @@ def _ui_loop():
             if not re.fullmatch(r"#[0-9a-fA-F]{6}", col):
                 col = C_OK
             pbg = _mix_hex(col, C_BG, 0.07)
-            root.configure(bg=_mix_hex(col, C_LINE, 0.32))
             prompt.configure(fg=col)
             bot.configure(bg=pbg)
             box.configure(bg=pbg)
@@ -3294,9 +3283,9 @@ def broadcast(msg: dict):
         asyncio.run_coroutine_threadsafe(ws.send(data), loop)
 
 
-CUSTOM = HERE / "custom_words.txt"
-WORDS_FILE = HERE / "words.txt"
-WORDS_BACKUP = HERE / "words_backup.txt"
+CUSTOM = DATA_DIR / "custom_words.txt"
+WORDS_FILE = DATA_DIR / "words.txt"
+WORDS_BACKUP = DATA_DIR / "words_backup.txt"
 
 
 def load_custom() -> list[str]:
@@ -3466,11 +3455,26 @@ def start_http():
         httpd.serve_forever()
 
 
+def authorize_desktop_socket(connection, request):
+    offered = [
+        token.strip()
+        for header in request.headers.get_all("Sec-WebSocket-Protocol")
+        for token in header.split(",")
+    ]
+    if any(re.fullmatch(r"[0-9a-f]{64}", token) and hmac.compare_digest(token, DESKTOP_TOKEN) for token in offered):
+        return None
+    return connection.respond(HTTPStatus.FORBIDDEN, "Unauthorized desktop Bridge connection")
+
+
 async def main():
     global loop
     loop = asyncio.get_running_loop()
-    origins = _allowed_origins() + [None]                # None = klien non-browser (mis. skrip uji)
-    async with websockets.serve(ws_handler, "127.0.0.1", WS_PORT, max_size=None, origins=origins):
+    if DESKTOP and not re.fullmatch(r"[0-9a-f]{64}", DESKTOP_TOKEN):
+        raise RuntimeError("Desktop Bridge token missing")
+    options = {"origins": _allowed_origins(), "max_size": None}
+    if DESKTOP:
+        options.update(process_request=authorize_desktop_socket, subprotocols=["426800"], max_size=4 * 1024 * 1024)
+    async with websockets.serve(ws_handler, "127.0.0.1", WS_PORT, **options):
         log("ok", f"Web Bridge Server berjalan di ws://127.0.0.1:{WS_PORT}")
         if SITE_URL:
             log("i", f"Situs     : {SITE_URL}  {_C(90)}(buka di Chrome/Edge){_C(0)}")
@@ -3486,7 +3490,7 @@ if __name__ == "__main__":
     load_config()
     _ensure_ui()
     log("i", "Memuat model OCR (pertama kali bisa mengunduh, tunggu sebentar)...")
-    MODELS = HERE / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
+    MODELS = HERE / "models" if DESKTOP else DATA_DIR / "models"                        # model OCR bisa dibundel di folder ini supaya tidak perlu download
     kw = {"model_storage_directory": str(MODELS)} if MODELS.exists() and any(MODELS.glob("*.pth")) else {}
     reader = easyocr.Reader(["en"], gpu=False, verbose=False, **kw)
     _init_fast_ocr()

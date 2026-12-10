@@ -1,0 +1,215 @@
+const { app, BrowserWindow, dialog, net, protocol, shell } = require('electron');
+const { randomBytes } = require('node:crypto');
+const { stageUpdate, fileMatches } = require('./update.cjs');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const BRIDGE_TOKEN = randomBytes(32).toString('hex');
+const APP_URL = 'app://desktop';
+const SESSION_URL = 'https://426800.vercel.app/api/bundle?session=1';
+const WEB_FILES = new Set([
+  '/index.html', '/config.js', '/css/style.css', '/favicon-42.svg',
+  '/js/gate.js', '/js/supabase.js', '/api/_bundle/app.html', '/api/_bundle/app.js',
+  '/discord_cek_kata.user.js'
+]);
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "connect-src 'self' https: ws://127.0.0.1:6789",
+  "img-src 'self' data: https:",
+  "base-uri 'none'",
+  "object-src 'none'",
+  "frame-src 'none'",
+  "form-action 'none'"
+].join('; ');
+
+protocol.registerSchemesAsPrivileged([{
+  scheme: 'app',
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true }
+}]);
+
+async function desktopProtocol(request) {
+  const url = new URL(request.url);
+  if (url.host !== 'desktop') return new Response(null, { status: 404 });
+  if (url.pathname === '/api/desktop-window' && request.method === 'POST') {
+    if (request.headers.get('X-426800-Bridge') !== BRIDGE_TOKEN) return new Response(null, { status: 403 });
+    try {
+      const options = await request.json();
+      if (!mainWindow || mainWindow.isDestroyed()) return new Response(null, { status: 409 });
+      if (typeof options.hideCapture === 'boolean' && process.platform === 'win32') {
+        mainWindow.setContentProtection(options.hideCapture);
+      }
+      if (typeof options.keepGameFocus === 'boolean' && process.platform === 'win32') {
+        mainWindow.setFocusable(!options.keepGameFocus);
+      }
+      return new Response(null, { status: 204 });
+    } catch { return new Response(null, { status: 400 }); }
+  }
+  if (request.method !== 'GET') return new Response(null, { status: 404 });
+  if (url.pathname === '/api/bridge-token') {
+    return new Response(BRIDGE_TOKEN, { headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (url.pathname === '/api/bridge-status') {
+    return Response.json({ running: Boolean(bridge?.pid && bridge.exitCode === null && !bridge.killed) },
+      { headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (url.pathname === '/api/session') {
+    const authorization = request.headers.get('Authorization');
+    if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
+    try {
+      const check = await net.fetch(SESSION_URL, {
+        headers: { Authorization: authorization },
+        redirect: 'error',
+        signal: AbortSignal.timeout(12000)
+      });
+      // Older Vercel deployments respond with the full bundle after the same check.
+      await check.body?.cancel();
+      if (check.ok && process.platform === 'win32' && app.isPackaged) checkForUpdate(authorization);
+      return new Response(null, { status: check.ok ? 204 : check.status });
+    } catch {
+      return new Response(null, { status: 503 });
+    }
+  }
+  if (!WEB_FILES.has(url.pathname)) return new Response(null, { status: 404 });
+  const filepath = path.join(__dirname, 'site', url.pathname.slice(1));
+  const file = await net.fetch(pathToFileURL(filepath).href);
+  const headers = new Headers(file.headers);
+  headers.set('Content-Security-Policy', CSP);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+  headers.set('Content-Type', types[path.extname(filepath)] + '; charset=utf-8');
+  return new Response(file.body, { status: file.status, headers });
+}
+
+let bridge;
+let mainWindow;
+let checkingUpdate = false;
+let readyUpdate;
+let installingUpdate = false;
+
+function captureProtectionEnabled() {
+  try {
+    const config = path.join(app.getPath('appData'), '426800', 'config.json');
+    return JSON.parse(fs.readFileSync(config, 'utf8')).hide_capture !== false;
+  } catch { return true; }
+}
+
+async function checkForUpdate(authorization) {
+  if (checkingUpdate || readyUpdate) return;
+  checkingUpdate = true;
+  try {
+    readyUpdate = await stageUpdate({
+      fetch: net.fetch,
+      authorization,
+      installedVersion: app.getVersion(),
+      cacheDir: path.join(app.getPath('userData'), 'desktop-update')
+    });
+    if (readyUpdate && mainWindow && !mainWindow.isDestroyed()) {
+      const result = await dialog.showMessageBox(mainWindow, {
+        type: 'info',
+        title: 'Pembaruan 426800',
+        message: 'Versi ' + readyUpdate.version + ' siap dipasang.',
+        detail: 'Pembaruan juga akan dipasang saat kamu menutup 426800.',
+        buttons: ['Mulai Ulang', 'Nanti'],
+        defaultId: 0,
+        cancelId: 1
+      });
+      if (result.response === 0) app.quit();
+    }
+  } catch (error) {
+    console.warn('Desktop update:', error.message);
+  } finally {
+    checkingUpdate = false;
+  }
+}
+
+function installOnQuit(event) {
+  if (!readyUpdate || installingUpdate) {
+    bridge?.kill();
+    return;
+  }
+  event.preventDefault();
+  installingUpdate = true;
+  const release = readyUpdate;
+  const bridgePid = bridge?.pid;
+  (async () => {
+    if (!await fileMatches(release.filepath, release)) throw Error('Cached installer checksum mismatch');
+    const args = ['/S', '/RESTART', '/APP_PID=' + process.pid];
+    if (bridgePid) args.push('/BRIDGE_PID=' + bridgePid);
+    const installer = spawn(release.filepath, args, { detached: true, windowsHide: true, stdio: 'ignore' });
+    await new Promise((resolve, reject) => {
+      installer.once('spawn', resolve);
+      installer.once('error', reject);
+    });
+    installer.unref();
+  })().catch(error => console.warn('Desktop installation:', error.message)).finally(() => app.quit());
+}
+
+function startBridge() {
+  const data = path.join(app.getPath('userData'), 'bridge');
+  fs.mkdirSync(data, { recursive: true });
+  const log = path.join(data, 'bridge.log');
+  const fd = fs.openSync(log, 'w');
+  try {
+    const python = path.join(process.resourcesPath, 'python', 'python.exe');
+    const worker = path.join(process.resourcesPath, 'bridge', 'bridge.py');
+    bridge = spawn(python, ['-u', worker], {
+      cwd: data,
+      env: { ...process.env, WH_DESKTOP: '1', WH_BRIDGE_TOKEN: BRIDGE_TOKEN, WH_BRIDGE_DATA: data, PYTHONNOUSERSITE: '1' },
+      windowsHide: true,
+      stdio: ['ignore', fd, fd]
+    });
+  } finally {
+    fs.closeSync(fd);
+  }
+  bridge.on('error', error => fs.appendFileSync(log, error.message + '\n'));
+}
+
+function openWindow() {
+  mainWindow = new BrowserWindow({
+    title: '426800',
+    show: false,
+    icon: path.join(__dirname, '426800.ico'),
+    width: 1260,
+    height: 820,
+    minWidth: 460,
+    minHeight: 350,
+    autoHideMenuBar: true,
+    backgroundColor: '#000000',
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+  });
+  mainWindow.webContents.on('will-navigate', (event, target) => {
+    const url = new URL(target);
+    if (url.protocol !== 'app:' || url.host !== 'desktop' || url.pathname !== '/index.html') event.preventDefault();
+  });
+  mainWindow.webContents.on('will-redirect', event => event.preventDefault());
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (new URL(url).protocol === 'https:') shell.openExternal(url).catch(() => {});
+    return { action: 'deny' };
+  });
+  if (process.platform === 'win32') mainWindow.setContentProtection(captureProtectionEnabled());
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  mainWindow.loadURL(APP_URL + '/index.html');
+  mainWindow.on('closed', () => { mainWindow = null; });
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow?.isMinimized()) mainWindow.restore();
+    mainWindow?.focus();
+  });
+  app.whenReady().then(() => {
+    app.setAppUserModelId('426800');
+    protocol.handle('app', desktopProtocol);
+    if (process.platform === 'win32') startBridge();
+    openWindow();
+  });
+  app.on('window-all-closed', () => app.quit());
+  app.on('before-quit', installOnQuit);
+}
