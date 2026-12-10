@@ -60,13 +60,21 @@ async function upload(filepath, plan, secret) {
 
 if (require.main === module) {
   (async () => {
-    const [mode, input, planPath] = process.argv.slice(2);
+    const [mode, input, planPath, baseVersion, notesPath] = process.argv.slice(2);
     if (!input || !planPath || !['plan', 'upload'].includes(mode)) {
-      throw Error('Usage: node desktop/publish-release.cjs plan|upload INSTALLER PLAN_JSON');
+      throw Error('Usage: node desktop/publish-release.cjs plan|upload ARTIFACT PLAN_JSON [BASE_VERSION NOTES_JSON]');
     }
     if (mode === 'plan') {
       const { version } = require('./package.json');
       const plan = await describe(path.resolve(input), version);
+      if (baseVersion || notesPath) {
+        if (!baseVersion || !notesPath || !require('./update.cjs').newer(version, baseVersion)) throw Error('Invalid patch base version');
+        const notes = JSON.parse(await fs.readFile(notesPath, 'utf8'));
+        if (!Array.isArray(notes) || !notes.length || notes.some(note => typeof note !== 'string' || !note.trim() || note.length > 240)) {
+          throw Error('Invalid patch release notes');
+        }
+        Object.assign(plan.manifest, { kind: 'patch', baseVersion, notes });
+      }
       await fs.writeFile(planPath, JSON.stringify(plan, null, 2) + '\n', { mode: 0o600 });
       console.log(plan.manifest);
     } else {
@@ -76,7 +84,10 @@ if (require.main === module) {
       const secret = (await fs.readFile(secretFile, 'utf8')).trim();
       if (!/^[a-f0-9]{64}$/.test(secret)) throw Error('Invalid upload credential');
       const actual = await describe(path.resolve(input), plan.manifest.version);
-      if (JSON.stringify(actual) !== JSON.stringify(plan)) throw Error('Installer changed since release plan was created');
+      const { kind, baseVersion, notes, ...binary } = plan.manifest;
+      if (JSON.stringify(actual) !== JSON.stringify({ manifest: binary, parts: plan.parts })) {
+        throw Error('Artifact changed since release plan was created');
+      }
       await upload(path.resolve(input), plan, secret);
     }
   })().catch(error => { console.error(error.message); process.exitCode = 1; });

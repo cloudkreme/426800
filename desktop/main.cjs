@@ -1,6 +1,6 @@
 const { app, BrowserWindow, dialog, net, protocol, shell } = require('electron');
 const { randomBytes } = require('node:crypto');
-const { stageUpdate, fileMatches } = require('./update.cjs');
+const { getUpdate, stageUpdate, fileMatches } = require('./update.cjs');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -57,6 +57,17 @@ async function desktopProtocol(request) {
     return Response.json({ running: Boolean(bridge?.pid && bridge.exitCode === null && !bridge.killed) },
       { headers: { 'Cache-Control': 'no-store' } });
   }
+  if (url.pathname === '/api/bundle' && url.searchParams.get('desktop') === 'installer') {
+    const authorization = request.headers.get('Authorization');
+    if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
+    try {
+      return await net.fetch('https://426800.vercel.app/api/bundle?desktop=installer', {
+        headers: { Authorization: authorization }, redirect: 'error', signal: AbortSignal.timeout(12000)
+      });
+    } catch {
+      return new Response(null, { status: 503 });
+    }
+  }
   if (url.pathname === '/api/session') {
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
@@ -90,6 +101,7 @@ let mainWindow;
 let checkingUpdate = false;
 let readyUpdate;
 let installingUpdate = false;
+const offeredUpdates = new Set();
 
 function captureProtectionEnabled() {
   try {
@@ -99,44 +111,64 @@ function captureProtectionEnabled() {
 }
 
 async function checkForUpdate(authorization) {
-  if (checkingUpdate || readyUpdate) return;
+  if (checkingUpdate || installingUpdate) return;
   checkingUpdate = true;
+  const config = { fetch: net.fetch, authorization, installedVersion: app.getVersion() };
   try {
+    const release = await getUpdate(config);
+    if (!release || offeredUpdates.has(release.sha256) || !mainWindow || mainWindow.isDestroyed()) return;
+    const window = mainWindow;
+    const offer = await dialog.showMessageBox(window, {
+      type: 'info',
+      title: 'Yang Baru di 426800',
+      message: 'Versi ' + release.version,
+      detail: release.notes.map(note => '• ' + note).join('\n'),
+      buttons: ['Unduh Update', 'Nanti'],
+      defaultId: 0,
+      cancelId: 1
+    });
+    if (offer.response !== 0 || window.isDestroyed()) {
+      offeredUpdates.add(release.sha256);
+      return;
+    }
     readyUpdate = await stageUpdate({
-      fetch: net.fetch,
-      authorization,
-      installedVersion: app.getVersion(),
+      ...config,
+      expectedRelease: release,
+      onProgress: percent => { if (!window.isDestroyed()) window.setProgressBar(percent / 100); },
       cacheDir: path.join(app.getPath('userData'), 'desktop-update')
     });
-    if (readyUpdate && mainWindow && !mainWindow.isDestroyed()) {
-      const result = await dialog.showMessageBox(mainWindow, {
+    if (readyUpdate && !window.isDestroyed()) {
+      window.setProgressBar(-1);
+      const result = await dialog.showMessageBox(window, {
         type: 'info',
         title: 'Pembaruan 426800',
         message: 'Versi ' + readyUpdate.version + ' siap dipasang.',
-        detail: 'Pembaruan juga akan dipasang saat kamu menutup 426800.',
         buttons: ['Mulai Ulang', 'Nanti'],
         defaultId: 0,
         cancelId: 1
       });
-      if (result.response === 0) app.quit();
+      if (result.response === 0) {
+        await installUpdate();
+        app.quit();
+      }
+      offeredUpdates.add(release.sha256);
     }
   } catch (error) {
     console.warn('Desktop update:', error.message);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      dialog.showMessageBox(mainWindow, { type: 'error', message: 'Pembaruan gagal. Coba lagi setelah membuka ulang 426800.' }).catch(() => {});
+    }
   } finally {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
     checkingUpdate = false;
   }
 }
 
-function installOnQuit(event) {
-  if (!readyUpdate || installingUpdate) {
-    bridge?.kill();
-    return;
-  }
-  event.preventDefault();
-  installingUpdate = true;
+async function installUpdate() {
   const release = readyUpdate;
   const bridgePid = bridge?.pid;
-  (async () => {
+  installingUpdate = true;
+  try {
     if (!await fileMatches(release.filepath, release)) throw Error('Cached installer checksum mismatch');
     const args = ['/S', '/RESTART', '/APP_PID=' + process.pid];
     if (bridgePid) args.push('/BRIDGE_PID=' + bridgePid);
@@ -146,7 +178,9 @@ function installOnQuit(event) {
       installer.once('error', reject);
     });
     installer.unref();
-  })().catch(error => console.warn('Desktop installation:', error.message)).finally(() => app.quit());
+  } finally {
+    installingUpdate = false;
+  }
 }
 
 function startBridge() {
@@ -211,5 +245,5 @@ if (!app.requestSingleInstanceLock()) {
     openWindow();
   });
   app.on('window-all-closed', () => app.quit());
-  app.on('before-quit', installOnQuit);
+  app.on('before-quit', () => bridge?.kill());
 }

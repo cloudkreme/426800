@@ -428,11 +428,11 @@
     const a = document.createElement('a'); a.href = r.data.signedUrl; a.download = BRIDGE_FILE; document.body.appendChild(a); a.click(); a.remove();
   }
   window.bridgeDl = bridgeDl;
-  window.desktopDl = async (setStatus) => {
+  window.desktopReleaseInfo = async () => {
     const result = await sb.auth.getSession();
     const token = result.data?.session?.access_token;
     if (result.error || !token) throw new Error('Masuk kembali untuk mengunduh.');
-    const response = await fetch('/api/bundle?desktop=1', {
+    const response = await fetch('/api/bundle?desktop=installer', {
       headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
     });
     if (response.status === 204) throw new Error('Installer belum tersedia.');
@@ -445,6 +445,10 @@
       throw new Error('Informasi installer tidak valid.');
     }
 
+    return release;
+  };
+  window.desktopDl = async (setStatus) => {
+    const release = await window.desktopReleaseInfo();
     const partSize = 5 * 1024 * 1024;
     const bytes = new Uint8Array(release.size);
     for (let offset = 0, index = 0; offset < release.size; offset += partSize, index += 1) {

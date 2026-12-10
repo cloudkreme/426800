@@ -2,5 +2,6 @@
   "version": "1.1.0",
   "platform": "win32-x64",
   "sha256": "f48b6e5644b860baa823838fd41147e288a6dc558ad7c056b247530c5b6a5d3a",
-  "size": 505467633
+  "size": 505467633,
+  "notes": ["Bridge OCR berjalan langsung dari aplikasi Windows.", "Command Palette mengenali perintah tambah Trap ke Adaptif.", "Jendela 426800 mendukung Sembunyikan dari Share Screen dan Klik Tanpa Pindah Fokus."]
 }

@@ -86,8 +86,8 @@ Periksa perilaku dan contoh perintah di [app.js](../site/api/_bundle/app.js) dan
 
 ### Pembaruan
 
-- **Lainnya → Pembaruan** membuka changelog bersama dengan tab **Bridge**, **Web**, dan **Userscript**. Di web, tab **Windows** menyediakan installer x64 untuk akun dan perangkat yang disetujui.
-- Aplikasi Windows v1.1.0 memeriksa pembaruan setelah akun dan perangkat lolos pemeriksaan sesi. Saat installer siap, dialog native **Pembaruan 426800** menawarkan **Mulai Ulang** dan **Nanti**. Jika ditunda, installer dijalankan saat aplikasi ditutup. [Implementasi dialog](../desktop/main.cjs) · [Panduan desktop](../desktop/README.md)
+- **Lainnya → Unduh** menyediakan dua tab, **Aplikasi** dan **Userscript**. Tampilkan catatan versi terkini dan tombol unduh di masing-masing tab. Selama installer diunduh, pil di kanan bawah menampilkan progres saat popup ditutup atau pengguna pindah tab di dalam popup.
+- Mulai v1.1.1, desktop memeriksa patch setelah akun dan perangkat lolos pemeriksaan sesi. **Yang Baru di 426800** menampilkan catatan versi. Unduh dimulai saat pengguna memilih **Unduh Update**, lalu pemasangan dimulai ketika pengguna memilih **Mulai Ulang**. [Implementasi dialog](../desktop/main.cjs) · [Panduan desktop](../desktop/README.md)
 
 ## 6. Copywriting dan aksesibilitas
 

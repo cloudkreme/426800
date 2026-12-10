@@ -25,7 +25,7 @@
 </header>
 <div id="setModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeSettings()">
   <div class="modal md" style="overflow-y:auto">
-    <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button><button class="sm hb" id="updRow" style="order:1" onclick="RETSET=true;closeSettings();openDl()"><span class="ms">update</span><span class="hl">Pembaruan</span></button></div>
+    <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button><button class="sm hb" id="updRow" style="order:1" onclick="RETSET=true;closeSettings();openDl()"><span class="ms">download</span><span class="hl">Unduh</span></button></div>
     <div class="mg"><div class="mgh">Akun &amp; Alat</div><div class="menu">
       <button class="mrow" id="adminRow" style="display:none" onclick="RETSET=true;closeSettings();openAdmin()"><span class="mi"><span class="ms">admin_panel_settings</span></span>Admin<span id="acctBadge" style="display:none">0</span></button>
       <button class="mrow" id="acctRow" style="display:none" onclick="RETSET=true;closeSettings();openAcct()"><span class="mi"><span class="ms">account_circle</span></span>Akun &amp; Perangkat</button>
@@ -151,9 +151,10 @@
     <input type="file" id="bkFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none" onchange="bkImport(this.files[0])">
   </div>
 </div>
+<button type="button" id="downloadPill" onclick="openDl()" hidden><span class="ms" aria-hidden="true">download</span><span class="downloadProgress" role="status"></span></button>
 <div id="dlModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)closeDl()">
   <div class="modal lg">
-    <div class="mhead"><b class="mtitle ic"><span class="ms">update</span> Pembaruan</b><button class="sm sq" onclick="closeDl();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><b class="mtitle ic"><span class="ms">download</span> Unduh</b><button class="sm sq" onclick="closeDl();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="seg" id="dlTabs" style="display:flex"></div>
     <div id="dlBody" style="overflow-y:auto;min-height:180px;max-height:52vh;display:flex;flex-direction:column;gap:10px"></div>
     <button id="dlBtn" onclick="dlAct()" style="width:100%;padding:13px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px"><span class="ms">download</span> Unduh Bridge</button>
@@ -186,8 +187,6 @@
       <button id="brChk" onclick="brRefresh()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">refresh</span> Periksa</button>
     </div>
     </div>
-    <div class="stt sep">Masalah Umum</div>
-    <div id="brTips"></div>
   </div>
 </div>
 <div id="adminModal" class="scrim" style="display:none;z-index:25" onclick="if(event.target===this)closeAdmin()">

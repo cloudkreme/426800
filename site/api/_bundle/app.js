@@ -2435,191 +2435,58 @@ function renderView() {
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
 // Changelog per komponen. d = tanggal rilis. Bridge: v = nomor versi Bridge (sama dengan konsol dan pembaruan Bridge).
-const BR_LOG = [
-  { v: '22', d: '2026-12-08', t: [
-    'OCR langsung lewat PyTorch tanpa DataLoader (~4× lebih cepat, ~47 ms per scan)',
-    'Cegah scan layar lama saat baru ganti giliran tanpa menumpuk jeda tunggu saat awalan sama berulang (mis. ensis → ensisensis → ensis)',
-    'Kirim kejelasan per huruf dan tingkat kesepakatan baca ulang agar awalan baru 0 solve tidak salah dikoreksi',
-    'Pengaman game Roblox: abaikan shortcut scan di luar Roblox, cek kotak putih awalan game, dan opsi Hanya di game Roblox di popup Bridge',
-    'Deteksi geometris khusus awalan huruf I/II/III agar tidak terbaca tunggal oleh OCR',
-    'Overlay Command Palette terpadu (Ctrl+K di web maupun Roblox, Always On Top Alt+T, autofokus Tab, font Inter, highlight NLP, tetap bisa scan saat mengetik)'] },
-  { v: '21', d: '2026-11-10', t: ['Scan pertama dan scan setelah jeda lama dibaca ulang sampai dua bacaan sama'] },
-  { v: '20', d: '2026-11-09', t: ['Area scan awalan dan ban melebar saat teks terpotong di tepi', 'Gambar Scan terakhir ban memakai area yang sudah diperluas'] },
-  { v: '19', d: '2026-11-09', t: ['Scan yang hasilnya sama dengan sebelumnya ditangkap ulang sampai 1 detik'] },
-  { v: '18', d: '2026-11-09', t: ['Area ban menyimpan gambar terakhir; klik area ban di peta membuka Scan terakhir', 'Area bisa diatur lewat angka dimensi dari web'] },
-  { v: '17', d: '2026-11-09', t: ['Popup status menampilkan peta area dan gambar scan terakhir'] },
-  { v: '16', d: '2026-11-08', t: ['Alt kiri dan kanan bisa jadi tombol OCR', 'Area scan melebar saat huruf di tepi terpotong', 'Awalan berhuruf depan J terbaca utuh'] },
-  { v: '15', d: '2026-11-07', t: ['“NO BANS” tidak lagi terbaca sebagai awalan'] },
-  { v: '14', d: '2026-11-07', t: ['Area scan dan shortcut disimpan di folder pengguna, tidak hilang saat update'] },
-  { v: '13', d: '2026-11-07', t: ['Scan ban lebih cepat dan akurat'] },
-  { v: '12', d: '2026-11-07', t: ['Klik jendela konsol tidak lagi membekukan Bridge'] },
-  { v: '11', d: '2026-11-07', t: ['Scan awalan memberi beberapa kandidat bacaan', 'Ban dibaca per sisi (kamu dan lawan)'] },
-  { v: '10', d: '2026-11-07', t: ['Konsol berwarna dengan banner 426800'] },
-  { v: '9', d: '2026-11-07', t: ['Rilis awal: scan awalan dan ban lewat OCR, shortcut global, update bertanda tangan'] },
-];
-const WEB_LOG = [
-  { v: '1.35', d: '2026-12-08', t: [
-    'Strategi & Aman: peringkat defensif makin akurat, ekor 2 huruf berisiko tetap dihitung di late game, dan Combo 2 langkah tampil inline di bawah kata',
-    'Trap Untukku & Adaptif: beda aturan Brutal vs Ranked (di Brutal tidak ada lempar koin & trap 0 solve langsung kadaluarsa), sorotan putih lembut untuk Trap Habis/0 solve di Ranked, dan ikon ∞ untuk balasan diri sendiri',
-    'Internet & Kata Luar Kamus: kotak internet 3 kolom ringkas dengan Pernah Terscan di atas, plus popup tinjau akhir match untuk kata luar kamus (sk cek) dan trap baru (Salin Untuk Bot sk trap, Valid, Blacklist, Grup)',
-    'OCR & Blacklist: cegah eliminasi akibat double scan, validasi awalan 0 solve lewat dataset unggahan lokal, hindari koreksi paksa saat huruf jelas, dan lepas otomatis awalan blacklist setelah muncul bersih >3×',
-    'Command Palette NLP (Ctrl+K) seragam antara Bridge & web dengan shorthand cepat (vl, tr, bl, ub, kt, ct, bm, bo, nm/br/rk) dan Catatan otomatis menempel ke deskripsi match',
-    'Pemolesan UI: pencarian & ketik lebih responsif, tombol Lipat/Buka sinkron dengan grup, tooltip lebih ringkas, dan jarak garis pemisah Eksplor Kata Baru simetris'] },
-  { v: '1.34', d: '2026-12-07', t: [
-    'Tampilan diseragamkan: sudut elemen, bobot font, tinggi kontrol sejajar, tombol ikon persegi, dan teks bantu lebih ringkas',
-    'Bar pencarian menyatu tanpa celah dengan border netral; label Instant tampil di layar lebar dan ikut hijau saat aktif',
-    'Grup trap sidebar bergaya tabel tanpa celah dengan edit urutan langsung, jumlah trap setelah nama, dan tombol + di header',
-    'Semua pil info di kartu hasil selalu tampil di bawah kata dengan ukuran ringkas seragam; pil ban/prediksi huruf kecil dan status Win/Lose tanpa kotak',
-    'Tambah Trap: input akhiran dan tombol Tambah disatukan tanpa kotak tip',
-    'Pembaruan: tab Userscript dengan tombol unduh; modal Panduan dihapus'] },
-  { v: '1.33', d: '2026-12-07', t: ['Hasil pencarian internet dan dataset selalu tampil di bawah hasil pencarian'] },
-  { v: '1.32', d: '2026-12-07', t: ['Kode aplikasi dipisah dari halaman login dan baru dikirim setelah sesi dan perangkat terverifikasi'] },
-  { v: '1.31', d: '2026-11-10', t: [
-    'Adaptif: awalan yang habis setelah solve terakhir dipakai langsung ditandai habis',
-    'Ekor kuat: sampai 3 jawaban balasan lawan, selalu di kategori teratas',
-    'Trap balik: ambang sisa solve dan peluang dua huruf bisa diatur',
-    'Eksplor kata baru: mode Akhiran, sumber PubChem, ChEBI, dan Imbuhan',
-    'Pencarian internet: hasil dikelompokkan per sumber dan tampil begitu selesai',
-    'Menu Strategi jadi akordion; pengaturan Match pindah ke sini'] },
-  { v: '1.30', d: '2026-11-09', t: [
-    'Bridge: pilihan batas keyakinan scan (Tidak Ada, Normal, Ekstrem)',
-    'Area scan default disimpan sebagai pecahan layar dan ikut akun',
-    'Peringatan saat area ban mungkin terpotong',
-    'Pintasan baru: Alt+B Blacklist, Alt+V Valid; Tambah kata pindah ke Alt+K',
-    'Instant Delete menggantikan kotak Terpakai'] },
-  { v: '1.29', d: '2026-11-09', t: [
-    'Data prediksi awalan tersimpan di akun',
-    'Peluang spawn: uji akurasi prediksi dari match tersimpan',
-    'Awalan yang pernah muncul di scan boleh lolos Min. kata akhir',
-    'Peringatan trap balik: jawaban yang bisa dibalas trap sisa solve 3 atau kurang ditaruh di bawah Dihindari',
-    'Mode Compact: batas tampil per grup'] },
-  { v: '1.28', d: '2026-11-09', t: [
-    'Match: profil Semua lawan (Alt+P) dan tabel Trap yang mengalahkanmu',
-    'Urutan scan: kata yang pilihannya satu langsung dipasang, filter Belum terisi',
-    'Peringatan dan Prediksi ulang untuk Giliran pertama yang bertentangan dengan hasil',
-    'Adaptif, tab Ringkasan: kolom Kekuatan dan alasan awalan belum masuk Adaptif'] },
-  { v: '1.27', d: '2026-11-09', t: [
-    'Match: Alt+P membuka pencarian pemain',
-    'Profil lawan: rekomendasi ban dan prediksi trap dari ban lawan',
-    'Blacklist: kolom Muncul dan Prediksi di tab Unchecked',
-    'Peluang spawn dikalibrasi dari ronde nyata',
-    'Ekspor satu match ke JSON'] },
-  { v: '1.26', d: '2026-11-09', t: [
-    'Peluang spawn: Dari match tersimpan berisi semua panjang 1 sampai 7 huruf; admin bisa menyimpannya sebagai default',
-    'Match: hapus massal lewat bilah melayang',
-    'Status trap di Match mengikuti pengaturan trap'] },
-  { v: '1.25', d: '2026-11-09', t: [
-    'Peluang spawn dihitung dari semua scan di match tersimpan',
-    'Impor dan Ekspor: Match tersimpan (JSON atau CSV)',
-    'Match: tab Giliran pertama, Prediksi, Trap pembunuh bisa lebih dari satu',
-    'Klasifikasi ban: defensif, ofensif, atau keduanya'] },
-  { v: '1.24', d: '2026-11-09', t: [
-    'Ban: tab Eksperimen berupa tabel sinyal; popup Tempatkan ban untuk menyimpan ban baru',
-    'Match: pengaturan jadi popup sendiri; posisi blok Adaptif bisa diseret',
-    'Serangan dari ban jadi blok sendiri, terpisah dari Adaptif',
-    'Match: edit urutan scan per baris, hapus massal'] },
-  { v: '1.23', d: '2026-11-08', t: [
-    'Popup rincian kata dari Eksplor trap, Database kata, dan Blacklist',
-    'Match: daftar berbentuk tabel yang bisa diurutkan; urutan scan bisa diedit langsung',
-    'Serangan dari ban: memprediksi serangan dari ban kamu (mati bawaan)',
-    'Awalan yang belum ada di Valid ditandai Unchecked'] },
-  { v: '1.22', d: '2026-11-08', t: [
-    'Match: detail jadi popup sendiri; semua baris tersimpan bisa diedit',
-    'Profil lawan: win rate, ban yang biasa dipakai, trap andalan',
-    'Mode Adaptif: cakupan (grupku, plus trap valid, semua trap) dan Baca ban-ku',
-    'Ban: tab Eksperimen merekomendasikan ban ofensif, defensif, atau campuran'] },
-  { v: '1.21', d: '2026-11-08', t: [
-    'Match (dulu Adaptif): simpan dengan nama lawan, status, deskripsi, dan kode replay',
-    'Alt+S menyimpan match; Fokus ke pencarian pindah ke Alt+F',
-    'Popup punya URL sendiri, tombol Back kembali ke popup'] },
-  { v: '1.20', d: '2026-11-08', t: [
-    'Kata diabaikan: filter huruf, urutan, pilih banyak',
-    'Kata baru: hasil jadi tab (Ditemukan, Sudah ada, Baru, Tidak lolos, Diabaikan, Dibuang)',
-    'Kata baru: dikelompokkan per sumber'] },
-  { v: '1.19', d: '2026-11-08', t: [
-    'Eksplor trap: jawaban lawan yang bisa menjebak balik didahulukan',
-    'Blacklist dan Valid: klik kata untuk rincian, baris bisa dipindah ke daftar lain',
-    'Bersihkan Trap: filter berupa akordion'] },
-  { v: '1.18', d: '2026-11-08', t: [
-    'Database kata: urutan Terbaru, Terpanjang, Terpendek, A–Z, Z–A',
-    'Opsi Paling banyak atau sedikit kena saat 2+ panjang dipilih',
-    'Kata panjang dipecah per suku kata'] },
-  { v: '1.17', d: '2026-11-08', t: [
-    'Warna grup jadi 10 warna yang jelas berbeda',
-    'Kata yang kena beberapa pemicu: warna huruf plus garis bawah',
-    'Strategi Defensif: kategori tengah bernama Bisa dibalas trap'] },
-  { v: '1.16', d: '2026-11-08', t: [
-    'Eksplor trap: tab dan pencarian di atas, filter jadi akordion',
-    'Database kata: sorotan warna awalan pemicu per panjang',
-    'Layar kecil: sidebar jadi overlay'] },
-  { v: '1.15', d: '2026-11-08', t: [
-    'Mode: Normal, Brutal (tanpa ban, maks 5 huruf), dan Ranked (5, 6, 7 huruf)',
-    'Peluang spawn bisa diedit per mode',
-    'Blacklist bisa diurutkan dan difilter menurut panjang'] },
-  { v: '1.14', d: '2026-11-08', t: [
-    'Filter trap (dulu Bersihkan): pilih banyak trap, lalu pindahkan ke grup atau hapus',
-    'Eksplor trap: pilih banyak baris, masukkan ke satu grup',
-    'Scan tanpa hasil mencari kata di internet, bertanda belum terverifikasi'] },
-  { v: '1.13', d: '2026-11-08', t: ['Panjang awalan 5, 6, atau 7 huruf lewat dropdown (Alt+5, Alt+6, Alt+7)', 'Trap 5 sampai 7 huruf bisa campur dalam satu grup', 'Admin bisa menyimpan Batas maksimal dan Penuh sebagai default'] },
-  { v: '1.12', d: '2026-11-08', t: ['Info kolom trap bisa diseret untuk mengatur urutan pil'] },
-  { v: '1.11', d: '2026-11-08', t: ['Info kolom trap maksimal 3: Solve, Rasio, Kena, Dibalik', 'Menu Bridge dengan changelog dan unduhan'] },
-  { v: '1.10', d: '2026-11-08', t: ['Pil bergaya sinyal dengan warna bertingkat', 'Adaptif selalu di paling atas'] },
-  { v: '1.9', d: '2026-11-08', t: ['Impor dan ekspor trap, kamus, dan backup (Samkat, 426800, CSV, teks)'] },
-  { v: '1.8', d: '2026-11-08', t: ['Shortcut OCR bisa memakai Alt kiri atau kanan'] },
-  { v: '1.7', d: '2026-11-08', t: ['Pil info kolom trap: Solve, Rasio, Trap, Counter', 'Tab Valid bisa ditambah manual', 'Kosongkan ban: semua atau lawan saja'] },
-  { v: '1.6', d: '2026-11-08', t: ['Mode Adaptif lebih lengkap: log ronde dan koreksi awalan', 'Sidebar bisa dibuka di semua tampilan'] },
-  { v: '1.5', d: '2026-11-08', t: ['Kata terpakai terisi dari scan; peringatan kalau Bridge belum terbaru', 'Tabel Anggota di panel Admin'] },
-  { v: '1.4', d: '2026-11-08', t: ['Tempel hasil bot CEK TRAP untuk menandai trap valid', 'Blacklist Trap', 'Eksplor Solve Baru dengan filter solve'] },
-  { v: '1.3', d: '2026-11-08', t: ['Scan ban dengan ban default dan tombol Kosongkan', 'Koreksi awalan per ronde'] },
-  { v: '1.2', d: '2026-11-08', t: ['Bar Ban dan prediksi awalan yang dipakai lawan', 'OCR memilih awalan valid dari beberapa bacaan'] },
-  { v: '1.1', d: '2026-11-08', t: ['Akun dan Perangkat, ganti password, unggah Bridge', 'Reset kata terpakai'] },
-  { v: '1.0', d: '2026-11-08', t: ['Rilis awal: kamus bersama, akun dan perangkat dengan persetujuan admin, grup trap'] },
-];
-const US_LOG = [
-  { v: '2.4.1', d: '2026-12-07', t: ['Kolom Rasio dan header tabel trap yang bisa diurutkan'] },
-  { v: '2.4.0', d: '2026-12-07', t: ['Mode, Preset, dan Grup sama dengan tampilan 426800', 'Trap yang sudah ada di preset terdeteksi'] },
-  { v: '2.3.2', d: '2026-12-07', t: ['Tabel trap Valid dan Tidak valid dipisah', 'Perbaikan dropdown tertutup elemen lain'] },
-  { v: '2.3.1', d: '2026-12-07', t: ['Jarak di popup review diperlebar'] },
-  { v: '2.3.0', d: '2026-12-07', t: ['Tabel trap dan tombol tambah ke preset', 'Tampilan mengikuti 426800'] },
-  { v: '2.2.0', d: '2026-12-07', t: ['Popup review tiga kotak dan tombol Refresh'] },
-  { v: '2.1.1', d: '2026-12-07', t: ['Perbaikan selector dan posisi hasil Search Discord'] },
-  { v: '2.1.0', d: '2026-12-07', t: ['Rilis awal: kirim hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari Discord ke 426800'] },
-];
-const DL_TABS = [['br', 'Bridge', BR_LOG], ['web', 'Web', WEB_LOG], ['us', 'Userscript', US_LOG]];
-if (!DESKTOP_WINDOW && window.desktopDl) DL_TABS.push(['win', 'Windows']);
-let DLT = 'br';
+const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
+let DLT = 'app';
 let desktopDlStatus = '';
 let desktopDlBusy = false;
-function openDl() { DLT = 'br'; renderDl(); $('dlModal').style.display = 'flex'; }
-function closeDl() { $('dlModal').style.display = 'none'; }
-function dlTab(k) { DLT = k; renderDl(); }
-function renderDl() {
-  $('dlTabs').innerHTML = DL_TABS.map(([k, n, log]) => `<button class="dbt${DLT === k ? ' active' : ''}" style="flex:1" onclick="dlTab('${k}')">${n}${log ? ' <b>v' + esc(log[0].v) + '</b>' : ''}</button>`).join('');
-  const b = $('dlBtn');
-  if (DLT === 'win') {
-    $('dlBody').innerHTML = '<p class="status">Installer 426800 untuk Windows x64</p><p class="status" id="desktopDlStatus" role="status"></p>';
-    $('desktopDlStatus').textContent = desktopDlStatus;
-    b.style.display = '';
-    b.innerHTML = '<span class="ms">download</span> Unduh Installer Windows';
-    b.disabled = desktopDlBusy;
-    b.title = '';
-    return;
+let desktopRelease = null;
+function openDl() {
+  DLT = 'app'; renderDl(); $('dlModal').style.display = 'flex'; syncDlProgress();
+  if (window.desktopReleaseInfo && !desktopRelease) {
+    window.desktopReleaseInfo().then(release => {
+      desktopRelease = release;
+      if (DLT === 'app' && $('dlModal').style.display === 'flex') renderDl();
+    }).catch(() => {});
   }
-  const log = DL_TABS.find(x => x[0] === DLT)[2];
-  $('dlBody').innerHTML = log.map(e => `<div class="dlg"><div class="dlh"><b>v${esc(e.v)}</b><span>${esc(new Date(e.d + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }))}</span></div><ul>${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
-  b.style.display = DLT === 'web' ? 'none' : '';
-  b.innerHTML = `<span class="ms">download</span> ${DLT === 'us' ? 'Unduh userscript' : 'Unduh Bridge'}`;
-  b.disabled = DLT === 'br' && !(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
-  b.title = b.disabled ? 'Belum diunggah admin' : '';
 }
-function dlAct() { if (DLT === 'br') bridgeDl(); else if (DLT === 'us') usDl(); else if (DLT === 'win') downloadWindows(); }
+function closeDl() { $('dlModal').style.display = 'none'; syncDlProgress(); }
+function dlTab(k) { DLT = k; renderDl(); }
+function syncDlProgress() {
+  const status = $('desktopDlStatus');
+  if (status) status.textContent = desktopDlStatus;
+  const pill = $('downloadPill');
+  const visible = desktopDlBusy && ($('dlModal').style.display !== 'flex' || DLT !== 'app');
+  pill.hidden = !visible;
+  if (visible) pill.querySelector('.downloadProgress').textContent = desktopDlStatus;
+}
+function renderDl() {
+  $('dlTabs').innerHTML = DL_TABS.map(([key, label]) =>
+    '<button class="dbt' + (DLT === key ? ' active' : '') + '" onclick="dlTab(\'' + key + '\')">' + label + '</button>'
+  ).join('');
+  const b = $('dlBtn');
+  if (DLT === 'app') {
+    const release = desktopRelease;
+    const notes = release?.notes || ['Bridge OCR sudah dibundel di aplikasi Windows.'];
+    $('dlBody').innerHTML = '<div class="dlg"><div class="dlh"><b>426800 Windows' +
+      (release?.version ? ' v' + esc(release.version) : '') + '</b></div><ul>' +
+      notes.map(note => '<li>' + esc(note) + '</li>').join('') +
+      '</ul></div><p class="status" id="desktopDlStatus" role="status"></p>';
+    b.innerHTML = '<span class="ms">download</span> Unduh Installer Windows';
+    b.style.display = window.desktopDl ? '' : 'none';
+    b.disabled = desktopDlBusy;
+  } else {
+    $('dlBody').innerHTML = '<div class="dlg"><div class="dlh"><b>Userscript v2.4.1</b></div>' +
+      '<ul><li>Kolom Rasio dan header tabel trap bisa diurutkan.</li></ul></div>';
+    b.innerHTML = '<span class="ms">download</span> Unduh Userscript';
+    b.style.display = '';
+    b.disabled = false;
+  }
+  syncDlProgress();
+}
+function dlAct() { if (DLT === 'us') usDl(); else if (DLT === 'app') downloadWindows(); }
 async function downloadWindows() {
-  if (desktopDlBusy) return;
-  const setStatus = text => {
-    desktopDlStatus = text;
-    const status = $('desktopDlStatus');
-    if (status) status.textContent = text;
-  };
+  if (desktopDlBusy || !window.desktopDl) return;
+  const setStatus = value => { desktopDlStatus = value; syncDlProgress(); };
   desktopDlBusy = true;
   $('dlBtn').disabled = true;
   setStatus('Menyiapkan unduhan…');
@@ -2628,9 +2495,11 @@ async function downloadWindows() {
     setStatus('Installer dikirim ke unduhan browser.');
   } catch (error) {
     setStatus(error.message || 'Unduhan gagal. Coba lagi.');
+    toast(desktopDlStatus);
   } finally {
     desktopDlBusy = false;
-    if (DLT === 'win') $('dlBtn').disabled = false;
+    syncDlProgress();
+    if (DLT === 'app') $('dlBtn').disabled = false;
   }
 }
 async function usDl() {
@@ -6101,32 +5970,13 @@ function toastGone(e) { e._gone = true; e.style.opacity = 0; setTimeout(() => { 
 
 // ---------- bridge ----------
 let ws;
-const BR_TIPS = {
-  on: [
-    ['Hasil scan kosong atau salah', 'Pilih ulang area: kotak putih awalan harus utuh di dalamnya, sedikit lebih lebar dari kotak, tanpa latar game. Lalu scan lagi.'],
-    ['Huruf pertama atau terakhir salah (G jadi S, R jadi N)', 'Biasanya huruf di tepi terpotong. Perlebar area sedikit ke kiri dan kanan, lalu scan lagi.'],
-    ['Scan tidak bereaksi saat bermain', 'Jendela Bridge (start.bat) harus terbuka dan game berjalan Windowed atau Borderless. Fullscreen eksklusif tidak bisa ditangkap.'],
-    ['Shortcut tidak jalan di dalam game', 'Jalankan start.bat sebagai administrator kalau game berjalan sebagai admin. Cek juga Lainnya → Pintasan keyboard kalau tombolnya bentrok.'],
-    ['Scan ban salah baca', 'Buka popup Ban, pilih area ban sampai kolom YOU dan OPPONENT masuk semua, lalu scan lagi. Ban juga bisa diisi manual.'],
-    ['Bridge terasa lama atau versinya lama', 'Tutup Bridge lalu jalankan start.bat lagi. Pembaruan terpasang saat start.']
-  ],
-  off: [
-    ['Tombol Periksa tidak berhasil', 'start.bat harus tetap terbuka. Kalau browser menanyakan akses jaringan lokal, pilih Izinkan. Brave atau pemblokir iklan bisa memblokir koneksi lokal; matikan untuk situs ini.'],
-    ['install.bat gagal', 'Butuh Python 3.10 sampai 3.14. Saat memasang Python, centang "Add Python to PATH", lalu jalankan install.bat lagi.'],
-    ['Bridge tertutup sendiri', 'Jangan klik di dalam jendela Bridge. Kalau tertutup juga, jalankan start.bat lagi dan lihat pesan terakhir di jendelanya.']
-  ]
-};
-function brTipsRender(on) {
-  const L = on ? BR_TIPS.on.concat(BR_TIPS.off) : BR_TIPS.off.concat(BR_TIPS.on);
-  $('brTips').innerHTML = L.map(([q, a]) => `<details class="brtip"><summary>${q}</summary><p>${a}</p></details>`).join('');
-}
 function brClick() {
   const conn = !!(ws && ws.readyState === 1 && bridgeReady);
   if ($('brFocusBox')) $('brFocusBox').style.display = DESKTOP_WINDOW ? '' : 'none';
   if (DESKTOP_WINDOW && $('brHideDesc')) $('brHideDesc').textContent = 'Sembunyikan jendela 426800 dan overlay Bridge dari tangkapan layar yang mendukung.';
   $('brIco').textContent = conn ? 'sensors' : 'sensors_off'; $('brTtl').textContent = conn ? 'Bridge Terhubung' : 'Bridge Belum Terhubung';
   $('brOn').style.display = conn ? 'flex' : 'none'; $('brOff').style.display = conn ? 'none' : 'flex';
-  brTipsRender(conn); ocrConfRender();
+  ocrConfRender();
   if ($('brRbxBox')) $('brRbxBox').style.display = conn ? '' : 'none';
   if ($('brHideBox')) $('brHideBox').style.display = conn ? '' : 'none';
   brOnlyRbxRender(); brHideCapRender();

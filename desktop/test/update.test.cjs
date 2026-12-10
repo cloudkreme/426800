@@ -4,14 +4,14 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { PART_SIZE, stageUpdate, fileMatches } = require('../update.cjs');
+const { PART_SIZE, getUpdate, stageUpdate, fileMatches } = require('../update.cjs');
 
 async function setup(t, alter = '') {
   const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), '426800-test-update-'));
   t.after(() => fs.rm(cacheDir, { recursive: true, force: true }));
   const data = Buffer.alloc(PART_SIZE + 41, 42);
   const release = {
-    version: '1.2.0', platform: 'win32-x64', size: data.length,
+    version: '1.2.0', baseVersion: '1.1.0', kind: 'patch', notes: ['Rilis baru'], platform: 'win32-x64', size: data.length,
     sha256: createHash('sha256').update(data).digest('hex')
   };
   const requests = [];
@@ -19,7 +19,7 @@ async function setup(t, alter = '') {
     requests.push(url);
     assert.equal(options.redirect, 'error');
     assert.equal(options.headers.Authorization, 'Bearer test-user-session');
-    if (url === 'https://426800.vercel.app/api/bundle?desktop=1') {
+    if (url === 'https://426800.vercel.app/api/bundle?desktop=update') {
       return Response.json(release);
     }
     assert.match(url, new RegExp('^https://ecakcbhjznzpabsdikph\\.supabase\\.co/storage/v1/object/authenticated/bridge/desktop/' + release.sha256 + '/00[01]$'));
@@ -31,7 +31,15 @@ async function setup(t, alter = '') {
   return { cacheDir, data, release, requests, fetch, authorization: 'Bearer test-user-session', installedVersion: '1.1.0' };
 }
 
-test('stages complete Windows installer and verifies cached bytes before reuse', async t => {
+test('checking shows release notes without downloading the patch', async t => {
+  const config = await setup(t);
+  assert.deepEqual(await getUpdate(config), config.release);
+  assert.equal(config.requests.length, 1);
+  assert.deepEqual(await fs.readdir(config.cacheDir), []);
+  assert.equal(await getUpdate({ ...config, installedVersion: '1.0.0' }), null);
+});
+
+test('stages the complete Windows patch and verifies cached bytes before reuse', async t => {
   const config = await setup(t);
   const update = await stageUpdate(config);
   assert.equal(update.version, '1.2.0');

@@ -69,6 +69,15 @@ Section "426800"
   SetShellVarContext current
   SetOutPath "$INSTDIR\versions\${VERSION}"
   SetOverwrite on
+!ifdef BASE_VERSION
+  IfFileExists "$INSTDIR\versions\${BASE_VERSION}\426800.exe" base_installed
+  Abort "Pasang 426800 v${BASE_VERSION} sebelum menjalankan pembaruan ini."
+base_installed:
+  ExecWait '"$SYSDIR\robocopy.exe" "$INSTDIR\versions\${BASE_VERSION}" "$INSTDIR\versions\${VERSION}" /E /XJ /R:1 /W:1 /XD "$INSTDIR\versions\${BASE_VERSION}\resources\app"' $5
+  ${If} $5 >= 8
+    Abort "Gagal menyalin runtime 426800."
+  ${EndIf}
+!endif
   File /r "${STAGE}/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortCut "$SMPROGRAMS\426800.lnk" "${APP_EXE}" "" "$INSTDIR\versions\${VERSION}\resources\app\426800.ico"
