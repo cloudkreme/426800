@@ -162,6 +162,12 @@ header .usw #usedIn{width:116px;padding-right:28px}
 #downloadPill{position:fixed;right:16px;bottom:18px;z-index:998;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:12px;background:var(--card)}
 #downloadPill[hidden]{display:none}
 #downloadPill .ms{font-size:16px;color:var(--ok);margin:0}
+#msReview:empty{display:none}
+.oodSection{border:1px solid var(--line);border-radius:var(--r-m);background:var(--card)}
+.oodSection+.oodSection{margin-top:8px}
+.oodSection summary{padding:9px 12px;font-size:13px;cursor:pointer}
+.oodSection[open] summary{border-bottom:1px solid var(--line)}
+.oodSection>div{padding:12px}
 #scanPill .spin{width:12px;height:12px;border:2px solid color-mix(in srgb,var(--ok) 30%,transparent);border-top-color:var(--ok);border-radius:50%;animation:gspin .8s linear infinite}
 .kbwhy{margin:8px 0 0;padding-left:18px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.5}
 .kbwhy b{color:var(--text)}

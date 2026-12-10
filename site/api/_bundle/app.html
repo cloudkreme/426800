@@ -376,24 +376,27 @@
     <div class="msf"><span>Giliran Pertama</span><div class="seg" id="msFirst" style="display:flex"></div></div>
     <label class="msf">Deskripsi (Opsional)<textarea id="msDesc" rows="3" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
     <label class="msf">Kode Replay (Opsional)<input id="msReplay" type="text" placeholder="Tempel kode replay dari game" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msSubmit()"></label>
-    <div class="row" style="gap:8px"><button onclick="msTryClose()">Batal</button><button onclick="msSubmit()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
+    <div id="msReview"></div>
+    <div class="row" style="gap:8px"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset tanpa simpan</button><button onclick="msSubmit()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
 <div id="oodModal" class="scrim" style="display:none;z-index:28" onclick="if(event.target===this)oodClose()">
   <div class="modal lg" style="overflow-y:auto">
     <div class="mhead"><b class="mtitle"><span id="oodTitle">Kata Di Luar Kamus</span> <span id="oodCnt" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="oodClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="seg" id="oodTabs" style="display:none"></div>
+    <div id="oodReviewHome"><div id="oodReview">
+    <details class="oodSection" id="oodWordSection"><summary id="oodWordTitle">Kata Baru</summary>
     <div id="oodWordPane" style="display:flex;flex-direction:column;gap:12px">
       <div class="status" style="line-height:1.45">Kata di luar kamus yang terdeteksi OCR di match ini. Centang yang ingin ditambahkan ke kamus.</div>
       <div class="oodbar"><button type="button" class="oodtog" id="oodTogBtn" onclick="oodToggleAll()">Hapus pilihan</button><span id="oodSelInfo" class="status"></span></div>
       <div id="oodList" class="oodlist"></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button type="button" id="oodCopyBtn" onclick="oodCopyBot()" title="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin Untuk Bot</button>
-        <button type="button" onclick="oodClose()">Lewati</button>
         <button type="button" id="oodAddBtn" onclick="oodAddSelected()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">add</span> Tambah Semua</button>
       </div>
     </div>
-    <div id="oodTrapPane" style="display:none;flex-direction:column;gap:12px">
+    </details>
+    <details class="oodSection" id="oodTrapSection"><summary id="oodTrapTitle">Trap Baru</summary>
+    <div id="oodTrapPane" style="display:flex;flex-direction:column;gap:12px">
       <div class="status" style="line-height:1.45">Trap yang terscan di match ini dan belum ada di preset aktif. Pilih tujuan preset/grup, tandai valid, atau masukkan ke blacklist.</div>
       <div class="ooddst">
         <label>Preset<select id="oodPre" class="num" onchange="oodSetPre(this.value)"></select></label>
@@ -408,6 +411,7 @@
         <button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">playlist_add</span> Grup</button>
       </div>
     </div>
+    </details></div></div>
   </div>
 </div>
 <div id="banModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeBan()">

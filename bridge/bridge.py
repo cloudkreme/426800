@@ -1734,6 +1734,7 @@ def _ui_loop():
             ("hapus ...", "Hapus Ban / Kata / Trap", "hapus ban inae · hapus kata x", "#ff5f7e", "hapus "),
             ("limit", "Limit Akhiran (Brutal)", "ii limit · lepas limit ii", "#ff9f43", "limit "),
             ("normal / brutal / ranked", "Ganti Mode", "brutal · normal · ranked", "#a78bfa", "brutal"),
+            ("p / player", "Nama Lawan", "p nama_player", "#60a5fa", "p "),
             ("aku / lawan pertama", "Giliran Pertama", "aku pertama · lawan pertama", "#3dffb0", "aku pertama"),
             ("reset / preset / \\", "Lainnya", "reset · preset baru · \\v teks", "#7b8094", "reset"),
         ]
