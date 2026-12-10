@@ -1575,10 +1575,6 @@ def _mix_hex(c1: str, c2: str, t: float) -> str:
         return c2
 
 
-def _fmt_hk(hk_str: str) -> str:
-    return "+".join(p.upper() if len(p) == 1 else p.title() for p in (hk_str or "alt+t").split("+"))
-
-
 def do_cmd_overlay():
     """Kompatibilitas: buka/tutup overlay Command Palette melalui thread Tk persisten."""
     _cmd_trigger()
@@ -1665,11 +1661,11 @@ def _ui_loop():
         top.pack(fill="x")
         top.pack_propagate(False)
 
-        pin_hk = [_fmt_hk(HOTKEYS.get("cmd_pin", "alt+t"))]
-        pin_lbl = tk.Label(top, text=f"Pin · {pin_hk[0]}", bg=C_CARD, fg=C_MUTE, font=(f_semi, 9), padx=16, pady=0, anchor="center", cursor="hand2")
-        pin_lbl.pack(side="right", fill="y")
-        pin_div = tk.Frame(top, bg=C_LINE, width=1, bd=0, highlightthickness=0)
-        pin_div.pack(side="right", fill="y")
+        pin_icon = tk.Canvas(top, width=40, height=32, bg=C_CARD, bd=0, highlightthickness=0, cursor="hand2")
+        pin_icon.pack(side="right")
+        pin_head = pin_icon.create_polygon(16, 8, 24, 8, 23, 10, 23, 15, 26, 18, 26, 20, 14, 20, 14, 18, 17, 15, 17, 10,
+                                           fill="", outline=C_MUTE)
+        pin_tip = pin_icon.create_line(20, 20, 20, 25, fill=C_MUTE)
 
         top_in = tk.Frame(top, bg=C_CARD)
         top_in.pack(side="left", fill="x", expand=True, padx=(16, 12))
@@ -1948,9 +1944,7 @@ def _ui_loop():
         lbl_s = tk.Label(prev, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 9), anchor="w")
         lbl_s.pack(side="left", padx=(8, 0))
 
-        go_wrap = tk.Frame(prev, bg=_mix_hex(C_OK, C_LINE, 0.45), padx=1, pady=1)
-        go_lbl = tk.Label(go_wrap, text="Enter", bg=C_BG, fg=C_OK, font=(f_med, 9), padx=9, pady=3, cursor="hand2")
-        go_lbl.pack()
+        go_lbl = tk.Label(prev, text="Enter", bg=C_BG, fg=C_OK, font=(f_med, 9), padx=9, pady=3, cursor="hand2")
 
         def get_text() -> str:
             return ent.get("1.0", "end-1c").replace("\r", "").replace("\n", "")
@@ -1972,21 +1966,12 @@ def _ui_loop():
                 return _cmd_pinned
 
         pin_hov = [False]
-        pin_rsz = [None]
 
         def sync_pin_ui():
             p = is_pinned()
-            hk = pin_hk[0]
-            if p:
-                pbg = _mix_hex(C_OK, C_CARD, 0.16 if pin_hov[0] else 0.10)
-                pin_lbl.configure(text=f"Pinned · {hk}", bg=pbg, fg=C_OK)
-                pin_div.configure(bg=_mix_hex(C_OK, C_LINE, 0.42))
-            else:
-                pbg = _mix_hex(C_TEXT, C_CARD, 0.05) if pin_hov[0] else C_CARD
-                pin_lbl.configure(text=f"Pin · {hk}", bg=pbg, fg=C_TEXT if pin_hov[0] else C_MUTE)
-                pin_div.configure(bg=C_LINE)
-            if pin_rsz[0] is not None:
-                pin_rsz[0].configure(bg=pbg)
+            color = C_OK if p else (C_TEXT if pin_hov[0] else C_MUTE)
+            pin_icon.itemconfigure(pin_head, outline=color, fill=color if p else "")
+            pin_icon.itemconfigure(pin_tip, fill=color)
             try:
                 root.attributes("-alpha", 0.99 if (focused_now[0] or not p) else 0.95)
             except Exception:
@@ -2012,9 +1997,9 @@ def _ui_loop():
             pin_hov[0] = False
             sync_pin_ui()
 
-        pin_lbl.bind("<Button-1>", toggle_pin_click)
-        pin_lbl.bind("<Enter>", on_pin_enter)
-        pin_lbl.bind("<Leave>", on_pin_leave)
+        pin_icon.bind("<Button-1>", toggle_pin_click)
+        pin_icon.bind("<Enter>", on_pin_enter)
+        pin_icon.bind("<Leave>", on_pin_leave)
 
         def show_hints():
             prev.pack_forget()
@@ -2060,12 +2045,11 @@ def _ui_loop():
             lbl_t.configure(text=str(m.get("title") or "")[:max_t], bg=pbg)
             lbl_s.configure(text=str(m.get("sub") or "")[:max_s], bg=pbg)
             if m.get("ok"):
-                go_wrap.configure(bg=_mix_hex(col, C_LINE, 0.45))
                 go_lbl.configure(fg=col, bg=pbg)
-                if not go_wrap.winfo_ismapped():
-                    go_wrap.pack(side="right")
+                if not go_lbl.winfo_ismapped():
+                    go_lbl.pack(side="right")
             else:
-                go_wrap.pack_forget()
+                go_lbl.pack_forget()
 
             for tg in list(ent.tag_names()):
                 if tg.startswith("hi_"):
@@ -2387,7 +2371,6 @@ def _ui_loop():
         def show_bar(open_prev: int):
             global _cmd_open, _cmd_opened_at
             prev_hwnd[0] = open_prev or _find_roblox_hwnd()
-            pin_hk[0] = _fmt_hk(HOTKEYS.get("cmd_pin", "alt+t"))
             scan_chars.clear()
             scan_chars.update(
                 HOTKEYS[k] for k in ("scan", "scan_ban")
@@ -2534,10 +2517,9 @@ def _ui_loop():
             f_ent = 13 + step
             f_pr = 19 + round(step * 1.2)
             f_gr = 12 + round(step * 0.65)
-            f_pin = 9 + round(step * 0.5)
             f_sm = 9 + round(step * 0.55)
             f_md = 10 + round(step * 0.6)
-            sig = (f_ent, f_pr, f_gr, f_pin, f_sm, f_md)
+            sig = (f_ent, f_pr, f_gr, f_sm, f_md)
             if sig == last_font_sig[0]:
                 return
             last_font_sig[0] = sig
@@ -2550,7 +2532,6 @@ def _ui_loop():
             prompt.configure(font=(f_med, f_pr))
             prompt.pack_configure(pady=(0, max(2, round(4 * (f_pr / 19.0)))))
             drag_grip.configure(font=(f_reg, f_gr))
-            pin_lbl.configure(font=(f_semi, f_pin))
             help_btn.configure(font=(f_semi, f_sm))
             badge.configure(font=(f_semi, f_sm))
             go_lbl.configure(font=(f_med, f_sm))
@@ -2732,7 +2713,6 @@ def _ui_loop():
         rsz_rt = tk.Frame(top, bg=C_CARD, cursor="size_we", bd=0, highlightthickness=0)
         rsz_rt.place(relx=1.0, rely=0.0, anchor="ne", width=6, relheight=1.0)
         rsz_rt.lift()
-        pin_rsz[0] = rsz_rt
         rsz_lt = tk.Frame(top, bg=C_CARD, cursor="size_we", bd=0, highlightthickness=0)
         rsz_lt.place(relx=0.0, rely=0.0, anchor="nw", width=6, relheight=1.0)
         rsz_rb = tk.Frame(bot, bg=C_BG, cursor="size_we", bd=0, highlightthickness=0)
