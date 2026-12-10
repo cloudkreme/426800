@@ -13,7 +13,7 @@ Panduan ini mengikuti implementasi di `main` pada commit `768be50`, termasuk apl
 
 Perubahan UI desktop ikut masuk saat paket Windows dibangun ulang. Versi web mengikuti aset yang di-deploy ke Vercel.
 
-Halaman awal menampilkan **Masuk Ke 426800**. Pendaftaran akun baru dimulai dari tautan undangan sekali pakai dan menunggu persetujuan admin setelah dikirim. Desktop terdaftar sebagai perangkat tersendiri, sehingga akun yang sudah bisa masuk di web masih bisa melihat status menunggu izin saat pertama kali masuk di desktop. [Panduan undangan](PENDAFTARAN_UNDANGAN.md)
+Halaman awal langsung menampilkan formulir masuk. Pendaftaran akun baru dimulai dari tautan undangan sekali pakai dan menunggu persetujuan admin setelah dikirim. Desktop terdaftar sebagai perangkat tersendiri, sehingga akun yang sudah bisa masuk di web masih bisa melihat status menunggu izin saat pertama kali masuk di desktop. [Panduan undangan](PENDAFTARAN_UNDANGAN.md)
 
 ## 2. Token utama
 

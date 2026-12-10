@@ -156,7 +156,7 @@
   function authScreen(tab, msg) {
     const su = tab === 'signup' && Boolean(INVITE_CODE);
     show(
-      '<div class="gh">' + (su ? 'Daftar 426800' : 'Masuk Ke 426800') + '</div>' +
+      (su ? '<div class="gh">Daftar 426800</div>' : '') +
       '<form class="gform" onsubmit="event.preventDefault();WHG.' + (su ? 'signup' : 'login') + '()">' +
       (su ? '<label class="gl"><span>Username Roblox</span><input id="gUser" type="text" autocomplete="username" maxlength="20" required></label>' : '') +
       '<label class="gl"><span>Email</span><input id="gEmail" type="email" autocomplete="email" required></label>' +
