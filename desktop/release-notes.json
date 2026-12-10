@@ -1,5 +1,5 @@
 [
-  "Simpan nama lawan untuk match saat ini dengan p atau player di Command Palette.",
-  "Saat reset, nama lawan langsung terisi di dialog Simpan game.",
-  "Kata Baru dan Trap Baru dapat ditinjau melalui akordion di dialog yang sama."
+  "Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.",
+  "Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.",
+  "Tombol Periksa di desktop menampilkan status Bridge bawaan."
 ]

@@ -1271,6 +1271,15 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .dlg ul{margin:10px 0 0;padding-left:18px;font-size:12.5px;line-height:1.7}
 .dlg li::marker{color:var(--text)}
 #dlBody{scrollbar-width:thin}
+.release-body{min-height:0;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.release-body .status:empty{display:none}
+.release-action{padding:12px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.release-action[hidden],#desktopUpdateModal:not([open]){display:none}
+#desktopUpdateModal{margin:auto;width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);color:var(--text)}
+#desktopUpdateModal::backdrop{background:rgba(0,0,0,.8)}
+.release-form{display:flex;flex-direction:column;gap:12px}
+.release-actions{display:flex;gap:8px}
+.release-actions>.release-action{flex:1}
 .ordrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ordit{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);padding:2px}
 .ordit b{font-size:12px;padding:0 6px}

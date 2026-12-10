@@ -73,10 +73,31 @@ Section "426800"
   IfFileExists "$INSTDIR\versions\${BASE_VERSION}\426800.exe" base_installed
   Abort "Pasang 426800 v${BASE_VERSION} sebelum menjalankan pembaruan ini."
 base_installed:
-  ExecWait '"$SYSDIR\robocopy.exe" "$INSTDIR\versions\${BASE_VERSION}" "$INSTDIR\versions\${VERSION}" /E /XJ /R:1 /W:1 /XD "$INSTDIR\versions\${BASE_VERSION}\resources\app"' $5
+  StrCpy $7 "$INSTDIR\versions\${BASE_VERSION}"
+!ifdef RUNTIME_FALLBACK
+  IfFileExists "$7\resources\python\Lib\logging\__init__.py" runtime_source_ready
+  StrCpy $7 "$INSTDIR\versions\${RUNTIME_FALLBACK}"
+runtime_source_ready:
+!endif
+  IfFileExists "$7\resources\python\Lib\logging\__init__.py" runtime_valid
+  Abort "Runtime Bridge tidak lengkap. Pasang ulang 426800 dengan installer lengkap."
+runtime_valid:
+  ClearErrors
+  ExecWait '"$SYSDIR\robocopy.exe" "$7" "$INSTDIR\versions\${VERSION}" /E /XJ /R:1 /W:1 /XD "$7\resources\app"' $5
+  IfErrors copy_failed
   ${If} $5 >= 8
-    Abort "Gagal menyalin runtime 426800."
+    Goto copy_failed
   ${EndIf}
+  ClearErrors
+  ExecWait '"$INSTDIR\versions\${VERSION}\resources\python\python.exe" -I -B -c "import asyncio, logging, easyocr, websockets"' $5
+  IfErrors copy_failed
+  ${If} $5 != 0
+    Goto copy_failed
+  ${EndIf}
+  Goto copy_ready
+copy_failed:
+  Abort "Runtime Bridge gagal diverifikasi. Versi yang terpasang masih tersedia."
+copy_ready:
 !endif
   File /r "${STAGE}\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"

@@ -2444,6 +2444,24 @@ function renderView() {
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
+window.showDesktopUpdateDialog = ({ title, heading, notes, action, cancel }) => {
+  const modal = $('desktopUpdateModal');
+  if (modal.open) return Promise.resolve('dismiss');
+  $('desktopUpdateTitle').textContent = title;
+  $('desktopUpdateHeading').textContent = heading;
+  $('desktopUpdateNotes').replaceChildren(...notes.map(note => {
+    const item = document.createElement('li');
+    item.textContent = note;
+    return item;
+  }));
+  $('desktopUpdateAction').textContent = action;
+  $('desktopUpdateLater').hidden = !cancel;
+  modal.returnValue = 'dismiss';
+  modal.showModal();
+  return new Promise(resolve => {
+    modal.addEventListener('close', () => resolve(modal.returnValue), { once: true });
+  });
+};
 let DLT = 'app';
 let desktopDlStatus = '';
 let desktopDlBusy = false;
@@ -6105,7 +6123,20 @@ function brRefresh() {
   if (ws && ws.readyState === 1) { closeBr(); toast('Bridge terhubung'); return; }
   m.textContent = 'Memeriksa…'; btn.disabled = true;
   let done = false, t;
-  const end = ok => { if (done) return; done = true; clearTimeout(t); btn.disabled = false; if (ok) { m.textContent = 'Terhubung.'; setTimeout(closeBr, 700); } else m.textContent = 'Belum terhubung. Buka jendela start.bat, lalu coba lagi.'; };
+  const end = async ok => {
+    if (done) return;
+    done = true; clearTimeout(t);
+    try {
+      if (ok) { m.textContent = 'Terhubung.'; setTimeout(closeBr, 700); return; }
+      if (!DESKTOP_WINDOW) { m.textContent = 'Belum terhubung. Buka start.bat, lalu coba lagi.'; return; }
+      const response = await fetch('/api/bridge-status', { cache: 'no-store' });
+      const running = response.ok && (await response.json()).running;
+      m.textContent = running ? 'Bridge belum siap. Periksa lagi setelah OCR selesai memuat.' :
+        'Bridge gagal mulai. Tutup dan buka ulang 426800.';
+    } catch {
+      m.textContent = 'Status Bridge gagal diperiksa. Coba lagi.';
+    } finally { btn.disabled = false; }
+  };
   try {
     const s = openBridgeSocket();
     t = setTimeout(() => { try { s.close(); } catch (e) {} end(false); }, 2500);

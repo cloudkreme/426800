@@ -478,6 +478,12 @@
   }
   function postStart() {
     bridgeUi();
+    if (DESKTOP && SESSION?.access_token && window.WH_BRIDGE_TOKEN && typeof window.showDesktopUpdateDialog === 'function') {
+      fetch('/api/update-check', {
+        headers: { Authorization: 'Bearer ' + SESSION.access_token, 'X-426800-Bridge': window.WH_BRIDGE_TOKEN },
+        cache: 'no-store'
+      }).catch(() => {});
+    }
     const row = g('acctRow'); if (row) row.style.display = '';
     if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; }
     if (PROFILE.is_admin) { adminPoll(); adT = setInterval(adminPoll, 12000); }

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, net, protocol, shell } = require('electron');
+const { app, BrowserWindow, net, protocol, shell } = require('electron');
 const { randomBytes } = require('node:crypto');
 const { getUpdate, stageUpdate, fileMatches } = require('./update.cjs');
 const { spawn } = require('node:child_process');
@@ -71,7 +71,9 @@ async function desktopProtocol(request) {
       return new Response(null, { status: 503 });
     }
   }
-  if (url.pathname === '/api/session') {
+  if (url.pathname === '/api/session' || url.pathname === '/api/update-check') {
+    const updating = url.pathname === '/api/update-check';
+    if (updating && request.headers.get('X-426800-Bridge') !== BRIDGE_TOKEN) return new Response(null, { status: 403 });
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
     try {
@@ -82,7 +84,7 @@ async function desktopProtocol(request) {
       });
       // Older Vercel deployments respond with the full bundle after the same check.
       await check.body?.cancel();
-      if (check.ok && process.platform === 'win32' && app.isPackaged) checkForUpdate(authorization);
+      if (updating && check.ok && process.platform === 'win32' && app.isPackaged) checkForUpdate(authorization);
       return new Response(null, { status: check.ok ? 204 : check.status });
     } catch {
       return new Response(null, { status: 503 });
@@ -140,13 +142,12 @@ async function checkForUpdate(authorization) {
     });
     if (readyUpdate && !window.isDestroyed()) {
       window.setProgressBar(-1);
-      const result = await dialog.showMessageBox(window, {
-        type: 'info',
-        title: 'Pembaruan 426800',
-        message: 'Versi ' + readyUpdate.version + ' siap dipasang.',
-        buttons: ['Mulai Ulang', 'Nanti'],
-        defaultId: 0,
-        cancelId: 1
+      const result = await showUpdateDialog(window, {
+        title: 'Pembaruan Siap Dipasang',
+        heading: 'Versi ' + readyUpdate.version,
+        notes: readyUpdate.notes,
+        action: 'Mulai Ulang',
+        cancel: true
       });
       if (result.response === 0) {
         await installUpdate();
@@ -157,7 +158,12 @@ async function checkForUpdate(authorization) {
   } catch (error) {
     console.warn('Desktop update:', error.message);
     if (mainWindow && !mainWindow.isDestroyed()) {
-      dialog.showMessageBox(mainWindow, { type: 'error', message: 'Pembaruan gagal. Coba lagi setelah membuka ulang 426800.' }).catch(() => {});
+      showUpdateDialog(mainWindow, {
+        title: 'Pembaruan Gagal',
+        heading: 'Pembaruan gagal',
+        notes: ['Coba lagi setelah membuka ulang 426800.'],
+        action: 'Tutup'
+      }).catch(() => {});
     }
   } finally {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
@@ -166,15 +172,18 @@ async function checkForUpdate(authorization) {
 }
 
 function showWhatsNew(window, version, notes, installed = false) {
-  return dialog.showMessageBox(window, {
-    type: 'info',
+  return showUpdateDialog(window, {
     title: 'Yang Baru di 426800',
-    message: 'Versi ' + version,
-    detail: notes.map(note => '• ' + note).join('\n'),
-    buttons: installed ? ['Update berhasil'] : ['Unduh Update', 'Nanti'],
-    defaultId: 0,
-    cancelId: installed ? 0 : 1
+    heading: 'Versi ' + version,
+    notes,
+    action: installed ? 'Update berhasil' : 'Unduh Update',
+    cancel: !installed
   });
+}
+
+async function showUpdateDialog(window, content) {
+  const result = await window.webContents.executeJavaScript('window.showDesktopUpdateDialog(' + JSON.stringify(content) + ')');
+  return { response: result === 'apply' ? 0 : 1 };
 }
 
 async function installUpdate() {
