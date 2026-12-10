@@ -1662,7 +1662,7 @@ def _ui_loop():
         top.pack_propagate(False)
 
         pin_icon = tk.Canvas(top, width=40, height=32, bg=C_CARD, bd=0, highlightthickness=0, cursor="hand2")
-        pin_icon.pack(side="right")
+        pin_icon.pack(side="right", padx=(0, 12))
         pin_head = pin_icon.create_polygon(16, 8, 24, 8, 23, 10, 23, 15, 26, 18, 26, 20, 14, 20, 14, 18, 17, 15, 17, 10,
                                            fill="", outline=C_MUTE)
         pin_tip = pin_icon.create_line(20, 20, 20, 25, fill=C_MUTE)
@@ -1761,9 +1761,9 @@ def _ui_loop():
         hint_entries = []
         for sh_k, lbl, col, pf in HINT_ITEMS:
             item = tk.Frame(hints_row, bg=C_BG, cursor="hand2")
-            kb = tk.Label(item, text=sh_k, bg=C_BG, fg=col, font=(f_semi, 9), padx=0, pady=2, cursor="hand2")
+            kb = tk.Label(item, text=sh_k, bg=C_BG, fg=col, font=(f_semi, 9), padx=0, pady=2, bd=0, highlightthickness=0, cursor="hand2")
             kb.pack(side="left", padx=(0, 6))
-            tx = tk.Label(item, text=lbl, bg=C_BG, fg=C_MUTE, font=(f_reg, 9), padx=0, pady=2, cursor="hand2")
+            tx = tk.Label(item, text=lbl, bg=C_BG, fg=C_MUTE, font=(f_reg, 9), padx=0, pady=2, bd=0, highlightthickness=0, cursor="hand2")
             tx.pack(side="left")
             hint_kbs.append(kb)
             hint_txs.append(tx)
@@ -1776,32 +1776,26 @@ def _ui_loop():
         last_hint_n = [0]
 
         def relayout_hints(bw_cur: int, force: bool = False):
-            help_w = max(34, font_k_meas.measure("?") + 26)
-            avail = max(120, bw_cur - 34 - help_w - 14)
-            used_w = 0
+            # Root border, row padding, help button (including its border) and its left margin.
+            avail = bw_cur - 2 - 32 - (font_k_meas.measure("?") + 18) - 14
             gap = 22
+            used_w = 0
             n_fit = 0
-            for idx, (_item, sh_k, lbl) in enumerate(hint_entries):
-                iw = font_k_meas.measure(sh_k) + 6 + font_t_meas.measure(lbl) + 2
-                if idx == 0 or used_w + iw <= avail:
-                    n_fit = idx + 1
-                    used_w += iw + gap
-                else:
+            for _item, sh_k, lbl in hint_entries:
+                width = font_k_meas.measure(sh_k) + 6 + font_t_meas.measure(lbl)
+                used_w += width + (gap if n_fit else 0)
+                if used_w > avail:
                     break
+                n_fit += 1
             old_n = last_hint_n[0]
-            if not force and n_fit == old_n:
-                return
             if force:
                 for item, _, _ in hint_entries:
                     item.pack_forget()
-                for idx in range(n_fit):
-                    hint_entries[idx][0].pack(side="left", padx=(0, gap))
-            elif n_fit > old_n:
-                for idx in range(old_n, n_fit):
-                    hint_entries[idx][0].pack(side="left", padx=(0, gap))
-            else:
-                for idx in range(n_fit, old_n):
-                    hint_entries[idx][0].pack_forget()
+                old_n = 0
+            for idx in range(n_fit, old_n):
+                hint_entries[idx][0].pack_forget()
+            for idx in range(old_n, n_fit):
+                hint_entries[idx][0].pack(side="left", padx=(gap if idx else 0, 0))
             last_hint_n[0] = n_fit
 
         relayout_hints(bar_rect[2], force=True)
@@ -1936,15 +1930,52 @@ def _ui_loop():
             w.bind("<Leave>", lambda _e: help_btn.configure(fg=C_MUTE) if not help_open[0] else None)
 
         prev = tk.Frame(bot, bg=C_BG)
-        badge = tk.Label(prev, text="", bg=C_BG, fg=C_OK, font=(f_semi, 9), padx=0, pady=2)
+        badge = tk.Label(prev, text="", bg=C_BG, fg=C_OK, font=(f_semi, 9), padx=0, pady=2, bd=0, highlightthickness=0)
         badge.pack(side="left", padx=(0, 12))
 
-        lbl_t = tk.Label(prev, text="", bg=C_BG, fg=C_TEXT, font=(f_med, 10), anchor="w")
+        lbl_t = tk.Label(prev, text="", bg=C_BG, fg=C_TEXT, font=(f_med, 10), padx=0, bd=0, highlightthickness=0, anchor="w")
         lbl_t.pack(side="left")
-        lbl_s = tk.Label(prev, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 9), anchor="w")
+        lbl_s = tk.Label(prev, text="", bg=C_BG, fg=C_MUTE, font=(f_reg, 9), padx=0, bd=0, highlightthickness=0, anchor="w")
         lbl_s.pack(side="left", padx=(8, 0))
 
-        go_lbl = tk.Label(prev, text="Enter", bg=C_BG, fg=C_OK, font=(f_med, 9), padx=9, pady=3, cursor="hand2")
+        go_lbl = tk.Label(prev, text="Enter", bg=C_BG, fg=C_OK, font=(f_med, 9), padx=9, pady=3, bd=0, highlightthickness=0, cursor="hand2")
+        font_enter_meas = tkfont.Font(root=root, family=f_med, size=9)
+        font_title_meas = tkfont.Font(root=root, family=f_med, size=10)
+        preview = [None]
+
+        def fit_preview_text(value, font, width):
+            if font.measure(value) <= width:
+                return value
+            if font.measure("…") > width:
+                return ""
+            while value and font.measure(value.rstrip() + "…") > width:
+                value = value[:-1]
+            return value.rstrip() + "…"
+
+        def relayout_preview():
+            m = preview[0]
+            if m is None:
+                return
+            available = bar_rect[2] - 2 - 32
+            badge_text = str(m.get("badge") or "")
+            if badge_text:
+                available -= font_k_meas.measure(badge_text) + 12
+                badge.pack(side="left", before=lbl_t, padx=(0, 12))
+            else:
+                badge.pack_forget()
+            if m.get("ok"):
+                available -= font_enter_meas.measure("Enter") + 18
+                go_lbl.pack(side="right", before=lbl_t)
+            else:
+                go_lbl.pack_forget()
+            title = fit_preview_text(str(m.get("title") or ""), font_title_meas, available)
+            lbl_t.configure(text=title)
+            sub = str(m.get("sub") or "")
+            if sub and font_t_meas.measure(sub) + 8 <= available - font_title_meas.measure(title):
+                lbl_s.configure(text=sub)
+                lbl_s.pack(side="left", padx=(8, 0))
+            else:
+                lbl_s.pack_forget()
 
         def get_text() -> str:
             return ent.get("1.0", "end-1c").replace("\r", "").replace("\n", "")
@@ -2002,6 +2033,7 @@ def _ui_loop():
         pin_icon.bind("<Leave>", on_pin_leave)
 
         def show_hints():
+            preview[0] = None
             prev.pack_forget()
             if not hints.winfo_ismapped():
                 hints.pack(fill="x", expand=True, padx=16)
@@ -2039,17 +2071,12 @@ def _ui_loop():
             if not prev.winfo_ismapped():
                 prev.pack(fill="x", expand=True, padx=16)
 
+            preview[0] = m
             badge.configure(text=str(m.get("badge") or ""), fg=col, bg=pbg)
-            max_t = max(56, int(bar_rect[2] / 8))
-            max_s = max(40, int(bar_rect[2] / 12))
-            lbl_t.configure(text=str(m.get("title") or "")[:max_t], bg=pbg)
-            lbl_s.configure(text=str(m.get("sub") or "")[:max_s], bg=pbg)
-            if m.get("ok"):
-                go_lbl.configure(fg=col, bg=pbg)
-                if not go_lbl.winfo_ismapped():
-                    go_lbl.pack(side="right")
-            else:
-                go_lbl.pack_forget()
+            lbl_t.configure(bg=pbg)
+            lbl_s.configure(bg=pbg)
+            go_lbl.configure(fg=col, bg=pbg)
+            relayout_preview()
 
             for tg in list(ent.tag_names()):
                 if tg.startswith("hi_"):
@@ -2332,6 +2359,8 @@ def _ui_loop():
                 except Exception:
                     pass
                 deb[0] = None
+            if rsz_st["mode"]:
+                finish_resize_preview()
             if help_open[0]:
                 help_open[0] = False
                 help_h[0] = 0
@@ -2527,6 +2556,8 @@ def _ui_loop():
             cur_f_ent[0] = f_ent
             font_k_meas.configure(size=f_sm)
             font_t_meas.configure(size=f_sm)
+            font_enter_meas.configure(size=f_sm)
+            font_title_meas.configure(size=f_md)
             ent.configure(font=(f_reg, f_ent))
             ph.configure(font=(f_reg, f_ent))
             prompt.configure(font=(f_med, f_pr))
@@ -2636,33 +2667,41 @@ def _ui_loop():
             w.bind("<B1-Motion>", do_bar_drag)
             w.bind("<ButtonRelease-1>", end_bar_drag)
 
-        rsz_st = {"mode": "", "rx": 0, "ry": 0, "x": 0, "y": 0, "w": 0, "h": 0, "moved": False}
+        rsz_st = {"mode": "", "rx": 0, "ry": 0, "x": 0, "y": 0, "w": 0, "h": 0}
         rsz_pend = [None]
         rsz_job = [None]
+        rsz_space = tk.Frame(root, bg=C_BG, bd=0, highlightthickness=0)
 
-        def flush_resize():
+        def render_resize_preview():
             rsz_job[0] = None
-            st = rsz_pend[0]
+            if rsz_pend[0] is None:
+                return
+            nx, ny, nw_c, nh_c = rsz_pend[0]
+            box.place(x=bar_rect[0] - nx + 1, y=bar_rect[1] - ny + 1,
+                      width=bar_rect[2] - 2, height=bar_rect[3] - 2)
+            root.geometry(f"{nw_c}x{nh_c + bar_rect[3] - base_h[0]}+{nx}+{ny}")
+
+        def finish_resize_preview():
+            if rsz_job[0] is not None:
+                root.after_cancel(rsz_job[0])
+                rsz_job[0] = None
+            target = rsz_pend[0]
             rsz_pend[0] = None
-            if st is None:
-                return
-            nx, ny, nw_c, nh_c = st
-            if (nx, ny, nw_c, nh_c) == (bar_rect[0], bar_rect[1], bar_rect[2], base_h[0]):
-                return
-            base_h[0] = nh_c
-            bar_rect[0], bar_rect[1], bar_rect[2] = nx, ny, nw_c
-            rsz_st["moved"] = True
-            apply_bar_scale(nw_c, nh_c)
-            relayout_hints(nw_c)
-            if help_open[0]:
-                rebuild_help(nw_c)
-            apply_bar_geometry()
-            avoid_note_overlap()
+            rsz_st["mode"] = ""
+            bar_busy[0] = False
+            btn_was_down[0] = False
+            rsz_space.place_forget()
+            box.place_forget()
+            box.pack(fill="both", expand=True, padx=1, pady=1)
+            return target
 
         def start_resize(mode: str, e):
             bar_busy[0] = True
-            rsz_pend[0] = None
-            rsz_st.update(mode=mode, rx=e.x_root, ry=e.y_root, x=bar_rect[0], y=bar_rect[1], w=bar_rect[2], h=base_h[0], moved=False)
+            rsz_st.update(mode=mode, rx=e.x_root, ry=e.y_root, x=bar_rect[0], y=bar_rect[1], w=bar_rect[2], h=base_h[0])
+            rsz_space.place(x=1, y=1, relwidth=1, relheight=1, width=-2, height=-2)
+            rsz_space.lower(box)
+            box.pack_forget()
+            box.place(x=1, y=1, width=bar_rect[2] - 2, height=bar_rect[3] - 2)
 
         def do_resize(e):
             if not bar_busy[0] or not rsz_st["mode"]:
@@ -2684,30 +2723,31 @@ def _ui_loop():
                 nh_c = max(MIN_H, min(max_bh, min(sh - ny - 8, rsz_st["h"] + dy)))
             rsz_pend[0] = (nx, ny, nw_c, nh_c)
             if rsz_job[0] is None:
-                rsz_job[0] = root.after_idle(flush_resize)
+                rsz_job[0] = root.after_idle(render_resize_preview)
 
-        def end_resize(_e=None):
-            if rsz_job[0] is not None:
-                try:
-                    root.after_cancel(rsz_job[0])
-                except Exception:
-                    pass
-                rsz_job[0] = None
-            if rsz_pend[0] is not None:
-                flush_resize()
-            if help_open[0]:
-                help_box.update_idletasks()
-                req_h = help_grid.winfo_reqheight() + 8
-                hh = min(max(req_h, calc_help_height(help_cols[0], cur_f_sm[0])), max(160, sh - base_h[0] - 24))
-                if hh != help_h[0]:
-                    help_h[0] = hh
-                    apply_bar_geometry()
-                    avoid_note_overlap()
-            bar_busy[0] = False
-            btn_was_down[0] = False
-            rsz_st["mode"] = ""
-            if rsz_st["moved"]:
+        def end_resize(e=None):
+            if not rsz_st["mode"]:
+                return
+            if e is not None:
+                do_resize(e)
+            target = finish_resize_preview()
+            if target is not None and target != (*bar_rect[:3], base_h[0]):
+                nx, ny, nw_c, nh_c = target
+                base_h[0] = nh_c
+                bar_rect[:3] = [nx, ny, nw_c]
+                apply_bar_scale(nw_c, nh_c)
+                relayout_hints(nw_c)
+                relayout_preview()
+                if help_open[0]:
+                    rebuild_help(nw_c)
+                    help_box.update_idletasks()
+                    req_h = help_grid.winfo_reqheight() + 8
+                    help_h[0] = min(max(req_h, calc_help_height(help_cols[0], cur_f_sm[0])), max(160, sh - base_h[0] - 24))
+                apply_bar_geometry()
+                avoid_note_overlap()
                 persist_cmd_geom()
+            else:
+                apply_bar_geometry()
             set_typing(True)
 
         rsz_rt = tk.Frame(top, bg=C_CARD, cursor="size_we", bd=0, highlightthickness=0)
