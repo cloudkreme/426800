@@ -57,6 +57,9 @@ async function desktopProtocol(request) {
     return Response.json({ running: Boolean(bridge?.pid && bridge.exitCode === null && !bridge.killed) },
       { headers: { 'Cache-Control': 'no-store' } });
   }
+  if (url.pathname === '/api/app-release') {
+    return Response.json({ version: app.getVersion(), notes: require('./release-notes.json') });
+  }
   if (url.pathname === '/api/bundle' && url.searchParams.get('desktop') === 'installer') {
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
@@ -115,18 +118,16 @@ async function checkForUpdate(authorization) {
   checkingUpdate = true;
   const config = { fetch: net.fetch, authorization, installedVersion: app.getVersion() };
   try {
+    const receipt = path.join(__dirname, 'update-complete.txt');
+    if (mainWindow && !mainWindow.isDestroyed() && fs.existsSync(receipt) &&
+        fs.readFileSync(receipt, 'utf8').trim() === config.installedVersion) {
+      await showWhatsNew(mainWindow, config.installedVersion, require('./release-notes.json'), true);
+      fs.rmSync(receipt, { force: true });
+    }
     const release = await getUpdate(config);
     if (!release || offeredUpdates.has(release.sha256) || !mainWindow || mainWindow.isDestroyed()) return;
     const window = mainWindow;
-    const offer = await dialog.showMessageBox(window, {
-      type: 'info',
-      title: 'Yang Baru di 426800',
-      message: 'Versi ' + release.version,
-      detail: release.notes.map(note => '• ' + note).join('\n'),
-      buttons: ['Unduh Update', 'Nanti'],
-      defaultId: 0,
-      cancelId: 1
-    });
+    const offer = await showWhatsNew(window, release.version, release.notes);
     if (offer.response !== 0 || window.isDestroyed()) {
       offeredUpdates.add(release.sha256);
       return;
@@ -162,6 +163,18 @@ async function checkForUpdate(authorization) {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
     checkingUpdate = false;
   }
+}
+
+function showWhatsNew(window, version, notes, installed = false) {
+  return dialog.showMessageBox(window, {
+    type: 'info',
+    title: 'Yang Baru di 426800',
+    message: 'Versi ' + version,
+    detail: notes.map(note => '• ' + note).join('\n'),
+    buttons: installed ? ['Update berhasil'] : ['Unduh Update', 'Nanti'],
+    defaultId: 0,
+    cancelId: installed ? 0 : 1
+  });
 }
 
 async function installUpdate() {

@@ -88,6 +88,14 @@ base_installed:
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+!ifdef BASE_VERSION
+  ClearErrors
+  FileOpen $6 "$INSTDIR\versions\${VERSION}\resources\app\update-complete.txt" w
+  IfErrors no_receipt
+  FileWrite $6 "${VERSION}"
+  FileClose $6
+no_receipt:
+!endif
 SectionEnd
 
 Function un.onInit

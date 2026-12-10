@@ -2434,7 +2434,6 @@ function renderView() {
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 function setOpac(k, v) { OPAC[CFG.strategy === 'off' ? 'off' : 'def'][k] = +v; lsSet('wh_opac_v2', OPAC); $('opv' + k).textContent = v + '%'; search(); }
-// Changelog per komponen. d = tanggal rilis. Bridge: v = nomor versi Bridge (sama dengan konsol dan pembaruan Bridge).
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
 let DLT = 'app';
 let desktopDlStatus = '';
@@ -2443,7 +2442,10 @@ let desktopRelease = null;
 function openDl() {
   DLT = 'app'; renderDl(); $('dlModal').style.display = 'flex'; syncDlProgress();
   if (window.desktopReleaseInfo && !desktopRelease) {
-    window.desktopReleaseInfo().then(release => {
+    const info = DESKTOP_WINDOW
+      ? fetch('/api/app-release').then(response => response.ok ? response.json() : window.desktopReleaseInfo())
+      : window.desktopReleaseInfo();
+    info.then(release => {
       desktopRelease = release;
       if (DLT === 'app' && $('dlModal').style.display === 'flex') renderDl();
     }).catch(() => {});
@@ -5981,7 +5983,7 @@ function brClick() {
   if ($('brHideBox')) $('brHideBox').style.display = conn ? '' : 'none';
   brOnlyRbxRender(); brHideCapRender();
   if (conn) {
-    $('brOnTxt').textContent = `Bridge v${window.BRV || '?'} terhubung. Pilih aksi:`;
+    $('brOnTxt').textContent = 'Pilih aksi Bridge.';
     $('brSc1').textContent = `Baca awalan dari layar (${ocrFmt(OCR.scan)})`; $('brSc2').textContent = `Atur kotak yang dibaca (${ocrFmt(OCR.region)})`;
     brAreasRender(); try { send({ type: 'get_areas' }); } catch (e) { }
     $('brModal').style.display = 'flex'; return;
@@ -6345,7 +6347,7 @@ function onBridgeMsg(m) {
     if (m.type === 'version') {
       window.BRV = +m.version || 0;
       { const bx = $('bridgeBox'); if (bx) { bx.setAttribute('data-tip', 'Status Bridge OCR · v' + BRV); bx.removeAttribute('title'); } }
-      if (BRV < BRIDGE_LATEST && !window.__brOld) { window.__brOld = 1; toast(`Bridge v${BRV} usang, jalankan ulang start.bat`); }
+      if (!DESKTOP_WINDOW && BRV < BRIDGE_LATEST && !window.__brOld) { window.__brOld = 1; toast('Jalankan ulang Bridge untuk mendapat pembaruan.'); }
       const need = BRV < BRIDGE_LATEST, why = t => { try { console.warn('[Bridge update]', t); } catch (e) { } if (need) toast('Pembaruan Bridge gagal: ' + t); };      // kalau Bridge usang tapi pembaruan tidak jalan, alasannya ditampilkan (tidak diam-diam)
       if (need && !m.updatable) why('Bridge ini tidak bisa diperbarui (folder berisi index.html, atau versinya terlalu lama). Unduh ulang paketnya.');
       if (m.updatable) {      // pengecekan pembaruan Bridge; ditunda sampai koneksi cloud siap (tab baru dari start.bat sering tersambung sebelum login selesai)
@@ -6355,7 +6357,7 @@ function onBridgeMsg(m) {
             if (!u) return why('update.json tidak terbaca dari akun (belum diunggah, atau tidak bisa diakses)');
             if (+u.version <= +m.version) return why('update.json di akun masih v' + u.version + ', Bridge sudah v' + m.version);
             if (!(ws && ws.readyState === 1)) return why('koneksi ke Bridge terputus');
-            toast('Memperbarui Bridge ke versi ' + u.version + '…'); ws.send(JSON.stringify({ type: 'update', version: +u.version, code: u.code, sig: u.sig }));
+            toast('Memperbarui Bridge…'); ws.send(JSON.stringify({ type: 'update', version: +u.version, code: u.code, sig: u.sig }));
           }).catch(e => why((e && e.message) || 'gagal mengunduh update.json'));
         }; tryUpd();
       }
