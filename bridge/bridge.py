@@ -2670,16 +2670,35 @@ def _ui_loop():
         rsz_st = {"mode": "", "rx": 0, "ry": 0, "x": 0, "y": 0, "w": 0, "h": 0}
         rsz_pend = [None]
         rsz_job = [None]
-        rsz_space = tk.Frame(root, bg=C_BG, bd=0, highlightthickness=0)
+        rsz_outline = []
+        for _ in range(4):
+            edge = tk.Toplevel(root, bg=C_MUTE, bd=0, highlightthickness=0, takefocus=False)
+            edge.withdraw()
+            edge.overrideredirect(True)
+            edge.attributes("-topmost", True)
+            rsz_outline.append(edge)
 
         def render_resize_preview():
             rsz_job[0] = None
             if rsz_pend[0] is None:
                 return
             nx, ny, nw_c, nh_c = rsz_pend[0]
-            box.place(x=bar_rect[0] - nx + 1, y=bar_rect[1] - ny + 1,
-                      width=bar_rect[2] - 2, height=bar_rect[3] - 2)
-            root.geometry(f"{nw_c}x{nh_c + bar_rect[3] - base_h[0]}+{nx}+{ny}")
+            height = nh_c + bar_rect[3] - base_h[0]
+            edges = ((nx, ny, nw_c, 1), (nx, ny + height - 1, nw_c, 1),
+                     (nx, ny + 1, 1, height - 2), (nx + nw_c - 1, ny + 1, 1, height - 2))
+            for edge, (x, y, width, edge_height) in zip(rsz_outline, edges):
+                edge.geometry(f"{width}x{edge_height}+{x}+{y}")
+                if edge.state() == "withdrawn":
+                    if os.name == "nt":
+                        import ctypes
+                        u32 = ctypes.windll.user32
+                        hwnd = int(edge.winfo_id())
+                        wrapper = int(edge.wm_frame(), 0) or hwnd
+                        style = u32.GetWindowLongW(wrapper, -20)
+                        # Keep the outline out of focus, click handling, and the taskbar.
+                        u32.SetWindowLongW(wrapper, -20, style | 0x08000000 | 0x00000020 | 0x00000080)
+                        _set_capture_hide(wrapper, HIDE_CAPTURE)
+                    edge.deiconify()
 
         def finish_resize_preview():
             if rsz_job[0] is not None:
@@ -2690,18 +2709,13 @@ def _ui_loop():
             rsz_st["mode"] = ""
             bar_busy[0] = False
             btn_was_down[0] = False
-            rsz_space.place_forget()
-            box.place_forget()
-            box.pack(fill="both", expand=True, padx=1, pady=1)
+            for edge in rsz_outline:
+                edge.withdraw()
             return target
 
         def start_resize(mode: str, e):
             bar_busy[0] = True
             rsz_st.update(mode=mode, rx=e.x_root, ry=e.y_root, x=bar_rect[0], y=bar_rect[1], w=bar_rect[2], h=base_h[0])
-            rsz_space.place(x=1, y=1, relwidth=1, relheight=1, width=-2, height=-2)
-            rsz_space.lower(box)
-            box.pack_forget()
-            box.place(x=1, y=1, width=bar_rect[2] - 2, height=bar_rect[3] - 2)
 
         def do_resize(e):
             if not bar_busy[0] or not rsz_st["mode"]:
@@ -2723,7 +2737,7 @@ def _ui_loop():
                 nh_c = max(MIN_H, min(max_bh, min(sh - ny - 8, rsz_st["h"] + dy)))
             rsz_pend[0] = (nx, ny, nw_c, nh_c)
             if rsz_job[0] is None:
-                rsz_job[0] = root.after_idle(render_resize_preview)
+                rsz_job[0] = root.after(16, render_resize_preview)
 
         def end_resize(e=None):
             if not rsz_st["mode"]:
