@@ -78,7 +78,7 @@ base_installed:
     Abort "Gagal menyalin runtime 426800."
   ${EndIf}
 !endif
-  File /r "${STAGE}/*"
+  File /r "${STAGE}\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortCut "$SMPROGRAMS\426800.lnk" "${APP_EXE}" "" "$INSTDIR\versions\${VERSION}\resources\app\426800.ico"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "426800"
