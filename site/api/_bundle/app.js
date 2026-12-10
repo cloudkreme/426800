@@ -2496,15 +2496,15 @@ function renderDl() {
   if (DLT === 'app') {
     const release = desktopRelease;
     const notes = release?.notes || ['Bridge OCR sudah dibundel di aplikasi Windows.'];
-    $('dlBody').innerHTML = '<div class="dlg"><div class="dlh"><b>426800 Windows' +
-      (release?.version ? ' v' + esc(release.version) : '') + '</b></div><ul>' +
+    $('dlBody').innerHTML = '<div class="dlg">' +
+      (release?.version ? '<div class="dlh"><b>v' + esc(release.version) + '</b></div>' : '') + '<ul>' +
       notes.map(note => '<li>' + esc(note) + '</li>').join('') +
       '</ul></div><p class="status" id="desktopDlStatus" role="status"></p>';
     b.innerHTML = '<span class="ms">download</span> Unduh Installer Windows';
     b.style.display = window.desktopDl ? '' : 'none';
     b.disabled = desktopDlBusy;
   } else {
-    $('dlBody').innerHTML = '<div class="dlg"><div class="dlh"><b>Userscript v2.4.1</b></div>' +
+    $('dlBody').innerHTML = '<div class="dlg"><div class="dlh"><b>v2.4.1</b></div>' +
       '<ul><li>Kolom Rasio dan header tabel trap bisa diurutkan.</li></ul></div>';
     b.innerHTML = '<span class="ms">download</span> Unduh Userscript';
     b.style.display = '';
