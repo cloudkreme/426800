@@ -3032,7 +3032,7 @@ def _ui_loop():
             "note_xy": note_xy, "note_anchor_xy": note_anchor_xy, "note_cur_h": note_cur_h, "note_vis": note_vis,
             "bar_vis": bar_vis, "nw": nw, "set_help_open": set_help_open, "avoid_note_overlap": avoid_note_overlap,
             "relayout_hints": relayout_hints, "rebuild_help": rebuild_help, "apply_bar_geometry": apply_bar_geometry,
-            "hint_entries": hint_entries, "pin_lbl": pin_lbl, "pin_div": pin_div, "top": top, "nttl": nttl,
+            "hint_entries": hint_entries, "top": top, "nttl": nttl,
             "get_text": get_text, "noact_mode": noact_mode, "focused_now": focused_now,
             "bar_top_hwnd": bar_top_hwnd,
         }
