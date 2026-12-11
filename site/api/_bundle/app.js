@@ -2013,7 +2013,7 @@ function showCardInfoPreview(section) {
   const samples = {
     sum: situationTable('3/5', .7, .35, 'nya', 'nya'),
     def: sampleRow('repeat', [['kannya','#ff4769'],['nnya','#ff9f43'],['nya','#ffcc44']]),
-    new: sampleRow('add_circle', [['akannya','#4ade80',4],['annya','#ffcc44',3],['ya','#fb7185',2]])
+    new: sampleRow('add_circle', [['akannya','#4ade80',4],['annya','#ffcc44',3],['ya','#fb7185',2]], true)
   };
   $('cardInfoPreviewBody').innerHTML = `<div class="w ${isTrap ? 'g' : 'lw'}" style="--gc:var(--ok)"><div class="card-preview-head"><div class="card-preview-word">mengguna${isTrap ? '<span class="sfx">kannya</span>' : 'kannya'}</div><button type="button" class="sm sq" onclick="closeCardInfoPreview()" aria-label="Tutup Pratinjau"><span class="ms">close</span></button></div>${rows.map(key => samples[key] || '').join('')}</div>`;
   $('cardInfoPreview').hidden = false;
@@ -3270,7 +3270,7 @@ function showSettingPanel(id) {
   RETSET = false;
   if (panel.parentElement !== content) {
     panel.classList.add('setting-panel');
-    content.append(panel);
+    content.insertBefore(panel, $('cardInfoPreview'));
   }
   panel.style.display = 'flex';
   $('settingsHubModal').style.display = 'flex';

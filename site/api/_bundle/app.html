@@ -66,10 +66,11 @@
         </nav>
       </div>
       <div class="settings-main">
-        <div class="settings-content" id="settingsContent"></div>
-        <aside id="cardInfoPreview" class="card-info-preview" hidden aria-label="Pratinjau kartu">
-          <div id="cardInfoPreviewBody" aria-live="polite"></div>
-        </aside>
+        <div class="settings-content" id="settingsContent">
+          <aside id="cardInfoPreview" class="card-info-preview" hidden aria-label="Pratinjau kartu">
+            <div id="cardInfoPreviewBody" aria-live="polite"></div>
+          </aside>
+        </div>
       </div>
       <div class="settings-footer"><div class="settings-search"><input type="search" id="settingsSearch" placeholder="Cari pengaturan…" aria-label="Cari pengaturan" autocomplete="off" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" id="settingsLogout" hidden onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
     </div>
