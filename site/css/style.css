@@ -2829,11 +2829,30 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .game-acc-head .choice-chevron .ms,#settingsLogout .ms,#settingsMobileActions .ms,.kb-source-gear .ms{display:inline-block;width:18px;overflow:hidden;white-space:nowrap}
 .settings-content .kb-source-with-options>.kbchk,.settings-content .kb-source-detail>.kbchk{--choice-size:40px;position:relative;min-height:40px}
 .settings-content :is(.kb-source-with-options,.kb-source-detail)>.kbchk>input{width:40px;height:40px;margin:0;border:0;border-right:1px solid var(--line);border-radius:0}
-
-#cleanModal .clean-group{position:relative;min-width:0}
-#cleanModal .clean-group-number{display:none}
+#side #grpList .grp .hd .nm,#side #grpList .grp .sr>.sn{padding-left:6px;margin-left:0}
+#banBody .ban-inputs th{padding-block:7px}
+#banBody .labt th.c:nth-last-child(2),#banBody .labt td.c:nth-last-child(2){padding-right:14px}
+#banBody .labt col:last-child,#banBody .labt :is(th,td).x{width:42px}
+#banBody .labt .msx2.pick{width:42px;height:42px;min-height:42px;box-sizing:border-box}
+#dlModal .dlh b{color:color-mix(in srgb,var(--text) 78%,var(--mute))}
+#dlBody .dlg+.dlg{margin-top:9px}
+#adBody .archive-tools{position:sticky;top:0;z-index:8;background:var(--card);flex:none}
+#adBody .archive-tools .msban{margin-top:0}
+#adBody .archive-tools .msfil{margin-bottom:0}
+#adBody .msbmore,.ms-filter-overlay:popover-open .msbmore{font-size:12px;line-height:1.25}
+:is(#adBody,#msprBody) .mslt :is(th.c-s,td.r){padding-right:12px}
+#msprBody>.mspr-insights{padding:0;border:1px solid var(--line);border-radius:var(--r-s);margin:0 12px;overflow:hidden}
+#msprBody .mspr-tabs{border:0;border-bottom:1px solid var(--line);border-radius:0}
+#msprBody .mspr-insight-body>.msps{margin:0;padding:0;border-radius:0}
+#msprBody .mspm,#msprBody .mspm .msfil,#msprBody .mspm #msprList{margin:0;padding:0}
+#msprBody .mspm>.msbt{margin:0;padding:10px 14px}
+#msprBody .mspm .msfil input{width:100%;min-height:38px}
+#msprBody .mspm .mslt{width:100%}
+#msModal .ms-save-actions{margin:0 -16px -16px;display:flex;gap:0;border:0;border-top:1px solid var(--line);border-radius:0}
+#msModal .ms-save-actions>button:not([hidden]){flex:1;min-height:42px;border:0;border-radius:0;background:transparent}
+#msModal .ms-save-actions>button:not([hidden])~button:not([hidden]){border-left:1px solid var(--line)}
+.situation-cell{padding-inline:clamp(7px,1.3vw,12px)}
 @media(max-width:690px){
-  #cleanModal .clean-group select.cgs{color:transparent;padding-inline:0}
-  #cleanModal .clean-group select.cgs option{color:var(--text);background:var(--bg)}
-  #cleanModal .clean-group-number{display:block;position:absolute;inset:0 13px 0 0;display:grid;place-items:center;color:var(--gc);font-size:var(--fs-xs);pointer-events:none;z-index:1}
+  .modal.settings-hub{height:auto;max-height:min(92dvh,calc(100dvh - 24px))}
+  .settings-mobile-head #settingsSelect,#settingsHubModal .settings-hub>.mhead>button.sq{flex:0 0 44px;width:44px;min-width:44px;padding-inline:0}
 }

@@ -63,7 +63,7 @@
           <div id="cardInfoPreviewBody" aria-live="polite"></div>
         </aside>
       </div>
-      <div class="settings-footer"><div class="settings-search"><input type="search" id="settingsSearch" placeholder="Cari pengaturan…" aria-label="Cari pengaturan" autocomplete="off" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" id="settingsLogout" hidden onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
+      <div class="settings-footer"><div class="settings-search"><input type="search" id="settingsSearch" placeholder="Cari pengaturan…" aria-label="Cari pengaturan" autocomplete="off" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" id="settingsLogout" hidden onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Log Out</button></div>
     </div>
   </div>
 </div>
@@ -406,7 +406,7 @@
       <label class="msf">Ban Lawan<input id="msBanOpp" type="text" autocomplete="off" spellcheck="false" placeholder="Pisahkan dengan spasi atau koma"></label>
     </div>
     <div id="msReview"></div>
-    <div class="row ms-save-actions"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Simpan ke Inbox</button><button onclick="msSubmit()" class="ms-save-primary" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
+    <div class="bulk-action-row ms-save-actions"><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Inbox</button><button onclick="msSubmit()" class="ms-save-primary bt-seen"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
 <div id="inboxModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)inboxClose()">

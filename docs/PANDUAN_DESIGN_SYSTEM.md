@@ -96,3 +96,14 @@ Periksa perilaku dan contoh perintah di [app.js](../site/api/_bundle/app.js) dan
 3. Dalam label sumber seperti **PubChem: nama senyawa**, tulis penjelasan setelah titik dua dalam sentence case dan pertahankan kapitalisasi nama diri.
 4. Tulis awalan, akhiran, dan nama pemain dalam huruf kecil pada input, pil, data match, impor, serta tampilan Match dan Profil.
 5. Beri tombol ikon nama aksesibel dengan `aria-label`. Gunakan tooltip singkat untuk informasi tambahan seperti shortcut atau detail statistik.
+
+### Pengaturan, Unduh, dan Riwayat Match
+
+- Di layar sempit, Pengaturan memakai satu judul bagian dengan tombol dropdown selebar tombol Tutup. Tinggi popup mengikuti konten hingga batas viewport. Pencarian dan Log Out berada di footer. Scrollbar tampil di atas konten.
+- Pengaturan info kartu menggunakan baris pilihan dengan kotak centang di kiri dan contoh singkat. Sel Solve, Kena, dan Dibalik memakai padding horizontal yang sama. Bridge memakai tab Awalan dan Ban serta pilihan bersama di bawah kedua tab.
+- Di Unduh, tab Aplikasi dan Userscript menampilkan versi terbaru beserta riwayatnya. Nomor versi memakai putih redup.
+- Search dan pemicu Filter Arsip tetap terlihat ketika daftar digulir. Isi filter menimpa daftar. Sisakan padding kanan pada kolom Status.
+- Di profil lawan, Ban, Rekomendasi, Andalan, dan Pembunuh memakai satu panel. Isi tab menempel pada tab bar tanpa padding dari panel luar. Rekomendasi Ban masuk ke Rekomendasi. Search dan tabel Riwayat Match memenuhi lebar panel.
+- Footer Simpan dan Ubah Match memakai baris aksi selebar popup dengan divider netral. Tombol Inbox hanya muncul untuk match baru dan Reset Saja hanya muncul saat alur dibuka dari reset.
+- Filter Trap memakai area filter overlay, opsi grup ringkas di layar kecil, dan footer aksi rata tepi. Pada Eksperimen Ban, panah sortir berada di kiri label, tombol tambah persegi, dan kolom Mix memiliki ruang sebelum kolom aksi.
+- Pilihan Valid dan Invalid dari hasil Cek Trap dapat digabung. Teks status diberi warna tanpa kotak dan tombol kategori hanya mengubah centangan di kategorinya sendiri.
