@@ -1034,7 +1034,7 @@ function adLogValid(i) {      // awalan yang dianggap tidak valid ditandai valid
 }
 function adDismiss(t) { ADS.add(t); adSave(); renderGroups(); search(); }
 function msInboxRender(host = $('adBody')) {
-  host.innerHTML = MATCH_INBOX.map(item => `<div class="oodinbox"><div><b>${esc(item.match.opp || 'Lawan')}</b><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap</small></div><button type="button" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}">Tinjau</button></div>`).join('') || '<div class="status">Inbox kosong.</div>';
+  host.innerHTML = MATCH_INBOX.length ? `<table class="inbox-table"><thead><tr><th>Match</th><th class="inbox-actions-heading">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap</small></td><td class="inbox-cell-action"><button type="button" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}">Tinjau</button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
 }
 function msReviewInbox(id) { const item = MATCH_INBOX.find(x => x.id === id); if (item) { inboxClose(false); msOpenSave(null, false, item); } }
 function renderAd() {
@@ -2796,7 +2796,7 @@ function renderDl() {
     b.style.display = '';
     b.disabled = desktopDlBusy;
   } else {
-    $('dlBody').innerHTML = releaseHistoryHtml('us', '2.6.0', ['Hasil Discord memakai waktu posting dan mengumpulkan kandidat dari pencarian Solve dan Trigger.']);
+    $('dlBody').innerHTML = releaseHistoryHtml('us', '2.7.0', ['Kirim ke Web menunggu konfirmasi dari Inbox. Salin untuk Aplikasi membawa hasil kata, trap, solve, dan trigger lewat clipboard.']);
     b.innerHTML = '<span class="ms">download</span> Unduh Userscript';
     b.style.display = '';
     b.disabled = false;
@@ -2834,8 +2834,11 @@ async function downloadWindows() {
 }
 async function usDl() {
   try {
-    if (await window.WHFiles?.downloadAsset('userscript')) return;
-    const r = await fetch('/discord_cek_kata.user.js', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+    const r = await fetch('/discord_cek_kata.user.js', { cache: 'no-store' });
+    if (!r.ok) {
+      if (await window.WHFiles?.downloadAsset('userscript')) return;
+      throw new Error(r.status);
+    }
     const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'discord_cek_kata.user.js';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (e) { toast('Gagal mengunduh userscript'); }
@@ -3662,9 +3665,9 @@ function cleanRender() {
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
   $('clnSelN').textContent = `(${sel.length}/${vis.length})`;
   const mg = $('clnMoveG'), keep = mg.value;
-  mg.innerHTML = GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}">#${k + 1}${g.name ? ' ' + esc(g.name) : ''}</option>`).join('') + '<option value="new">＋ Grup Baru</option>'; if ([...mg.options].some(o => o.value === keep)) mg.value = keep; gcolSync(mg);
+  mg.innerHTML = '<option value="">Pilih Grup</option>' + GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}">#${k + 1}${g.name ? ' ' + esc(g.name) : ''}</option>`).join('') + '<option value="new">＋ Grup Baru</option>'; if ([...mg.options].some(o => o.value === keep)) mg.value = keep; gcolSync(mg);
   $('clnApply').innerHTML = '<span class="ms">delete</span>'; $('clnApply').setAttribute('data-tip', `Hapus ${sel.length} trap`); $('clnApply').disabled = !sel.length;
-  $('clnMove').disabled = !sel.length; $('clnMove').innerHTML = '<span class="ms">drive_file_move</span>'; $('clnMove').setAttribute('data-tip', `Pindahkan ${sel.length} trap ke grup tujuan`);
+  $('clnMove').disabled = !sel.length || !mg.value; $('clnMove').innerHTML = '<span class="ms">drive_file_move</span>'; $('clnMove').setAttribute('data-tip', `Pindahkan ${sel.length} trap ke grup tujuan`);
 }
 const CLN_OPEN_INIT = (CLN.open = CLN.open || '');
 CLN.fOpen = !!lsGet('wh_clnf', false);
@@ -3700,7 +3703,16 @@ function cleanApply() {
 }
 function cleanMove() {          // pindahkan semua trap yang dipilih ke satu grup (satu akhiran hanya di satu grup)
   const mv = cleanVis().filter(r => !CLN.off.has(r.s)).map(r => r.s), v = $('clnMoveG').value; if (!mv.length || v === '') return;
-  if (placeTrapsInGroup(mv, v)) { CLN.off = new Set(); cleanFiltUi(); cleanRender(); }
+  if (placeTrapsInGroup(mv, v)) {
+    $('clnMoveG').value = '';
+    CLN.off = new Set(); cleanFiltUi(); cleanRender();
+  } else toast('Trap yang dipilih sudah berada di grup tujuan.');
+}
+function cleanMoveTarget() {
+  const select = $('clnMoveG');
+  const hasSelection = cleanVis().some(row => !CLN.off.has(row.s));
+  $('clnMove').disabled = !select.value || !hasSelection;
+  if (select.value === 'new' && hasSelection) cleanMove();
 }
 function cleanOne(s) { removeSuffixes([s], false); toast(`“${s}” dihapus`); }
 function restoreGroups(c, which) {
@@ -4413,14 +4425,26 @@ async function kbWiki(base, p, into, onPage) {
   let cont = null;
   for (let page = 0; page < 6; page++) {
     const u = `${base}?action=query&list=allpages&apprefix=${encodeURIComponent(p)}&aplimit=500&apfilterredir=nonredirects&format=json&origin=*` + (cont ? `&apcontinue=${encodeURIComponent(cont)}` : '');
-    const r = await kbWikimediaFetch(u);
-    const j = await kbTimed(r.json(), 6000);
+    const j = await kbWikimediaJson(u);
     ((j.query && j.query.allpages) || []).forEach(x => { if (!/^[A-Za-zÀ-ÿ]+$/.test(x.title)) return; const t = kbNorm(x.title); if (/^[a-z]+$/.test(t) && t.startsWith(p)) into.push(t); });
     if (onPage) onPage();      // halaman pertama langsung dilaporkan supaya kata yang sudah ada tampil tanpa menunggu halaman berikutnya
     cont = j.continue && j.continue.apcontinue; if (!cont) break;
   }
 }
 let wikiRetryAt = 0, wikiNextRequest = 0;
+const wikiCache = new Map();
+function kbWikimediaJson(url) {
+  const cached = wikiCache.get(url);
+  if (cached && cached.until > Date.now()) return cached.result;
+  const entry = { until: Infinity, result: null };
+  entry.result = kbWikimediaFetch(url).then(response => response.json()).then(data => {
+    entry.until = Date.now() + 10 * 60 * 1000;
+    if (wikiCache.size > 128) wikiCache.delete(wikiCache.keys().next().value);
+    return data;
+  }).catch(error => { wikiCache.delete(url); throw error; });
+  wikiCache.set(url, entry);
+  return entry.result;
+}
 async function kbWikimediaFetch(url) {
   if (Date.now() < wikiRetryAt) throw new Error('HTTP 429');
   const start = Math.max(Date.now(), wikiNextRequest);
@@ -4498,8 +4522,7 @@ async function kbWiktIndo(list, p) {
     const titles = cand.slice(i, i + 50).join('|'); let cont = null;
     for (let k = 0; k < 4; k++) {
       const u = `https://id.wiktionary.org/w/api.php?action=query&titles=${encodeURIComponent(titles)}&prop=categories&cllimit=max&format=json&origin=*` + (cont ? `&clcontinue=${encodeURIComponent(cont)}` : '');
-      const r = await kbWikimediaFetch(u);
-      const j = await r.json();
+      const j = await kbWikimediaJson(u);
       Object.values((j.query && j.query.pages) || {}).forEach(pg => {
         let e = info.get(pg.title); if (!e) info.set(pg.title, e = { id: false, other: false });
         (pg.categories || []).forEach(c => { const n = c.title.replace(/^Kategori:/, ''); if (/^id:/.test(n)) e.id = true; else if (/^[a-z]{2,3}:/.test(n)) e.other = true; });
@@ -4573,8 +4596,7 @@ async function kbJavlex(p, o) {      // Wiktionary Bahasa Jawa (jv.wiktionary.or
 }
 async function kbSingkatan(p, o) {      // Wiktionary ID: Lampiran Daftar singkatan dan akronim dalam bahasa Indonesia (di-cache di memori)
   if (!KB_SING_CACHE) {
-    const r = await kbWikimediaFetch('https://id.wiktionary.org/w/api.php?action=parse&page=Lampiran:Daftar_singkatan_dan_akronim_dalam_bahasa_Indonesia&prop=wikitext&format=json&origin=*');
-    const j = await r.json();
+    const j = await kbWikimediaJson('https://id.wiktionary.org/w/api.php?action=parse&page=Lampiran:Daftar_singkatan_dan_akronim_dalam_bahasa_Indonesia&prop=wikitext&format=json&origin=*');
     const wt = (j && j.parse && j.parse.wikitext && j.parse.wikitext['*']) || '';
     const set = new Set();
     wt.split(/\r?\n/).forEach(line => {
@@ -4711,43 +4733,118 @@ function researchRender() {
 function researchRemove(t) { delete SOLVE_INVENTORY[t]; lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY); researchRender(); }
 function researchFind(t) { inboxClose(false); setView('search'); setMode('start'); $('a').value = t; search(); }
 const DISCORD_INBOX_KEY = 'wh_discord_inbox_v1';
+const DISCORD_CLIPBOARD_PREFIX = /^426800 DISCORD\r?\n/;
+function importDiscordInbox(text, show = true) {
+  if (typeof text !== 'string' || !DISCORD_CLIPBOARD_PREFIX.test(text)) return null;
+  if (text.length > 2_000_000) throw new Error('Hasil Discord terlalu besar.');
+  const payload = JSON.parse(text.replace(DISCORD_CLIPBOARD_PREFIX, ''));
+  if (!payload || !Number.isSafeInteger(payload.ts) ||
+      !['wordsValid', 'wordsInvalid', 'traps', 'candidates'].some(key => Array.isArray(payload[key]))) {
+    throw new Error('Format hasil Discord tidak valid.');
+  }
+  const queue = readInbox(), stats = { ...botStats }, records = lsGet('wh_entry_changes_v1', {}) || {};
+  const list = key => Array.isArray(payload[key]) ? payload[key] : [];
+  const stamp = value => Number.isSafeInteger(value) && value > 0 && value <= Date.now() + 300000 ? value : 0;
+  const words = new Set(), traps = new Set();
+  for (const [key, ok] of [['wordsValid', true], ['wordsInvalid', false]]) {
+    for (const word of list(key)) {
+      if (typeof word !== 'string' || !/^[a-z]{2,128}$/.test(word)) continue;
+      const ts = stamp(payload.wordTimes?.[word]);
+      if (!ts || ts <= (records['word:' + word]?.ts || 0) || ts <= (queue.words[word]?.ts || 0)) continue;
+      queue.words[word] = { ok, ts }; words.add(word);
+    }
+  }
+  let statsChanged = false;
+  for (const item of [...list('candidates'), ...list('traps')]) {
+    if (!item || typeof item.t !== 'string' || !/^[a-z]{1,7}$/.test(item.t)) continue;
+    const t = item.t, ts = stamp(item.ts);
+    if (!ts) continue;
+    const old = stats[t] || {}, next = { ...old };
+    for (const field of ['sol', 'trig']) {
+      const at = stamp(item[field + 'At'] ?? ts);
+      if (!at || !Number.isSafeInteger(item[field]) || item[field] < 0 || at < (old[field + 'At'] || 0)) continue;
+      next[field] = item[field]; next[field + 'At'] = at;
+    }
+    if (typeof item.ok === 'boolean' && ts >= (old.okAt || 0)) { next.ok = item.ok; next.okAt = ts; }
+    if (Object.keys(next).length) {
+      next.ts = Math.max(ts, old.ts || 0);
+      if (JSON.stringify(next) !== JSON.stringify(old)) { stats[t] = next; statsChanged = true; }
+    }
+    const current = queue.traps[t], ok = typeof item.ok === 'boolean' ? item.ok : current?.ok;
+    if (ts <= (records['trap:' + t]?.ts || 0) || (current && (ts < current.ts || (ts === current.ts && ok === current.ok)))) continue;
+    queue.traps[t] = { ts, ok }; traps.add(t);
+  }
+  if (statsChanged) {
+    localStorage.setItem(BOT_STATS_KEY, JSON.stringify(stats));
+    window.dispatchEvent(new Event('wh-discord-stats'));
+  }
+  if (words.size || traps.size) {
+    localStorage.setItem(DISCORD_INBOX_KEY, JSON.stringify(queue));
+    const editingMatch = $('msModal').style.display === 'flex';
+    const editingTraps = $('inboxModal').style.display === 'flex' && inboxTab === 'traps' && OOD_UI?.actions.size;
+    if (!editingMatch && !editingTraps && (show || $('inboxModal').style.display === 'flex')) {
+      inboxOpen(show ? (words.size ? 'words' : 'traps') : inboxTab);
+    }
+  }
+  toast(words.size || traps.size ? `${words.size} kata dan ${traps.size} trap masuk Inbox` : 'Hasil Discord sudah tercatat atau lebih lama.');
+  return { ts: payload.ts, words: words.size, traps: traps.size };
+}
+async function inboxPaste() {
+  try {
+    if (!importDiscordInbox(await navigator.clipboard.readText())) toast('Salin hasil dari panel Sinkron Discord dulu.');
+  } catch { toast('Clipboard tidak bisa dibaca. Coba Ctrl+V di 426800.'); }
+}
+window.addEventListener('wh-discord-deliver', event => {
+  try {
+    const receipt = importDiscordInbox(event.detail, false);
+    if (receipt) window.dispatchEvent(new CustomEvent('wh-discord-received', { detail: JSON.stringify(receipt) }));
+  } catch { toast('Format hasil Discord tidak valid.'); }
+});
 function readInbox() {
   const saved = lsGet(DISCORD_INBOX_KEY, null);
-  if (saved) return saved;
+  if (saved) return { words: saved.words || {}, traps: saved.traps || {} };
   return { words: {}, traps: Object.fromEntries(Object.entries(botStats).filter(([t, item]) =>
     /^[a-z]{1,7}$/.test(t) && item.ts && !BL.has(t) && !VALIDM.has(t)).map(([t, item]) => [t, { ts: item.ts }])) };
 }
 let inboxTab = '';
+function inboxEmpty(text) {
+  return `<div class="inbox-empty status"><span class="ms" aria-hidden="true">inbox</span>${text}</div>`;
+}
 function inboxOpen(tab = 'words') {
   closeSettings();
   const body = $('inboxBody'), review = $('oodReview');
   if (review.parentElement === body) $('oodReviewHome').append(review);
   inboxTab = tab;
-  $('inboxModal').querySelectorAll('[data-inbox]').forEach(button => button.classList.toggle('active', button.dataset.inbox === tab));
+  const queue = readInbox(), counts = { words: Object.keys(queue.words).length, match: MATCH_INBOX.length, traps: Object.keys(queue.traps).length };
+  $('inboxModal').querySelectorAll('[data-inbox]').forEach(button => {
+    button.classList.toggle('active', button.dataset.inbox === tab);
+    button.querySelector('small').textContent = counts[button.dataset.inbox] || '';
+  });
   $('inboxSave').hidden = true;
   body.replaceChildren();
   if (tab === 'match') msInboxRender(body);
   if (tab === 'words') {
-    const words = Object.entries(readInbox().words).filter(([w]) => /^[a-z]{2,}$/.test(w));
-    body.innerHTML = words.map(([w, item]) => '<div class="oodinbox"><div><b>' + esc(w) +
-      '</b><small>' + (item.ok ? 'Valid' : 'Tidak Valid') + '</small></div><button onclick="inboxWord(this.dataset.word,true)" data-word="' + w +
-      '">' + (item.ok ? 'Tambah' : 'Hapus dari Kamus') + '</button><button class="sm sq" aria-label="Keluarkan dari Inbox" onclick="inboxWord(this.dataset.word,false)" data-word="' + w +
-      '"><span class="ms">close</span></button></div>').join('') || '<div class="status">Inbox kata kosong.</div>';
+    const words = Object.entries(queue.words).filter(([w]) => /^[a-z]{2,}$/.test(w)).sort((a, b) => b[1].ts - a[1].ts || a[0].localeCompare(b[0]));
+    body.innerHTML = words.length ? `<table class="inbox-table"><thead><tr><th>Kata</th><th>Status</th><th colspan="2" class="inbox-actions-heading">Aksi</th></tr></thead><tbody>${words.map(([w, item]) => `<tr>
+      <td><strong>${esc(w)}</strong><small>${msDate(item.ts)}</small></td><td class="${item.ok ? 'valid' : 'invalid'}">${item.ok ? 'Valid' : 'Tidak Valid'}</td>
+      <td class="inbox-cell-action"><button type="button" onclick="inboxWord(this.dataset.word,true)" data-word="${w}">${item.ok ? 'Tambah' : 'Hapus dari Kamus'}</button></td>
+      <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${w} dari Inbox" onclick="inboxWord(this.dataset.word,false)" data-word="${w}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada kata di Inbox.');
     if (Object.keys(SOLVE_INVENTORY).length) {
       const section = document.createElement('details');
+      section.className = 'oodSection inbox-research';
       section.innerHTML = '<summary>Awalan untuk Dicek</summary><div id="researchList"></div>';
       body.append(section);
       researchRender();
     }
   }
   if (tab === 'traps') {
-    const traps = Object.entries(readInbox().traps).filter(([t]) => /^[a-z]{1,7}$/.test(t)).map(([t, item]) =>
+    const traps = Object.entries(queue.traps).filter(([t]) => /^[a-z]{1,7}$/.test(t)).map(([t, item]) =>
       ({ t, tot: startCount(t), ec: endCount(t), n: 1, botStatus: item.ok, sourceTs: item.ts }));
     if (traps.length) {
       oodPrepare([], traps);
       body.append(review);
       $('inboxSave').hidden = false;
-    } else body.innerHTML = '<div class="status">Inbox trap kosong.</div>';
+    } else body.innerHTML = inboxEmpty('Belum ada trap di Inbox.');
   }
   $('inboxModal').style.display = 'flex';
 }
@@ -5005,12 +5102,16 @@ function renderOnlineRec(a, box, suffix = false) {       // cari online & datase
   const total = oodHits.length + all.length;
   if (!embedded) {
     if (ld && !total) { target.className = 'empty'; target.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. ' + (suffix ? 'Mencari di dataset…' : 'Mencari kata di internet &amp; dataset…'); return; }
-    if (!total) { target.className = 'empty'; target.textContent = (suffix || o?.err?.length ? 'Tidak ada kata cocok dari sumber yang bisa diperiksa.' : 'Tidak ada kata cocok, dan internet maupun dataset tidak menemukan kandidat.') + (o?.err?.length ? ' ' + kbFailureText(o) + '.' : ''); return; }
+    if (!total) {
+      target.className = 'empty';
+      target.innerHTML = (suffix || o?.err?.length ? 'Tidak ada kata cocok dari sumber yang bisa diperiksa.' : 'Tidak ada kata cocok, dan internet maupun dataset tidak menemukan kandidat.') + kbFailureNote(o);
+      return;
+    }
     target.className = 'netcol';
   } else {
     if (ld && !total) { target.innerHTML = '<div class="status netld"><span class="netspin"></span> ' + (suffix ? 'Mencari kandidat di dataset…' : 'Mencari kandidat di internet &amp; dataset…') + '</div>'; return; }
     if (!total && suffix) { target.replaceChildren(); return; }
-    if (!total) { target.innerHTML = `<div class="status netld">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di internet maupun dataset.'}${o?.err?.length ? '<div class="source-error">' + esc(kbFailureText(o)) + '</div>' : ''}</div>`; return; }
+    if (!total) { target.innerHTML = `<div class="status netld">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di sumber yang bisa diperiksa.'}${kbFailureNote(o)}</div>`; return; }
   }
   const localRanks = new Map(KB.src.map((source, i) => [source.name, 3 + (i + 1) / (KB.src.length + 1)]));
   const onlineOrder = lsGet('wh_kbonline_order_v1', []);
@@ -5187,11 +5288,11 @@ function kbSourceFailure(o, name, error) {
   o.failure[name] = http ? 'HTTP ' + http[1] : /timeout|timed out|waktu/i.test(message) ? 'waktu tunggu habis' : 'sumber tidak merespons';
 }
 function kbFailureText(o) {
-  const failed = [...new Set(o?.err || [])], limited = failed.filter(name => o.failure?.[name] === 'HTTP 429');
-  const messages = failed.filter(name => !limited.includes(name)).map(name => name +
-    ' gagal dimuat (' + (o.failure?.[name] || 'sumber tidak merespons') + ')');
-  if (limited.length) messages.push(limited.join(', ') + ' membatasi pencarian sementara (HTTP 429)');
-  return messages.join(' · ');
+  return [...new Set(o?.err || [])].map(name => name + ' (' +
+    (o.failure?.[name] || 'tidak merespons') + ')').join(', ');
+}
+function kbFailureNote(o) {
+  return o?.err?.length ? '<div class="source-error" role="status">' + esc(kbFailureText(o)) + '</div>' : '';
 }
 function kbEmptyWhy() {          // daftar kosong: tunjukkan filter mana yang kemungkinan penyebabnya
   const M = MAXLEN[GM], ban = banSet(), q = KB.q.trim().toLowerCase(), single = {}, any = {}; let cand = 0, outLen = 0;
@@ -5261,7 +5362,7 @@ function kbDetail(r) {
     + tabBtnX('rej', 'Tidak Lolos', 'r', 'Tidak lolos penyaring') + tabBtnX('ign', 'Diabaikan', '', 'Sudah kamu abaikan')
     + tabBtnX('drop', 'Dibuang', '', 'Entri bahasa lain di Wiktionary yang dibuang') + `</div>`
     + (o && o.langErr ? '<span class="kpill o" title="Bahasa entri Wiktionary tidak bisa dicek">bahasa ?</span>' : '')
-    + (o && o.err.length ? `<div class="source-error" role="status">${esc(kbFailureText(o))}. Coba lagi atau gunakan sumber lain.</div>` : '');
+    + kbFailureNote(o);
   { const nT = (pills.match(/class="kbt(?: |")/g) || []).length; pills = pills.replace('<div class="kbtabs">', `<div class="kbtabs" data-n="${nT}">`); }
   const have = KB.src.length || o;
   const empty = `<div class="kbno"><span class="ms">${have ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
@@ -5584,6 +5685,11 @@ document.addEventListener('paste', event => {
   if (editing && target.matches('input[type=password]')) return;
   const text = event.clipboardData?.getData('text/plain')?.trim();
   if (!text) return;
+  if (DISCORD_CLIPBOARD_PREFIX.test(text)) {
+    event.preventDefault();
+    try { importDiscordInbox(text); } catch { toast('Format hasil Discord tidak valid.'); }
+    return;
+  }
   const traps = ctParse(text);
   if (traps.length) {
     event.preventDefault();

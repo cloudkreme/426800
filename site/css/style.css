@@ -2561,8 +2561,33 @@ td.tact{height:1px}
 #inboxModal .inbox-tabs>.dbt,#banTabs>button{flex:1;min-width:0;min-height:36px;margin:0;border:0;border-radius:0}
 #inboxModal .inbox-tabs>.dbt+.dbt,#banTabs>button+button{border-left:1px solid var(--line)}
 #inboxBody,.ban-scroll,#adBody,#blBody,#notesList{min-height:0;overflow:auto;overscroll-behavior:contain}
-#inboxBody,.ban-scroll{padding:12px 16px}
-#inboxSave{margin:0 16px 12px}
+#inboxBody{padding:0}
+.ban-scroll{padding:12px 16px}
+#inboxSave{margin:0}
+#inboxSave[hidden]{display:none}
+.inbox-tabs small{color:var(--mute);font-size:inherit;font-weight:400}
+.inbox-empty{display:flex;align-items:center;justify-content:center;gap:8px;padding:24px 16px;text-align:center}
+.inbox-empty>.ms{margin:0}
+.inbox-table{width:100%;border-collapse:collapse;font-size:var(--fs-s)}
+.inbox-table :is(th,td){padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+.inbox-table th{background:var(--bg);color:var(--mute);font-weight:500}
+.inbox-table td>strong,.inbox-table td>small{display:block;overflow-wrap:anywhere}
+.inbox-table td>small{color:var(--mute);margin-top:3px}
+.inbox-table td.valid{color:var(--ok)}
+.inbox-table td.invalid{color:#ff6582}
+.inbox-table .inbox-actions-heading{text-align:center}
+.inbox-table :is(.inbox-cell-action,.inbox-cell-icon){width:1%;padding:0;border-left:1px solid var(--line)}
+.inbox-table .inbox-cell-action>button,.inbox-table .inbox-cell-icon>button{
+  min-height:42px;width:100%;margin:0;border:0;border-radius:0;background:transparent;color:var(--text);font-size:inherit
+}
+.inbox-cell-action>button{min-width:66px;padding-inline:8px}
+.inbox-table .inbox-cell-icon>button{width:42px;padding:0}
+.inbox-table button:hover{background:var(--line)}
+#inboxBody .oodSection{margin:0;border:0;border-radius:0}
+#inboxBody .oodSection>summary{padding:12px 16px}
+#inboxBody .ood-research{padding:12px 16px}
+#inboxBody #researchList{padding:0}
+.inbox-research{border-top:1px solid var(--line)}
 #banHint:empty{display:none}
 #banHint:not(:empty){margin-top:10px}
 #banActsBan{grid-template-columns:repeat(3,44px) minmax(0,1fr)}
@@ -2979,7 +3004,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #wdModal .wdbh{padding-block:0;min-height:38px}
 #wdModal .wdt{align-self:center}
 .kb-existing-empty{border:0!important;background:transparent;margin:0}
-.source-error{flex:1 0 100%;width:100%;box-sizing:border-box;padding:8px 12px;color:var(--warn);line-height:1.4;background:var(--card);border-block:1px solid var(--line)}
+.source-error{flex:1 0 100%;width:100%;box-sizing:border-box;margin-top:6px;color:var(--mute);font-size:var(--fs-xs);line-height:1.45;overflow-wrap:anywhere}
 .bot-summary{display:flex;gap:0;padding:0}
 .bot-summary:not(:empty)>*{flex:1 1 0;margin:0;border:0;border-radius:0;text-align:center;padding:8px 10px;background:transparent}
 .bot-summary:not(:empty)>*+*{border-left:1px solid var(--line)}

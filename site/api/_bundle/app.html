@@ -436,12 +436,12 @@
   <div class="modal md" data-hdr="1">
     <div class="mhead mhd"><b class="mtitle">Inbox</b><button type="button" class="sm sq" onclick="inboxClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="seg inbox-tabs" aria-label="Kategori Inbox">
-      <button class="dbt" data-inbox="words" onclick="inboxOpen('words')">Kata</button>
-      <button class="dbt" data-inbox="match" onclick="inboxOpen('match')">Match</button>
-      <button class="dbt" data-inbox="traps" onclick="inboxOpen('traps')">Trap</button>
+      <button class="dbt" data-inbox="words" onclick="inboxOpen('words')">Kata <small></small></button>
+      <button class="dbt" data-inbox="match" onclick="inboxOpen('match')">Match <small></small></button>
+      <button class="dbt" data-inbox="traps" onclick="inboxOpen('traps')">Trap <small></small></button>
     </div>
     <div id="inboxBody"></div>
-    <button id="inboxSave" type="button" onclick="inboxSave()" hidden>Simpan</button>
+    <div class="bulk-action-row inbox-actions"><button type="button" onclick="inboxPaste()"><span class="ms">content_paste</span> Tempel Hasil Discord</button><button id="inboxSave" class="bt-seen" type="button" onclick="inboxSave()" hidden>Simpan Trap</button></div>
   </div>
 </div>
 <div id="oodReviewHome" hidden><div id="oodReview">
@@ -523,9 +523,9 @@
     </div>
     <div class="bulk-action-row cfoot">
       <button type="button" onclick="undoUsed()" aria-label="Urungkan"><span class="ms">undo</span></button>
-      <label><select id="clnMoveG" class="num gcol" aria-label="Grup tujuan" onchange="if(this.value==='new')cleanMove()"></select></label>
-      <button type="button" id="clnMove" aria-label="Pindahkan trap"><span class="ms">drive_file_move</span></button>
-      <button type="button" id="clnApply" class="bulk-danger" aria-label="Hapus trap"><span class="ms">delete</span></button>
+      <label><select id="clnMoveG" class="num gcol" aria-label="Grup tujuan" onchange="cleanMoveTarget()"></select></label>
+      <button type="button" id="clnMove" onclick="cleanMove()" aria-label="Pindahkan trap"><span class="ms">drive_file_move</span></button>
+      <button type="button" id="clnApply" onclick="cleanApply()" class="bulk-danger" aria-label="Hapus trap"><span class="ms">delete</span></button>
     </div>
     <span id="clnWhere" style="display:none"></span>
   </div>
