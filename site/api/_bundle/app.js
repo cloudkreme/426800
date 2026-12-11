@@ -404,7 +404,7 @@ function renderAds() {
     const c = t === 'a-1' ? AD0C : ADC, m = adMerged(t), i = vis.indexOf(t);
     const pill = `<button type="button" class="adpill${m ? ' on' : ''}" onclick="event.stopPropagation();adMergeTog('${t}')" data-tip="${m ? 'Gabung dengan blok Adaptif lain. Klik untuk memisah.' : 'Kotak sendiri. Klik untuk gabung ke Adaptif teratas.'} Hasil pencarian tetap mengikuti Posisi.">${m ? 'Pisah' : 'Gabung'}</button>`;
     const ud = m ? '' : `<span class="adud"><button type="button" onclick="adMove('${t}',-1)" aria-label="Naik"${i === 0 ? ' disabled' : ''}><span class="ms">keyboard_arrow_up</span></button><button type="button" onclick="adMove('${t}',1)" aria-label="Turun"${i === vis.length - 1 ? ' disabled' : ''}><span class="ms">keyboard_arrow_down</span></button></span>`;
-    return `<div class="adb ab${t.slice(2)}${m ? ' mj' : ''}"${m ? '' : ' draggable="true"'} data-t="${t}" style="--c:${c}">${m ? '' : '<span class="ms">drag_indicator</span>'}<div><b>${AD_NAME[t]}${pill}</b><small>${AD_DESC[t]}</small></div>${ud}</div>`;
+    return `<div class="adb ab${t.slice(2)}${m ? ' mj' : ''}"${m ? '' : ' draggable="true"'} data-t="${t}" style="--c:${c}">${m ? '' : '<span class="ms">drag_indicator</span>'}<div><b>${AD_NAME[t]}</b><small>${AD_DESC[t]}</small></div>${ud}${pill}</div>`;
   };
   const blocks = (mj.length ? `<div class="adjoin" style="--c:${ADC}">${mj.map(blk1).join('')}</div>` : '') + vis.map(blk1).join('');
   b.innerHTML = `<section class="adsx accp" data-acc="ada">${head('Mode Adaptif', 'Trap hampir habis naik ke grup Adaptif.', AD.on, 'adToggle()', 'ada')}
@@ -2535,10 +2535,10 @@ function openOdds() {
   showSettingPanel('oddsModal');
 }
 function closeOdds() { closeSettingsHub(); }
-function settingChoiceTable(name, selected, options, action, label = '') {
+function settingChoiceTable(name, selected, options, action, label = '', unavailable = 'none') {
   return `<div class="choice-table" role="group"${label ? ' aria-label="' + label + '"' : ''}>
     ${options.map(([key, title, detail, sample]) => `<label class="choice-row">
-      <input type="radio" name="${name}" value="${key}"${key === selected ? ' checked' : ''} onchange="${action}">
+      <input type="radio" name="${name}" value="${key}"${key !== 'none' && key === unavailable ? ' disabled' : ''}${key === selected ? ' checked' : ''} onchange="${action}">
       <span><b>${title}</b><small>${detail}</small></span><span class="choice-sample" aria-hidden="true">${sample || ''}</span>
     </label>`).join('')}</div>`;
 }
@@ -2547,7 +2547,7 @@ function infoRowTables(container, name, current, options, action) {
   container.innerHTML = current.map((key, i) => {
     const open = previous.length ? previous[i]?.open : i === 0;
     const label = 'Baris ' + (i + 1);
-    return `<details class="info-row"${open ? ' open' : ''}><summary class="choice-heading">${label}</summary>${settingChoiceTable(name + '-' + i, key, options, action + '(' + i + ',this.value)', label)}</details>`;
+    return `<details class="info-row"${open ? ' open' : ''}><summary class="choice-heading">${label}</summary>${settingChoiceTable(name + '-' + i, key, options, action + '(' + i + ',this.value)', label, current[1 - i])}</details>`;
   }).join('');
 }
 function renderView() {
@@ -6432,13 +6432,13 @@ function arReset() {
 }
 function brAreasRender() {      // peta area baca di layar; info muncul saat kotak di-hover, klik area membuka Scan terakhir; di bawahnya pengaturan dimensi
   const el = $('brAreas'); if (!el) return;
-  const A = BRAREAS; if (!A) { el.innerHTML = '<div class="stt sep brah">Area Dipilih</div><div class="status">Info area belum tersedia — perbarui Bridge ke versi terbaru.</div>'; return; }
+  const A = BRAREAS; if (!A) { el.innerHTML = '<div class="stt sep brah">Area</div><div class="status">Info area belum tersedia — perbarui Bridge ke versi terbaru.</div>'; return; }
   const S = A.screen || { left: 0, top: 0, width: 1920, height: 1080 }, sw = Math.max(3, Math.round(S.width / 260)), pad = Math.round(S.width / 40);
   const tip = (nm, r) => `${nm}\n${r.width} × ${r.height} px\nkiri ${r.left}, atas ${r.top}\nrasio ${(r.width / r.height).toFixed(2)} : 1`;
   const box = (nm, r, col, cls, click) => r ? `<g class="brg ${cls}" data-tip="${esc(tip(nm, r))}" data-tipc="${col}" onclick="${click}"><rect class="vis" x="${r.left - S.left}" y="${r.top - S.top}" width="${r.width}" height="${r.height}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="${sw}"/><rect x="${r.left - S.left - pad}" y="${r.top - S.top - pad}" width="${r.width + pad * 2}" height="${r.height + pad * 2}" fill="transparent"/></g>` : '';
   const dim = r => r ? `${r.width} × ${r.height}` : 'belum dipilih', D = k => arAbs(k, A.screen) || A[k];
-  el.innerHTML = `<div class="stt sep brah">Area Dipilih</div><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${S.width}" height="${S.height}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="${sw}" data-tip="Layar ${S.width} × ${S.height} px" style="pointer-events:stroke"/>${box('Ban', A.ban, '#ffb020', 'ban', "lsOpen('ban')")}${box('Awalan', A.scan, '#3dffb0', 'scan', "lsOpen('scan')")}</svg>
-    <div class="stt sep brah" style="margin-top:14px">Edit Default Area</div><div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="bgl">A···</span><span>Edit Default Awalan<small>${dim(D('scan'))}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">block</span><span>Edit Default Ban<small>${dim(D('ban'))}</small></span></button></div><button type="button" class="brreset" onclick="arReset()"><span class="ms">crop_free</span> Kembalikan Ke Default</button>`;
+  el.innerHTML = `<div class="stt sep brah">Area</div><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${S.width}" height="${S.height}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="${sw}" data-tip="Layar ${S.width} × ${S.height} px" style="pointer-events:stroke"/>${box('Ban', A.ban, '#ffb020', 'ban', "lsOpen('ban')")}${box('Awalan', A.scan, '#3dffb0', 'scan', "lsOpen('scan')")}</svg>
+    <div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="bgl">A···</span><span>Edit Default Awalan<small>${dim(D('scan'))}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">block</span><span>Edit Default Ban<small>${dim(D('ban'))}</small></span></button></div><button type="button" class="brreset" onclick="arReset()"><span class="ms">crop_free</span> Kembalikan Ke Default</button>`;
 }
 function lsOpen(kind) { const A = BRAREAS, img = A && (kind === 'ban' ? A.ban_img : A.scan_img); $('lsSub').textContent = kind === 'ban' ? 'Ban' : 'Awalan'; $('lsBody').innerHTML = img ? `<img alt="Scan terakhir" src="${img}" style="width:100%;max-width:100%;image-rendering:pixelated;object-fit:contain;display:block">` : `<div class="status">${kind === 'ban' ? 'Belum ada scan ban. Scan ban sekali supaya gambarnya tersimpan.' : 'Belum ada scan.'}</div>`; $('lsModal').style.display = 'flex'; }
 function lsClose() { $('lsModal').style.display = 'none'; }
