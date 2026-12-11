@@ -43,7 +43,7 @@
 <div id="presetActionModal" class="scrim" style="display:none;z-index:35" onclick="if(event.target===this)closePresetAction()" onkeydown="if(event.key==='Escape'){event.stopPropagation();closePresetAction()}">
   <form class="modal sm" role="dialog" aria-modal="true" aria-labelledby="presetActionTitle" onsubmit="event.preventDefault();submitPresetAction()">
     <div class="mhead"><b class="mtitle" id="presetActionTitle">Preset</b><button type="button" class="sm sq" id="presetActionClose" onclick="closePresetAction()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <label class="msf" id="presetActionLabel">Nama Preset<input id="presetActionName"></label>
+    <label class="msf" id="presetActionLabel"><span id="presetActionField">Nama Preset</span><input id="presetActionName"></label>
     <p class="status" id="presetActionText" hidden></p>
     <div class="bulk-action-row"><button type="submit" id="presetActionSubmit">Simpan</button></div>
   </form>
@@ -86,6 +86,7 @@
   <div class="tb">
     <select id="presetSel" class="num" onchange="setPreset(this.value)" aria-label="Preset"></select>
     <button type="button" id="btnFind" onclick="findOpen()" title="Cari trap di grup" aria-label="Cari trap di grup"><span class="ms" aria-hidden="true">search</span></button>
+    <button type="button" id="btnTrapUndo" onclick="undoTrapPosition()" title="Kembalikan posisi trap" aria-label="Kembalikan posisi trap" hidden><span class="ms" aria-hidden="true">undo</span></button>
     <button type="button" id="btnNewGrp" onclick="addGroup()" title="Grup Baru" aria-label="Grup Baru"><span class="ms" aria-hidden="true">add</span></button>
     <button type="button" onclick="presetMenu(event)" title="Menu Trap" aria-label="Menu Trap"><span class="ms" aria-hidden="true">more_horiz</span></button>
   </div>
@@ -470,8 +471,8 @@
         <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled><span class="ms">block</span> Blacklist</button>
       </div>
       <div class="bulk-action-row ood-trap-actions ooddst">
-        <label><span>Preset</span><select id="oodPre" class="num" onchange="oodSetPre(this.value)"></select></label>
-        <label><span>Grup</span><select id="oodGrp" class="num gcol" onchange="oodSetGrp(this.value)"></select></label>
+        <label><select id="oodPre" class="num" aria-label="Preset" onchange="oodSetPre(this.value)"></select></label>
+        <label><select id="oodGrp" class="num gcol" aria-label="Grup" onchange="oodSetGrp(this.value)"></select></label>
         <button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" disabled>Tambah ke Grup</button>
       </div>
     </div>
@@ -522,7 +523,7 @@
     </div>
     <div class="bulk-action-row cfoot">
       <button type="button" onclick="undoUsed()" aria-label="Urungkan"><span class="ms">undo</span></button>
-      <label><select id="clnMoveG" class="num gcol" aria-label="Grup tujuan"></select></label>
+      <label><select id="clnMoveG" class="num gcol" aria-label="Grup tujuan" onchange="if(this.value==='new')cleanMove()"></select></label>
       <button type="button" id="clnMove" aria-label="Pindahkan trap"><span class="ms">drive_file_move</span></button>
       <button type="button" id="clnApply" class="bulk-danger" aria-label="Hapus trap"><span class="ms">delete</span></button>
     </div>

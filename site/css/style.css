@@ -2828,11 +2828,11 @@ header .top>#btnPalette .ms{margin:0}
 #cleanModal .cfoot select{width:100%;min-width:0}
 #cleanModal #clnMove,#cleanModal #clnApply,#cleanModal .cfoot>button:first-child{height:44px;width:44px;border-radius:0}
 @container(max-width:470px){
-  #cleanModal :is(.chead,.crow){grid-template-columns:34px minmax(45px,1fr) 55px 52px 44px;column-gap:7px}
+  #cleanModal :is(.chead,.crow){grid-template-columns:34px minmax(45px,1fr) 48px 64px 58px;column-gap:7px}
   #cleanModal .cln-col-r{display:none}
 }
 @container(max-width:340px){
-  #cleanModal :is(.chead,.crow){grid-template-columns:34px minmax(45px,1fr) 55px 44px}
+  #cleanModal :is(.chead,.crow){grid-template-columns:34px minmax(45px,1fr) 48px 58px}
   #cleanModal .cln-col-e{display:none}
 }
 
@@ -2923,6 +2923,14 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #oodTrapPane>.ooddst>label{padding:6px 8px}
 #oodTrapPane>.ooddst select{height:32px;min-width:0}
 #oodTrapPane>.ooddst>#oodTrapAddBtn{border-left:1px solid var(--line)}
+#oodTrapPane .ood-trap-actions>button:not(:first-child){border-left-color:var(--line)}
+#oodTrapPane .ood-trap-table .ood-trap-empty{padding-block:16px;text-align:center;color:var(--mute)}
+#oodTrapPane>.ooddst>label,.cfoot:has(#clnMoveG)>label,#discBulk>.disc-bulk-group{padding:0}
+#oodTrapPane>.ooddst select,#clnMoveG,#discBulk #dbulkG{
+  width:100%;height:100%;min-height:42px;margin:0;padding-inline:11px 30px;
+  border:0!important;border-radius:0;background-color:transparent!important;background-position:right 11px center;box-shadow:none
+}
+#btnTrapUndo[hidden]{display:none}
 #oodTrapTogBtn:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 #oodTrapTogBtn:checked::after{content:''}
 @media(max-width:690px){
@@ -3008,6 +3016,11 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .preset-select-menu>button+button{border-top:1px solid var(--line)}
 #discPreset:disabled{background-image:none}
 #discBulk #dbulkG{background-image:var(--chev)}
+.dtable th button,#cleanModal .cth{min-width:0;white-space:nowrap;overflow:hidden}
+#cleanModal .cth{gap:3px}
+#cleanModal .cth .ms{font-size:13px;margin:0;flex:none}
+#cleanModal .cth .sort-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#disc .dtable th.rn:not(.disc-ratio){min-width:62px}
 #discBulk .bulk-danger,#discBulk>button{white-space:normal}
 
 #disc .dtable .disc-ratio,#disc .dtable .disc-ratio button{text-align:left;justify-content:flex-start}
