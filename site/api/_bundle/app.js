@@ -261,7 +261,12 @@ function confSeen(v) {
 const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, manual: AD.manual, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', player: AD.player || '', off: AD.off || 0, inf: AD.inf !== false, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
 const adMerged = t => t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya)
 function adMergeTog(t) { AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
-const adGi = t => { const r = solvesLeft(t); return r <= 0 || adLast(t) ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };
+const localSolvesLeft = t => Math.max(0, localStartCount(t) - localUsedSolves(t));
+function adSolvesLeft(t) {
+  const rem = solvesLeft(t);
+  return WORDS.length && botCount(t, 'sol') !== undefined ? Math.min(rem, localSolvesLeft(t)) : rem;
+}
+const adGi = t => { const r = adSolvesLeft(t); return r <= 0 || adLast(t) ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };
 // posisi tiap tingkat Adaptif di antara grupmu: nilai k = disisipkan sebelum grup ke-(k+1) (0 = paling atas); bisa diatur di pengaturan Match
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: semua tingkat Adaptif (habis, sisa 1, 2, 3) selalu di atas grup #1, berurutan -4 sampai -1
 // kandidat Adaptif: hanya awalan yang benar-benar pernah muncul (terlihat di scan); trap yang belum pernah spawn tidak ikut
@@ -287,7 +292,7 @@ function adList() {                                  // daftar awalan adaptif, u
   const out = [], LS = adLastSet(), keys = new Set(adKeys(true));
   LS.forEach(t => keys.add(t));
   for (const t of keys) {
-    const rem = solvesLeft(t);
+    const rem = adSolvesLeft(t);
     if (capHit(t) || adDead(t) || rem > adSolveLimit()) continue;
     const ec = endCount(t);
     if (!adEligible(t, rem, ec, AD.manual.includes(t))) continue;
@@ -300,7 +305,7 @@ function adDoneList() {      // trap yang sudah kelempar koinnya (spent >= 2x): 
   if (!AD.on) return [];
   const out = [];
   adDoneSet().forEach(t => {
-    const rem = solvesLeft(t), ec = endCount(t);
+    const rem = adSolvesLeft(t), ec = endCount(t);
     if (adEligible(t, rem, ec)) out.push({ t, ec });
   });
   out.sort((a, b) => b.ec - a.ec || (a.t < b.t ? -1 : 1));
@@ -3401,13 +3406,13 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
   if (!l.length && !done.length && !showEmpty) return '';      // kartu Adaptif pertama tetap tampil walau kosong, supaya posisinya terlihat
   const activeRow = (t, i) => {
     const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t);
-    const bot = botCount(t, 'sol'), local = Math.max(0, localStartCount(t) - localUsedSolves(t));
-    const zero = rem === 0 && !lc;
+    const bot = botCount(t, 'sol'), local = WORDS.length && bot !== undefined ? localSolvesLeft(t) : undefined;
+    const zero = adGi(t) === -1 && !lc;
     const countTip = bot === undefined ? 'Sisa solve' : 'Sisa menurut bot: ' + rem + ' dari ' + bot;
-    return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}${bot !== undefined && rem > local ? ' bot-high' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · ${n}×${lc ? ' · Lempar koin' : ''}">
+    return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}${local !== undefined && rem > local ? ' bot-high' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · ${n}×${lc ? ' · Lempar koin' : ''}">
           <div class="rkb" style="cursor:default">#${i + 1}</div>
           <b class="sn">${t}</b>
-          <span class="rt">${strength(e, rem, tot)}${bot !== undefined ? '<small class="sv bot-local" title="Sisa Solve di Kamus">' + local + '</small>' : ''}<small class="sv${bot !== undefined ? ' bot-total' : ''}" title="${countTip}">${lc ? 0 : rem}</small></span>
+          <span class="rt">${strength(e, rem, tot)}${local !== undefined ? '<small class="sv bot-local" title="Sisa Solve di Kamus">' + local + '</small>' : ''}<small class="sv${bot !== undefined ? ' bot-total' : ''}" title="${countTip}">${lc ? 0 : rem}</small></span>
           <button class="sm"${lc ? ' style="visibility:hidden"' : ''} onclick="adDismiss('${t}')" title="Keluarkan dari Adaptif"><span class="ms">close</span></button>
         </div>`;
   };
@@ -8429,7 +8434,7 @@ function cmdParse(raw) {
     const bodyOffset = lead + trimmed.indexOf(adaptive[2], adaptive[1].length);
     const toks = cmdTokSpans(adaptive[2], bodyOffset, 1, 7);
     const items = [...new Set(toks.map(t => t.w))];
-    const invalid = items.find(t => capHit(t) || adDead(t) || !adEligible(t, solvesLeft(t), endCount(t), true));
+    const invalid = items.find(t => capHit(t) || adDead(t) || !adEligible(t, adSolvesLeft(t), endCount(t), true));
     cmdAddSpans(spans, lead, lead + adaptive[1].length, ADC);
     toks.forEach(t => cmdAddSpans(spans, t.s, t.e, ADC));
     cmdAddSpans(spans, lead + trimmed.length - 'adaptif'.length, lead + trimmed.length, ADC);
