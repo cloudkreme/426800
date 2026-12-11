@@ -264,7 +264,7 @@ def _is_game_active() -> bool:
 def _scan_allowed(from_hotkey):
     if _is_game_active():
         return True
-    if not from_hotkey:
+    if not from_hotkey or DESKTOP:
         broadcast({"type": "toast", "message": "Aktifkan jendela Roblox atau 426800 untuk scan."})
     return False
 
@@ -365,7 +365,7 @@ def _desktop_input_key(raw, nm, ctrl, alt, shift, win):
     peer = _desktop_input_peer
     if not peer or not loop or time.monotonic() >= _desktop_input_until or alt or win:
         return False
-    if ctrl and nm != "a":
+    if ctrl and nm not in ("a", "backspace", "delete"):
         return False
     if not ctrl and not (nm in _EDIT_NAV_NAMES or len(raw) == 1):
         return False
@@ -384,6 +384,11 @@ def _desktop_input_key(raw, nm, ctrl, alt, shift, win):
         return False
     if not u32.GetCursorPos(ctypes.byref(cursor)) or u32.GetAncestor(u32.WindowFromPoint(cursor), 2) != _desktop_app_hwnd:
         return False
+    if not (hk_paused or ctrl or shift):
+        for action in ("scan", "scan_ban"):
+            if nm and nm == HOTKEYS.get(action):
+                _fire(_action_fn(action), action)
+                return True
     _desktop_input_until = time.monotonic() + 45
     if nm == "esc":
         _desktop_input_peer = None
@@ -397,7 +402,11 @@ def _cmd_key_hook(event):
     """Relay keyboard input to the palette or a selected desktop field."""
     sc = getattr(event, "scan_code", 0) or 0
     raw = getattr(event, "name", None) or ""
-    nm = raw.lower()
+    nm = raw.strip().lower()
+    if nm in ("back space", "back-space", "bs") or (not nm and sc == 14):
+        raw = nm = "backspace"
+    elif nm == "del" or (not nm and sc == 83):
+        raw = nm = "delete"
     if nm in _MOD_KEY_NAMES:
         return True
     if event.event_type == "up":
@@ -1452,8 +1461,7 @@ def do_scan(from_hotkey=False):
                             break
                 if not found:
                     log("i", "Abaikan scan: kotak awalan game tidak terdeteksi")
-                    if not from_hotkey:
-                        broadcast({"type": "toast", "message": "Kotak awalan game tidak terdeteksi"})
+                    broadcast({"type": "toast", "message": "Kotak awalan game tidak terdeteksi. Periksa area OCR."})
                     return
             broadcast({"type": "scanning", "what": "ocr"})
             now = time.time()

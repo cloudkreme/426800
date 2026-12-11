@@ -1,1 +1,1 @@
-["Kolom yang dipilih menerima ketikan saat Klik Tanpa Pindah Fokus aktif.","Bridge memeriksa jendela aktif untuk baca ulang OCR juga."]
+["Backspace dan Delete langsung menghapus teks di kolom yang dipilih.","Pintasan scan tombol tunggal tetap berjalan saat kolom dipilih. Bridge memberi pesan saat jendela atau area OCR tidak cocok."]

@@ -7215,24 +7215,33 @@ function desktopInputKey(message) {
   const keys = { enter: 'Enter', esc: 'Escape', backspace: 'Backspace', delete: 'Delete',
     left: 'ArrowLeft', right: 'ArrowRight', home: 'Home', end: 'End', up: 'ArrowUp', down: 'ArrowDown', space: ' ' };
   const key = keys[lower] || (message.shift ? raw.toUpperCase() : raw);
+  let start = field.selectionStart, end = field.selectionEnd;
+  if (key === 'Backspace' || key === 'Delete') {
+    if (start === end && key === 'Backspace') {
+      start = message.ctrl ? start - (field.value.slice(0, start).match(/\S*\s*$/)?.[0].length || 0) : Math.max(0, start - 1);
+    } else if (start === end) {
+      end = message.ctrl ? end + (field.value.slice(end).match(/^\s*\S*/)?.[0].length || 0) : Math.min(field.value.length, end + 1);
+    }
+    if (start !== end) {
+      field.setRangeText('', start, end, 'start');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return;
+  }
   const handled = !field.dispatchEvent(new KeyboardEvent('keydown', {
     key, ctrlKey: message.ctrl, shiftKey: message.shift, bubbles: true, cancelable: true
   }));
   if (key === 'Escape') { setDesktopInput(null); field.blur(); return; }
   if (handled || !field.isConnected) return;
   if (message.ctrl) { if (lower === 'a') field.select(); return; }
-  let start = field.selectionStart, end = field.selectionEnd, value = key;
+  let value = key;
   if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) {
     const position = key === 'Home' ? 0 : key === 'End' ? field.value.length :
       key === 'ArrowLeft' ? Math.max(0, start - Number(start === end)) : Math.min(field.value.length, end + Number(start === end));
     field.setSelectionRange(position, position);
     return;
   }
-  if (key === 'Backspace' || key === 'Delete') {
-    if (start === end && key === 'Backspace') start = Math.max(0, start - 1);
-    else if (start === end) end = Math.min(field.value.length, end + 1);
-    value = '';
-  } else if (key === 'Enter' && field.tagName === 'TEXTAREA') value = '\n';
+  if (key === 'Enter' && field.tagName === 'TEXTAREA') value = '\n';
   else if (key.length !== 1) return;
   if (field.maxLength >= 0 && field.value.length - (end - start) + value.length > field.maxLength) return;
   field.setRangeText(value, start, end, 'end');
