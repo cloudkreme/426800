@@ -472,8 +472,6 @@ button.sm{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 #gmDrop{display:none;align-items:center;gap:2px;border-color:#ffcc44;color:#ffcc44;background:rgba(255,204,68,.1)}#gmDrop.bru{border-color:#ff5f7e;color:#ff5f7e;background:rgba(255,95,126,.1)}#gmDrop{padding:0 4px 0 10px!important;gap:0!important;height:30px;box-sizing:border-box}#gmDrop .ms,header #modeSel .ms{font-size:18px;margin:0!important}
 #gmSeg{display:none!important}#gmDrop{display:inline-flex}
 @media (max-width:640px){header .top{gap:4px}header .top button{padding:6px 8px}}
-header .top .ic2{display:none}
-@media (max-width:560px){header .top .bt{display:none}header .top .ic2{display:inline-block}#btnAddWord,#btnAddTrap{padding:0 8px;gap:0}}
 header #gmNormal.active{color:#ffcc44}
 header #gmBrutal.active{color:#ff5f7e}
 /* tanpa panah naik-turun bawaan di kolom angka */
@@ -917,7 +915,6 @@ main{padding-top:var(--mpt)}
 .bltab th.sel input,.bltab td.sel input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;border:none;border-radius:0;background:transparent;cursor:pointer}
 .bltab th.sel input:checked,.bltab td.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 .bltab th.sel input:checked::after,.bltab td.sel input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
-#blBar{position:sticky;bottom:0;z-index:7}#blBar:empty{display:none}
 body.v-disc header .row.top{border-bottom:none;margin-bottom:0}
 .dsticky.stuck{border-radius:0;box-shadow:0 -14px 22px -10px rgba(0,0,0,.85)}
 .dbselbar button,#dbDelSel{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1}.dbselbar button .ms,#dbDelSel .ms{margin:0;font-size:17px}
@@ -962,7 +959,6 @@ button:disabled,[disabled],.gbtn:disabled,.kbbtn:disabled{cursor:default}
 .w.g.at2{box-shadow:0 4px 16px color-mix(in srgb,color-mix(in srgb,var(--gc) 72%,#6b3fa0) 32%,transparent)}
 .kbpills .kpill{display:inline-flex;align-items:center;gap:4px;line-height:1.3}.kbpills .kpill .ms{font-size:13px;width:auto;height:13px;margin:0;line-height:13px;vertical-align:baseline}
 header .top>button,header .top #ocrSeg .bridge,header .top #gmDrop{height:32px!important;min-height:32px;box-sizing:border-box}
-header .top>#btnAddWord,header .top>#btnAddTrap{display:inline-flex;align-items:center;justify-content:center}
 .dtools .seg{flex:1}.dtools .dbt{flex:1;justify-content:center}
 .dsrch{display:flex;gap:10px;align-items:center;padding:0;border:0;flex:2 1 260px;min-width:0}
 .dsticky{border-top:1px solid var(--line)}
@@ -1263,7 +1259,6 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #banPred .pp{font-weight:500;font-size:11px;padding:1px 7px;border-radius:var(--r-m);text-transform:lowercase;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);color:var(--text)}
 #banPred .pp small{color:var(--mute);font-weight:500;margin-left:3px;text-transform:none}
 .irow .rsic{margin-left:auto;align-self:center;display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}
-#setModal > div > div:first-child > button.sq:last-child{order:2}
 .dlg{border:1px solid var(--line);border-radius:var(--r-m);padding:10px 12px;background:var(--bg)}
 .dlh{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:13px}
 .dlh b{font-size:16px;font-weight:500}
@@ -1558,8 +1553,6 @@ details.nr .w{margin-top:6px}
 #msdTbl tr.editing td{background:color-mix(in srgb,#fbbf24 8%,transparent)}
 .msplk{all:unset;cursor:pointer;color:var(--mute);font-size:12px;text-decoration:underline dotted}.msplk:hover{color:var(--text)}
 
-.msbulk{position:sticky;bottom:0;z-index:6;margin:12px -16px 0;padding:10px 16px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 24px rgba(0,0,0,.5)}
-.msbulk button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;color:#ff5f7e;border-color:#ff5f7e}
 
 .adb small.adws{text-overflow:clip}
 
@@ -1585,9 +1578,6 @@ details.nr .w{margin-top:6px}
 .osec{padding:14px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 
 /* bilah hapus massal: kotak melayang di atas isi, mengikuti tinggi area gulir popup */
-#adBody .msbulk{position:sticky;bottom:12px;z-index:6;display:flex;align-items:stretch;gap:0;margin:12px 0 0;padding:0;border:1px solid #ff5f7e;border-radius:var(--r-m);background:var(--card);overflow:hidden;box-shadow:0 -10px 24px rgba(0,0,0,.6),0 6px 20px rgba(0,0,0,.5)}
-#adBody .msbulk .msbn2{flex:1;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--mute)}
-#adBody .msbulk .labcell{width:auto;min-height:46px;gap:6px;border:0;border-left:1px solid #ff5f7e;color:#ff5f7e;border-radius:0;background:transparent}#adBody .msbulk .labcell:hover{background:color-mix(in srgb,#ff5f7e 14%,transparent)}
 
 /* ===== tabel urutan scan: teks biasa, garis pemisah setelah nomor ===== */
 #msdTbl td.n,#msdTbl th.n{border-right:1px solid var(--line);text-align:center;padding:0 4px}
@@ -1623,7 +1613,7 @@ details.nr .w{margin-top:6px}
 
 /* kotak melayang: tidak menambah tinggi popup (kotak sendiri setinggi 0, isinya menumpuk di atas konten) */
 .fltz{position:sticky;bottom:12px;height:0;z-index:8}.fltz>.fltb{position:absolute;left:0;right:0;bottom:0}
-#adBody .fltb>.msbulk,.fltb>.labtray{position:static!important;margin:0!important}
+.fltb>.labtray{position:static!important;margin:0!important}
 #oddsTray{position:sticky;bottom:12px;height:0;z-index:6;margin:0 12px}.otray{position:absolute!important;left:0;right:0;bottom:0;margin:0!important}
 
 /* ===== tabel urutan scan v6: teks biasa, isian tanpa kotak ===== */
@@ -1842,9 +1832,6 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 .accp.open>.adsh2 .chev{transform:rotate(180deg)}
 .accp .adsh2{align-items:center}
 
-#adBody .msbulk{border-color:var(--mute)}
-#adBody .msbulk .labcell{border-left-color:var(--mute);color:var(--text)}#adBody .msbulk .labcell:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}
-#adBody .msbulk .labcell.del{color:#ff5f7e}#adBody .msbulk .labcell.del:hover{background:color-mix(in srgb,#ff5f7e 14%,transparent)}
 
 .kbmode{flex:none;display:inline-flex}.kbmode .dbt{white-space:nowrap}.kbmode .dbt b{margin-left:4px;font-weight:400;opacity:.8}
 
@@ -1948,7 +1935,6 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 #dlBtn:disabled{opacity:.45;cursor:default}
 /* penyeragaman tinggi kontrol sejajar */
 .modal .row > button:not(.sq):not(.sm):not(.dbt):not(.gbtn):not(.splitb){min-height:34px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
-#banActsBan > button{height:34px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 #dbpage .dhead > button{height:36px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .dbtools .dbsrch{height:36px}
 .dbtools .dbsrch #dbMode,.dbtools .dbsrch input[type=search],.dbtools #dbSortBtn{height:36px;padding-top:0;padding-bottom:0;box-sizing:border-box}
@@ -2115,7 +2101,6 @@ td.tact{height:1px}
 .scrim .modal :is(.mhd,.mhead,.mtitle) > button:is(.sq,[aria-label="Tutup"],[aria-label="Kembali"]){width:44px;flex:none}
 .scrim .modal :is(.mhd,.mhead,.mtitle) > button:is(.sq,.hb,[aria-label="Tutup"],[aria-label="Kembali"]):hover{background:var(--bg);color:var(--text)}
 .scrim .modal :is(.mhd,.mhead,.mtitle) > button:is(.on,.active){color:var(--ok)}
-#setModal .mhd{align-items:center}
 #setModal .mhd > button{align-self:stretch}
 #setModal .menu{gap:0;border-block:1px solid var(--line);border-inline:0;border-radius:0;overflow:hidden}
 #setModal .menu .mrow{min-width:0;border:0;border-radius:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -2132,10 +2117,8 @@ td.tact{height:1px}
 #adminInviteBtn{margin-left:auto}
 #adminInviteBtn.copied{color:var(--ok)}
 #adModal .modal{gap:0}
-#adTop{gap:0;margin:0 -16px;border-bottom:1px solid var(--line)}
+#adTop{gap:0;margin:0;border-bottom:1px solid var(--line)}
 #adTop .seg{min-width:0;border:0;border-radius:0}
-#adTop :is(.dbt,.adic){border:0;border-right:1px solid var(--line);border-radius:0;min-height:42px}
-#adTop .adic{border-right:0}
 #adBody{padding-top:12px}
 #adBody .msban{position:relative;flex:none}
 .ms-filter-overlay{position:absolute;z-index:6;top:100%;left:0;right:0;max-height:min(44dvh,365px);overflow:auto;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 22px #0009}
@@ -2223,8 +2206,6 @@ td.tact{height:1px}
 #clnFilters .azacc{padding-inline:16px}
 #cleanModal #cleanDropEmpty{width:auto;font-size:12px}
 #adModal .modal{--match-cell:46px}
-#adModal .modal>.mhead{margin-inline:-16px;padding-left:16px}
-#adModal .modal>.mhead>button.sq,#adTop .adic{width:var(--match-cell);min-width:var(--match-cell);min-height:var(--match-cell);padding:0}
 #msdModal .ms-detail-head{padding-left:0!important;min-height:42px}
 #msdModal .ms-detail-head>button.sq{width:42px;min-width:42px;min-height:42px;padding:0;border-left-color:var(--line)}
 #msdModal .ms-detail-head>button:first-child{border-left:0;border-right:1px solid var(--line)}
@@ -2249,7 +2230,6 @@ td.tact{height:1px}
 
 /* Keep tab dividers neutral and show selection along the bottom edge. */
 :is(.dbt,.tab).active,.atab button.on,.gtabs button.on,#gmSeg button.active{border-color:var(--line);box-shadow:inset 0 -2px var(--ok)}
-#adTop .dbt.active{border-color:var(--line)}
 #oddsTabs .dbt.active{box-shadow:inset 0 -2px var(--tc)}
 #gmSeg button.active,#msRes .dbt:is(.r,.u).active,#msFirst .dbt.u.active,.kbt.on{box-shadow:inset 0 -2px currentColor}
 #oddsTabs .dbt:last-child{border-right:0}
@@ -2276,14 +2256,9 @@ td.tact{height:1px}
 .info-row>.choice-table{border:0;border-top:1px solid var(--line);border-radius:0}
 .choice-sample .rp{gap:4px}
 
-#setModal .mg:has(+.mg){margin-bottom:-12px}
-#setModal .modal>.mtitle>#updRow{padding-inline:16px}
 #cleanModal .modal{gap:0}
 #cleanModal .mhead #cleanDropEmpty{padding-inline:18px}
 #cleanModal .mhead{border-bottom:1px solid var(--line)}
-#adModal .modal>.mhead>button.sq,#adTop .adic{box-sizing:border-box;flex:0 0 var(--match-cell);width:var(--match-cell)}
-#adTop .dbt+.dbt{box-shadow:inset 1px 0 var(--line)}
-#adTop .dbt.active{box-shadow:inset 1px 0 var(--line),inset 0 -2px var(--ok)}
 #msprModal .modal>.ms-profile-head{padding:0!important;gap:0}
 #adminTabs{margin:-12px -16px 0;border-bottom:1px solid var(--line)}
 #adminTabs button{margin:0;border:0;border-radius:0;min-height:40px}
@@ -2385,7 +2360,6 @@ td.tact{height:1px}
 #discModal .disc-modal{width:min(920px,100%)}
 #dbpage .dbgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 #setModal>.modal:has(>.mg:last-child){padding-bottom:0}
-#setModal .modal>.mtitle>#updRow{padding:0 12px;gap:6px}
 #notesModal .noteadd{gap:0}
 #notesModal .noteadd input{border-radius:var(--r-s) 0 0 var(--r-s)}
 #notesModal .noteadd button{width:36px;padding:0;justify-content:center;border-left:0;border-radius:0 var(--r-s) var(--r-s) 0;color:var(--ok)}
@@ -2396,11 +2370,6 @@ td.tact{height:1px}
 .notes-table td{vertical-align:top}
 .notes-table .note-select{width:32px;text-align:center}
 .notes-table .note-select input{margin:2px 0 0;accent-color:var(--ok)}
-#notesModal .notefoot{margin:0 -16px -16px;gap:0;border-top:1px solid var(--line)}
-#notesModal .notefoot>button{flex:1;border:0!important;border-radius:0;min-height:36px}
-#notesModal .notefoot>button+button{border-left:1px solid var(--line)!important}
-#inboxModal .inbox-tabs{margin-inline:-16px;border:0;border-radius:0;border-block:1px solid var(--line)}
-#inboxModal .inbox-tabs>button{border-radius:0}
 #brAreas .brah:has(button){display:flex;align-items:center;justify-content:space-between;gap:8px}
 #brAreas .brah>button{font-size:var(--fs-s)}
 .settings-content #viewModal #adsBody>.adsx:has(>.choice-row){padding-block:0}
@@ -2517,10 +2486,91 @@ td.tact{height:1px}
 .bl-add-row>button.sq{width:38px;padding:0}
 .bl-add-row .ms{margin:0}
 #blModal :is(.blt,#blList){margin-block:12px}
-#blBar{background:var(--card)}
-.bl-bulk-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
-.bl-bulk-row>button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;margin:0;padding:4px;border:0;border-radius:0;color:var(--mute);font-size:var(--fs-s)}
-.bl-bulk-row>button+button{border-left:1px solid var(--line)}
-.bl-bulk-row>button.bt-seen{color:var(--ok)}
-.bl-bulk-row .ms{margin:0}
 .bl-bulk-count{color:var(--mute);font-weight:var(--fw-n);font-variant-numeric:tabular-nums}
+
+/* Use one divider between adjacent rows, with the scroll area above the footer. */
+#inboxModal>.modal,#adModal>.modal,#notesModal>.modal,#blModal>.modal,#banModal>.modal{overflow:hidden;gap:0;padding:0}
+:is(#inboxModal,#adModal,#notesModal,#banModal)>.modal>.mhead{padding-left:14px}
+#inboxModal .inbox-tabs,#banTabs{display:flex;flex:none;width:100%;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#inboxModal .inbox-tabs>.dbt,#banTabs>button{flex:1;min-width:0;min-height:36px;margin:0;border:0;border-radius:0}
+#inboxModal .inbox-tabs>.dbt+.dbt,#banTabs>button+button{border-left:1px solid var(--line)}
+#inboxBody,.ban-scroll,#adBody,#blBody,#notesList{min-height:0;overflow:auto;overscroll-behavior:contain}
+#inboxBody,.ban-scroll{padding:12px 16px}
+#inboxSave{margin:0 16px 12px}
+#banHint:empty{display:none}
+#banHint:not(:empty){margin-top:10px}
+#banActsBan{grid-template-columns:repeat(3,44px) minmax(0,1fr)}
+#banActsBan>button:nth-child(-n+3){width:44px}
+#banActsDef{grid-template-columns:minmax(0,1fr)}
+
+#setModal>.modal{width:min(380px,100%);padding:0;gap:0}
+#setModal .mhead{padding-left:14px}
+#setModal .mg,#setModal .mg+.mg{margin:0;border:0;padding:0}
+#setModal .mgh{padding:9px 14px;margin:0}
+#setModal .menu{border-bottom:0}
+#setModal .mg+.mg>.mgh{border-top:1px solid var(--line)}
+#setModal #updRow{padding-inline:12px}
+#setModal .download-label{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#setModal .download-label .ms{margin:0}
+
+#adModal>.modal>.mhead{padding-left:12px}
+#adModal .mhead>.mtitle .ms{margin:0}
+#adModal .modal .match-action{box-sizing:border-box;flex:0 0 var(--match-cell);width:var(--match-cell);min-width:var(--match-cell);height:var(--match-cell);min-height:var(--match-cell);padding:0;margin:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
+#adTop .dbt{margin:0;min-width:0;padding-inline:4px;border:0;border-radius:0}
+#adTop .dbt+.dbt{border-left:1px solid var(--line)}
+#adBody{display:flex;flex-direction:column;gap:12px;margin:0;padding:12px 16px 0}
+#adBody>.mslist{margin-inline:-16px}
+#adBody .mslt{border:0;border-radius:0}
+#adBody:not(.match-archive){padding-bottom:12px}
+
+#blModal .blstk{top:0}
+.bulk-action-row{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;flex:none;min-width:0;border-top:1px solid var(--line);background:var(--card)}
+.bulk-action-row:empty{display:none}
+.bulk-action-row>*{min-width:0;margin:0}
+.bulk-action-row>button,.bulk-action-row>label,.bulk-selection-count{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:5px 8px;border:0;border-radius:0;background:transparent;color:var(--mute);font-size:var(--fs-s);text-align:center}
+.bulk-action-row>*+*{border-left:1px solid var(--line)}
+.bulk-action-row>button .ms{margin:0}
+.bulk-action-row>button:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text)}
+.bulk-action-row>button:is(.bt-seen,.bt-seen:hover){color:var(--ok)}
+.bulk-action-row>button.bulk-danger{color:#ff5f7e}
+#discBulk{grid-template-columns:minmax(0,1.8fr)}
+#discBulk>.disc-bulk-group>span{white-space:nowrap}
+#discBulk>.disc-bulk-group>select{width:auto;flex:1;min-width:0}
+@media(max-width:520px){
+  #discBulk{display:flex;flex-wrap:wrap}
+  #discBulk:empty{display:none}
+  #discBulk>.disc-bulk-group{flex:1 0 100%;border-bottom:1px solid var(--line)}
+  #discBulk>button{flex:1}
+  #discBulk>.disc-bulk-group+button{border-left:0}
+}
+
+#notesModal>.modal{max-height:min(88dvh,720px)}
+#notesModal .noteadd,#notesModal .notetools{flex:none}
+#notesModal .noteadd{border-bottom:1px solid var(--line)}
+#notesModal .noteadd input,#notesModal .noteadd button{border:0;border-radius:0;min-height:38px}
+#notesModal .noteadd input{padding-inline:14px}
+#notesModal .noteadd button{width:42px;border-left:1px solid var(--line)}
+#notesModal .notetools{position:relative;z-index:2}
+#notesModal .notefil{flex-wrap:nowrap;gap:8px;padding:8px 14px}
+#notesModal .notefil input[type=search]{min-width:0}
+#notesModal .note-filter-panel{border:0;border-radius:0;border-block:1px solid var(--line);overflow:visible}
+#notesModal .note-filter-panel>summary{padding-inline:14px}
+#notesModal .note-filter-panel>.dfilters{position:absolute;inset:100% 0 auto;z-index:8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 14px;gap:8px;background:var(--card);border:0;border-bottom:1px solid var(--line);box-shadow:0 10px 18px #0008}
+#notesModal .note-filter-panel:not([open])>.dfilters{display:none}
+#notesModal .note-filter-panel>summary .ch{transition:transform .15s}
+#notesModal .note-filter-panel[open]>summary .ch{transform:rotate(180deg)}
+#notesList{padding:0;max-height:none}
+#notesModal .notes-table{border:0}
+#notesModal .notes-table thead th{position:sticky;top:0;z-index:1}
+#notesModal .notes-table tbody tr:last-child td{border-bottom:0}
+#notesModal .note-action-title,#notesModal .note-action-cell{padding-right:2px}
+#notesModal .note-action-cell{padding-left:0;width:1%;white-space:nowrap}
+#notesModal .noteacts{justify-content:flex-end;flex-wrap:nowrap}
+#notesModal .notefoot{gap:0;padding:0}
+#notesModal .notefoot>:not([style*="display:none"]){width:100%}
+#notesModal .notefoot>button[style*="display:none"]+button{border-left:0}
+
+header .top>#btnPalette{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;white-space:nowrap}
+header .top>#btnPalette .ms{margin:0}
+#adBody>.mslist>.status{padding-inline:16px}
+#banActsBan>button.bulk-danger .ms{color:var(--mute)}
