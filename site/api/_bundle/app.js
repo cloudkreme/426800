@@ -4724,7 +4724,11 @@ function researchRemove(t) { delete SOLVE_INVENTORY[t]; lsSet('wh_solve_inventor
 function researchFind(t) { inboxClose(false); setView('search'); setMode('start'); $('a').value = t; search(); }
 const DISCORD_INBOX_KEY = 'wh_discord_inbox_v1';
 const DISCORD_CLIPBOARD_PREFIX = /^426800 DISCORD\r?\n/;
-const discordReview = { words:new Map(), traps:new Map() };
+const discordReview = { words:new Map(), traps:new Map(), group:'' };
+const discordReviewSections = { words:'discordWord', traps:'discordTrap' };
+const discordReviewViews = { words:{ page:0, rows:[], count:0 }, traps:{ page:0, rows:[], count:0 } };
+const discordReviewPageSize = 100;
+const discordResultLabels = { valid:'Valid', invalid:'Tidak Valid', unchecked:'Belum Dicek', existing:'Sudah Ada' };
 function reviewDiscordPayload(text) {
   if (typeof text !== 'string' || !DISCORD_CLIPBOARD_PREFIX.test(text)) return null;
   if (text.length > 2_000_000) throw new Error('Hasil Discord terlalu besar.');
@@ -4740,6 +4744,11 @@ function reviewDiscordPayload(text) {
   if (!dialog.open) {
     discordReview.words.clear();
     discordReview.traps.clear();
+    discordReview.group = '';
+    for (const [kind, section] of Object.entries(discordReviewSections)) {
+      $(section + 'Filter').reset();
+      discordReviewViews[kind].page = 0;
+    }
     discordReviewStatus('');
   }
   const previousTraps = new Set(discordReview.traps.keys());
@@ -4776,51 +4785,138 @@ function reviewDiscordPayload(text) {
   }
   return { ts: payload.ts, words: words.size, traps: traps.size };
 }
+function discordResultStatus(kind, key, row, grouped) {
+  const existing = kind === 'words' ? row.ok && WSET.has(key) :
+    row.ok === false ? BL.has(key) : !BL.has(key) && (VALIDM.has(key) || grouped.has(key));
+  return existing ? 'existing' : row.ok === true ? 'valid' : row.ok === false ? 'invalid' : 'unchecked';
+}
+function discordResetFilter(kind) {
+  $(discordReviewSections[kind] + 'Filter').reset();
+  discordFilterChanged(kind);
+}
+function discordFilterChanged(kind) {
+  discordReviewViews[kind].page = 0;
+  discordRenderSection(kind);
+  $(discordReviewSections[kind] + 'List').scrollTop = 0;
+  discordUpdateQueue();
+}
+function discordRenderSection(kind) {
+  const prefix = discordReviewSections[kind], source = discordReview[kind], view = discordReviewViews[kind];
+  const section = $(prefix + 'Section'), filter = $(prefix + 'Filter').elements;
+  section.hidden = !source.size;
+  if (!source.size) section.open = false;
+  $(prefix + 'Title').textContent = (kind === 'words' ? 'Kata' : 'Trap') + ' (' + source.size.toLocaleString('id-ID') + ')';
+  const grouped = kind === 'traps' ? new Set(GROUPS.flatMap(group => group.suffixes)) : null;
+  const buckets = { valid:[], invalid:[], unchecked:[], existing:[] };
+  const status = filter.status.value;
+  const length = filter.namedItem('length')?.valueAsNumber;
+  const ranges = kind === 'traps' ? [
+    ['sol', filter.solveMin.valueAsNumber, filter.solveMax.valueAsNumber],
+    ['trig', filter.triggerMin.valueAsNumber, filter.triggerMax.valueAsNumber]
+  ] : [];
+  for (const [key, row] of source) {
+    const type = discordResultStatus(kind, key, row, grouped);
+    if (status && status !== type) continue;
+    if (Number.isFinite(length) && key.length !== length) continue;
+    if (ranges.some(([field, min, max]) =>
+      (Number.isFinite(min) && !(row[field] >= min)) || (Number.isFinite(max) && !(row[field] <= max)))) continue;
+    buckets[type].push({ key, row, type });
+  }
+  view.rows = buckets.valid.concat(buckets.invalid, buckets.unchecked, buckets.existing);
+  view.count = view.rows.reduce((count, entry) => count + Number(entry.row.selected), 0);
+  discordRenderPage(kind);
+}
+function discordRenderPage(kind) {
+  const prefix = discordReviewSections[kind], view = discordReviewViews[kind];
+  const list = $(prefix + 'List'), pager = $(prefix + 'Pager'), word = kind === 'words';
+  const pages = Math.max(1, Math.ceil(view.rows.length / discordReviewPageSize));
+  view.page = Math.max(0, Math.min(view.page, pages - 1));
+  const start = view.page * discordReviewPageSize;
+  const rows = view.rows.slice(start, start + discordReviewPageSize);
+  list.innerHTML = !rows.length ? '<div class="inbox-empty status">Tidak ada hasil yang cocok.</div>' :
+    `<table class="bltab inbox-table"><thead><tr><th class="sel"><input type="checkbox" aria-label="Pilih semua hasil yang cocok" onchange="discordSelectAll('${kind}',this.checked)"></th>
+    <th>${word ? 'Kata' : 'Trap'}</th>${word ? '' : '<th class="discord-metric">Solve</th><th class="discord-metric">Trigger</th>'}<th class="discord-result-status">Status</th></tr></thead><tbody>` +
+    rows.map(({ key, row, type }) => `<tr class="${type}"><td class="sel"><input type="checkbox" aria-label="Pilih ${key}" ${row.selected ? 'checked' : ''} onchange="discordSelect('${kind}','${key}',this.checked)"></td>
+      <td><strong>${key}</strong></td>${word ? '' : `<td class="discord-metric">${row.sol ?? '–'}</td><td class="discord-metric">${row.trig ?? '–'}</td>`}
+      <td class="discord-result-status ${type}">${discordResultLabels[type]}</td></tr>`).join('') + '</tbody></table>';
+  pager.hidden = pages <= 1;
+  pager.innerHTML = pages > 1 ? `<button type="button" class="sm" aria-label="Halaman sebelumnya" onclick="discordPage('${kind}',-1)" ${view.page === 0 ? 'disabled' : ''}><span class="ms">chevron_left</span></button>
+    <span>${view.page + 1} / ${pages}</span><button type="button" class="sm" aria-label="Halaman berikutnya" onclick="discordPage('${kind}',1)" ${view.page + 1 === pages ? 'disabled' : ''}><span class="ms">chevron_right</span></button>` : '';
+  discordUpdateSelection(kind);
+}
+function discordPage(kind, step) {
+  discordReviewViews[kind].page += step;
+  discordRenderPage(kind);
+  $(discordReviewSections[kind] + 'List').scrollTop = 0;
+}
+function discordUpdateSelection(kind) {
+  const prefix = discordReviewSections[kind], view = discordReviewViews[kind];
+  $(prefix + 'Count').textContent = `${view.rows.length.toLocaleString('id-ID')} hasil · ${view.count.toLocaleString('id-ID')} dipilih`;
+  const header = $(prefix + 'List').querySelector('thead input');
+  if (header) {
+    header.checked = view.count === view.rows.length;
+    header.indeterminate = view.count > 0 && !header.checked;
+  }
+}
+function discordUpdateQueue() {
+  $('discordQueue').disabled = !Object.values(discordReviewViews).some(view => view.count > 0);
+}
 function renderDiscordReview() {
+  discordRenderSection('words');
+  discordRenderSection('traps');
   const { words, traps } = discordReview;
-  const renderSection = (kind, rows, headers, cells) => {
-    const word = kind === 'words', section = word ? 'discordWord' : 'discordTrap';
-    $(section + 'Section').hidden = !rows.size;
-    if (!rows.size) $(section + 'Section').open = false;
-    $(section + 'Title').textContent = (word ? 'Kata' : 'Trap') + ' (' + rows.size + ')';
-    $(section + 'List').innerHTML = '<table class="bltab inbox-table"><thead><tr><th class="sel"><input type="checkbox" aria-label="Pilih semua" ' +
-      (rows.size && [...rows.values()].every(row => row.selected) ? 'checked' : '') + ' onchange="discordSelectAll(\'' + kind + '\',this.checked)"></th>' +
-      headers.map(label => '<th>' + label + '</th>').join('') + '</tr></thead><tbody>' +
-      [...rows].map(([key, row]) => '<tr><td class="sel"><input type="checkbox" aria-label="Pilih ' + key + '" ' +
-        (row.selected ? 'checked' : '') + ' onchange="discordSelect(\'' + kind + '\',\'' + key + '\',this.checked)"></td>' +
-        '<td><strong>' + key + '</strong></td>' + cells(key, row) + '</tr>').join('') + '</tbody></table>';
-  };
-  const status = (row, existing = false) => '<td class="' + (row.ok === false ? 'invalid' : row.ok ? 'valid' : '') + '">' +
-    (row.ok === false ? 'Tidak Valid' : existing ? 'Sudah Ada' : row.ok ? 'Valid' : 'Belum Dicek') + '</td>';
-  renderSection('words', words, ['Kata', 'Status'], (word, row) => status(row, row.ok && WSET.has(word)));
-  renderSection('traps', traps, ['Trap', 'Solve', 'Trigger', 'Status'], (_key, row) =>
-    '<td>' + (row.sol ?? '–') + '</td><td>' + (row.trig ?? '–') + '</td>' + status(row));
   $('discordReviewEmpty').hidden = !!(words.size || traps.size);
-  $('discordQueue').disabled = ![...words.values(), ...traps.values()].some(row => row.selected);
+  discordUpdateQueue();
   if (!$('discordWordSection').open && !$('discordTrapSection').open) {
     if (words.size) $('discordWordSection').open = true;
     else if (traps.size) $('discordTrapSection').open = true;
   }
-  const group = $('discordGroup'), current = group.value;
-  group.innerHTML = '<option value="">Pilih Grup</option>' + GROUPS.map((g, i) =>
-    '<option value="' + i + '">#' + (i + 1) + (g.name ? ' ' + esc(g.name) : '') + '</option>').join('') + '<option value="new">+ Grup Baru</option>';
-  if ([...group.options].some(option => option.value === current)) group.value = current;
+  discordRenderGroups();
+}
+function discordRenderGroups() {
+  const menu = $('discordGroupMenu');
+  if (menu.matches(':popover-open')) menu.hidePopover();
+  const groups = GROUPS.map((g, i) => [String(i), '#' + (i + 1) + (g.name ? ' ' + g.name : '')]);
+  groups.push(['new', '+ Grup Baru']);
+  if (!groups.some(([id]) => id === discordReview.group)) discordReview.group = '';
+  $('discordGroup').firstElementChild.textContent = groups.find(([id]) => id === discordReview.group)?.[1] || 'Pilih Grup';
+  menu.innerHTML = groups.map(([id, name]) => `<button type="button"${id === discordReview.group ? ' class="on"' : ''} onclick="discordChooseGroup('${id}')">${esc(name)}</button>`).join('');
+}
+function discordChooseGroup(group) {
+  discordReview.group = group;
+  discordRenderGroups();
+  $('discordGroup').focus();
+}
+function discordGroupPosition() {
+  const menu = $('discordGroupMenu');
+  if (!menu.matches(':popover-open')) return;
+  const rect = $('discordGroup').getBoundingClientRect();
+  const below = innerHeight - rect.bottom - 10, above = rect.top - 10;
+  menu.style.width = rect.width + 'px';
+  menu.style.maxHeight = Math.min(260, Math.max(below, above)) + 'px';
+  menu.style.left = rect.left + 'px';
+  menu.style.top = (below < menu.offsetHeight && above > below ? rect.top - menu.offsetHeight - 4 : rect.bottom + 4) + 'px';
 }
 function discordSelect(kind, key, selected) {
-  const rows = discordReview[kind], row = rows?.get(key);
-  if (!row) return;
+  const row = discordReview[kind].get(key);
+  if (!row || row.selected === selected) return;
   row.selected = selected;
-  const list = $(kind === 'words' ? 'discordWordList' : 'discordTrapList');
-  list.querySelector('thead input').checked = [...rows.values()].every(item => item.selected);
-  $('discordQueue').disabled = ![...discordReview.words.values(), ...discordReview.traps.values()].some(item => item.selected);
+  discordReviewViews[kind].count += selected ? 1 : -1;
+  discordUpdateSelection(kind);
+  discordUpdateQueue();
 }
 function discordSelectAll(kind, selected) {
-  discordReview[kind]?.forEach(row => { row.selected = selected; });
-  renderDiscordReview();
+  const view = discordReviewViews[kind];
+  for (const { row } of view.rows) row.selected = selected;
+  view.count = selected ? view.rows.length : 0;
+  $(discordReviewSections[kind] + 'List').querySelectorAll('tbody input').forEach(input => { input.checked = selected; });
+  discordUpdateSelection(kind);
+  discordUpdateQueue();
 }
 function discordSelected(kind) {
   const records = lsGet('wh_entry_changes_v1', {}) || {}, type = kind === 'words' ? 'word' : 'trap';
-  return [...discordReview[kind]].filter(([key, row]) => row.selected && row.ts >= (records[type + ':' + key]?.ts || 0));
+  return discordReviewViews[kind].rows.filter(({ key, row }) =>
+    row.selected && row.ts >= (records[type + ':' + key]?.ts || 0)).map(({ key, row }) => [key, row]);
 }
 function discordReviewStatus(message) { $('discordReviewStatus').textContent = message; }
 function discordApplyWords(ok) {
@@ -4828,7 +4924,10 @@ function discordApplyWords(ok) {
   if (!words.length) return discordReviewStatus('Pilih kata dengan status yang sesuai.');
   if (!CLOUD && ws?.readyState !== 1) return discordReviewStatus('Bridge belum jalan.');
   if (ok) dbRun([{ tab:'custom', remove:[], add:words.filter(word => !WSET.has(word)) }], 'Kata valid ditambahkan');
-  else dbRun(['base', 'custom'].map(tab => ({ tab, remove:words.filter(word => dbWords(tab).includes(word)), add:[] })), 'Kata tidak valid dihapus');
+  else {
+    const selected = new Set(words);
+    dbRun(['base', 'custom'].map(tab => ({ tab, remove:dbWords(tab).filter(word => selected.has(word)), add:[] })), 'Kata tidak valid dihapus');
+  }
   words.forEach(word => discordReview.words.delete(word));
   renderDiscordReview();
   discordReviewStatus(ok ? 'Pilihan kata valid diproses.' : 'Pilihan kata tidak valid diproses.');
@@ -4854,7 +4953,7 @@ function discordApplyTraps(action) {
   if (!rows.length) return discordReviewStatus('Pilih trap yang ingin diproses.');
   const keys = rows.map(([key]) => key);
   if (action === 'group') {
-    const destination = $('discordGroup').value;
+    const destination = discordReview.group;
     if (!destination) return discordReviewStatus('Pilih grup tujuan dulu.');
     if (!placeTrapsInGroup(keys, destination, true)) return discordReviewStatus('Trap sudah berada di grup tujuan.');
   } else if (action !== 'stats') blMove(keys, action);

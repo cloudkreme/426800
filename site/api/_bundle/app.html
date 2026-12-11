@@ -434,14 +434,43 @@
   <div class="mhead"><b class="mtitle" id="discordReviewTitle">Tinjau Hasil Discord</b><button type="button" class="sm sq" onclick="document.getElementById('discordReview').close()" aria-label="Tutup"><span class="ms">close</span></button></div>
   <div class="ms-save-body">
     <details class="oodSection" id="discordWordSection" name="discord-review"><summary id="discordWordTitle">Kata</summary>
-      <div class="discord-review-pane"><div id="discordWordList"></div>
+      <div class="discord-review-pane">
+        <form id="discordWordFilter" class="discord-filter" onsubmit="event.preventDefault()" oninput="discordFilterChanged('words')">
+          <fieldset class="discord-status-filter" aria-label="Filter status">
+            <label><input type="radio" name="status" value="" checked>Semua</label>
+            <label><input type="radio" name="status" value="valid">Valid</label>
+            <label><input type="radio" name="status" value="invalid">Tidak Valid</label>
+            <label><input type="radio" name="status" value="existing">Sudah Ada</label>
+          </fieldset>
+          <div class="discord-filter-summary"><span id="discordWordCount" aria-live="polite"></span><button type="button" class="sm" onclick="discordResetFilter('words')">Reset Filter</button></div>
+        </form>
+        <div id="discordWordList"></div>
+        <nav class="discord-pager" id="discordWordPager" aria-label="Halaman hasil" hidden></nav>
         <div class="bulk-action-row"><button type="button" onclick="discordApplyWords(false)">Hapus Kata Tidak Valid</button><button type="button" class="bt-seen" onclick="discordApplyWords(true)">Tambah Kata Valid</button></div>
       </div>
     </details>
     <details class="oodSection" id="discordTrapSection" name="discord-review"><summary id="discordTrapTitle">Trap</summary>
-      <div class="discord-review-pane"><div id="discordTrapList"></div>
+      <div class="discord-review-pane">
+        <form id="discordTrapFilter" class="discord-filter" onsubmit="event.preventDefault()" oninput="discordFilterChanged('traps')">
+          <fieldset class="discord-status-filter" aria-label="Filter status">
+            <label><input type="radio" name="status" value="" checked>Semua</label>
+            <label><input type="radio" name="status" value="valid">Valid</label>
+            <label><input type="radio" name="status" value="invalid">Tidak Valid</label>
+            <label><input type="radio" name="status" value="unchecked">Belum Dicek</label>
+            <label><input type="radio" name="status" value="existing">Sudah Ada</label>
+          </fieldset>
+          <div class="discord-filter-numbers">
+            <label>Huruf<input name="length" type="number" min="1" max="7" step="1" placeholder="Semua"></label>
+            <fieldset><legend>Solve</legend><input name="solveMin" type="number" min="0" step="1" placeholder="Min" aria-label="Solve minimum"><input name="solveMax" type="number" min="0" step="1" placeholder="Maks" aria-label="Solve maksimum"></fieldset>
+            <fieldset><legend>Trigger</legend><input name="triggerMin" type="number" min="0" step="1" placeholder="Min" aria-label="Trigger minimum"><input name="triggerMax" type="number" min="0" step="1" placeholder="Maks" aria-label="Trigger maksimum"></fieldset>
+          </div>
+          <div class="discord-filter-summary"><span id="discordTrapCount" aria-live="polite"></span><button type="button" class="sm" onclick="discordResetFilter('traps')">Reset Filter</button></div>
+        </form>
+        <div id="discordTrapList"></div>
+        <nav class="discord-pager" id="discordTrapPager" aria-label="Halaman hasil" hidden></nav>
         <div class="bulk-action-row"><button type="button" onclick="discordApplyTraps('stats')">Catat Solve &amp; Trigger</button><button type="button" class="bt-seen" onclick="discordApplyTraps('seen')">Valid</button><button type="button" class="bulk-danger" onclick="discordApplyTraps('bl')">Blacklist</button></div>
-        <div class="bulk-action-row"><label><select id="discordGroup" class="num" aria-label="Grup tujuan"></select></label><button type="button" class="bt-seen" onclick="discordApplyTraps('group')">Tambah ke Grup</button></div>
+        <div class="bulk-action-row"><button id="discordGroup" type="button" popovertarget="discordGroupMenu" aria-label="Grup tujuan"><span>Pilih Grup</span><span class="ms" aria-hidden="true">expand_more</span></button><button type="button" class="bt-seen" onclick="discordApplyTraps('group')">Tambah ke Grup</button></div>
+        <div id="discordGroupMenu" class="ctx divided" popover ontoggle="discordGroupPosition()" aria-label="Grup tujuan"></div>
       </div>
     </details>
     <div id="discordReviewEmpty" class="inbox-empty status" hidden>Tidak ada hasil baru untuk ditinjau.</div>
