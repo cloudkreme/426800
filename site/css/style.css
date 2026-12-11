@@ -1263,7 +1263,8 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #desktopUpdatePatch[hidden]+#desktopUpdateAction{border-left:0}
 #dlPatchVersion{color:var(--mute);font-weight:400}
 .release-actions #dlBtn{border:0;font-size:var(--fs-s)}
-.release-actions #dlPatch{border-left:1px solid var(--line)}
+.release-actions #dlPatch{justify-content:space-between;gap:12px;padding-inline:12px;border-left:1px solid var(--line)}
+.release-actions #dlPatch>.ms{flex:none}
 .release-actions>button{overflow-wrap:anywhere}
 #matchDiscard{margin:auto;padding:0;width:min(400px,calc(100% - 32px));color:var(--text);overflow:hidden}
 #matchDiscard:not([open]){display:none}

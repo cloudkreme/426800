@@ -543,18 +543,7 @@
     const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
     const sha = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     if (sha !== release.sha256) throw new Error('Pemeriksaan patch gagal.');
-    saveMemberFile(blob, '426800-update-v' + release.version + '.gz');
-  };
-  window.applyDesktopPatch = async file => {
-    if (!DESKTOP || !SESSION?.access_token || !window.WH_BRIDGE_TOKEN) throw new Error('Masuk lewat aplikasi untuk memasang patch.');
-    if (file.size > 5 * 1024 * 1024) throw new Error('Ukuran patch melebihi batas.');
-    const response = await fetch('/api/apply-patch', {
-      method:'POST', body:file, signal:AbortSignal.timeout(45000),
-      headers:{ Authorization:'Bearer ' + SESSION.access_token, 'X-426800-Bridge':window.WH_BRIDGE_TOKEN }
-    });
-    if (response.status === 409) throw new Error('Update sedang berjalan atau sudah siap dimuat ulang.');
-    if (response.status === 404) throw new Error('Aplikasi sudah memakai versi terbaru.');
-    if (!response.ok) throw new Error('Patch gagal diverifikasi. Gunakan patch terbaru dari menu Unduh.');
+    saveMemberFile(blob, '426800-update-v' + release.version + '.426800patch');
   };
   window.checkDesktopUpdateWhenIdle = (manual = false) => {
     if (DESKTOP && SESSION?.access_token && window.WH_BRIDGE_TOKEN && !g('btnReset')?.classList.contains('on')) {

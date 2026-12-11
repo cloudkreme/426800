@@ -177,9 +177,7 @@
     <div class="mhead"><b class="mtitle ic"><span class="ms">download</span> Unduh</b><button class="sm sq" onclick="closeDl();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="seg" id="dlTabs"></div>
     <div id="dlBody" class="release-body"></div>
-    <div class="bulk-action-row release-actions"><button id="dlBtn" class="release-action" onclick="dlAct()"></button><button type="button" id="dlPatch" onclick="downloadLatestPatch()" hidden>Unduh Update <small id="dlPatchVersion"></small></button></div>
-    <div class="bulk-action-row release-actions" id="dlDesktopActions" hidden><button type="button" onclick="requestSystemUpdate()">Update Lewat Aplikasi</button><button type="button" onclick="document.getElementById('dlPatchFile').click()">Pasang Patch</button></div>
-    <input type="file" id="dlPatchFile" accept=".gz" hidden onchange="applyLatestPatch(this)">
+    <div class="bulk-action-row release-actions"><button id="dlBtn" class="release-action" onclick="dlAct()"></button><button type="button" id="dlPatch" onclick="openUpdateDownloadMenu(event)" aria-haspopup="true" hidden><span>Unduh Update <small id="dlPatchVersion"></small></span><span class="ms" aria-hidden="true">expand_more</span></button></div>
   </div>
 </div>
 <dialog id="desktopUpdateModal" class="modal lg" aria-labelledby="desktopUpdateTitle">

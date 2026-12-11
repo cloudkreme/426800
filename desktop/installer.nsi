@@ -111,6 +111,9 @@ copy_ready:
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+  WriteRegStr HKCU "Software\Classes\.426800patch" "" "426800.Patch"
+  WriteRegStr HKCU "Software\Classes\426800.Patch" "" "Pembaruan 426800"
+  WriteRegStr HKCU "Software\Classes\426800.Patch\shell\open\command" "" '"${APP_EXE}" --open-patch "%1"'
 !ifdef BASE_VERSION
   ClearErrors
   FileOpen $6 "$INSTDIR\versions\${VERSION}\resources\app\update-complete.txt" w
@@ -129,5 +132,10 @@ Section "Uninstall"
   SetShellVarContext current
   Delete "$SMPROGRAMS\426800.lnk"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  ReadRegStr $0 HKCU "Software\Classes\.426800patch" ""
+  ${If} $0 == "426800.Patch"
+    DeleteRegKey HKCU "Software\Classes\.426800patch"
+  ${EndIf}
+  DeleteRegKey HKCU "Software\Classes\426800.Patch"
   RMDir /r "$INSTDIR"
 SectionEnd

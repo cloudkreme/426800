@@ -65,13 +65,14 @@ test('corrupt data and unexpected paths cannot activate a release', async t => {
 
 test('manual patch is staged only if it matches the authenticated release', async t => {
   const config = await setup(t);
-  const patchRequest = new Request('https://example.invalid/patch', { method: 'POST', body: config.payload });
-  const release = await stageUpdate({ ...config, patchRequest });
+  const patchFile = path.join(config.bootstrapDir, '426800-update-v1.1.8.426800patch');
+  await fs.writeFile(patchFile, config.payload);
+  const release = await stageUpdate({ ...config, patchFile });
   assert.equal(release.sha256, config.release.sha256);
   assert.equal(config.requests.length, 1);
   await assert.rejects(fs.access(path.join(config.updatesDir, 'active')), { code: 'ENOENT' });
-  const corrupt = new Request('https://example.invalid/patch', {
-    method: 'POST', body: Buffer.alloc(config.payload.length)
-  });
-  await assert.rejects(stageUpdate({ ...config, patchRequest: corrupt }), /checksum/);
+  await fs.writeFile(patchFile, Buffer.alloc(config.payload.length));
+  await assert.rejects(stageUpdate({ ...config, patchFile }), /checksum/);
+  await fs.writeFile(patchFile, Buffer.alloc(config.payload.length + 1));
+  await assert.rejects(stageUpdate({ ...config, patchFile }), /exceeded/);
 });

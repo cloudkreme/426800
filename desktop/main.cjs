@@ -11,6 +11,29 @@ const APP_URL = 'app://desktop';
 const APP_VERSION = require('./package.json').version;
 const UPDATES_DIR = path.join(app.getAppPath(), 'updates');
 const SESSION_URL = 'https://426800.vercel.app/api/bundle?session=1';
+const PATCH_EXTENSION = '.426800patch';
+const PATCH_PROG_ID = '426800.Patch';
+let pendingPatch;
+
+function patchFromArgs(args) {
+  const index = args.indexOf('--open-patch');
+  const file = index < 0 ? null : args[index + 1];
+  return file && /^[a-z]:[\\/]/i.test(file) && path.extname(file).toLowerCase() === PATCH_EXTENSION ? file : null;
+}
+
+function registerPatchAssociation() {
+  const base = 'HKCU\\Software\\Classes\\';
+  const entries = [
+    [base + PATCH_EXTENSION, PATCH_PROG_ID],
+    [base + PATCH_PROG_ID, 'Pembaruan 426800'],
+    [base + PATCH_PROG_ID + '\\shell\\open\\command', '"' + process.execPath + '" --open-patch "%1"']
+  ];
+  for (const [key, value] of entries) {
+    const reg = spawn(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'),
+      ['add', key, '/ve', '/t', 'REG_SZ', '/d', value, '/f'], { windowsHide:true, stdio:'ignore' });
+    reg.on('error', error => console.warn('Patch association:', error.message));
+  }
+}
 const WEB_FILES = new Set([
   '/index.html', '/config.js', '/css/style.css', '/favicon-42.svg',
   '/js/gate.js', '/js/supabase.js', '/api/_bundle/app.html', '/api/_bundle/app.js',
@@ -76,23 +99,6 @@ async function desktopProtocol(request) {
       });
     } catch {
       return new Response(null, { status: 503 });
-    }
-  }
-  if (url.pathname === '/api/apply-patch' && request.method === 'POST') {
-    if (request.headers.get('X-426800-Bridge') !== BRIDGE_TOKEN) return new Response(null, { status: 403 });
-    const authorization = request.headers.get('Authorization');
-    if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
-    if (checkingUpdate || installingUpdate || readyUpdate) return new Response(null, { status: 409 });
-    checkingUpdate = true;
-    try {
-      readyUpdate = await stageUpdate({ fetch: net.fetch, authorization, installedVersion: APP_VERSION,
-        updatesDir: UPDATES_DIR, bootstrapDir: app.getAppPath(), patchRequest: request });
-      if (!readyUpdate) return new Response(null, { status: 404 });
-      return new Response(null, { status: 204 });
-    } catch {
-      return new Response(null, { status: 422 });
-    } finally {
-      checkingUpdate = false;
     }
   }
   if (url.pathname === '/api/bundle' && url.searchParams.get('desktop') === 'installer') {
@@ -173,6 +179,8 @@ async function checkForUpdate(authorization, manual = false) {
   if (checkingUpdate || installingUpdate) return;
   checkingUpdate = true;
   const config = { fetch: net.fetch, authorization, installedVersion: APP_VERSION };
+  const patchAtStart = pendingPatch;
+  let loadingPatch = false;
   try {
     const receipt = path.join(__dirname, 'update-complete.txt');
     if (mainWindow && !mainWindow.isDestroyed() && fs.existsSync(receipt) &&
@@ -185,6 +193,15 @@ async function checkForUpdate(authorization, manual = false) {
     if (!window || window.isDestroyed()) return;
     if (readyUpdate) {
       await showReadyUpdate(window);
+      return;
+    }
+    if (pendingPatch) {
+      const patchFile = pendingPatch;
+      pendingPatch = null;
+      loadingPatch = true;
+      readyUpdate = await stageUpdate({ ...config, patchFile, updatesDir: UPDATES_DIR, bootstrapDir: app.getAppPath() });
+      if (readyUpdate) await showReadyUpdate(window);
+      else await showUpdateDialog(window, { title:'Patch Tidak Tersedia', notes:['Feed pembaruan tidak menawarkan versi yang lebih baru.'], action:'Tutup' });
       return;
     }
     const release = await getUpdate(config);
@@ -214,13 +231,17 @@ async function checkForUpdate(authorization, manual = false) {
       showUpdateDialog(mainWindow, {
         title: 'Pembaruan Gagal',
         heading: 'Pembaruan gagal',
-        notes: ['Unduh patch manual dari menu Unduh, atau coba pembaruan aplikasi lagi.'],
+        notes: [loadingPatch ? 'Patch tidak cocok dengan rilis terbaru atau tidak bisa dibaca. Unduh patch terbaru dari menu Unduh.' :
+          'Unduh patch manual dari menu Unduh, atau coba pembaruan aplikasi lagi.'],
         action: 'Tutup'
       }).catch(() => {});
     }
   } finally {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
     checkingUpdate = false;
+    if (pendingPatch && pendingPatch !== patchAtStart && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.executeJavaScript('window.checkDesktopUpdateWhenIdle?.(true)').catch(() => {});
+    }
   }
 }
 
@@ -234,7 +255,10 @@ async function showReadyUpdate(window) {
   installingUpdate = true;
   try { await activateUpdate(UPDATES_DIR, readyUpdate); }
   finally { installingUpdate = false; }
-  app.relaunch();
+  const args = process.argv.slice(1);
+  const patchIndex = args.indexOf('--open-patch');
+  if (patchIndex >= 0) args.splice(patchIndex, 2);
+  app.relaunch({ args });
   app.quit();
 }
 
@@ -313,7 +337,13 @@ function openWindow() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  if (process.platform === 'win32') pendingPatch = patchFromArgs(process.argv);
+  app.on('second-instance', (_event, argv) => {
+    const patch = process.platform === 'win32' && patchFromArgs(argv);
+    if (patch) {
+      pendingPatch = patch;
+      mainWindow?.webContents.executeJavaScript('window.checkDesktopUpdateWhenIdle?.(true)').catch(() => {});
+    }
     if (focusMode && mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.showInactive();
@@ -326,7 +356,10 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId('426800');
     protocol.handle('app', desktopProtocol);
     openWindow();
-    if (process.platform === 'win32') startBridge();
+    if (process.platform === 'win32') {
+      if (app.isPackaged) registerPatchAssociation();
+      startBridge();
+    }
   });
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => bridge?.kill());

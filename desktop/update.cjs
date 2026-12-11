@@ -44,9 +44,13 @@ async function fileMatches(filepath, release) {
 
 async function readLimited(response, limit) {
   if (!response.ok || !response.body) throw Error('Desktop update HTTP ' + response.status);
+  return collectUpdateBytes(response.body, limit);
+}
+
+async function collectUpdateBytes(body, limit) {
   const chunks = [];
   let length = 0;
-  for await (const chunk of response.body) {
+  for await (const chunk of body) {
     length += chunk.length;
     if (length > limit) throw Error('Desktop update exceeded the expected size');
     chunks.push(chunk);
@@ -76,14 +80,20 @@ async function getUpdate({ fetch, authorization, installedVersion }) {
   return release;
 }
 
-async function stageUpdate({ fetch, authorization, installedVersion, updatesDir, bootstrapDir, expectedRelease, onProgress, patchRequest }) {
+async function stageUpdate({ fetch, authorization, installedVersion, updatesDir, bootstrapDir, expectedRelease, onProgress, patchFile }) {
   const release = await getUpdate({ fetch, authorization, installedVersion });
   if (!release) return null;
   if (expectedRelease && release.sha256 !== expectedRelease.sha256) throw Error('Desktop release changed');
-  const response = patchRequest ? new Response(patchRequest.body) : await fetch(API + 'payload&sha=' + release.sha256, {
-    headers: { Authorization: authorization }, redirect: 'error', signal: AbortSignal.timeout(45000)
-  });
-  const payload = await readLimited(response, release.size);
+  let payload;
+  if (patchFile) {
+    if (!(await fs.stat(patchFile)).isFile()) throw Error('Desktop patch is not a file');
+    payload = await collectUpdateBytes(createReadStream(patchFile), release.size);
+  } else {
+    const response = await fetch(API + 'payload&sha=' + release.sha256, {
+      headers: { Authorization: authorization }, redirect: 'error', signal: AbortSignal.timeout(45000)
+    });
+    payload = await readLimited(response, release.size);
+  }
   if (payload.length !== release.size ||
       createHash('sha256').update(payload).digest('hex') !== release.sha256) {
     throw Error('Desktop update checksum mismatch');

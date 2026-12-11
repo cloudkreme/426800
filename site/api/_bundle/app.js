@@ -2743,17 +2743,11 @@ async function downloadLatestPatch() {
   catch (error) { toast(error.message || 'Unduhan patch gagal.'); }
   finally { patchBusy = false; renderDl(); }
 }
-async function applyLatestPatch(input) {
-  const file = input.files[0];
-  input.value = '';
-  if (!file || patchBusy) return;
-  patchBusy = true; renderDl();
-  try {
-    await window.applyDesktopPatch(file);
-    toast('Patch siap. Muat ulang saat match selesai.');
-    window.checkDesktopUpdateWhenIdle();
-  } catch (error) { toast(error.message || 'Patch gagal disiapkan.'); }
-  finally { patchBusy = false; renderDl(); }
+function openUpdateDownloadMenu(event) {
+  const items = [];
+  if (DESKTOP_WINDOW) items.push({ t:'Update Lewat Aplikasi', fn:'requestSystemUpdate()' });
+  items.push({ t:'Unduh Manual', fn:'downloadLatestPatch()' });
+  showMenu(event, items, { divided:true, flip:true, matchWidth:true });
 }
 function requestSystemUpdate() {
   if ($('btnReset').classList.contains('on')) return toast('Selesaikan atau reset match untuk melihat update.');
@@ -2787,12 +2781,11 @@ function renderDl() {
   $('dlPatch').hidden = DLT !== 'app' || !desktopPatch;
   $('dlPatch').disabled = patchBusy;
   $('dlPatchVersion').textContent = desktopPatch ? 'v' + desktopPatch.version : '';
-  $('dlDesktopActions').hidden = DLT !== 'app' || !DESKTOP_WINDOW || !desktopPatch;
   if (DLT === 'app') {
     const release = desktopRelease;
     const notes = release?.notes || ['Bridge OCR sudah dibundel di aplikasi Windows.'];
     $('dlBody').innerHTML = releaseHistoryHtml('app', release?.version, notes) + '<p class="status" id="desktopDlStatus" role="status"></p>';
-    b.innerHTML = '<span class="ms">download</span> Unduh Installer Windows';
+    b.textContent = 'Unduh Installer Windows';
     b.style.display = '';
     b.disabled = desktopDlBusy;
   } else {
