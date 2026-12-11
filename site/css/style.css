@@ -2888,7 +2888,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #adminPublishSource:disabled{opacity:.45}
 .cmd-help-toggle{align-self:stretch;flex:0 0 40px;min-height:100%;margin:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
 .cmd-help-toggle[aria-pressed=true]{color:var(--ok)}
-#dbAll{background:var(--bg);min-height:36px}
+#dbAll{background:var(--bg);min-height:36px;width:47px}
 #dbAll:is(:checked,:indeterminate){background:color-mix(in srgb,var(--ok) 22%,var(--bg))}
 #dbList .dbdet>.dbdt{border-bottom:1px solid var(--line)}
 #dbList .dbdh .dbdhr b,#dbList .dbdc .dw>b{color:var(--ok)!important}

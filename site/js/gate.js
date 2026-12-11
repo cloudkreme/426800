@@ -573,7 +573,12 @@
   }
   let adminFileBusy = false;
   async function uploadMemberAsset(kind, input) {
-    if (!PROFILE?.is_admin || adminFileBusy || !input.files[0]) return;
+    if (!PROFILE?.is_admin || !input.files[0]) return;
+    if (adminFileBusy) {
+      input.value = '';
+      toast('Tunggu unggahan yang sedang berjalan.');
+      return;
+    }
     const file = input.files[0];
     adminFileBusy = true;
     input.disabled = true;
@@ -703,7 +708,7 @@
       h = `<div class="setting-files">
         <section class="setting-file-section"><h3 class="stt">Berkas Unduhan</h3><div class="setting-file-table">
           <div class="setting-file-row"><span class="setting-file-name"><span class="ms">code</span><span>Userscript<small>.user.js</small></span></span><label class="setting-file-action">Unggah<input type="file" accept=".js" onchange="WHFiles.uploadAsset('userscript', this)"></label></div>
-          <div class="setting-file-row"><span class="setting-file-name"><span class="ms">desktop_windows</span><span>Installer Windows<small>.exe</small></span></span><label class="setting-file-action">Unggah<input type="file" accept=".exe" onchange="WHFiles.uploadAsset('installer', this)"></label></div>
+          <div class="setting-file-row"><button type="button" class="setting-file-name" style="flex:1;text-align:left" onclick="document.getElementById('adminInstallerFile').click()"><span class="ms">desktop_windows</span><span>Installer Windows<small>.exe</small></span></button><button type="button" onclick="document.getElementById('adminInstallerFile').click()">Unggah</button><input id="adminInstallerFile" type="file" accept=".exe" hidden onchange="WHFiles.uploadAsset('installer', this)"></div>
         </div></section>
         <section class="setting-file-section"><h3 class="stt">Kamus Default</h3><div class="setting-file-table">
           <div class="setting-file-row"><label class="setting-file-action"><span>Pilih file .txt atau .json</span><input id="acctDefFile" type="file" accept=".txt,.json" onchange="fpName(this)"></label><button type="button" onclick="WHA.defDict()">Unggah</button></div>
