@@ -2446,10 +2446,12 @@ td.tact{height:1px}
 .adb>.adpill,.adb>.adpill.on{background:transparent;border-left:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}
 
 .w{--situation-solve:#c4b5fd;--situation-hit:#4ade80;--situation-counter:#fbbf24}
-.w .tails.wr.situation-table{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;border-color:var(--line);box-sizing:border-box}
+.w .tails.wr.situation-table{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;border-color:var(--line);box-sizing:border-box;container-type:inline-size}
 .w.g .tails.wr.situation-table{border-color:color-mix(in srgb,var(--gc) 50%,var(--line))}
 .w.g .tails.wr + .tails.wr.situation-table{border-color:var(--line)}
-.situation-cell{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;min-height:30px;padding:4px clamp(4px,1vw,9px);font-size:var(--fs-xs);white-space:nowrap}
+.situation-cell{display:flex;align-items:center;justify-content:space-between;gap:clamp(2px,1.5cqw,5px);min-width:0;min-height:30px;padding:4px clamp(3px,2.8cqw,10px);font-size:var(--fs-xs);white-space:nowrap}
+.situation-cell>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.situation-cell>:nth-child(2){flex:none}
 .situation-cell+.situation-cell{border-left:1px solid}
 .situation-table>.situation-cell{border-left-color:inherit}
 .situation-cell svg{display:block;width:15px;height:auto;margin:0!important}
@@ -2882,7 +2884,6 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #oodTrapPane .oodst{display:inline-block;max-width:100%;white-space:normal}
 #oodTrapPane #oodTrapAddBtn{width:100%;margin:0;border:0}
 #oodTrapPane .ood-trap-actions button{border-top:0;border-bottom:0;border-right:0}
-.situation-cell{padding-inline:10px;flex-wrap:wrap;column-gap:5px;row-gap:2px}
 @media(max-width:690px){
   .modal.settings-hub{--settings-action-width:44px;height:auto;max-height:min(92dvh,calc(100dvh - 24px))}
   .settings-mobile-head #settingsSelect,#settingsHubModal .settings-hub>.mhead>button.sq,

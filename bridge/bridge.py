@@ -401,7 +401,8 @@ def _cmd_key_hook(event):
             _cmd_suppressed_scans.discard(sc)
             return False
         return True
-    if event.event_type != "down" or hk_paused or not (_cmd_open or _desktop_input_peer):
+    palette_typing = _cmd_open and _cmd_typing
+    if event.event_type != "down" or (hk_paused and not palette_typing) or not (_cmd_open or _desktop_input_peer):
         return True
     try:
         import ctypes
@@ -443,7 +444,7 @@ def _cmd_key_hook(event):
     # Tanpa Ctrl/Alt/Win
     if nm in (HOTKEYS.get("cmd", ""), HOTKEYS.get("cmd_pin", "")):
         return True
-    if raw and len(raw) == 1 and not raw.isalnum() and raw != " ":
+    if not hk_paused and raw and len(raw) == 1 and not raw.isalnum() and raw != " ":
         rl = raw.lower()
         for hk_name in ("scan", "scan_ban"):
             if HOTKEYS.get(hk_name, "") == rl:
@@ -2561,6 +2562,10 @@ def _ui_loop():
 
             now = time.monotonic()
             bar_vis[0] = True
+            with _cmd_lock:
+                _cmd_open = True
+                _cmd_opened_at = now
+                _cmd_inbox.clear()
             grab_focus()
             avoid_note_overlap()
             t0[0] = now
@@ -2572,11 +2577,6 @@ def _ui_loop():
                     btn_was_down[0] = bool((u32.GetAsyncKeyState(0x01) & 0x8000) or (u32.GetAsyncKeyState(0x02) & 0x8000))
                 except Exception:
                     btn_was_down[0] = False
-            with _cmd_lock:
-                _cmd_open = True
-                _cmd_opened_at = now
-                _cmd_inbox.clear()
-
         def return_focus_prev():
             if noact_mode:
                 set_typing(False)
