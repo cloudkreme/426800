@@ -248,7 +248,7 @@ function openWindow() {
     icon: path.join(__dirname, '426800.ico'),
     width: 1260,
     height: 820,
-    minWidth: 575,
+    minWidth: 512,
     minHeight: 350,
     autoHideMenuBar: true,
     backgroundColor: '#000000',

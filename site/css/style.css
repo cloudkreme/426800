@@ -2181,3 +2181,46 @@ td.tact{height:1px}
 .cmdtop>button.sq{height:auto;align-self:stretch;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
 #adBody .msban[open] summary{border-bottom:0}
 .notefoot:not(:has(>button:not([style*="none"]))){display:none}
+
+#adminInviteBtn{padding-inline:20px!important}
+#oddsTabs{display:flex;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;gap:0}
+#oddsTabs .dbt{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;min-height:40px}
+#oddsTabs .dbt:last-child{border-right:0}
+#oddsTabs .dbt.active{box-shadow:inset 0 -2px var(--tc);color:var(--tc)}
+.settings-nav{padding:12px 10px}
+.settings-nav button{border-bottom:1px solid var(--line)}
+.settings-nav button:first-child{border-top:1px solid var(--line)}
+.settings-content>.setting-panel>.modal{padding:16px 18px}
+.settings-content>#oddsModal>.modal{padding:0}
+.settings-content #viewMain .accp,.settings-content #adsBody .accp{padding-block:12px}
+.settings-content .accb{padding-top:12px}
+.choice-table{border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);overflow:hidden}
+.choice-table+.choice-table{margin-top:4px}
+.choice-heading{padding:8px 11px;background:var(--card);color:var(--mute);font-weight:500}
+.choice-row{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 11px;cursor:pointer}
+.choice-row+.choice-row,.choice-heading+.choice-row,.adsub>.adsh2+.adsh2{border-top:1px solid var(--line)}
+.choice-row:hover{background:var(--card)}
+.choice-row b,.choice-row small{display:block}
+.choice-row small{font-size:11px;color:var(--mute);margin-top:3px;line-height:1.4}
+.choice-row input[type=radio]{appearance:none;display:grid;place-items:center;border:1px solid var(--mute);border-radius:3px;width:16px;height:16px;margin:0;cursor:pointer}
+.choice-row input[type=radio]:checked{border-color:var(--ok);color:var(--ok)}
+.choice-row input[type=radio]:checked::before{content:"✓";font-size:12px;line-height:1}
+.choice-sample{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap}
+.choice-sample:empty{display:none}
+.adsub{padding:0;gap:0;overflow:hidden}
+.adsub>.adsh2{padding:10px 11px}
+.adsh2>input[type=checkbox],#brModal .kbox>input[type=checkbox]{flex:none;accent-color:var(--ok);width:16px;height:16px}
+.choice-chevron{border:0;padding:0;background:transparent}
+#side #grpList .grp.ad .sr.zero{--gc:#c8cdd9}
+#side #grpList .grp.ad .sr.zero>.sn,#side #grpList .grp.ad .sr.zero .sv:not(.bot-local){color:#fff;font-weight:600}
+#side #grpList .grp.ad .sr .sv.bot-local{color:var(--mute);font-weight:400}
+@media(max-width:690px){
+  .scrim:not(.cmdscrim){padding-inline:clamp(28px,8vw,54px)}
+  .settings-columns{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .settings-nav{display:none}
+  .settings-select{display:block;margin:12px;width:calc(100% - 24px)}
+  .settings-content{grid-column:1;grid-row:2}
+  .settings-footer{grid-row:3;border-top:1px solid var(--line);border-right:0;padding:8px 12px}
+  .settings-content>.setting-panel>.modal{padding:14px}
+  .choice-row{gap:7px;padding-inline:9px}
+}

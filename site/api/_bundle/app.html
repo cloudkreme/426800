@@ -1,6 +1,7 @@
 <header>
   <div class="row top">
     <button id="discBack" class="sq" style="display:none" onclick="setView('search')" aria-label="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span></div><span class="status" id="status" style="display:none">Bridge offline</span>
+    <button id="btnAd" class="gmt" onclick="openAd()" aria-label="Match"><span class="ms">storage</span><span class="lb">Match</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
       <button class="gmt" id="gmBrutal" onclick="setGM('brutal')" title="Awalan maks 5 huruf">Brutal</button>
@@ -25,12 +26,11 @@
 </header>
 <div id="setModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeSettings()">
   <div class="modal md" style="overflow-y:auto">
-    <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button></div>
+    <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button><button class="sm hb" id="updRow" style="order:1" onclick="RETSET=true;closeSettings();openDl()"><span class="ms">download</span>Unduh</button></div>
     <div class="mg"><div class="mgh">Alat</div><div class="menu">
       <button class="mrow" onclick="openSettingsHub()"><span class="mi"><span class="ms">settings</span></span>Setting</button>
-      <button class="mrow" id="updRow" onclick="RETSET=true;closeSettings();openDl()"><span class="mi"><span class="ms">download</span></span>Unduh</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openNotes()"><span class="mi"><span class="ms">sticky_note_2</span></span>Catatan</button>
-      <button class="mrow" id="btnAd" onclick="closeSettings();openAd()"><span class="mi"><span class="ms">storage</span></span>Match</button>
+      <button class="mrow" onclick="closeSettings();openAd()"><span class="mi"><span class="ms">storage</span></span>Match</button>
       <button class="mrow" onclick="inboxOpen()"><span class="mi"><span class="ms">inbox</span></span>Inbox</button>
     </div></div>
     <div class="mg"><div class="mgh">Kata &amp; Trap</div><div class="menu">
@@ -195,9 +195,9 @@
     <div id="brOn" style="display:none;flex-direction:column;gap:10px">
       <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="arPick()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
     </div>
-    <div class="kbox" id="brRbxBox" style="display:none"><div><span style="font-weight:500">Hanya di Roblox dan 426800</span><small>Abaikan shortcut di aplikasi lain dan cek kotak putih di area OCR.</small></div><button type="button" class="sw on" id="brOnlyRbx" onclick="setOnlyRoblox(!BR_ONLY_RBX)" aria-pressed="true"></button></div>
-    <div class="kbox" id="brHideBox" style="display:none"><div><span style="font-weight:500">Sembunyikan dari Share Screen</span><small id="brHideDesc">Sembunyikan overlay Bridge dari tangkapan layar yang mendukung.</small></div><button type="button" class="sw on" id="brHideCap" onclick="setHideCapture(!BR_HIDE_CAP)" aria-pressed="true"></button></div>
-    <div class="kbox" id="brFocusBox" style="display:none"><div><span style="font-weight:500">Klik Tanpa Pindah Fokus</span><small>Klik kolom untuk mengetik sambil Roblox tetap fokus. Jaga penunjuk di atas 426800 saat mengetik.</small></div><button type="button" class="sw" id="brKeepFocus" onclick="setKeepGameFocus(!BR_KEEP_FOCUS)" aria-pressed="false"></button></div>
+    <div class="kbox" id="brRbxBox" style="display:none"><div><span style="font-weight:500">Hanya di Roblox dan 426800</span><small>Abaikan shortcut di aplikasi lain dan cek kotak putih di area OCR.</small></div><input type="checkbox" id="brOnlyRbx" onchange="setOnlyRoblox(this.checked)" aria-label="Hanya di Roblox dan 426800"></div>
+    <div class="kbox" id="brHideBox" style="display:none"><div><span style="font-weight:500">Sembunyikan dari Share Screen</span><small id="brHideDesc">Sembunyikan overlay Bridge dari tangkapan layar yang mendukung.</small></div><input type="checkbox" id="brHideCap" onchange="setHideCapture(this.checked)" aria-label="Sembunyikan dari Share Screen"></div>
+    <div class="kbox" id="brFocusBox" style="display:none"><div><span style="font-weight:500">Klik Tanpa Pindah Fokus</span><small>Klik kolom untuk mengetik sambil Roblox tetap fokus. Jaga penunjuk di atas 426800 saat mengetik.</small></div><input type="checkbox" id="brKeepFocus" onchange="setKeepGameFocus(this.checked)" aria-label="Klik Tanpa Pindah Fokus"></div>
     <div id="brAreas"></div>
     <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
     <div class="status" style="line-height:1.6;font-size:13px">Untuk baca layar (OCR) &amp; shortcut global. Cari tetap jalan tanpanya.</div>
@@ -301,7 +301,7 @@
 <div id="oddsModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeOdds()">
   <div class="modal md" style="max-height:min(92vh,860px);overflow:auto;gap:0;padding:0">
     <div class="mhead"><b class="mtitle">Spawn &amp; Trap</b><button class="sm sq" onclick="closeOdds();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="osec"><div class="seg" id="oddsTabs" style="display:flex"></div></div>
+    <div class="seg" id="oddsTabs"></div>
     <div class="osec">
       <div class="stt" id="oddsTitle" style="margin:0">Peluang Sekarang</div>
       <div class="obar" id="oddsBar"><i id="ob1"></i><i id="ob2"></i><i id="ob3"></i><i id="ob4"></i><i id="ob5"></i><i id="ob6"></i><i id="ob7"></i></div>
@@ -341,12 +341,12 @@
   <div class="modal lg" style="overflow-y:auto">
     <div class="mhead"><b class="mtitle ic"><span class="ms" aria-hidden="true">shield</span>Strategi</b><button class="sm sq" onclick="closeView()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="viewMain" style="display:flex;flex-direction:column;gap:0">
-    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b><small id="stratNow">Defensif</small></div><span class="ms chev">expand_more</span></div><div class="accb"><div id="stratPick" class="infol"></div><div class="vsec"><div class="adolab">Target Combo (2 Langkah)</div><div id="cmbPick" class="infol"></div></div><div id="stratBody"></div></div></div>
+    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b></div><span class="ms chev">expand_more</span></div><div class="accb"><div id="stratPick" class="infol"></div><div class="vsec"><div class="adolab">Target Combo (2 Langkah)</div><div id="cmbPick" class="infol"></div></div><div id="stratBody"></div></div></div>
     <div class="accp" data-acc="answerinfo">
       <div class="adsh2 acch" onclick="accTog('answerinfo')"><div><b>Info di Kartu Jawaban</b><small>Pilih hingga dua baris info di bawah kata.</small></div><span class="ms chev">expand_more</span></div>
       <div class="accb"><div id="infoBody" class="infol"></div></div>
     </div>
-    <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info Di Kolom Trap</b><small>Maksimal 3 info di kartu trap.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:10px"><div class="status" style="line-height:1.5">Seret urutan (atas = kiri). Peluang Spawn &amp; Trap Untukku tidak bisa digabung.</div><div id="rshBody" class="infol"></div></div></div>
+    <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info di Kolom Trap</b><small>Pilih hingga dua baris info di kartu trap.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:10px"><div id="rshBody" class="infol"></div></div></div>
     </div>
     <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0"></div>
   </div>
