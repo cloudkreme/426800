@@ -178,7 +178,7 @@ const ADC = '#e879f9', AD0C = '#c8cdd9', PREDC = '#ff5f7e';
 const AD = Object.assign({ on: true, seen: {}, spent: [], log: [], off: 0, inf: true, im: 'count' }, lsGet('wh_adapt_v1', {}) || {});
 AD.im = 'count';      // bawaan Eliminasi: Hitung Awalan Yang Berulang
 if (AD.mgv !== 2) { AD.mg = {}; AD.mgv = 2; }      // pilihan Gabung/Pisah lama dibuat saat tombolnya belum jelas: direset sekali ke bawaan (semua tergabung)
-const INF = { prev: '', beforePrev: '', ev: [], runT: 0, pvT: 0, cntT: 0 };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
+const INF = { prev: '', beforePrev: '', ev: [], pending: new Map(), pvT: 0, cntT: 0 };      // ev = kejadian scan (awalan A lalu B) yang kandidat katanya lebih dari satu
 if (!Array.isArray(AD.log)) AD.log = [];
 AD.manual = Array.isArray(AD.manual) ? [...new Set(AD.manual.filter(t => typeof t === 'string' && /^[a-z]{1,7}$/.test(t)))] : [];
 if (!Array.isArray(AD.lim)) AD.lim = [];
@@ -331,7 +331,7 @@ function adSeen(v) {
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
   return true;
 }
-function adReset() { AD.seen = {}; AD.manual = []; ADS.clear(); AD.log = []; AD.ood = []; AD.note = []; AD.noteIds = []; AD.lim = []; AD.first = ''; AD.player = ''; scannedBanPlayer = ''; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); NOTE_PIN_ON = false; try { matchNoteSync(); } catch (_) { } }
+function adReset() { AD.seen = {}; AD.manual = []; ADS.clear(); AD.log = []; AD.ood = []; AD.note = []; AD.noteIds = []; AD.lim = []; AD.first = ''; AD.player = ''; scannedBanPlayer = ''; AD.off = 0; INF.prev = ''; INF.beforePrev = ''; INF.pending.forEach(timer => clearTimeout(timer)); INF.pending.clear(); clearTimeout(INF.pvT); clearTimeout(INF.cntT); AD_LAST = { v: '', t: 0 }; adSave(); NOTE_PIN_ON = false; try { matchNoteSync(); } catch (_) { } }
 let ADTAB = 'log';
 // ================================ Match: simpan hasil sebelum direset ================================
 // ban hanya ada di mode Ranked; match Normal/Brutal dianggap tanpa ban walau tersimpan dengan ban sisa
@@ -7092,7 +7092,7 @@ function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yan
 let OCR_FIX = null;
 let QRD = { v: '', t: 0 };      // bacaan cepat terakhir (mentah), untuk mencegah baca ulang teliti membuang huruf kembar (ii jadi i)
 function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasil baru (log Adaptif, kepastian awalan, kolom awalan)
-  clearTimeout(INF.runT); clearTimeout(INF.pvT); clearTimeout(INF.cntT);
+  clearTimeout(INF.pvT); clearTimeout(INF.cntT);
   if (BL_HIT_LAST.v === v && Date.now() - BL_HIT_LAST.t < 15000 && BL_HIT[v] > 0) { BL_HIT[v]--; if (BL_HIT[v] <= 0) delete BL_HIT[v]; blHitSave(); BL_HIT_LAST = { v: '', t: 0 }; }
   if (BL.has(v2)) blHitSeen(v2);
   if (CONF[v] > 0) { CONF[v]--; if (CONF[v] <= 0) delete CONF[v]; }
@@ -7110,40 +7110,48 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasi
 // Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
 function infScan(v) {
   const prev = INF.prev; INF.beforePrev = prev; INF.prev = v;
-  clearTimeout(INF.pvT); clearTimeout(INF.runT);
+  clearTimeout(INF.pvT);
   if (prev && v) INF.pvT = setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
-  if (AD.inf === false || !prev || !v) return;      // awalan sama dua kali (ii lalu ii) tetap diproses: infRun hanya menyimpulkan bila tepat satu kata yang cocok (mis. iii)
-  INF.runT = setTimeout(() => infRun(prev, v), 300);                 // setelah halaman selesai digambar; ringan (satu lintasan daftar kata)
+  const entry = AD.log[AD.log.length - 1];
+  if (!entry || entry.t !== v) return;
+  // Koreksi OCR menjadwalkan ulang entri yang sama. Scan baru punya timer sendiri.
+  clearTimeout(INF.pending.get(entry));
+  INF.pending.delete(entry);
+  if (AD.inf === false || !prev || !v) return;
+  const pick = PVPICK;
+  INF.pending.set(entry, setTimeout(() => {
+    INF.pending.delete(entry);
+    infRun(prev, v, entry, pick);
+  }, 300));
 }
 let INF_ONL = 0;
-async function infOnline(prev, v) {      // dua scan berurutan tanpa kandidat kamus berarti kata di luar kamus yang dimainkan: cocokkan dengan basis data unggahan, lalu internet; hanya bila tepat satu kandidat
+async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tidak ada kandidat kamus
   try {
     await kbEnsure();
     const fit = () => kbCands(prev).filter(c => !c.bad && c.w.length >= Math.max(prev.length, v.length) && c.w.endsWith(v) && !used.has(c.w));
     let cs = fit();
     if (!cs.length && !KBO[prev] && Date.now() - INF_ONL > 1500) { INF_ONL = Date.now(); await kbFindQ(prev); cs = fit(); }      // pencarian internet dijeda supaya tidak beruntun
-    if (cs.length !== 1) return;
+    if (cs.length !== 1 || AD.inf === false || !AD.log.includes(entry) || entry.t !== v || entry.w) return;
     const w = cs[0].w; used.add(w); USED_UNDO.push({ add: [w] }); USED_REDO.length = 0;
-    const k = AD.log.findIndex((e, j) => j > 0 && e.t === v && AD.log[j - 1].t === prev && !e.w); if (k >= 0) { AD.log[k].w = w; adSave(); }
+    entry.w = w; adSave();
     oodRecord(w, true);
     usedChanged(); toast(`Ditandai terpakai (di luar kamus): ${w}`);
   } catch (e) { }
 }
-function infRun(prev, v) {
-  if (AD.inf === false || INF.prev !== v) return;                     // sudah ada scan berikutnya: abaikan
-  if (PVPICK && Date.now() - PVPICK.t < 120000 && PVPICK.w.startsWith(prev) && PVPICK.w.endsWith(v) && used.has(PVPICK.w)) {
-    const e = AD.log[AD.log.length - 1];
-    if (e && e.t === v && !e.w) { e.w = PVPICK.w; adSave(); }
+function infRun(prev, v, entry, pick) {
+  if (AD.inf === false || !AD.log.includes(entry) || entry.t !== v) return;
+  if (pick && Date.now() - pick.t < 120000 && pick.w.startsWith(prev) && pick.w.endsWith(v) && used.has(pick.w)) {
+    if (!entry.w) { entry.w = pick.w; adSave(); }
     return;
   }
   const C = [];
   for (let i = bsearchStart(prev); i < WORDS.length && WORDS[i].startsWith(prev); i++) { const w = WORDS[i]; if (w !== prev && w.length >= prev.length && w.endsWith(v) && !used.has(w)) { C.push(w); if (C.length > 12) return; } }      // terlalu banyak kandidat: tidak menyimpulkan apa-apa
   if (prev === v && C.length !== 1) return;      // awalan sama berturut-turut: hanya bila pilihannya satu kata, supaya scan ganda tidak salah menandai
-  if (!C.length) { infOnline(prev, v); return; }      // tidak ada kata kamus yang cocok: mungkin kata dari basis data unggahan atau internet
+  if (!C.length) { infOnline(prev, v, entry); return; }
   INF.ev.push({ p: prev, v, set: C });
   const hits = infSolve(); if (!hits.length) return;
   USED_UNDO.push({ add: hits }); USED_REDO.length = 0;
-  const e = AD.log[AD.log.length - 1]; if (e && e.t === v && hits.length === 1) { e.w = hits[0]; adSave(); }
+  if (!entry.w && hits.length === 1 && C.includes(hits[0])) { entry.w = hits[0]; adSave(); }
   usedChanged(); toast(hits.length === 1 ? `Ditandai terpakai: ${hits[0]}` : `Ditandai terpakai: ${hits.slice(0, 3).join(', ')}${hits.length > 3 ? ' +' + (hits.length - 3) : ''}`);
 }
 // N kejadian yang kandidatnya hanya N kata yang sama berarti tiap kejadian memakai satu kata berbeda, jadi semua kata itu terpakai (mis. arjo lalu gun, arjo lalu ngun, kandidatnya arjowilangun dan arjowinangun)
