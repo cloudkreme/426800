@@ -7188,25 +7188,26 @@ const OCR_LV = [[0, 'Tidak Ada', 'Catat semua scan tanpa filter keyakinan.'], [0
 let BR_ONLY_RBX = true, BR_HIDE_CAP = true, BR_KEEP_FOCUS = false;
 let desktopInput = null;
 function setDesktopInput(field) {
-  if (!field && !desktopInput) return;
+  if (field === desktopInput) return;
+  desktopInput?.classList.remove('bridge-input-active');
   desktopInput = field;
+  desktopInput?.classList.add('bridge-input-active');
   if (ws?.readyState === 1) send({ type: 'desktop_input', active: Boolean(field) });
 }
-document.addEventListener('click', event => {
+document.addEventListener('pointerdown', event => {
   if (!BR_KEEP_FOCUS) return;
   const field = event.target.closest('textarea,input[type="text"],input[type="search"],input[type="url"]');
   if (!field || field.disabled || field.readOnly || field.selectionStart == null) return setDesktopInput(null);
-  field.focus({ preventScroll: true });
   setDesktopInput(field);
-});
+}, true);
 document.addEventListener('focusout', event => {
-  if (event.target === desktopInput) setDesktopInput(null);
+  if (event.target === desktopInput && event.relatedTarget) setDesktopInput(null);
 });
 document.documentElement.addEventListener('mouseleave', () => setDesktopInput(null));
 document.addEventListener('visibilitychange', () => { if (document.hidden) setDesktopInput(null); });
 function desktopInputKey(message) {
   const field = desktopInput;
-  if (!BR_KEEP_FOCUS || !field?.isConnected || !field.getClientRects().length || document.activeElement !== field) {
+  if (!BR_KEEP_FOCUS || !field?.isConnected || !field.getClientRects().length || field.disabled || field.readOnly) {
     setDesktopInput(null);
     return;
   }

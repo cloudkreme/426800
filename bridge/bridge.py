@@ -213,6 +213,7 @@ def _foreground_info():
         u32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
         u32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
         k32.OpenProcess.restype = wintypes.HANDLE
+        k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
         k32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
         k32.CloseHandle.argtypes = [wintypes.HANDLE]
         hwnd = u32.GetForegroundWindow()
@@ -245,16 +246,19 @@ def _foreground_info():
 _ROBLOX_PLAYER_EXES = {"robloxplayerbeta.exe", "robloxplayer.exe", "windows10universal.exe", "roblox.exe"}
 
 
+def _is_roblox_window(exe, title):
+    return exe in _ROBLOX_PLAYER_EXES or (
+        exe == "applicationframehost.exe" and title.strip().casefold() == "roblox"
+    )
+
+
 def _is_game_active() -> bool:
     if not ONLY_ROBLOX or os.name != "nt":
         return True
     exe, title, pid = _foreground_info()
     if DESKTOP and pid and str(pid) in {str(os.getpid()), os.environ.get("WH_DESKTOP_PID", str(os.getppid()))}:
         return True
-    if exe in _ROBLOX_PLAYER_EXES:
-        return True
-    # Microsoft Store builds can be hosted in an Application Frame window.
-    return exe == "applicationframehost.exe" and title.strip().casefold() == "roblox"
+    return _is_roblox_window(exe, title)
 
 
 def _scan_allowed(from_hotkey):
@@ -374,11 +378,11 @@ def _desktop_input_key(raw, nm, ctrl, alt, shift, win):
     u32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
     u32.GetAncestor.restype = wintypes.HWND
     cursor = wintypes.POINT()
-    fg = u32.GetForegroundWindow()
-    if not fg or fg != _find_roblox_hwnd() or not u32.GetCursorPos(ctypes.byref(cursor)) or (
-        u32.GetAncestor(u32.WindowFromPoint(cursor), 2) != _desktop_app_hwnd
-    ):
+    exe, title, _pid = _foreground_info()
+    if not _is_roblox_window(exe, title):
         _desktop_input_peer = None
+        return False
+    if not u32.GetCursorPos(ctypes.byref(cursor)) or u32.GetAncestor(u32.WindowFromPoint(cursor), 2) != _desktop_app_hwnd:
         return False
     _desktop_input_until = time.monotonic() + 45
     if nm == "esc":
@@ -402,7 +406,7 @@ def _cmd_key_hook(event):
             return False
         return True
     palette_typing = _cmd_open and _cmd_typing
-    if event.event_type != "down" or (hk_paused and not palette_typing) or not (_cmd_open or _desktop_input_peer):
+    if event.event_type != "down" or not (_cmd_open or _desktop_input_peer):
         return True
     try:
         import ctypes
@@ -418,6 +422,8 @@ def _cmd_key_hook(event):
         if _desktop_input_key(raw, nm, ctrl, alt, shift, win):
             _cmd_suppressed_scans.add(sc)
             return False
+    if hk_paused and not palette_typing:
+        return True
     if not _cmd_open:
         return True
     if not _cmd_typing:
@@ -1369,6 +1375,8 @@ def deep_ocr():
 
 
 def do_deep(silent=False):
+    if not _scan_allowed(silent):
+        return
     my_seq = _scan_seq
     if not silent:
         broadcast({"type": "scanning", "what": "ocr"})
