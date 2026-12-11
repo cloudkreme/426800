@@ -2707,7 +2707,8 @@ header .top>#btnPalette .ms{margin:0}
 #trapModal>.modal{padding:0;gap:0}
 #trapModal>.modal>.mhead{padding-left:14px;border-bottom:1px solid var(--line)}
 #trapModal :is(#trapWhere,.trap-entry,#trapInfo){margin:10px 14px 0}
-#trapModal #trapInfo{margin-bottom:10px}
+#trapModal .trap-entry{margin-bottom:10px}
+#trapModal #trapInfo{margin-top:0;margin-bottom:10px}
 #trapModal :is(.trap-entry,#trapWhere){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #trapModal .trap-entry label{display:flex;min-width:0;flex-direction:column;gap:4px;color:var(--mute);font-size:var(--fs-s)}
 #trapModal :is(.trap-entry input,.trap-entry select,#trapWhere select){min-width:0;width:100%;min-height:36px;padding:6px 8px;background-color:var(--bg);font-size:var(--fs-m)}
@@ -2895,7 +2896,8 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .source-error{flex:1 0 100%;width:100%;box-sizing:border-box;padding:8px 12px;color:var(--warn);line-height:1.4;background:var(--card);border-block:1px solid var(--line)}
 .bot-summary{display:flex;gap:0;padding:0}
 .bot-summary:not(:empty)>*{flex:1 1 0;margin:0;border:0;border-radius:0;text-align:center;padding:8px 10px;background:transparent}
-.bot-summary>*+*{border-left:1px solid var(--line)}
+.bot-summary:not(:empty)>*+*{border-left:1px solid var(--line)}
+#cekSum:not(:empty)>*{display:flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-size:var(--fs-s);font-weight:500;line-height:1.4}
 .bot-summary [aria-pressed=false],.bot-result-table .bot-unselected{opacity:.7}
 .bot-result-table .bot-unavailable{opacity:.42}
 #disc .dtable .disc-group{padding-left:14px}

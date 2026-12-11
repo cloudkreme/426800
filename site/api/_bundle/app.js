@@ -3361,6 +3361,7 @@ function presetMenu(ev) {
     ...(GROUPS.length ? [{ t: allCollapsed ? 'Buka' : 'Lipat', cls: 'ctx-indent', fn: 'collapseAll()' }] : []),
     { t: 'Game', cls: 'ctx-indent', fn: 'openView()' },
     { t: 'Trap', cls: 'ctx-indent', fn: 'openClean()' },
+    { t: 'Trap Baru', cls: 'ctx-indent', fn: 'openAddTrap()' },
     '-', trapMenuHeading('Preset', 'lists'),
     { t: 'Preset Baru', cls: 'ctx-indent', fn: 'newPreset()' },
     { t: 'Duplikat Preset Ini', cls: 'ctx-indent', fn: 'dupPreset()' },
@@ -5453,7 +5454,7 @@ function cekParseInput() {
 }
 function cekRender() {
   const it = CEK.items, ok = it.filter(x => x.ok), bad = it.filter(x => !x.ok), have = ok.filter(x => WSET.has(x.w)), fresh = ok.filter(x => !WSET.has(x.w));
-  $('cekSum').innerHTML = it.length ? `<button type="button" class="valid" aria-pressed="${CEK.sel.size > 0}" onclick="cekAll(!CEK.sel.size)">Valid baru <span>${fresh.length}</span></button>` + (have.length ? `<span class="kpill">${have.length} sudah ada</span>` : '') + (bad.length ? `<span class="invalid">${bad.length} Invalid</span>` : '') : '';
+  $('cekSum').innerHTML = it.length ? `<button type="button" class="valid" aria-pressed="${CEK.sel.size > 0}" onclick="cekAll(!CEK.sel.size)">Valid baru <span>${fresh.length}</span></button>` + (have.length ? `<span>Sudah ada ${have.length}</span>` : '') + (bad.length ? `<span class="invalid">Invalid ${bad.length}</span>` : '') : '';
   $('cekList').innerHTML = botResultsTable([...fresh, ...have, ...bad].map(x => ({
     ...x, available:x.ok && !WSET.has(x.w), valid:x.ok,
     status:!x.ok ? 'Invalid' : WSET.has(x.w) ? 'Sudah ada' : 'Valid'
