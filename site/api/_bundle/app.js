@@ -2797,7 +2797,7 @@ function renderDl() {
     b.disabled = desktopDlBusy;
   } else {
     $('dlBody').innerHTML = releaseHistoryHtml('us', '2.7.1', ['Kirim ke Web dan tempel di aplikasi langsung membuka Tinjau Hasil Discord.']);
-    b.innerHTML = '<span class="ms">download</span> Unduh Userscript';
+    b.innerHTML = '<span class="ms">open_in_new</span> Pasang Userscript';
     b.style.display = '';
     b.disabled = false;
   }
@@ -2832,16 +2832,8 @@ async function downloadWindows() {
     if (DLT === 'app') $('dlBtn').disabled = false;
   }
 }
-async function usDl() {
-  try {
-    const r = await fetch('/discord_cek_kata.user.js', { cache: 'no-store' });
-    if (!r.ok) {
-      if (await window.WHFiles?.downloadAsset('userscript')) return;
-      throw new Error(r.status);
-    }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'discord_cek_kata.user.js';
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  } catch (e) { toast('Gagal mengunduh userscript'); }
+function usDl() {
+  window.open('https://426800.vercel.app/discord_cek_kata.user.js', '_blank', 'noopener');
 }
 function irowFit() {      // contoh pil ditaruh di bawah teks (stack) kalau ruang di kanan tidak cukup untuk teks penjelasan
   document.querySelectorAll('#viewModal .irow').forEach(r => {
