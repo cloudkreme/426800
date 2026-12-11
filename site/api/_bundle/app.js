@@ -1154,11 +1154,19 @@ function entryRecord(kind, changes) {
   }
   lsSet('wh_entry_changes_v1', ENTRY_CHANGES);
 }
+const ENTRY_BASELINE = Date.parse('2026-11-08T00:00:00+08:00');
+const ENTRY_ACTIONS = { added: 'Ditambah', removed: 'Dihapus', blacklist: 'Blacklist', valid: 'Ditandai Valid', unchecked: 'Dibuka Kembali' };
+const ENTRY_DATE = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' });
+const ENTRY_BASELINE_LABEL = ENTRY_DATE.format(ENTRY_BASELINE);
 function entryDateLabel(kind, word) {
   const entry = ENTRY_CHANGES[kind + ':' + word];
-  if (!entry?.ts) return '';
-  const labels = { added: 'Ditambah', removed: 'Dihapus', blacklist: 'Blacklist', valid: 'Ditandai Valid', unchecked: 'Dibuka Kembali' };
-  return (labels[entry.action] || 'Diubah') + ' · ' + new Date(entry.ts).toLocaleString('id-ID');
+  if (!entry?.ts) return 'Data awal · ' + ENTRY_BASELINE_LABEL;
+  return (ENTRY_ACTIONS[entry.action] || 'Diubah') + ' · ' + ENTRY_DATE.format(entry.ts);
+}
+function trapDateCell(t, action) {
+  const entry = ENTRY_CHANGES['trap:' + t];
+  const ts = entry?.history?.[action] || (entry?.action === action ? entry.ts : 0);
+  return `<small class="trap-entry-date" title="${esc(ENTRY_ACTIONS[action])}">${ts ? ENTRY_DATE.format(ts) : ENTRY_BASELINE_LABEL}</small>`;
 }
 let previousValid = new Set(VALIDM), previousBlacklist = new Set(BL);
 function recordTrapChanges() {
@@ -1727,7 +1735,7 @@ function strengthLevel(e, rem, metric) {
     : metric === 'trigger' ? (e >= 80 ? 3 : e >= 30 ? 2 : e >= 10 ? 1 : 0)
     : cls4(tier(e, rem));
 }
-function strength(e, rem, tot, metric = trapSort) {
+function strength(e, rem, tot, metric = 'ratio') {
   const level = strengthLevel(e, rem, metric);
   return '<span class="sg" style="color:' + SIG4[level] + '">' + sigSvg(level + 1) + '</span>';
 }
@@ -2086,7 +2094,7 @@ function setGM(gm) {
   { const tc = { 5: '#ff5f7e', 6: '#d56bff', 7: '#ff3b3b' }[LEN] || '#ff5f7e'; ['gmDrop', 'gmSet'].forEach(id => { const e = $(id); if (e) e.style.setProperty('--gmc', tc); }); }
   $('sideMode').textContent = modeName(); hdrFit(); $('sideMode').style.color = gm === 'brutal' ? (RANKED ? '#ff5f7e' : '#ff9f43') : '#ffcc44';
   $('grpNote').style.display = 'none';
-  if ($('ruleModal').style.display !== 'none') fillCfg();
+  if ($('oddsModal').style.display !== 'none') fillCfg();
   renderGroups(); search(); refreshDisc();
 }
 let RM = null;
@@ -2475,16 +2483,6 @@ function pendCancel() {
   PEND = null; changed(); updPend(); toast('Urutan dikembalikan');
 }
 const TRAP_SORT_LABELS = { ratio: 'Rasio', solve: 'Solve', trigger: 'Trigger' };
-let trapSort = lsGet('wh_trap_sort_v1', 'manual');
-function setTrapSort(metric) {
-  trapSort = metric;
-  lsSet('wh_trap_sort_v1', metric);
-  renderGroups();
-}
-function trapSortMenu(ev) {
-  showMenu(ev, [['manual', 'Posisi Manual'], ...Object.entries(TRAP_SORT_LABELS)].map(([metric, label]) =>
-    ({ t: label, fn: "setTrapSort('" + metric + "')" })));
-}
 function compareTraps(a, b, metric) {
   if (metric === 'solve') return solvesLeft(a) - solvesLeft(b) || endCount(b) - endCount(a) || a.localeCompare(b);
   if (metric === 'trigger') return endCount(b) - endCount(a) || solvesLeft(a) - solvesLeft(b) || a.localeCompare(b);
@@ -2493,7 +2491,7 @@ function compareTraps(a, b, metric) {
 }
 function trapSortOptions(gi) {
   return Object.entries(TRAP_SORT_LABELS).map(([metric, label]) => ({
-    t: 'Urutkan Menurut ' + label, fn: "sortTrapGroup(" + gi + ",'" + metric + "')"
+    t: '<span class="ms" aria-hidden="true">sort</span> Urutkan menurut ' + label.toLowerCase(), fn: "sortTrapGroup(" + gi + ",'" + metric + "')"
   }));
 }
 function sortTrapGroup(gi, metric) {
@@ -2539,7 +2537,15 @@ function groupMenu(ev, gi) {
     { t: g.off ? '<span class="ms">visibility</span> Tampilkan Grup' : '<span class="ms">visibility_off</span> Sembunyikan Grup', fn: `toggleOff(${gi})` },
     '-', { t: '<span class="ms">delete</span> Hapus Grup', fn: `delGroup(${gi})` }]);
 }
-function openOdds() { OM = null; oddsInputs(); EO = null; rndRender(); showSettingPanel('oddsModal'); }
+function openOdds() {
+  OM = null;
+  RM = GM;
+  oddsInputs();
+  EO = null;
+  rndRender();
+  fillCfg();
+  showSettingPanel('oddsModal');
+}
 function closeOdds() { closeSettingsHub(); }
 const OPAC = { def: Object.assign({ 0: 100, 1: 80, 2: 60, n: 50 }, lsGet('wh_opac_v1', {})), off: { 0: 100, 1: 80, 2: 60, n: 50 } };
 Object.assign(OPAC.def, (lsGet('wh_opac_v2', {}) || {}).def || {}); Object.assign(OPAC.off, (lsGet('wh_opac_v2', {}) || {}).off || {});
@@ -2813,6 +2819,39 @@ function validAll() {      // daftar yang sama dengan tab Valid di dialog Blackl
   const cand = autoTraps(), have = new Set(cand.map(x => x.t));
   return [...new Set(cand.filter(x => x.n > 0 || VALIDM.has(x.t)).map(x => x.t).concat([...VALIDM].filter(t => !have.has(t) && !BL.has(t))))];
 }
+function blPredictionBaseline(rows) {
+  const pending = new Map(rows.filter(({ t }) => pvVerdict(t).q < PV_NEED).map(({ t }) => [t, { sum: 0, sampled: 0 }]));
+  if (!pending.size) return pending;
+  let remaining = 0;
+  const lengths = new Set();
+  for (const [t, item] of pending) {
+    item.limit = Math.min(8, Math.max(0, localEndCount(t)));
+    if (item.limit) { lengths.add(t.length); remaining++; }
+  }
+  if (!remaining) return pending;
+  for (const word of WORDS) {
+    if (used.has(word)) continue;
+    let tails;
+    for (const length of lengths) {
+      if (word.length <= length) continue;
+      const t = word.slice(-length), item = pending.get(t);
+      if (!item || item.sampled >= item.limit) continue;
+      tails ??= tailBase(word).tails;
+      item.sum += tails.find(tail => tail.t === t)?.p || 0;
+      if (++item.sampled === item.limit) remaining--;
+    }
+    if (!remaining) break;
+  }
+  return pending;
+}
+function blPredictionCell(t, baseline) {
+  const v = pvVerdict(t), sample = baseline.get(t);
+  const observed = `${v.h} dari ±${v.e.toLocaleString('id-ID', { maximumFractionDigits: 2 })} kemunculan yang diharapkan dalam ronde tercatat`;
+  const estimate = sample?.sampled ? sample.sum / sample.sampled : 0;
+  const shown = sample ? (estimate * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' : v.h + '/' + v.e.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+  const hint = sample?.sampled ? 'Estimasi peluang saat memainkan kata pemicu · sampel ' + sample.sampled + ' kata. ' : sample ? 'Belum ada kata pemicu lokal untuk estimasi. ' : '';
+  return `<td class="n rsg" data-tip="${esc(hint + observed)}">${shown}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`;
+}
 let BLCAP = 150;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
 function renderBl() {
   const f = blFilt(); $('blSort').value = BLF.sort === 'def' ? 'def' : BLF.sort === 'len' ? (BLF.dir < 0 ? 'longest' : 'shortest') : BLF.sort === 'az' ? (BLF.dir > 0 ? 'az' : 'za') : ['solve','trigger','r'].includes(BLF.sort) ? BLF.sort : 'col'; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
@@ -2833,15 +2872,17 @@ function renderBl() {
   const signalMetric = BLF.sort === 'solve' || BLF.sort === 'trigger' ? BLF.sort : 'ratio';
   if (BLT === 'bl') {
     BL_VIS = a.slice();
-    $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('cnt', 'Counter', 'n')}${blth('n', 'Muncul', 'n')}<th class="tact"></th></tr></thead><tbody>${a.map(t => {
+    $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n')}${blth('cnt', 'Counter', 'n')}${blth('n', 'Muncul', 'n')}<th class="tact"></th></tr></thead><tbody>${a.map(t => {
       const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), c = trapSolves(t).n, n = CONF[t] || 0;
-      return `<tr class="blr${BLOPEN === t ? ' open' : ''}" onclick="blTog('${t}')">${blSelTd(t)}<td class="tn">${t} ${strength(endCount(t), rem, tot, signalMetric)}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n" title="Jawaban lawan yang bisa menjebak balik">${c}${c >= CFG.K ? '+' : ''}</td><td class="n" title="Berapa kali muncul di scan">${n ? n + '×' : '—'}</td><td class="tact" onclick="event.stopPropagation()"><div class="tacts">${blAct(t, 'new')}${blAct(t, 'seen')}</div></td></tr>${BLOPEN === t ? blDetail(t, 6) : ''}`;
+      return `<tr class="blr${BLOPEN === t ? ' open' : ''}" onclick="blTog('${t}')">${blSelTd(t)}<td class="tn">${t} ${strength(endCount(t), rem, tot, signalMetric)}${trapDateCell(t, 'blacklist')}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n">${endCount(t).toLocaleString('id-ID')}</td><td class="n" title="Jawaban lawan yang bisa menjebak balik">${c}${c >= CFG.K ? '+' : ''}</td><td class="n" title="Berapa kali muncul di scan">${n ? n + '×' : '—'}</td><td class="tact" onclick="event.stopPropagation()"><div class="tacts">${blAct(t, 'new')}${blAct(t, 'seen')}</div></td></tr>${BLOPEN === t ? blDetail(t, 7) : ''}`;
     }).join('')}</tbody></table>` : '<div class="status">Belum ada trap di blacklist.</div>';
   } else {
     const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = BLCAP;
-    const showN = BLT === 'seen'; BL_VIS = list.slice(0, CAPN).map(x => x.t);
-    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('n', 'Muncul', 'n', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n', showN ? 'Kata berakhiran dibagi sisa solve' : 'Muncul sungguhan dibanding yang diharapkan')}<th class="tact"></th></tr></thead><tbody>${list.slice(0, CAPN).map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}"` : ''}>${x.t}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}">${sigSvg(strengthLevel(x.e, x.rem, signalMetric) + 1)}</span></td>` : (() => { const v = pvVerdict(x.t); return `<td class="n rsg"${v.lvl === 2 ? ' style="opacity:.5"' : ''} data-tip="${(v.o ? `Muncul ${v.h}× dari ±${v.e.toFixed(1).replace('.', ',')} diharapkan` : 'Belum ada data prediksi') + (v.lvl === 2 ? `&#10;Data ${v.q.toFixed(1).replace('.', ',')} dari ${PV_NEED.toFixed(1).replace('.', ',')} perlu&#10;Ronde tercatat ${PV._r || 0}${v.o ? `, ${v.o} memuat awalan ini` : ''}` : '')}">${v.h}/${v.e.toFixed(1).replace('.', ',')}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`; })()}<td class="tact" onclick="event.stopPropagation()"><div class="tacts">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</div></td></tr>${BLOPEN === x.t ? blDetail(x.t, 6) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi — klik untuk tampilkan.</div>` : ''}`
+    const showN = BLT === 'seen', rows = list.slice(0, CAPN);
+    const baseline = showN ? null : blPredictionBaseline(rows);
+    BL_VIS = rows.map(x => x.t);
+    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n')}${blth('n', 'Muncul', 'n', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n', showN ? 'Kata berakhiran dibagi sisa solve' : 'Muncul sungguhan dibanding yang diharapkan')}<th class="tact"></th></tr></thead><tbody>${rows.map(x =>
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}"` : ''}>${x.t}${showN ? trapDateCell(x.t, 'valid') : ''}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n">${x.e.toLocaleString('id-ID')}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${x.e.toLocaleString('id-ID')} kata berakhiran ini">${fmtR(x.r)}<span style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}">${sigSvg(strengthLevel(x.e, x.rem, signalMetric) + 1)}</span></td>` : blPredictionCell(x.t, baseline)}<td class="tact" onclick="event.stopPropagation()"><div class="tacts">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</div></td></tr>${BLOPEN === x.t ? blDetail(x.t, 7) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi — klik untuk tampilkan.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
@@ -3000,59 +3041,50 @@ function closeBan() { $('banModal').style.display = 'none'; }
 function openBlTab(k) { BLT = k; BLOPEN = ''; BLSEL.clear(); openBl(); }
 function openBl() { renderBl(); $('blModal').style.display = 'flex'; setTimeout(() => $('blIn').focus(), 30); }
 function closeBl() { $('blModal').style.display = 'none'; }
-function openRules() { RM = GM; fillCfg(); showSettingPanel('ruleModal'); }
-function closeRules() { closeSettingsHub(); }
+function openRules() {
+  openOdds();
+  $('settingsContent').scrollTop = $('spawnTrapRules').offsetTop - $('oddsModal').offsetTop;
+}
 
 const settingNav = [...document.querySelectorAll('[data-setting]')];
-let preparingSettings = false;
-for (const button of settingNav) {
-  button.addEventListener('click', event => {
-    if (preparingSettings) return;
-    event.stopImmediatePropagation();
-    openSettingSelection(button.dataset.setting);
-  }, true);
-}
+let activeSetting = '';
 function showSettingPanel(id) {
-  const content = $('settingsContent'), hub = $('settingsHubModal'), panel = $(id);
-  const visible = settingNav.filter(button => button.style.display !== 'none');
-  panel.classList.add('setting-panel');
-  panel.style.display = 'flex';
-  if (preparingSettings) return;
-  if (hub.style.display === 'none') {
-    closeSettings();
-    RETSET = false;
-    hub.style.display = 'flex';
-    preparingSettings = true;
-    try {
-      for (const button of visible) {
-        const section = $(button.dataset.setting);
-        content.append(section);
-        if (section !== panel) button.click();
-      }
-    } finally { preparingSettings = false; }
-    $('settingsSelect').replaceChildren(...visible.map(button =>
-      new Option(button.querySelector('.ms').nextSibling.textContent.trim(), button.dataset.setting)));
+  const content = $('settingsContent'), panel = $(id);
+  if (activeSetting && activeSetting !== id) {
+    $(activeSetting).style.display = 'none';
+    if (activeSetting === 'scModal') { SC_REC = null; ocrCancel(); }
+    if (activeSetting === 'oddsModal') OM = null;
   }
-  openSettingSelection(id);
+  const visible = settingNav.filter(button => button.style.display !== 'none');
+  const select = $('settingsSelect');
+  select.replaceChildren(...visible.map(button =>
+    new Option(button.querySelector('.ms').nextSibling.textContent.trim(), button.dataset.setting)));
+  select.value = id;
+  for (const button of settingNav) {
+    if (button.dataset.setting === id) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  closeSettings();
+  RETSET = false;
+  if (panel.parentElement !== content) {
+    panel.classList.add('setting-panel');
+    content.append(panel);
+  }
+  panel.style.display = 'flex';
+  $('settingsHubModal').style.display = 'flex';
+  if (id !== activeSetting) content.scrollTop = 0;
+  activeSetting = id;
 }
 function openSettingSelection(id) {
-  const button = settingNav.find(item => item.dataset.setting === id && item.style.display !== 'none');
-  if (!button) return;
-  settingNav.forEach(item => item.removeAttribute('aria-current'));
-  button.setAttribute('aria-current', 'true');
-  $('settingsSelect').value = id;
-  const content = $('settingsContent');
-  requestAnimationFrame(() => {
-    if ($('settingsHubModal').style.display !== 'none')
-      content.scrollTop += $(id).getBoundingClientRect().top - content.getBoundingClientRect().top;
-  });
+  settingNav.find(button => button.dataset.setting === id && button.style.display !== 'none')?.click();
 }
 function openSettingsHub() { openView(); }
 function closeSettingsHub() {
   SC_REC = null;
   ocrCancel();
   OM = null;
-  settingNav.forEach(button => { $(button.dataset.setting).style.display = 'none'; });
+  if (activeSetting) $(activeSetting).style.display = 'none';
+  activeSetting = '';
   $('settingsHubModal').style.display = 'none';
 }
 function openSettings() {
@@ -3100,15 +3132,6 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
 }
 function renderGroups() {
   const L = $('grpList');
-  const sortButton = $('trapSortButton');
-  if (sortButton) {
-    sortButton.classList.toggle('active', trapSort !== 'manual');
-    sortButton.title = 'Urutan Trap · ' + (TRAP_SORT_LABELS[trapSort] || 'Posisi Manual');
-  }
-  const ordered = suffixes => {
-    const rows = suffixes.map((s, si) => ({ s, si }));
-    return trapSort === 'manual' ? rows : rows.sort((a, b) => compareTraps(a.s, b.s, trapSort));
-  };
   const grpHtml = (g, i) => `
     <div class="grp${g.collapsed ? ' col' : ''}${g.off ? ' off' : ''}" data-gi="${i}" style="--gc:${gcolor(i)}">
       <div class="hd" draggable="true" data-drag="g:${i}:0" style="cursor:pointer" onclick="if(!event.target.closest('button,input,.rkb'))toggleCollapse(${i})">
@@ -3118,16 +3141,16 @@ function renderGroups() {
         <button class="sm" onclick="openAddTrap(${i})" aria-label="Tambah trap"><span class="ms">add</span></button>
         <button class="sm" onclick="groupMenu(event,${i})" aria-label="Pengaturan grup"><span class="ms">settings</span></button>
       </div>
-      <div class="srl">${g.suffixes.length ? ordered(g.suffixes).map(({ s, si }, rank) => {
+      <div class="srl">${g.suffixes.length ? g.suffixes.map((s, si) => {
         if (hiddenTrap(s)) return '';
         const e = endCount(s), tot = startCount(s), rem = solvesLeft(s);
         const flag = Math.max(rem, 0), bad = tot <= 1 || rem <= 0;       // angka solve; merah kalau 0 atau 1 (atau habis)
         const tip = stTip(e, rem, tot);
         const pin = g.pin && g.pin[s], strTip = tip;
         return `<div class="sr${pin ? ' pinned' : ''}${s.length > MAXLEN[GM] ? ' long' : ''}" data-si="${si}" title="${pin ? 'Klik lagi: kembali ke #' + (pin.idx + 1) : strTip}" onclick="pinSuffix(${i},${si})">
-          <div class="rkb" draggable="true" data-drag="s:${i}:${si}" onclick="editRank(event,'s',${i},${si})">#${rank + 1}</div>
+          <div class="rkb" draggable="true" data-drag="s:${i}:${si}" onclick="editRank(event,'s',${i},${si})">#${si + 1}</div>
           <b class="sn">${s}</b>
-          <span class="rt">${strength(e, rem, tot, trapSort === 'manual' ? g.sortMetric : trapSort)}<small class="sv${bad ? ' bad' : ''}">${flag}</small></span>
+          <span class="rt">${strength(e, rem, tot, g.sortMetric)}<small class="sv${bad ? ' bad' : ''}">${flag}</small></span>
           <button class="sm" onclick="rowMenu(event,${i},${si})" aria-label="Menu"><span class="ms">more_horiz</span></button>
         </div>`;
       }).join('') : '<span class="status">kosong</span>'}</div>
@@ -4247,7 +4270,7 @@ function inboxOpen(tab = 'words') {
       oodPrepare([], traps);
       body.append(review);
       $('inboxSave').hidden = false;
-    } else body.textContent = 'Inbox trap kosong.';
+    } else body.innerHTML = '<div class="status">Inbox trap kosong.</div>';
   }
   $('inboxModal').style.display = 'flex';
 }
@@ -5569,7 +5592,7 @@ function dbToggle(ev, w) {
 }
 function dbGoSearch(v, m) { DB.open = ''; DB.fa.clear(); DB.fz.clear(); DB.tr.clear(); DB.ts = ''; DB.tm = 'or'; DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); $('dbSearch2').value = ''; $('dbSearch').value = v; dbSetMode(m); const l = $('dbList'); if (l) l.scrollTop = 0; }
 function dbDetailHtml(w) {
-  const changeLabel = entryDateLabel('word', w) || entryDateLabel('trap', w);
+  const changeLabel = entryDateLabel('word', w);
   const ak = DB.pm === 'akhiran', Ls = [7, 6, 5, 4, 3, 2].filter(L => L <= w.length), az = dbBaseIdx().az, secs = [];
   for (const L of Ls) {
     // mode Awalan: kata yang BERAKHIRAN awalan w (L huruf pertama); mode Akhiran: kata yang BERAWALAN akhiran w (L huruf terakhir)
@@ -5609,7 +5632,7 @@ function dbRowHtml0(w) {
   return `<div class="dbrow${isNew ? ' new' : ''}${DB.open === w ? ' open' : ''}" onclick="dbToggle(event,'${w}')">
       <input type="checkbox" ${DB.sel.has(w) ? 'checked' : ''} onchange="dbTick('${w}', this.checked)">
       ${editing ? `<input class="dbedit" id="dbEditIn" value="${w}" onkeydown="if(event.key==='Enter')dbEditCommit('${w}',this.value);else if(event.key==='Escape'){DB.editing=null;dbRender()}">`
-                : `<span class="dbw">${dbHl(w, DB.Q)}</span>`}
+                : `<span class="dbw" title="${esc(entryDateLabel('word', w))}">${dbHl(w, DB.Q)}</span>`}
       <span class="sp"></span>
       <button class="sm" aria-label="Opsi" onclick="dbRowMenu(event,'${w}')"><span class="ms">more_vert</span></button>
     </div>`;

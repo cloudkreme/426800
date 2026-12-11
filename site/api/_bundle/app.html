@@ -1,7 +1,7 @@
 <header>
   <div class="row top">
     <button id="discBack" class="sq" style="display:none" onclick="setView('search')" aria-label="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span></div><span class="status" id="status" style="display:none">Bridge offline</span>
-    <button id="btnAd" class="gmt" onclick="openAd()" aria-label="Match"><span class="ms">auto_mode</span><span class="lb">Match</span></button>
+    <button id="btnAd" class="gmt" onclick="openAd()" aria-label="Match"><span class="ms">swords</span><span class="lb">Match</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
       <button class="gmt" id="gmBrutal" onclick="setGM('brutal')" title="Awalan maks 5 huruf">Brutal</button>
@@ -27,19 +27,17 @@
 <div id="setModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeSettings()">
   <div class="modal md" style="overflow-y:auto">
     <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button><button class="sm hb" id="updRow" style="order:1" onclick="RETSET=true;closeSettings();openDl()"><span class="ms">download</span><span class="hl">Unduh</span></button></div>
-    <div class="mg"><div class="mgh">Akun &amp; Alat</div><div class="menu">
+    <div class="mg"><div class="mgh">Alat</div><div class="menu">
       <button class="mrow" onclick="openSettingsHub()"><span class="mi"><span class="ms">settings</span></span>Setting</button>
       <button class="mrow" onclick="closeSettings();openCmd()"><span class="mi"><span class="ms">terminal</span></span>Command Palette</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openNotes()"><span class="mi"><span class="ms">sticky_note_2</span></span>Catatan</button>
+      <button class="mrow" onclick="inboxOpen()"><span class="mi"><span class="ms">inbox</span></span>Inbox</button>
     </div></div>
-    <div class="mg"><div class="mgh">Strategi</div><div class="menu">
+    <div class="mg"><div class="mgh">Kata &amp; Trap</div><div class="menu">
+      <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
+      <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Blacklist &amp; Valid Trap</button>
       <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
-    </div></div>
-    <div class="mg"><div class="mgh">Kata</div><div class="menu">
-      <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
-      <button class="mrow" onclick="inboxOpen()"><span class="mi"><span class="ms">inbox</span></span>Inbox</button>
-      <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
     </div></div>
     <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
   </div>
@@ -52,8 +50,7 @@
       <nav class="settings-nav" aria-label="Bagian Setting">
         <button type="button" data-setting="viewModal" onclick="openView()"><span class="ms" aria-hidden="true">shield</span>Strategi</button>
         <button type="button" data-setting="brModal" onclick="brClick()"><span class="ms" aria-hidden="true">sensors</span>Bridge</button>
-        <button type="button" data-setting="oddsModal" onclick="openOdds()"><span class="ms" aria-hidden="true">percent</span>Peluang Spawn</button>
-        <button type="button" data-setting="ruleModal" onclick="openRules()"><span class="ms" aria-hidden="true">tune</span>Syarat Jadi Trap</button>
+        <button type="button" data-setting="oddsModal" onclick="openOdds()"><span class="ms" aria-hidden="true">tune</span>Spawn &amp; Trap</button>
         <button type="button" data-setting="scModal" onclick="openShortcuts()"><span class="ms" aria-hidden="true">keyboard</span>Pintasan Keyboard</button>
         <button type="button" data-setting="bkModal" onclick="openBackup()"><span class="ms" aria-hidden="true">backup</span>Impor &amp; Ekspor</button>
         <button type="button" data-setting="acctModal" id="acctRow" style="display:none" onclick="openAcct()"><span class="ms" aria-hidden="true">account_circle</span>Akun &amp; Perangkat</button>
@@ -68,7 +65,6 @@
   <span id="sideMode" style="display:none">Normal</span>
   <div class="row pbar" style="gap:6px;flex-wrap:nowrap">
     <select id="presetSel" class="num" style="flex:1;min-width:0;width:auto;font-size:13px" onchange="setPreset(this.value)" aria-label="Preset"></select>
-    <button class="sm" id="trapSortButton" onclick="trapSortMenu(event)" aria-label="Urutan Trap"><span class="ms">sort</span></button>
     <button class="sm" onclick="presetMenu(event)" aria-label="Kelola Preset"><span class="ms">more_horiz</span></button>
   </div>
   <div id="sideStk">
@@ -303,7 +299,7 @@
 </div>
 <div id="oddsModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeOdds()">
   <div class="modal md" style="max-height:min(92vh,860px);overflow:auto;gap:0;padding:0">
-    <div class="osec" style="border-top:0"><div class="mhead"><b class="mtitle">Peluang Spawn</b><button class="sm sq" onclick="closeOdds();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="osec" style="border-top:0"><div class="mhead"><b class="mtitle">Spawn &amp; Trap</b><button class="sm sq" onclick="closeOdds();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="seg" id="oddsTabs" style="display:flex"></div></div>
     <div class="osec">
       <div class="stt" id="oddsTitle" style="margin:0">Peluang Sekarang</div>
@@ -332,6 +328,16 @@
     <button class="irow" id="rndTog" onclick="rndToggle()"></button>
     <div id="rndBox" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
+    <section class="osec" id="spawnTrapRules">
+      <h3 class="stt">Syarat Jadi Trap</h3>
+    <div class="cfgg">
+      <label class="w2">Mode<select class="num gcol" id="cfgModeSel" onchange="setRM(this.value)"><option value="normal" data-c="#ffcc44">Normal</option><option value="brutal" data-c="#ff5f7e">Brutal &amp; Ranked</option></select></label>
+      <label>Panjang Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" id="cfgMin" min="1" max="5" placeholder="1" onchange="saveCfg()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="cfgMax" min="1" max="5" placeholder="5" onchange="saveCfg()"></span></span></label>
+      <label>Min. Kata Akhir<input class="num" type="number" id="cfgEnd" min="1" onchange="saveCfg()"></label>
+      <label>Rasio Minimal<input class="num" type="number" id="cfgTrap" min="1" step="0.5" onchange="saveCfg()"></label>
+      <label>Solve Maksimal<input class="num" type="number" id="cfgSolve" min="1" onchange="saveCfg()"></label>
+    </div>
+    </section>
     <div id="oddsTray"></div>
   </div>
 </div>
@@ -476,18 +482,6 @@
     <input id="blQ" type="search" placeholder="Cari awalan…" autocomplete="off" spellcheck="false" oninput="BLQ=this.value;BLCAP=150;renderBl()" style="display:none;font-size:14px">
     <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
     <div id="blBar"></div>
-  </div>
-</div>
-<div id="ruleModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeRules()">
-  <div class="modal sm">
-    <div class="mhead"><b class="mtitle">Syarat Jadi Trap</b><button class="sm sq" onclick="closeRules();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="cfgg">
-      <label class="w2">Mode<select class="num gcol" id="cfgModeSel" onchange="setRM(this.value)"><option value="normal" data-c="#ffcc44">Normal</option><option value="brutal" data-c="#ff5f7e">Brutal &amp; Ranked</option></select></label>
-      <label>Panjang Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" id="cfgMin" min="1" max="5" placeholder="1" onchange="saveCfg()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="cfgMax" min="1" max="5" placeholder="5" onchange="saveCfg()"></span></span></label>
-      <label>Min. Kata Akhir<input class="num" type="number" id="cfgEnd" min="1" onchange="saveCfg()"></label>
-      <label>Rasio Minimal<input class="num" type="number" id="cfgTrap" min="1" step="0.5" onchange="saveCfg()"></label>
-      <label>Solve Maksimal<input class="num" type="number" id="cfgSolve" min="1" onchange="saveCfg()"></label>
-    </div>
   </div>
 </div>
 <div id="cleanModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeClean()">

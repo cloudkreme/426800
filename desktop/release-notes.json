@@ -1,7 +1,6 @@
 [
-  "Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.",
-  "Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.",
-  "Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.",
-  "Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.",
-  "Bridge mengenali jendela 426800 berdasarkan proses aplikasi."
+  "Jendela bisa diperkecil sampai lebar 575 px. Tekan F11 untuk masuk atau keluar fullscreen.",
+  "Setting kembali ke halaman terpisah. Pengaturan peluang spawn dan syarat trap digabung di Spawn & Trap.",
+  "Pengurutan trap ada di menu titik tiga Preset. Lainnya dibagi menjadi Alat dan Kata & Trap.",
+  "Prediksi tampil sejak awal. Blacklist dan Valid menampilkan trigger serta tanggal, dan Database Kata menampilkan waktu saat disorot."
 ]

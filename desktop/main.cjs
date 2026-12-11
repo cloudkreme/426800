@@ -248,12 +248,16 @@ function openWindow() {
     icon: path.join(__dirname, '426800.ico'),
     width: 1260,
     height: 820,
-    minWidth: 460,
-    maxWidth: 1440,
+    minWidth: 575,
     minHeight: 350,
     autoHideMenuBar: true,
     backgroundColor: '#000000',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+  });
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.key !== 'F11' || input.isAutoRepeat) return;
+    event.preventDefault();
+    mainWindow.setFullScreen(!mainWindow.isFullScreen());
   });
   mainWindow.webContents.on('will-navigate', (event, target) => {
     const url = new URL(target);
