@@ -2093,3 +2093,12 @@ td.tact{height:1px}
 #spawnTrapRules .cfgg{padding-top:10px}
 
 .trap-entry-date{display:block;color:var(--mute);font-size:10px;font-weight:400;white-space:nowrap}
+
+.ad-toggle{font-size:12px;white-space:nowrap;flex:none}
+.ad-toggle.active{color:var(--ok);border-color:var(--ok)}
+.trap-entry-date{margin-top:3px}
+#blList .blr>td{padding-block:6px}
+#blList .trap-signal{text-align:center}
+#blList .trap-signal .sg{margin:0}
+#oddsModal .mhead{padding:12px 16px}
+#rndFull{width:70px}

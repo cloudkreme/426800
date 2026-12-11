@@ -1,6 +1,7 @@
 [
-  "Jendela bisa diperkecil sampai lebar 575 px. Tekan F11 untuk masuk atau keluar fullscreen.",
-  "Setting kembali ke halaman terpisah. Pengaturan peluang spawn dan syarat trap digabung di Spawn & Trap.",
-  "Pengurutan trap ada di menu titik tiga Preset. Lainnya dibagi menjadi Alat dan Kata & Trap.",
-  "Prediksi tampil sejak awal. Blacklist dan Valid menampilkan trigger serta tanggal, dan Database Kata menampilkan waktu saat disorot."
+  "Match memakai ikon penyimpanan dan tab Arsip.",
+  "Adaptasi per ronde selalu aktif. Tab mode di Spawn & Trap juga mengatur bagian Syarat Jadi Trap.",
+  "Eliminasi Kata Terpakai dan Peringatan Trap Balik pindah ke Mode Adaptif.",
+  "Tabel trap punya kolom Sinyal. Command Palette mendukung afk dan hide.",
+  "Info di kartu jawaban bisa ditampilkan dalam dua baris dan dipilih terpisah dari pengurutan."
 ]

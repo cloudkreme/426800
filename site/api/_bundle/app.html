@@ -1,7 +1,7 @@
 <header>
   <div class="row top">
     <button id="discBack" class="sq" style="display:none" onclick="setView('search')" aria-label="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span></div><span class="status" id="status" style="display:none">Bridge offline</span>
-    <button id="btnAd" class="gmt" onclick="openAd()" aria-label="Match"><span class="ms">swords</span><span class="lb">Match</span></button>
+    <button id="btnAd" class="gmt" onclick="openAd()" aria-label="Match"><span class="ms">storage</span><span class="lb">Match</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
       <button class="gmt" id="gmBrutal" onclick="setGM('brutal')" title="Awalan maks 5 huruf">Brutal</button>
@@ -299,8 +299,8 @@
 </div>
 <div id="oddsModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeOdds()">
   <div class="modal md" style="max-height:min(92vh,860px);overflow:auto;gap:0;padding:0">
-    <div class="osec" style="border-top:0"><div class="mhead"><b class="mtitle">Spawn &amp; Trap</b><button class="sm sq" onclick="closeOdds();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="seg" id="oddsTabs" style="display:flex"></div></div>
+    <div class="mhead"><b class="mtitle">Spawn &amp; Trap</b><button class="sm sq" onclick="closeOdds();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="osec"><div class="seg" id="oddsTabs" style="display:flex"></div></div>
     <div class="osec">
       <div class="stt" id="oddsTitle" style="margin:0">Peluang Sekarang</div>
       <div class="obar" id="oddsBar"><i id="ob1"></i><i id="ob2"></i><i id="ob3"></i><i id="ob4"></i><i id="ob5"></i><i id="ob6"></i><i id="ob7"></i></div>
@@ -314,6 +314,7 @@
         <div class="otile" id="ot7" style="--oc:#c084fc"><span>7</span><div><b id="cv7">0</b><em>%</em></div></div>
       </div>
       <div class="status" id="oddsSum"></div>
+      <label class="kbox"><span>Penuh di ronde</span><input class="num" id="rndFull" type="number" min="8" onchange="rndFullSet(this.value)"></label>
     </div>
     <div class="osec omaxbox">
 <div class="stt" style="margin:0">Batas Maksimal</div>
@@ -323,15 +324,9 @@
       <div id="oddsObs"></div>
       <div id="oddsAdm"></div>
     </div>
-    <div class="osec rndsec">
-<div class="stt" style="margin:0">Adaptif Per Ronde</div>
-    <button class="irow" id="rndTog" onclick="rndToggle()"></button>
-    <div id="rndBox" style="display:flex;flex-direction:column;gap:8px"></div>
-    </div>
     <section class="osec" id="spawnTrapRules">
       <h3 class="stt">Syarat Jadi Trap</h3>
     <div class="cfgg">
-      <label class="w2">Mode<select class="num gcol" id="cfgModeSel" onchange="setRM(this.value)"><option value="normal" data-c="#ffcc44">Normal</option><option value="brutal" data-c="#ff5f7e">Brutal &amp; Ranked</option></select></label>
       <label>Panjang Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" id="cfgMin" min="1" max="5" placeholder="1" onchange="saveCfg()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="cfgMax" min="1" max="5" placeholder="5" onchange="saveCfg()"></span></span></label>
       <label>Min. Kata Akhir<input class="num" type="number" id="cfgEnd" min="1" onchange="saveCfg()"></label>
       <label>Rasio Minimal<input class="num" type="number" id="cfgTrap" min="1" step="0.5" onchange="saveCfg()"></label>
@@ -343,9 +338,13 @@
 </div>
 <div id="viewModal" class="scrim" style="display:none;z-index:24" onclick="if(event.target===this)closeView()">
   <div class="modal lg" style="overflow-y:auto">
-    <div class="mhead"><b class="mtitle">Strategi</b><button class="sm sq" onclick="closeView()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><b class="mtitle ic"><span class="ms" aria-hidden="true">shield</span>Strategi</b><button class="sm sq" onclick="closeView()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="viewMain" style="display:flex;flex-direction:column;gap:0">
-    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b><small id="stratNow">Defensif</small></div><span class="ms chev">expand_more</span></div><div class="accb"><div id="stratPick" class="infol"></div><div class="vsec"><div class="adolab">Target Combo (2 Langkah)</div><div id="cmbPick" class="infol"></div></div><div id="stratBody"></div><div class="vsec"><div class="adolab" id="infoTitle">Info Di Samping Kata</div><div id="infoBody" class="infol"></div></div><div class="vsec"><div class="adolab" id="opacTitle">Opasitas Kategori</div><div id="viewBody"></div></div></div></div>
+    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b><small id="stratNow">Defensif</small></div><span class="ms chev">expand_more</span></div><div class="accb"><div id="stratPick" class="infol"></div><div class="vsec"><div class="adolab">Target Combo (2 Langkah)</div><div id="cmbPick" class="infol"></div></div><div id="stratBody"></div></div></div>
+    <div class="accp" data-acc="answerinfo">
+      <div class="adsh2 acch" onclick="accTog('answerinfo')"><div><b>Info di Kartu Jawaban</b><small>Pilih hingga dua baris info di bawah kata.</small></div><span class="ms chev">expand_more</span></div>
+      <div class="accb"><div id="infoBody" class="infol"></div></div>
+    </div>
     <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info Di Kolom Trap</b><small>Maksimal 3 info di kartu trap.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:10px"><div class="status" style="line-height:1.5">Seret urutan (atas = kiri). Peluang Spawn &amp; Trap Untukku tidak bisa digabung.</div><div id="rshBody" class="infol"></div></div></div>
     </div>
     <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0"></div>
