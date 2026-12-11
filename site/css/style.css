@@ -1284,7 +1284,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #desktopUpdateModal .release-actions{margin-bottom:16px}
 .release-actions{display:flex;gap:8px}
 .release-actions>.release-action{flex:1}
-.modal.settings-hub{width:min(960px,100%);max-width:none;height:min(690px,calc(100dvh - 32px));padding:0;gap:0;overflow:hidden}
+.modal.settings-hub{width:min(840px,100%);max-width:none;height:min(690px,calc(100dvh - 32px));padding:0;gap:0;overflow:hidden}
 .settings-hub>.mhead{padding:12px 16px;border-bottom:1px solid var(--line)}
 .settings-columns{display:grid;grid-template-columns:minmax(150px,196px) minmax(0,1fr);flex:1;min-height:0}
 .settings-nav{padding:10px 8px;overflow:auto;border-right:1px solid var(--line);background:var(--bg)}
@@ -1296,7 +1296,8 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .settings-content>.setting-panel{position:static;inset:auto;z-index:auto!important;display:flex;background:none;align-items:stretch;justify-content:stretch;padding:0}
 .settings-content>.setting-panel>.modal{width:100%;max-width:none;max-height:none!important;border:0;border-radius:0;overflow:visible!important;background:transparent}
 .settings-content>.setting-panel>.modal> :first-child button[aria-label="Tutup"]{display:none}
-@media(max-width:560px){.settings-columns{grid-template-columns:minmax(108px,36%) minmax(0,1fr)}.settings-nav{padding-inline:4px}.settings-nav button{gap:4px;padding-inline:4px}.settings-content>.setting-panel>.modal{padding:10px}}
+.settings-select{display:none}
+@media(max-width:620px){.settings-columns{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.settings-nav{display:none}.settings-select{display:block;margin:10px;width:calc(100% - 20px)}.settings-content>.setting-panel>.modal{padding:10px}}
 .ordrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ordit{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);padding:2px}
 .ordit b{font-size:12px;padding:0 6px}
@@ -1922,14 +1923,14 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 /* kesempatan terakhir (trap sudah memakan korban sekali, tinggal lempar koin): tetap terlihat berbahaya tapi pudar */
 .w.g.live.lc{opacity:.5;box-shadow:none}
 .w.g.lc:hover{opacity:.85}
-#side #grpList .grp.ad .sr.zero{--gc:#c8cdd9;position:relative;z-index:1;background:color-mix(in srgb,#c8cdd9 9%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,#c8cdd9 36%,transparent)}
-#side #grpList .grp.ad .sr.zero>.rkb{border-right-color:color-mix(in srgb,#c8cdd9 32%,var(--line))}
-#side #grpList .grp.ad .sr.zero>.sn{font-weight:600;color:#fff}
-#side #grpList .grp.ad .sr.zero .sv{color:#fff;font-weight:600}
-#side #grpList .grp.ad .sr.lc{--gc:#c8cdd9;opacity:1;position:relative;z-index:1;background:color-mix(in srgb,#c8cdd9 4%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,#c8cdd9 36%,transparent)}
+#side #grpList .grp.ad .sr.zero{--gc:#e879f9;position:relative;z-index:1;background:color-mix(in srgb,var(--gc) 9%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc) 36%,transparent)}
+#side #grpList .grp.ad .sr.zero>.rkb{border-right-color:color-mix(in srgb,var(--gc) 32%,var(--line))}
+#side #grpList .grp.ad .sr.zero>.sn{font-weight:600;color:var(--gc)}
+#side #grpList .grp.ad .sr.zero .sv{color:var(--gc);font-weight:600}
+#side #grpList .grp.ad .sr.lc{--gc:#e879f9;opacity:1;position:relative;z-index:1;background:color-mix(in srgb,var(--gc) 4%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc) 36%,transparent)}
 #side #grpList .grp.ad .sr.lc>*{opacity:.48}
-#side #grpList .grp.ad .sr.lc>.rkb{opacity:1;color:color-mix(in srgb,#c8cdd9 48%,transparent);border-right-color:color-mix(in srgb,#c8cdd9 32%,var(--line))}
-#side #grpList .grp.ad .sr.lc .sv{color:#c8cdd9}
+#side #grpList .grp.ad .sr.lc>.rkb{opacity:1;color:color-mix(in srgb,var(--gc) 48%,transparent);border-right-color:color-mix(in srgb,var(--gc) 32%,var(--line))}
+#side #grpList .grp.ad .sr.lc .sv{color:var(--gc)}
 #side #grpList .grp.ad .sr.done{--gc:#e879f9}
 #side #grpList .grp.ad .sr.done>*{opacity:.45}
 b,strong{font-weight:500}
@@ -2004,7 +2005,24 @@ td.tact{height:1px}
 #msdTbl td.x,.adt td.x,.bltab.adsm td.x,.labt td.x{height:1px}
 .msx2{height:100%}
 /* ===== command palette nlp & catatan ===== */
-.cmdscrim{align-items:flex-start;padding-top:min(6vh,48px)}
+.cmdscrim{align-items:flex-start;padding-top:min(6vh,48px);background:rgba(0,0,0,.84);backdrop-filter:blur(7px)}
+.ood-trap-table{width:100%;min-width:430px;border:0}
+.ood-trap-table th:first-child,.ood-trap-table td:first-child{width:36px;text-align:center}
+.oodfilters summary{font-size:12px;color:var(--mute);cursor:pointer}
+.oodfilterlen,.oodfilterlimits{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.oodfilterlen label{display:flex;gap:4px;align-items:center;font-size:12px}
+.oodfilterlimits>div{flex:1;min-width:110px;font-size:12px}
+.oodfilterlimits .rng{display:flex;gap:4px}
+.oodfilterlimits label{min-width:0;flex:1}.oodfilterlimits input{width:100%;min-width:0}
+#oodTrapAddBtn{margin-left:auto}
+#oodTrapAddBtn:not(:disabled),.ood-group-label{color:var(--target-group);border-color:var(--target-group)}
+#oodTrapValBtn:not(:disabled){color:var(--ok);border-color:var(--ok)}
+#oodTrapBlBtn:not(:disabled){color:#ff5f7e;border-color:#ff5f7e}
+#oodTrapPane button:disabled,.ms-save-actions button:disabled{opacity:.4;cursor:default}
+.ms-save-actions button[hidden]{display:none}
+.oodinbox{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}
+.oodinbox>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.oodinbox small{display:block;color:var(--mute);margin-top:3px}
 .cmdm{width:min(680px,calc(100vw - 24px))!important;max-width:680px!important;padding:0!important;gap:0!important;overflow:hidden;border-color:color-mix(in srgb,var(--pc,var(--ok)) 32%,var(--line));box-shadow:0 22px 64px rgba(0,0,0,.76)}
 .cmdtop{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--card)}
 .cmdprompt{color:var(--pc,var(--ok));font-size:22px;font-weight:500;line-height:1;flex:none;user-select:none;margin-top:-2px}

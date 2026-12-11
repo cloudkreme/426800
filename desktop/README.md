@@ -13,8 +13,8 @@ tangkapan layar jendela 426800. Efeknya mengikuti dukungan Windows dan aplikasi
 perekam. **Klik Tanpa Pindah Fokus** tersedia per sesi. Matikan saat perlu mengetik
 di aplikasi. Status AFK dikendalikan oleh Roblox.
 
-Mulai v1.1.7, 426800 menampilkan **Yang Baru di 426800** setelah sesi akun dan
-perangkat disetujui, jika ada paket yang cocok. **Unduh Update** mengambil paket
+426800 menampilkan **Yang Baru di 426800** setelah sesi akun dan perangkat
+disetujui, saat tombol Reset tidak kuning dan ada paket yang cocok. **Unduh Update** mengambil paket
 melalui API terproteksi dan memeriksa SHA-256. **Mulai Ulang** mengaktifkannya. Menutup
 aplikasi biasa tidak memasang pembaruan. Versi lama memerlukan peningkatan awal
 ke versi yang mendukung patch. Installer belum memakai sertifikat Authenticode.

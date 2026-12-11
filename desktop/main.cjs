@@ -249,6 +249,7 @@ function openWindow() {
     width: 1260,
     height: 820,
     minWidth: 460,
+    maxWidth: 1440,
     minHeight: 350,
     autoHideMenuBar: true,
     backgroundColor: '#000000',

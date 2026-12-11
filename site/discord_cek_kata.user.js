@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.4.1
+// @version      2.5.0
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -95,10 +95,32 @@
       const lastTs = Number(GM_getValue(APPLIED_KEY, 0)) || 0;
       if (p.ts <= lastTs) return;
 
+      const candidates = lsGet('wh_discord_candidates_v1', {}) || {};
+      for (const item of Array.isArray(p.candidates) ? p.candidates : []) {
+        const t = clean(item.t || '');
+        if (!/^[a-z]{1,7}$/.test(t)) continue;
+        const old = candidates[t] || {};
+        const next = { ...old, ts: Math.max(Number(item.ts) || 0, old.ts || 0) };
+        for (const key of ['sol', 'trig']) {
+          if (Number.isFinite(item[key]) && (item[key + 'At'] || 0) >= (old[key + 'At'] || 0)) {
+            next[key] = item[key]; next[key + 'At'] = item[key + 'At'] || 0;
+          }
+        }
+        candidates[t] = next;
+      }
+      if (p.candidates?.length) lsSet('wh_discord_candidates_v1', candidates);
+      const timeOfWord = word => Number(p.wordTimes?.[word]) || 0;
+      const changes = () => lsGet('wh_entry_changes_v1', {}) || {};
+      const isCurrent = (record, time) => !record || time >= record.ts;
+      const mark = (data, key, action, sourceTs) => {
+        const ts = Number(sourceTs) || 0;
+        data[key] = { action, ts, history: { ...data[key]?.history, [action]: ts } };
+      };
+      const before = changes();
       const existing = await getExistingWordSet();
-      const rawValid = Array.isArray(p.wordsValid) ? p.wordsValid.map(clean).filter((w) => w.length >= 2) : [];
-      const rawInvalid = Array.isArray(p.wordsInvalid) ? p.wordsInvalid.map(clean).filter((w) => w.length >= 2) : [];
-      const traps = Array.isArray(p.traps) ? p.traps : [];
+      const rawValid = Array.isArray(p.wordsValid) ? p.wordsValid.map(clean).filter((w) => w.length >= 2 && isCurrent(before['word:' + w], timeOfWord(w))) : [];
+      const rawInvalid = Array.isArray(p.wordsInvalid) ? p.wordsInvalid.map(clean).filter((w) => w.length >= 2 && isCurrent(before['word:' + w], timeOfWord(w))) : [];
+      const traps = Array.isArray(p.traps) ? p.traps.filter(item => /^[a-z]{1,7}$/.test(item.t) && isCurrent(before['trap:' + item.t], Number(item.ts) || 0)) : [];
 
       const validBaru = rawValid.filter((w) => !existing.has(w));
       const sudahAda = rawValid.filter((w) => existing.has(w));
@@ -112,7 +134,18 @@
 
       const hasWords = rawValid.length > 0 || rawInvalid.length > 0;
       const hasTraps = traps.length > 0;
+      if (!hasWords && !hasTraps) { GM_setValue(APPLIED_KEY, p.ts); return; }
       let activeTab = hasTraps && !hasWords ? 'trap' : 'kata';
+      const trapFilter = { lengths: new Set(), limits: {} };
+      const metrics = [['sol', 'Solve'], ['trig', 'Trigger'], ['ratio', 'Rasio']];
+      const trapVisible = item => {
+        if (trapFilter.lengths.size && !trapFilter.lengths.has(item.t.length)) return false;
+        const values = { sol: item.sol, trig: item.trig, ratio: item.sol > 0 ? item.trig / item.sol : item.sol === 0 ? Infinity : null };
+        return metrics.every(([key]) => ['Min', 'Max'].every(edge => {
+          const limit = trapFilter.limits[key + edge];
+          return limit == null || (values[key] != null && (edge === 'Min' ? values[key] >= limit : values[key] <= limit));
+        }));
+      };
 
       const preData = lsGet('wh_presets_v3', null);
       let selMode = lsGet('wh_gm', 'brutal') === 'normal' ? 'normal' : 'brutal';
@@ -184,6 +217,10 @@
         </div>
 
         <div id="wh-pane-trap" style="display:none;flex-direction:column;gap:12px;margin-top:4px;overflow-y:auto;min-height:0">
+          <details class="oodfilters"><summary>Filter Trap</summary>
+            <div class="oodfilterlen">${[1,2,3,4,5,6,7].map(len => `<label><input type="checkbox" data-wh-length="${len}">${len}</label>`).join('')}</div>
+            <div class="oodfilterlimits">${metrics.map(([key,label]) => `<div><span>${label}</span><div class="rng"><label><input type="number" min="0" step="any" placeholder="Min" data-wh-limit="${key}Min" aria-label="Minimum ${label}"></label><label><input type="number" min="0" step="any" placeholder="Maks" data-wh-limit="${key}Max" aria-label="Maksimum ${label}"></label></div></div>`).join('')}</div>
+          </details>
           ${trapsValid.length ? `
           <div style="display:flex;flex-direction:column;gap:6px">
             <b style="font-size:12px;color:var(--ok,#22c55e)">Valid (${trapsValid.length})</b>
@@ -397,7 +434,7 @@
         const tbv = document.getElementById('wh-tr-body-v');
         if (tbv) {
           // Prioritaskan trap yang belum ada di preset di atas, lalu urutkan sesuai kolom aktif
-          const sortedValid = trapsValid.map((item) => ({
+          const sortedValid = trapsValid.filter(trapVisible).map((item) => ({
             ...item,
             ratio: calcRatio(item.trig, item.sol),
             inGrp: findTrapInActivePreset(item.t)
@@ -420,20 +457,20 @@
           }).join('');
 
           const allCb = document.getElementById('wh-tr-all');
-          if (allCb) allCb.checked = trapsValid.length > 0 && selTrapsValid.size === trapsValid.length;
+          if (allCb) allCb.checked = sortedValid.length > 0 && sortedValid.every(item => selTrapsValid.has(item.t));
 
           tbv.querySelectorAll('.wh-tr-chk').forEach((cb) => {
             cb.onchange = () => {
               const t = cb.dataset.t;
               cb.checked ? selTrapsValid.add(t) : selTrapsValid.delete(t);
-              if (allCb) allCb.checked = selTrapsValid.size === trapsValid.length;
+              if (allCb) allCb.checked = sortedValid.every(item => selTrapsValid.has(item.t));
             };
           });
         }
 
         const tbi = document.getElementById('wh-tr-body-i');
         if (tbi) {
-          const sortedInvalid = trapsInvalid.map((item) => ({
+          const sortedInvalid = trapsInvalid.filter(trapVisible).map((item) => ({
             ...item,
             ratio: calcRatio(item.trig, item.sol)
           })).sort(cmpTrap);
@@ -449,10 +486,15 @@
         }
       }
 
+      overlay.querySelectorAll('[data-wh-length]').forEach(input => {
+        input.onchange = () => { const len = Number(input.dataset.whLength); if (input.checked) trapFilter.lengths.add(len); else trapFilter.lengths.delete(len); renderTraps(); };
+      });
+      overlay.querySelectorAll('[data-wh-limit]').forEach(input => {
+        input.onchange = () => { trapFilter.limits[input.dataset.whLimit] = input.value === '' ? null : Number(input.value); renderTraps(); };
+      });
       if (document.getElementById('wh-tr-all')) {
         document.getElementById('wh-tr-all').onchange = (e) => {
-          selTrapsValid.clear();
-          if (e.target.checked) trapsValid.forEach((x) => selTrapsValid.add(x.t));
+          trapsValid.filter(trapVisible).forEach(({ t }) => e.target.checked ? selTrapsValid.add(t) : selTrapsValid.delete(t));
           renderTraps();
         };
       }
@@ -462,13 +504,23 @@
           if (!preData || !preData[selMode] || !preData[selMode].list[selPreIdx]) return;
           const grp = preData[selMode].list[selPreIdx].groups[selGrpIdx];
           if (!grp) return;
-          const pickedValid = [...selTrapsValid];
+          const latest = changes();
+          const pickedValid = trapsValid.filter(item => trapVisible(item) && selTrapsValid.has(item.t) &&
+            isCurrent(latest['trap:' + item.t], Number(item.ts) || 0));
           if (!pickedValid.length) return;
           const cur = new Set((grp.suffixes || []).map(clean));
+          const valid = new Set(lsGet('wh_valid_v1', []));
+          const blacklist = new Set(lsGet('wh_bl_v1', []));
           let added = 0;
-          pickedValid.forEach((t) => {
+          pickedValid.forEach(({ t, ts }) => {
             if (!cur.has(t)) { grp.suffixes.push(t); cur.add(t); added++; }
+            valid.add(t);
+            blacklist.delete(t);
+            mark(latest, 'trap:' + t, 'valid', ts);
           });
+          lsSet('wh_valid_v1', [...valid]);
+          lsSet('wh_bl_v1', [...blacklist]);
+          lsSet('wh_entry_changes_v1', latest);
           if (added) {
             lsSet('wh_presets_v3', preData);
             const validSet = new Set(lsGet('wh_valid_v1', []));
@@ -491,6 +543,7 @@
 
       document.getElementById('wh-tm-apply').onclick = () => {
         let addedW = 0, removedW = 0, addedT = 0, removedT = 0;
+        const records = changes();
 
         if (selValid.size || selInvalid.size) {
           const customSet = new Set(lsGet('wh_custom_v1', []));
@@ -499,10 +552,14 @@
           const addSet = new Set(Array.isArray(ov.add) ? ov.add : []);
 
           selValid.forEach((w) => {
+            if (!isCurrent(records['word:' + w], timeOfWord(w))) return;
+            mark(records, 'word:' + w, 'added', timeOfWord(w));
             rmSet.delete(w);
             if (!customSet.has(w)) { customSet.add(w); addedW++; }
           });
           selInvalid.forEach((w) => {
+            if (!isCurrent(records['word:' + w], timeOfWord(w))) return;
+            mark(records, 'word:' + w, 'removed', timeOfWord(w));
             customSet.delete(w);
             addSet.delete(w);
             if (!rmSet.has(w)) { rmSet.add(w); removedW++; }
@@ -517,12 +574,17 @@
           const blSet = new Set(lsGet('wh_bl_v1', []));
           const invToRemove = new Set();
 
-          selTrapsValid.forEach((t) => {
+          trapsValid.filter(item => trapVisible(item) && selTrapsValid.has(item.t)).forEach(item => {
+            const { t } = item;
+            if (!isCurrent(records['trap:' + t], Number(item.ts) || 0)) return;
+            mark(records, 'trap:' + t, 'valid', item.ts);
             blSet.delete(t);
             if (!validSet.has(t)) { validSet.add(t); addedT++; }
           });
 
-          trapsInvalid.forEach((item) => {
+          trapsInvalid.filter(trapVisible).forEach((item) => {
+            if (!isCurrent(records['trap:' + item.t], Number(item.ts) || 0)) return;
+            mark(records, 'trap:' + item.t, 'blacklist', item.ts);
             validSet.delete(item.t);
             invToRemove.add(item.t);
             if (!blSet.has(item.t)) { blSet.add(item.t); removedT++; }
@@ -550,6 +612,7 @@
           }
         }
 
+        lsSet('wh_entry_changes_v1', records);
         GM_setValue(APPLIED_KEY, p.ts);
         overlay.remove();
 
@@ -583,6 +646,7 @@
   // BAGIAN 2: SISI DISCORD WEB
   // =========================================================================
   const wordsMap = new Map(); // word -> { ok, ts }
+  const candidatesMap = new Map();
   const trapsMap = new Map(); // trap -> { ok, trig, sol, ts }
   let lastSig = '';
 
@@ -672,6 +736,18 @@
     }
 
     if (/CARI SOLVE|CARI TRIGGER/i.test(raw)) {
+      const kind = /CARI SOLVE/i.test(raw) ? 'sol' : 'trig';
+      const target = raw.match(/(?:Awalan|Akhiran|Trap)\s*:\s*([a-z]{1,7})\b/i) ||
+        raw.match(/CARI (?:SOLVE|TRIGGER)\s*[:–-]\s*([a-z]{1,7})\b/i);
+      if (target) {
+        const t = clean(target[1]), at = kind + 'At';
+        const existing = candidatesMap.get(t) || { t, ts: 0 };
+        const total = raw.match(/(?:Total(?:\s+(?:kata|solve|trigger))?|Jumlah\s+(?:kata|solve|trigger))\s*:\s*([\d.,]+)/i);
+        if (ts >= (existing[at] || 0)) {
+          candidatesMap.set(t, { ...existing, ts: Math.max(ts, existing.ts), [at]: ts,
+            ...(total ? { [kind]: Number(total[1].replace(/[.,]/g, '')) } : {}) });
+        }
+      }
       const rowRegex = /^\s*\d+\s*\|\s*([A-Za-z-]+)\s*$/gm;
       let m;
       while ((m = rowRegex.exec(raw)) !== null) {
@@ -725,15 +801,15 @@
   }
 
   function buildPayload() {
-    const wordsValid = [], wordsInvalid = [], traps = [];
-    wordsMap.forEach((v, w) => (v.ok ? wordsValid : wordsInvalid).push(w));
-    trapsMap.forEach((v, t) => traps.push({ t, ok: v.ok, trig: v.trig, sol: v.sol }));
+    const wordsValid = [], wordsInvalid = [], traps = [], wordTimes = {};
+    wordsMap.forEach((v, w) => { (v.ok ? wordsValid : wordsInvalid).push(w); wordTimes[w] = v.ts; });
+    trapsMap.forEach((v, t) => traps.push({ t, ok: v.ok, trig: v.trig, sol: v.sol, ts: v.ts }));
     traps.sort((a, b) => (b.ok - a.ok) || a.t.localeCompare(b.t));
     return {
       ts: Date.now(),
       wordsValid: wordsValid.sort(),
       wordsInvalid: wordsInvalid.sort(),
-      traps
+      traps, wordTimes, candidates: [...candidatesMap.values()]
     };
   }
 
@@ -766,13 +842,13 @@
     document.body.appendChild(box);
 
     document.getElementById('wh-tm-send').onclick = () => {
-      if (!wordsMap.size && !trapsMap.size) return showToast('Belum ada data.');
+      if (!wordsMap.size && !trapsMap.size && !candidatesMap.size) return showToast('Belum ada data.');
       GM_setValue(PAYLOAD_KEY, buildPayload());
       showToast('Terkirim ke 426800.');
     };
 
     document.getElementById('wh-tm-copy').onclick = () => {
-      if (!wordsMap.size && !trapsMap.size) return showToast('Belum ada data.');
+      if (!wordsMap.size && !trapsMap.size && !candidatesMap.size) return showToast('Belum ada data.');
       const p = buildPayload();
       const lines = [];
       if (p.wordsValid.length) lines.push('# KATA VALID\n' + p.wordsValid.join('\n'));
@@ -786,7 +862,7 @@
 
     document.getElementById('wh-tm-reset').onclick = () => {
       wordsMap.clear();
-      trapsMap.clear();
+      trapsMap.clear(); candidatesMap.clear();
       lastSig = '';
       updateUI(0, 0, 0, 0);
       showToast('Direset.');

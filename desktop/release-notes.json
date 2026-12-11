@@ -1,4 +1,9 @@
 [
+  "Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.",
+  "Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.",
+  "Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.",
+  "Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.",
+  "Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.",
   "Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.",
   "Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.",
   "Teks Pilih aksi Bridge dihapus.",

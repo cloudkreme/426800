@@ -239,6 +239,8 @@ def _is_game_active() -> bool:
     if not ONLY_ROBLOX or os.name != "nt":
         return True
     exe, title = _foreground_info()
+    if DESKTOP and exe == "426800.exe":
+        return True
     if "roblox" in exe:
         return True
     if exe not in _NON_GAME_EXES and "roblox" in title.lower():
@@ -1681,7 +1683,7 @@ def _ui_loop():
         root.overrideredirect(True)
         root.attributes("-topmost", True)
         try:
-            root.attributes("-alpha", 0.99)
+            root.attributes("-alpha", 1.0)
         except Exception:
             pass
 
@@ -2047,7 +2049,7 @@ def _ui_loop():
             pin_icon.itemconfigure(pin_head, outline=color, fill=color if p else "")
             pin_icon.itemconfigure(pin_tip, fill=color)
             try:
-                root.attributes("-alpha", 0.99 if (focused_now[0] or not p) else 0.95)
+                root.attributes("-alpha", 1.0 if (focused_now[0] or not p) else 0.98)
             except Exception:
                 pass
 

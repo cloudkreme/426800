@@ -37,6 +37,8 @@
     </div></div>
     <div class="mg"><div class="mgh">Kata</div><div class="menu">
       <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
+      <button class="mrow" onclick="researchOpen()"><span class="mi"><span class="ms">inventory_2</span></span>Inventory Solve</button>
+      <button class="mrow" onclick="discordTrapsOpen()"><span class="mi"><span class="ms">filter_alt</span></span>Trap Discord</button>
       <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
     </div></div>
     <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
@@ -46,6 +48,7 @@
   <div class="modal settings-hub" role="dialog" aria-modal="true" aria-labelledby="settingsHubTitle">
     <div class="mhead"><b class="mtitle ic" id="settingsHubTitle"><span class="ms" aria-hidden="true">settings</span> Setting</b><button type="button" class="sm sq" onclick="closeSettingsHub()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="settings-columns">
+      <select class="num settings-select" id="settingsSelect" aria-label="Bagian Setting" onchange="openSettingSelection(this.value)"></select>
       <nav class="settings-nav" aria-label="Bagian Setting">
         <button type="button" data-setting="viewModal" onclick="openView()"><span class="ms" aria-hidden="true">shield</span>Strategi</button>
         <button type="button" data-setting="brModal" onclick="brClick()"><span class="ms" aria-hidden="true">sensors</span>Bridge</button>
@@ -194,8 +197,7 @@
     <div id="brOn" style="display:none;flex-direction:column;gap:10px">
       <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="arPick()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
     </div>
-    <div class="kbox" id="brConfBox" style="flex-direction:column;align-items:stretch;gap:8px"><span style="font-weight:500">Batas Keyakinan Scan</span><button type="button" class="msdd" id="ocrConfBtn" onclick="ocrConfMenu(event)"></button><small id="ocrConfD" style="color:var(--mute);line-height:1.5"></small></div>
-    <div class="kbox" id="brRbxBox" style="display:none"><div><span style="font-weight:500">Hanya di game Roblox</span><small>Abaikan shortcut di app lain dan cek kotak putih game.</small></div><button type="button" class="sw on" id="brOnlyRbx" onclick="setOnlyRoblox(!BR_ONLY_RBX)" aria-pressed="true"></button></div>
+    <div class="kbox" id="brRbxBox" style="display:none"><div><span style="font-weight:500">Hanya di Roblox dan 426800</span><small>Abaikan shortcut di aplikasi lain dan cek kotak putih di area OCR.</small></div><button type="button" class="sw on" id="brOnlyRbx" onclick="setOnlyRoblox(!BR_ONLY_RBX)" aria-pressed="true"></button></div>
     <div class="kbox" id="brHideBox" style="display:none"><div><span style="font-weight:500">Sembunyikan dari Share Screen</span><small id="brHideDesc">Sembunyikan overlay Bridge dari tangkapan layar yang mendukung.</small></div><button type="button" class="sw on" id="brHideCap" onclick="setHideCapture(!BR_HIDE_CAP)" aria-pressed="true"></button></div>
     <div class="kbox" id="brFocusBox" style="display:none"><div><span style="font-weight:500">Klik Tanpa Pindah Fokus</span><small>Klik kolom untuk mengetik sambil Roblox tetap fokus. Jaga penunjuk di atas 426800 saat mengetik.</small></div><button type="button" class="sw" id="brKeepFocus" onclick="setKeepGameFocus(!BR_KEEP_FOCUS)" aria-pressed="false"></button></div>
     <div id="brAreas"></div>
@@ -398,13 +400,23 @@
     <label class="msf">Deskripsi (Opsional)<textarea id="msDesc" rows="3" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
     <label class="msf">Kode Replay (Opsional)<input id="msReplay" type="text" placeholder="Tempel kode replay dari game" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msSubmit()"></label>
     <div id="msReview"></div>
-    <div class="row" style="gap:8px"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset tanpa simpan</button><button onclick="msSubmit()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
+    <div class="row ms-save-actions"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Simpan Ke Inbox</button><button onclick="msSubmit()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
-<div id="oodModal" class="scrim" style="display:none;z-index:28" onclick="if(event.target===this)oodClose()">
-  <div class="modal lg" style="overflow-y:auto">
-    <div class="mhead"><b class="mtitle"><span id="oodTitle">Kata Di Luar Kamus</span> <span id="oodCnt" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="oodClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div id="oodReviewHome"><div id="oodReview">
+<div id="researchModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)researchClose()">
+  <div class="modal lg" style="overflow:auto">
+    <div class="mhead"><b class="mtitle">Inventory Solve</b><button type="button" class="sm sq" onclick="researchClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div id="researchList"></div>
+  </div>
+</div>
+<div id="discordTrapsModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)discordTrapsClose()">
+  <div class="modal lg" style="overflow:auto">
+    <div class="mhead"><b class="mtitle">Trap Discord</b><button type="button" class="sm sq" onclick="discordTrapsClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div id="discordTrapsBody"></div>
+    <div class="row"><button type="button" onclick="discordTrapsSave()">Simpan</button></div>
+  </div>
+</div>
+<div id="oodReviewHome" hidden><div id="oodReview">
     <details class="oodSection" id="oodWordSection"><summary id="oodWordTitle">Kata Baru</summary>
     <div id="oodWordPane" style="display:flex;flex-direction:column;gap:12px">
       <div class="status" style="line-height:1.45">Kata di luar kamus yang terdeteksi OCR di match ini. Centang yang ingin ditambahkan ke kamus.</div>
@@ -423,18 +435,22 @@
         <label>Preset<select id="oodPre" class="num" onchange="oodSetPre(this.value)"></select></label>
         <label>Grup<select id="oodGrp" class="num gcol" onchange="oodSetGrp(this.value)"></select></label>
       </div>
-      <div class="oodbar"><button type="button" class="oodtog" id="oodTrapTogBtn" onclick="oodTrapToggleAll()">Pilih semua</button><span id="oodTrapSelInfo" class="status"></span></div>
-      <div id="oodTrapList" class="oodtlist"></div>
+      <div id="oodTrapFilters"></div>
+      <div class="status" id="oodTrapSelInfo"></div>
+      <div class="atw"><table class="bltab ood-trap-table"><thead><tr><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th><th>Awalan</th><th>Solve</th><th>Trigger</th><th>Rasio</th><th>Status</th></tr></thead><tbody id="oodTrapList"></tbody></table></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin Untuk Bot</button>
-        <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" style="border-color:var(--ok);color:var(--ok)"><span class="ms">check</span> Valid</button>
-        <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" style="border-color:#ff5f7e;color:#ff5f7e"><span class="ms">block</span> Blacklist</button>
-        <button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">playlist_add</span> Grup</button>
+        <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>
+        <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled><span class="ms">block</span> Blacklist</button>
+        <button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" disabled>Tambah ke Grup</button>
       </div>
     </div>
-    </details></div></div>
-  </div>
-</div>
+    </details>
+    <details class="oodSection" id="oodResearchSection"><summary>Inventory Solve</summary><div>
+      <div class="status">Awalan dengan maksimal 2 solve saat pertama kali dipindai.</div>
+      <div id="oodResearchList" class="oodlist"></div>
+    </div></details>
+</div></div>
 <div id="banModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeBan()">
   <div class="modal md" style="overflow-y:auto">
     <div class="mhead"><b class="mtitle">Ban Awalan</b><button class="sm sq" onclick="closeBan();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>

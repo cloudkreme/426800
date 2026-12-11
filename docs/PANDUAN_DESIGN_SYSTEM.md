@@ -87,7 +87,7 @@ Periksa perilaku dan contoh perintah di [app.js](../site/api/_bundle/app.js) dan
 ### Pembaruan
 
 - **Lainnya → Unduh** menyediakan dua tab, **Aplikasi** dan **Userscript**. Tampilkan catatan versi terkini dan tombol unduh di masing-masing tab. Selama installer diunduh, pil di kanan bawah menampilkan progres saat popup ditutup atau pengguna pindah tab di dalam popup.
-- Desktop memeriksa pembaruan setelah reset match selesai dengan akun dan perangkat yang sudah disetujui. **Yang Baru di 426800** menampilkan catatan versi. **Unduh Update** menyiapkan paket di latar belakang, lalu **Muat Ulang** membuka versi baru. Jika match baru sudah berjalan, konfirmasi menunggu reset berikutnya. [Implementasi dialog](../desktop/main.cjs) · [Panduan desktop](../desktop/README.md)
+- Desktop memeriksa pembaruan saat tombol Reset netral dengan akun dan perangkat yang sudah disetujui. Saat tombol Reset kuning, popup ditunda sampai kembali netral. **Yang Baru di 426800** menampilkan catatan versi. **Unduh Update** menyiapkan paket di latar belakang, lalu **Muat Ulang** membuka versi baru. [Implementasi dialog](../desktop/main.cjs) · [Panduan desktop](../desktop/README.md)
 
 ## 6. Copywriting dan aksesibilitas
 
