@@ -2410,6 +2410,7 @@ td.tact{height:1px}
   --choice-size:46px;position:relative;min-height:var(--choice-size)
 }
 .settings-content .choice-row:has(>input){grid-template-columns:var(--choice-size) minmax(0,1fr) auto}
+#viewModal .choice-row>input+span{padding-inline-start:6px}
 .settings-content :is(.choice-row,.kb-source-options>.kbchk):has(>input:is([type=checkbox],[type=radio]))::before{
   content:'';position:absolute;inset:0 auto 0 0;width:var(--choice-size);border-right:1px solid var(--line);pointer-events:none
 }
