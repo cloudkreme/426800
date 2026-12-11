@@ -40,6 +40,14 @@
     </div></div>
   </div>
 </div>
+<div id="presetActionModal" class="scrim" style="display:none;z-index:35" onclick="if(event.target===this)closePresetAction()" onkeydown="if(event.key==='Escape'){event.stopPropagation();closePresetAction()}">
+  <form class="modal sm" role="dialog" aria-modal="true" aria-labelledby="presetActionTitle" onsubmit="event.preventDefault();submitPresetAction()">
+    <div class="mhead"><b class="mtitle" id="presetActionTitle">Preset</b><button type="button" class="sm sq" id="presetActionClose" onclick="closePresetAction()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <label class="msf" id="presetActionLabel">Nama Preset<input id="presetActionName"></label>
+    <p class="status" id="presetActionText" hidden></p>
+    <div class="bulk-action-row"><button type="submit" id="presetActionSubmit">Simpan</button></div>
+  </form>
+</div>
 <div id="settingsHubModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)closeSettingsHub()">
   <div class="modal settings-hub" role="dialog" aria-modal="true" aria-labelledby="settingsHubTitle">
     <div class="mhead"><b class="mtitle ic" id="settingsHubTitle"><span class="ms" aria-hidden="true">settings</span> Pengaturan</b><button type="button" class="sm sq" onclick="closeSettingsHub()" aria-label="Tutup"><span class="ms">close</span></button></div>
@@ -63,7 +71,7 @@
           <div id="cardInfoPreviewBody" aria-live="polite"></div>
         </aside>
       </div>
-      <div class="settings-footer"><div class="settings-search"><input type="search" id="settingsSearch" placeholder="Cari pengaturan…" aria-label="Cari pengaturan" autocomplete="off" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" id="settingsLogout" hidden onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Log Out</button></div>
+      <div class="settings-footer"><div class="settings-search"><input type="search" id="settingsSearch" placeholder="Cari pengaturan…" aria-label="Cari pengaturan" autocomplete="off" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" id="settingsLogout" hidden onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
     </div>
   </div>
 </div>
@@ -380,7 +388,7 @@
   <div class="modal lg" style="max-height:min(92vh,760px);overflow:hidden;padding:16px 0 0"><div class="mhead ms-detail-head"><button class="sm sq" onclick="msdClose()" aria-label="Kembali"><span class="ms">arrow_back</span></button><div id="msdTitle" class="msdtl"></div><button class="sm sq" onclick="msdExport()" title="Ekspor Match (JSON)"><span class="ms">backup</span></button><button class="sm sq" onclick="msOpenSave(MSD)" title="Ubah Info"><span class="ms">edit</span></button><button class="sm sq" onclick="msdDelMatch()" title="Hapus Match" style="color:#ff5f7e"><span class="ms">delete</span></button><button class="sm sq" onclick="msdClose()" aria-label="Tutup"><span class="ms">close</span></button></div><div id="msdBody" style="overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0;padding:0 16px 16px"></div></div>
 </div>
 <div id="wdModal" class="scrim" style="display:none;z-index:29" onclick="if(event.target===this)wdClose()">
-  <div class="modal lg" style="max-height:min(92vh,820px);overflow:hidden;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="wdBack()" aria-label="Kembali"><span class="ms">arrow_back</span></button><div id="wdTitle" style="flex:1;min-width:0"></div><button class="sm sq" onclick="wdGoogle()" title="Cari Online (Google)"><span class="ms">travel_explore</span></button><button class="sm sq" onclick="wdSearch()" title="Cari Di Pencarian"><span class="ms">search</span></button><button class="sm sq" onclick="wdClose()" aria-label="Tutup"><span class="ms">close</span></button></div><div id="wdBody" style="overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0;padding:0 16px 16px"></div></div>
+  <div class="modal lg" style="max-height:min(92vh,820px);overflow:hidden;padding:16px 0 0"><div class="mhead word-detail-head"><button class="sm sq" onclick="wdBack()" aria-label="Kembali"><span class="ms">arrow_back</span></button><div id="wdTitle" style="flex:1;min-width:0"></div><button class="sm sq" onclick="wdGoogle()" title="Cari Online (Google)"><span class="ms">travel_explore</span></button><button class="sm sq" onclick="wdSearch()" title="Cari Di Pencarian"><span class="ms">search</span></button><button class="sm sq" onclick="wdClose()" aria-label="Tutup"><span class="ms">close</span></button></div><div id="wdBody" style="overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0;padding:0 16px 16px"></div></div>
 </div>
 <div id="msprModal" class="scrim" style="display:none;z-index:25" onclick="if(event.target===this)msprClose()">
   <div class="modal lg" style="max-height:min(92vh,760px);overflow:hidden;padding:16px 0 0"><div class="mhead ms-profile-head"><button class="sm sq" onclick="msprClose()" aria-label="Kembali"><span class="ms">arrow_back</span></button><b id="msprTitle" class="mtitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button class="sm sq" onclick="msprClose()" aria-label="Tutup"><span class="ms">close</span></button></div><div id="msprBody" style="overflow:auto;display:flex;flex-direction:column;gap:0;min-height:0;border-top:1px solid var(--line)"></div></div>
@@ -406,7 +414,7 @@
       <label class="msf">Ban Lawan<input id="msBanOpp" type="text" autocomplete="off" spellcheck="false" placeholder="Pisahkan dengan spasi atau koma"></label>
     </div>
     <div id="msReview"></div>
-    <div class="bulk-action-row ms-save-actions"><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Inbox</button><button onclick="msSubmit()" class="ms-save-primary bt-seen"><span class="ms">save</span> Simpan</button></div>
+    <div class="row ms-save-actions"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Simpan ke Inbox</button><button onclick="msSubmit()" class="ms-save-primary" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
 <div id="inboxModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)inboxClose()">

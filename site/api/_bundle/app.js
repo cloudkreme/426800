@@ -2112,23 +2112,53 @@ function setPreset(id) {
   PRE[GM].active = id; GROUPS = GSTORE[GM]; saveGroups();
   $('grpNote').style.display = 'none'; renderPresetBar(); renderGroups(); search(); refreshDisc();
 }
-function newPreset() {
-  const name = prompt('Nama preset baru:', `Preset ${PRE[GM].list.length + 1}`); if (!name || !name.trim()) return;
-  const p = { id: uid(), name: name.trim(), groups: [] }; PRE[GM].list.push(p); setPreset(p.id);
+let presetAction = null;
+function openPresetAction(kind) {
+  const preset = activePreset(GM);
+  if (kind === 'delete' && PRE[GM].list.length <= 1) { toast('Minimal harus ada satu preset'); return; }
+  presetAction = { kind, mode: GM, id: preset.id };
+  const deleting = kind === 'delete';
+  const labels = { create: 'Preset Baru', copy: 'Duplikat Preset', rename: 'Ganti Nama Preset', delete: 'Hapus Preset' };
+  $('presetActionTitle').textContent = labels[kind];
+  $('presetActionLabel').hidden = deleting;
+  $('presetActionText').hidden = !deleting;
+  $('presetActionText').textContent = deleting ? 'Hapus preset “' + preset.name + '” beserta semua grupnya?' : '';
+  const name = $('presetActionName');
+  name.value = kind === 'create' ? 'Preset ' + (PRE[GM].list.length + 1) : kind === 'copy' ? preset.name + ' (salinan)' : preset.name;
+  const button = $('presetActionSubmit');
+  button.textContent = deleting ? 'Hapus' : 'Simpan';
+  button.className = deleting ? 'bulk-danger' : 'bt-seen';
+  $('presetActionModal').style.display = 'flex';
+  if (deleting) $('presetActionClose').focus();
+  else { name.focus(); name.select(); }
 }
-function dupPreset() {
-  const cur = activePreset(GM), name = prompt('Nama salinan:', cur.name + ' (salinan)'); if (!name || !name.trim()) return;
-  const p = { id: uid(), name: name.trim(), groups: JSON.parse(JSON.stringify(cur.groups)) }; PRE[GM].list.push(p); setPreset(p.id);
+function closePresetAction() { presetAction = null; $('presetActionModal').style.display = 'none'; }
+function submitPresetAction() {
+  if (!presetAction || presetAction.mode !== GM) return closePresetAction();
+  const { kind, id } = presetAction, collection = PRE[GM];
+  const original = collection.list.find(preset => preset.id === id);
+  if (!original) return closePresetAction();
+  const name = $('presetActionName').value.trim();
+  if (kind !== 'delete' && !name) { $('presetActionName').focus(); return; }
+  closePresetAction();
+  if (kind === 'delete') {
+    if (collection.list.length <= 1) return;
+    collection.list = collection.list.filter(preset => preset.id !== id);
+    setPreset(collection.active === id ? collection.list[0].id : collection.active);
+  } else if (kind === 'rename') {
+    original.name = name;
+    setPreset(collection.active);
+  } else {
+    const groups = kind === 'copy' ? JSON.parse(JSON.stringify(original.groups)) : [];
+    const preset = { id: uid(), name, groups };
+    collection.list.push(preset);
+    setPreset(preset.id);
+  }
 }
-function renamePreset() {
-  const cur = activePreset(GM), name = prompt('Nama preset:', cur.name); if (!name || !name.trim()) return;
-  cur.name = name.trim(); saveGroups(); renderPresetBar();
-}
-function delPreset() {
-  if (PRE[GM].list.length <= 1) { toast('Minimal harus ada satu preset'); return; }
-  const cur = activePreset(GM); if (!confirm(`Hapus preset “${cur.name}” beserta semua grupnya?`)) return;
-  PRE[GM].list = PRE[GM].list.filter(p => p.id !== cur.id); setPreset(PRE[GM].list[0].id);
-}
+function newPreset() { openPresetAction('create'); }
+function dupPreset() { openPresetAction('copy'); }
+function renamePreset() { openPresetAction('rename'); }
+function delPreset() { openPresetAction('delete'); }
 function toggleOff(i) { GROUPS[i].off = !GROUPS[i].off; changed(); toast(GROUPS[i].off ? `Grup #${i + 1} disembunyikan` : `Grup #${i + 1} ditampilkan`); }
 function hdrFit() {      // header terlalu penuh sampai turun dua baris: sembunyikan dropdown mode (pindah ke Lainnya)
   const b = document.body, top = document.querySelector('header .top'); if (!top) return;
@@ -2183,7 +2213,17 @@ function setColorMenu(i, v) {                       // warna dari menu ⚙ grup:
   const el = document.querySelector(`.grp[data-gi="${i}"]`); if (el) el.style.setProperty('--gc', v);
 }
 function setColor(i, v, el) { GROUPS[i].color = v; saveGroups(); el.closest('.grp').style.setProperty('--gc', v); }
-function addGroup() { GROUPS.push({ name: '', color: PALETTE[GROUPS.length % PALETTE.length], suffixes: [] }); changed(); }
+function addGroup() {
+  const index = GROUPS.length;
+  GROUPS.push({ name: '', color: PALETTE[index % PALETTE.length], suffixes: [] });
+  changed();
+  setSide(true);
+  requestAnimationFrame(() => {
+    const side = $('side');
+    const group = $('grpList').querySelector('[data-gi="' + index + '"]');
+    if (group) side.scrollTop += Math.max(0, group.getBoundingClientRect().bottom - side.getBoundingClientRect().bottom + 12);
+  });
+}
 function delGroup(i) { if (!confirm(`Hapus grup #${i + 1}?`)) return; GROUPS.splice(i, 1); changed(); }
 function renameGroup(i) { const v = prompt('Nama grup:', GROUPS[i].name || ''); if (v === null) return; nameGroup(i, v); renderGroups(); }
 function nameGroup(i, v) { GROUPS[i].name = v.trim(); saveGroups(); search(); }
@@ -2531,7 +2571,7 @@ document.addEventListener('click', hideMenu);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideMenu(); });
 function rowMenu(ev, gi, si) {
   const s = GROUPS[gi].suffixes[si];
-  const items = [{ t: `<b>${s}</b> — pindah ke:`, fn: '' }];
+  const items = [];
   GROUPS.forEach((g, k) => { if (k !== gi) items.push({ t: `<b style="color:${gcolor(k)}">#${k + 1}</b>${g.name ? ' ' + esc(g.name) : ''}`, fn: `moveSuffixToGroup(${gi},${si},'${k}')` }); });
   items.push({ t: '<span class="ms">add</span> Grup Baru', fn: `moveSuffixToGroup(${gi},${si},'new')` }, '-', { t: '<span class="ms">delete</span> Hapus Akhiran', fn: `delSuffix(${gi},'${s}')` });
   showMenu(ev, items);
@@ -2708,7 +2748,7 @@ function syncDlProgress() {
   if (visible) pill.querySelector('.downloadProgress').textContent = desktopDlStatus;
 }
 const DOWNLOAD_HISTORY = {
-  app: [["1.1.42",["Arsip mempertahankan pencarian dan filter saat daftar digulir. Profil lawan merapikan tab statistik, rekomendasi ban, dan riwayat.","Unduh menampilkan riwayat versi aplikasi dan userscript.","Footer simpan match, Pengaturan layar kecil, serta jarak teks dan kontrol diselaraskan."]],["1.1.41",["Pilihan grup di Filter Trap mengikuti tampilan ringkas Eksplor Trap.","Tombol kategori hasil Cek Trap mengubah centangan kategorinya tanpa menghapus pilihan kategori lain."]],["1.1.40",["Pengaturan memakai pencarian di footer, satu judul per bagian di layar kecil, dan scrollbar di atas konten.","Sumber Kata, Bridge, impor dan ekspor, serta popup tambah kata dan trap mengikuti tata letak panel lain.","Cek Trap dapat menyimpan hasil Valid ke Valid dan hasil Invalid ke Blacklist dalam satu langkah.","Filter Trap, riwayat match, panel Ban, dan kartu pratinjau disesuaikan untuk layar kecil."]],["1.1.39",["Memperbaiki startup yang berhenti di Memuat kata. Kamus, pencarian, dan grup Trap bisa dibuka kembali."]],["1.1.38",["Popup update lebih lebar dan tingginya mengikuti panjang catatan."]],["1.1.37",["Setting memakai pencarian selebar panel. Pratinjau Game menutupi konten dengan gradien tanpa mengubah area gulir.","Eksplor Trap memakai pencarian lintas tab, sinyal horizontal, dan kolom yang menyesuaikan lebar panel.","Arsip, profil pemain, Inbox, dan Catatan memakai kontrol yang lebih rapat dan menampilkan jumlah pilihan.","Ban Awalan memakai tabel per sisi dan bar pilihan Eksperimen di luar area gulir."]],["1.1.36",["Daftar Database Kata mengisi ruang yang tersedia dan memakai centang yang lebih ringkas.","Tab dan tombol Unduh memenuhi lebar popup. Detail Eksplor Kata memakai dua kolom sama lebar di desktop.","Validitas Trap menyembunyikan kolom berprioritas rendah saat ruang terbatas."]],["1.1.35",["Toolbar Trap kini selebar panel dengan Preset, Cari, Tambah Grup, dan menu Trap.","Popup update dipersempit dan memakai satu tombol aksi di bawah.","Aksi simpan urutan Trap menempel di bawah daftar, di luar area gulir."]],["1.1.34",["Ban tampil sebagai tabel selebar sidebar. Pemilih dan menu Preset pindah ke baris tombol trap."]],["1.1.33",["Lainnya lebih ringkas, header Match sejajar, dan tab Inbox serta Ban menempel ke header.","Match, Eksplor Trap, dan Validitas Trap menampilkan aksi pilihan di footer terpisah dari area scroll.","Catatan memakai filter overlay dan kolom aksi rata kanan. Header utama memakai satu tombol Pallette."]],["1.1.32",["Validitas Trap memakai satu pencarian untuk semua tab, kontrol tambah menyatu, dan aksi massal setinggi baris."]],["1.1.31",["Baca Situasi tampil sebagai tabel tiga kolom dengan intensitas sesuai sisa solve dan peluang.","Bridge, Game, Pintasan Keyboard, dan popup Eksplor Trap mengikuti pola header dan baris Setting.","Eksplor Kata mengelola unggahan pribadi. Publikasi sumber bersama dilakukan dari Admin → Berkas."]],["1.1.30",["Bridge mengambil satu gambar layar saat mulai memilih area. Tab Awalan dan Ban menampilkan gambar serta kotak pilihan masing-masing."]],["1.1.29",["Merapikan Setting, pratinjau kartu, dan tabel Eksplor Kata. Tambah reset sementara tanda dicek.","Catatan punya pilihan massal dan menu aksi. Database Kata memakai popup Tambah Kata.","Bridge desktop dapat mengambil pratinjau layar untuk peta Area saat diminta."]],["1.1.28",["Spawn & Trap memakai tabel rapat. Pintasan Keyboard dikelompokkan dan Setting punya pencarian.","Admin dapat mengunggah userscript dan installer di tab Berkas.","Sumber Eksplor Kata bisa diedit. Admin dapat menerbitkan sumber agar anggota bisa memilih untuk mengunduhnya."]],["1.1.27",["Menu Game menampilkan pratinjau kartu yang mengikuti pilihan info.","Eksplor Trap membuka popup dengan sinyal bergradasi. Eksplor Kata memakai dua kolom di layar lebar dan pengaturan tersendiri.","Ranked menampilkan sugesti ban dari riwayat lawan hingga ban dipindai."]],["1.1.26",["Merapikan header, pemisah tabel, dan pilihan Bridge serta Adaptif.","Pilihan info yang dipakai di satu baris dinonaktifkan di baris lainnya."]],["1.1.25",["Header pembaruan, Match, Profil Pemain, dan tombol Unduh mengikuti ukuran kontrol yang konsisten.","Menu Lainnya dan sidebar Setting memakai baris sampai tepi. Tab aktif ditandai garis bawah.","Strategi dan Bridge memakai sel centang setinggi baris. Contoh info Solve dan Rasio tampil di bagian yang bisa dilipat."]],["1.1.24",["Tampilan dan urutan Trap dikembalikan ke versi 1.1.22."]],["1.1.23",["Tombol Tutup dan Simpan di Match kini persegi dan sejajar.","Chevron Unduh di Database Kata rata tengah. Kotak centang Eksplor Trap tetap persegi.","Trap yang sudah habis dipakai tampil setelah semua trap yang masih aktif dalam kartu Adaptif."]],["1.1.22",["Filter Trap dan header Match memakai garis dan ukuran aksi yang konsisten.","Eksplor Trap menampilkan pilihan grup bernama dalam satu kolom berlebar tetap.","Coinflip Ranked tampil putih redup. Trap yang sudah terpakai tetap berpindah ke bawah."]],["1.1.21",["Jendela desktop bisa diperkecil sampai 512 px. Popup menyisakan jarak lebih lebar dari tepi jendela.","Match kembali ke home dan tetap ada di Lainnya. Unduh kembali ke header Lainnya.","Pilihan Strategi memakai tabel. Info di kartu jawaban dan kolom trap masing-masing punya dua baris dengan contoh.","Serangan Dari Ban dihapus. Trap Adaptif 0 solve tampil putih dan coinflip Ranked tetap ungu redup.","Bridge memakai kotak centang. Sinyal Prediksi dan Rasio tampil bersama metriknya."]],["1.1.20",["Header popup memakai pembatas vertikal dan scrollbar lebih tipis. Match serta Unduh pindah ke Lainnya.","Tab Match memenuhi lebar popup. Filter Arsip terbuka sebagai overlay.","Catatan tampil dalam tabel dengan filter lawan dan mode serta urutan tanggal.","Panel trap pindah ke bawah saat jendela sempit. Pencarian akhiran memakai indeks dan menampilkan saran dari dataset.","Tempel hasil bot Discord untuk membuka popup tinjauan secara langsung."]],["1.1.19",["Match memakai ikon penyimpanan dan tab Arsip.","Adaptasi per ronde selalu aktif. Tab mode di Spawn & Trap juga mengatur bagian Syarat Jadi Trap.","Eliminasi Kata Terpakai dan Peringatan Trap Balik pindah ke Mode Adaptif.","Tabel trap punya kolom Sinyal. Command Palette mendukung afk dan hide.","Info di kartu jawaban bisa ditampilkan dalam dua baris dan dipilih terpisah dari pengurutan."]],["1.1.18",["Jendela bisa diperkecil sampai lebar 575 px. Tekan F11 untuk masuk atau keluar fullscreen.","Setting kembali ke halaman terpisah. Pengaturan peluang spawn dan syarat trap digabung di Spawn & Trap.","Pengurutan trap ada di menu titik tiga Preset. Lainnya dibagi menjadi Alat dan Kata & Trap.","Prediksi tampil sejak awal. Blacklist dan Valid menampilkan trigger serta tanggal, dan Database Kata menampilkan waktu saat disorot."]],["1.1.17",["Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.","Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.","Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.","Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.","Bridge mengenali jendela 426800 berdasarkan proses aplikasi."]],["1.1.16",["Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.","Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.","Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.","Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.","Bridge mengenali jendela 426800 berdasarkan proses aplikasi."]],["1.1.15",["Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.","Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.","Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.","Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.","Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.","Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.14",["Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.","Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.","Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.","Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.","Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.","Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.13",["Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.12",["Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.11",["Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih dan tombol minimalkan di bar atas.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.10",["Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.9",["Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.8",["Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.6",["Admin bisa membuat dan menyalin tautan pendaftaran dalam satu klik. Undangan yang tidak berlaku menampilkan 403 Access Denied.","Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.","Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.5",["Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.","Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.4",["Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.3",["Simpan nama lawan untuk match saat ini dengan p atau player di Command Palette.","Saat reset, nama lawan langsung terisi di dialog Simpan game.","Kata Baru dan Trap Baru dapat ditinjau melalui akordion di dialog yang sama."]],["1.1.2",["Menu Unduh menampilkan catatan versi aplikasi dan Userscript.","Progres unduhan tetap terlihat saat popup ditutup.","Setelah patch terpasang, Yang Baru menampilkan konfirmasi Update berhasil."]],["1.1.1",[]],["1.1.0",[]],["1.0.0",[]]],
+  app: [["1.1.43",["Preset baru, duplikat, ganti nama, dan hapus memakai popup aplikasi. Sidebar menggulir ke grup yang baru dibuat.","Eksplor Trap dan Validitas Trap bisa menyalin trap pilihan ke bot dalam batch lima.","Reset Sementara menampilkan kembali kandidat yang diabaikan. Hasil bot dan info kata memakai tampilan yang lebih konsisten.","Pengaturan, Database Kata, sumber kata dan detail match mendapat perapian tabel serta kontrol."]],["1.1.42",["Arsip mempertahankan pencarian dan filter saat daftar digulir. Profil lawan merapikan tab statistik, rekomendasi ban, dan riwayat.","Unduh menampilkan riwayat versi aplikasi dan userscript.","Footer simpan match, Pengaturan layar kecil, serta jarak teks dan kontrol diselaraskan."]],["1.1.41",["Pilihan grup di Filter Trap mengikuti tampilan ringkas Eksplor Trap.","Tombol kategori hasil Cek Trap mengubah centangan kategorinya tanpa menghapus pilihan kategori lain."]],["1.1.40",["Pengaturan memakai pencarian di footer, satu judul per bagian di layar kecil, dan scrollbar di atas konten.","Sumber Kata, Bridge, impor dan ekspor, serta popup tambah kata dan trap mengikuti tata letak panel lain.","Cek Trap dapat menyimpan hasil Valid ke Valid dan hasil Invalid ke Blacklist dalam satu langkah.","Filter Trap, riwayat match, panel Ban, dan kartu pratinjau disesuaikan untuk layar kecil."]],["1.1.39",["Memperbaiki startup yang berhenti di Memuat kata. Kamus, pencarian, dan grup Trap bisa dibuka kembali."]],["1.1.38",["Popup update lebih lebar dan tingginya mengikuti panjang catatan."]],["1.1.37",["Setting memakai pencarian selebar panel. Pratinjau Game menutupi konten dengan gradien tanpa mengubah area gulir.","Eksplor Trap memakai pencarian lintas tab, sinyal horizontal, dan kolom yang menyesuaikan lebar panel.","Arsip, profil pemain, Inbox, dan Catatan memakai kontrol yang lebih rapat dan menampilkan jumlah pilihan.","Ban Awalan memakai tabel per sisi dan bar pilihan Eksperimen di luar area gulir."]],["1.1.36",["Daftar Database Kata mengisi ruang yang tersedia dan memakai centang yang lebih ringkas.","Tab dan tombol Unduh memenuhi lebar popup. Detail Eksplor Kata memakai dua kolom sama lebar di desktop.","Validitas Trap menyembunyikan kolom berprioritas rendah saat ruang terbatas."]],["1.1.35",["Toolbar Trap kini selebar panel dengan Preset, Cari, Tambah Grup, dan menu Trap.","Popup update dipersempit dan memakai satu tombol aksi di bawah.","Aksi simpan urutan Trap menempel di bawah daftar, di luar area gulir."]],["1.1.34",["Ban tampil sebagai tabel selebar sidebar. Pemilih dan menu Preset pindah ke baris tombol trap."]],["1.1.33",["Lainnya lebih ringkas, header Match sejajar, dan tab Inbox serta Ban menempel ke header.","Match, Eksplor Trap, dan Validitas Trap menampilkan aksi pilihan di footer terpisah dari area scroll.","Catatan memakai filter overlay dan kolom aksi rata kanan. Header utama memakai satu tombol Pallette."]],["1.1.32",["Validitas Trap memakai satu pencarian untuk semua tab, kontrol tambah menyatu, dan aksi massal setinggi baris."]],["1.1.31",["Baca Situasi tampil sebagai tabel tiga kolom dengan intensitas sesuai sisa solve dan peluang.","Bridge, Game, Pintasan Keyboard, dan popup Eksplor Trap mengikuti pola header dan baris Setting.","Eksplor Kata mengelola unggahan pribadi. Publikasi sumber bersama dilakukan dari Admin → Berkas."]],["1.1.30",["Bridge mengambil satu gambar layar saat mulai memilih area. Tab Awalan dan Ban menampilkan gambar serta kotak pilihan masing-masing."]],["1.1.29",["Merapikan Setting, pratinjau kartu, dan tabel Eksplor Kata. Tambah reset sementara tanda dicek.","Catatan punya pilihan massal dan menu aksi. Database Kata memakai popup Tambah Kata.","Bridge desktop dapat mengambil pratinjau layar untuk peta Area saat diminta."]],["1.1.28",["Spawn & Trap memakai tabel rapat. Pintasan Keyboard dikelompokkan dan Setting punya pencarian.","Admin dapat mengunggah userscript dan installer di tab Berkas.","Sumber Eksplor Kata bisa diedit. Admin dapat menerbitkan sumber agar anggota bisa memilih untuk mengunduhnya."]],["1.1.27",["Menu Game menampilkan pratinjau kartu yang mengikuti pilihan info.","Eksplor Trap membuka popup dengan sinyal bergradasi. Eksplor Kata memakai dua kolom di layar lebar dan pengaturan tersendiri.","Ranked menampilkan sugesti ban dari riwayat lawan hingga ban dipindai."]],["1.1.26",["Merapikan header, pemisah tabel, dan pilihan Bridge serta Adaptif.","Pilihan info yang dipakai di satu baris dinonaktifkan di baris lainnya."]],["1.1.25",["Header pembaruan, Match, Profil Pemain, dan tombol Unduh mengikuti ukuran kontrol yang konsisten.","Menu Lainnya dan sidebar Setting memakai baris sampai tepi. Tab aktif ditandai garis bawah.","Strategi dan Bridge memakai sel centang setinggi baris. Contoh info Solve dan Rasio tampil di bagian yang bisa dilipat."]],["1.1.24",["Tampilan dan urutan Trap dikembalikan ke versi 1.1.22."]],["1.1.23",["Tombol Tutup dan Simpan di Match kini persegi dan sejajar.","Chevron Unduh di Database Kata rata tengah. Kotak centang Eksplor Trap tetap persegi.","Trap yang sudah habis dipakai tampil setelah semua trap yang masih aktif dalam kartu Adaptif."]],["1.1.22",["Filter Trap dan header Match memakai garis dan ukuran aksi yang konsisten.","Eksplor Trap menampilkan pilihan grup bernama dalam satu kolom berlebar tetap.","Coinflip Ranked tampil putih redup. Trap yang sudah terpakai tetap berpindah ke bawah."]],["1.1.21",["Jendela desktop bisa diperkecil sampai 512 px. Popup menyisakan jarak lebih lebar dari tepi jendela.","Match kembali ke home dan tetap ada di Lainnya. Unduh kembali ke header Lainnya.","Pilihan Strategi memakai tabel. Info di kartu jawaban dan kolom trap masing-masing punya dua baris dengan contoh.","Serangan Dari Ban dihapus. Trap Adaptif 0 solve tampil putih dan coinflip Ranked tetap ungu redup.","Bridge memakai kotak centang. Sinyal Prediksi dan Rasio tampil bersama metriknya."]],["1.1.20",["Header popup memakai pembatas vertikal dan scrollbar lebih tipis. Match serta Unduh pindah ke Lainnya.","Tab Match memenuhi lebar popup. Filter Arsip terbuka sebagai overlay.","Catatan tampil dalam tabel dengan filter lawan dan mode serta urutan tanggal.","Panel trap pindah ke bawah saat jendela sempit. Pencarian akhiran memakai indeks dan menampilkan saran dari dataset.","Tempel hasil bot Discord untuk membuka popup tinjauan secara langsung."]],["1.1.19",["Match memakai ikon penyimpanan dan tab Arsip.","Adaptasi per ronde selalu aktif. Tab mode di Spawn & Trap juga mengatur bagian Syarat Jadi Trap.","Eliminasi Kata Terpakai dan Peringatan Trap Balik pindah ke Mode Adaptif.","Tabel trap punya kolom Sinyal. Command Palette mendukung afk dan hide.","Info di kartu jawaban bisa ditampilkan dalam dua baris dan dipilih terpisah dari pengurutan."]],["1.1.18",["Jendela bisa diperkecil sampai lebar 575 px. Tekan F11 untuk masuk atau keluar fullscreen.","Setting kembali ke halaman terpisah. Pengaturan peluang spawn dan syarat trap digabung di Spawn & Trap.","Pengurutan trap ada di menu titik tiga Preset. Lainnya dibagi menjadi Alat dan Kata & Trap.","Prediksi tampil sejak awal. Blacklist dan Valid menampilkan trigger serta tanggal, dan Database Kata menampilkan waktu saat disorot."]],["1.1.17",["Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.","Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.","Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.","Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.","Bridge mengenali jendela 426800 berdasarkan proses aplikasi."]],["1.1.16",["Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.","Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.","Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.","Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.","Bridge mengenali jendela 426800 berdasarkan proses aplikasi."]],["1.1.15",["Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.","Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.","Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.","Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.","Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.","Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.14",["Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.","Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.","Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.","Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.","Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.","Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.13",["Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.12",["Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.11",["Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih dan tombol minimalkan di bar atas.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.10",["Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.9",["Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.8",["Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.6",["Admin bisa membuat dan menyalin tautan pendaftaran dalam satu klik. Undangan yang tidak berlaku menampilkan 403 Access Denied.","Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.","Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.5",["Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.","Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.4",["Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.3",["Simpan nama lawan untuk match saat ini dengan p atau player di Command Palette.","Saat reset, nama lawan langsung terisi di dialog Simpan game.","Kata Baru dan Trap Baru dapat ditinjau melalui akordion di dialog yang sama."]],["1.1.2",["Menu Unduh menampilkan catatan versi aplikasi dan Userscript.","Progres unduhan tetap terlihat saat popup ditutup.","Setelah patch terpasang, Yang Baru menampilkan konfirmasi Update berhasil."]],["1.1.1",[]],["1.1.0",[]],["1.0.0",[]]],
   us: [["2.6.0",[]],["2.5.0",[]],["2.4.1",[]],["2.4.0",[]],["2.3.2",[]],["2.3.1",[]],["2.3.0",[]],["2.2.0",[]],["2.1.1",[]],["2.1.0",[]]]
 };
 function releaseHistoryHtml(type, current, notes) {
@@ -2802,12 +2842,33 @@ const blPicked = () => BL_VIS.filter(t => BLSEL.has(t));
 function blBulkDel() { const l = blPicked(); l.forEach(t => { BL.delete(t); delete BL_HIT[t]; }); blHitSave(); BLSEL.clear(); blRefresh(); toast(`${l.length} trap dihapus dari blacklist`); }
 function blBulkAdd() { const l = blPicked(); l.forEach(t => { BL.delete(t); BL.add(t); VALIDM.delete(t); delete BL_HIT[t]; }); blHitSave(); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap masuk blacklist`); }
 function blBulkOut() { const l = blPicked().filter(t => VALIDM.has(t)); l.forEach(t => VALIDM.delete(t)); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap dikeluarkan dari valid`); }
+const trapClipboardPages = new Map();
+function trapClipboardState(scope, list) {
+  const key = list.join(',');
+  const previous = trapClipboardPages.get(scope);
+  return previous?.key === key ? previous : { key, index: 0 };
+}
+function trapClipboardButton(scope, list) {
+  const { index } = trapClipboardState(scope, list);
+  return `<button type="button" onclick="copySelectedTraps('${scope}')"><span class="ms">content_copy</span>Salin Ke Bot (${index + 1}/${Math.ceil(list.length / 5)})</button>`;
+}
+async function copySelectedTraps(scope) {
+  const list = scope === 'validity' ? blPicked() : [...DISC.sel];
+  if (!list.length) return;
+  const state = trapClipboardState(scope, list);
+  const batch = list.slice(state.index * 5, state.index * 5 + 5);
+  try { await navigator.clipboard.writeText('sk trap ' + batch.join(' ')); }
+  catch { toast('Gagal menyalin'); return; }
+  trapClipboardPages.set(scope, { key: state.key, index: (state.index + 1) % Math.ceil(list.length / 5) });
+  if (scope === 'validity') blBarRender(); else renderDisc();
+  toast('Disalin ke clipboard');
+}
 function blBarRender() {
   const el = $('blBar'); if (!el) return; const sel = blPicked(); if (!sel.length) { el.innerHTML = ''; return; }
   const n = sel.length.toLocaleString('id-ID');
   const bt = (d, l, i) => `<button type="button" class="bl-bulk-action bt-${d}" onclick="blMoveSel('${d}')"><span class="ms">${i}</span>${l}<span class="bl-bulk-count">${n}</span></button>`;
   const acts = BLT === 'bl' ? bt('new', 'Unchecked', 'question_mark') + bt('seen', 'Valid', 'check') : BLT === 'new' ? bt('seen', 'Valid', 'check') + bt('bl', 'Blacklist', 'block') : bt('new', 'Unchecked', 'question_mark') + bt('bl', 'Blacklist', 'block');
-  el.innerHTML = `${acts}<button type="button" onclick="blSelClear()">Batal</button>`;
+  el.innerHTML = `${acts}${trapClipboardButton('validity', sel)}`;
 }
 function blDel(t) { BL.delete(t); delete BL_HIT[t]; blHitSave(); blRefresh(); }
 const BL_ACT = { new: ['question_mark', 'Pindah ke Unchecked'], seen: ['check', 'Pindah ke Valid'], bl: ['block', 'Pindah ke Blacklist'] };
@@ -2956,7 +3017,7 @@ function renderBl() {
   if (BLF.sort === 'def') unseen = unseen.map((x, i) => [x, i]).sort((p, q) => { if (!!p[0].mu !== !!q[0].mu) return p[0].mu ? -1 : 1; if (p[0].mu) return q[0].n - p[0].n || p[1] - q[1]; const u = pvVerdict(p[0].t), w = pvVerdict(q[0].t); return (u.o ? u.lvl : 9) - (w.o ? w.lvl : 9) || w.q - u.q || p[1] - q[1]; }).map(x => x[0]);      // urutan awal: yang hampir pasti tidak muncul di atas
   const tabs = [['bl', 'Blacklist', a.length], ['new', 'Unchecked', unseen.length], ['seen', 'Valid', seen.length]];
   $('blTabs').innerHTML = tabs.map(([k, n, c]) => `<button class="dbt${BLT === k ? ' active' : ''}" onclick="blTab('${k}')">${n} <b>${c.toLocaleString('id-ID')}</b></button>`).join('');
-  $('blInLbl').innerHTML = BLT === 'seen' ? 'Tambah ke <b style="color:var(--ok)">Valid</b>' : 'Tambah ke <b style="color:#ff5f7e">Blacklist</b>';
+  $('blInLbl').innerHTML = BLT === 'seen' ? '<b style="color:var(--ok)">Valid</b>' : '<b style="color:#ff5f7e">Blacklist</b>';
   $('blNote').textContent = BLT === 'bl' ? 'Diabaikan di semua strategi (trap di grupmu tetap aman).'
     : BLT === 'new' ? 'Tebakan belum terlihat di scan & awalan match solve 0–1 (belum pasti ada di game).' : 'Trap yang sudah pasti muncul di game. Ketik awalan di atas untuk tambah.';
   const signalMetric = BLF.sort === 'solve' || BLF.sort === 'trigger' ? BLF.sort : 'ratio';
@@ -3554,7 +3615,7 @@ function cleanRender() {
   $('clnStats').textContent = `${vis.length.toLocaleString('id-ID')} trap cocok · ${sel.length.toLocaleString('id-ID')} dipilih`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
-      <b>${r.s}</b><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select><span class="bd cr cln-col-e">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw cln-col-r"><span class="rbar">${discSignal(r.r, mlog)}</span><span class="rv">${fmtR(r.r)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
+      <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}</span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" aria-label="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw cln-col-r"><span class="rbar">${discSignal(r.r, mlog)}</span><span class="rv">${fmtR(r.r)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
   cleanFitDet();
   $('clnList').scrollTop = sc;
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
@@ -3758,7 +3819,7 @@ function fitSh(el) {
   const set = () => { el.style.setProperty('--sh', stk.offsetHeight + 'px'); stuckSync(); }; set();
   if (window.ResizeObserver) new ResizeObserver(set).observe(stk);
 }
-function dbulkCol(sel) { DISC.bulkG = sel.value; sel.style.setProperty('--gc', sel.selectedOptions[0].dataset.c || 'var(--text)'); }
+function dbulkCol(sel) { DISC.bulkG = sel.value; sel.style.setProperty('--gc', sel.selectedOptions[0].dataset.c || 'var(--mute)'); sel.style.setProperty('--chev', chevOf(sel.selectedOptions[0].dataset.c || '#858b98')); $('discBulkAddBtn').disabled = !sel.value; }
 function discFTog() { DISC.fOpen = !DISC.fOpen; lsSet('wh_discf', DISC.fOpen); renderDisc(); }
 function discFReset() { Object.assign(DISC, { len: 0, lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, one: false, hideUnv: false, derived: false, show: 120 }); lsSet('wh_hideunv', false); renderDisc(); }
 function discSet(k, v) { DISC[k] = v; DISC.show = 120; renderDisc(); }
@@ -3834,6 +3895,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
   const select = $('discPreset');
   select.replaceChildren(...preset.list.map(item => new Option(item.name, item.id)));
   select.value = preset.active;
+  select.disabled = preset.list.length < 2;
   if (!ENDC.size) { footer.replaceChildren(); el.innerHTML = '<div class="empty">Memuat…</div>'; return; }
   const M = MAXLEN[GM], { mine, cand } = discData();
   const q = DISC.q.trim().toLowerCase();
@@ -3871,12 +3933,14 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
   const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();discFReset()">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
   DISC.shownKeys = shown.map(d => d.s);
   const hasGrouped = GROUPS.some(group => group.suffixes.some(suffix => DISC.sel.has(suffix)));
-  footer.innerHTML = DISC.sel.size ? `<label class="disc-bulk-group"><span>${DISC.sel.size.toLocaleString('id-ID')} dipilih</span>
-    <select id="dbulkG" class="num" aria-label="Grup tujuan" style="--gc:${DISC.bulkG === 'new' ? 'var(--text)' : gcolor(+DISC.bulkG || 0)}" onchange="dbulkCol(this)">${GROUPS.map((group, index) => `<option value="${index}" data-c="${gcolor(index)}"${String(index) === String(DISC.bulkG || 0) ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}${group.off ? ' (sembunyi)' : ''}</option>`).join('')}
-    <option value="new"${DISC.bulkG === 'new' ? ' selected' : ''}>＋ Grup Baru</option></select></label>
-    <button type="button" onclick="discBulkAdd()"><span class="ms">playlist_add</span>Masukkan</button>
-    ${hasGrouped ? '<button type="button" class="bulk-danger" onclick="discBulkDel()"><span class="ms">delete</span>Hapus</button>' : ''}
-    <button type="button" onclick="discSelClear()">Batal</button>` : '';
+  const groupChoice = DISC.bulkG === 'new' || GROUPS[DISC.bulkG] ? String(DISC.bulkG) : '';
+  footer.innerHTML = DISC.sel.size ? `<label class="disc-bulk-group">
+    <select id="dbulkG" class="num" aria-label="Grup tujuan" style="--gc:${groupChoice && groupChoice !== 'new' ? gcolor(+groupChoice) : 'var(--mute)'};--chev:${chevOf(groupChoice && groupChoice !== 'new' ? gcolor(+groupChoice) : '#858b98')}" onchange="dbulkCol(this)">
+    <option value="">Pilih Grup</option>${GROUPS.map((group, index) => `<option value="${index}" data-c="${gcolor(index)}"${String(index) === groupChoice ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}
+    <option value="new"${groupChoice === 'new' ? ' selected' : ''}>+ Grup Baru</option></select></label>
+    <button type="button" id="discBulkAddBtn" class="bt-seen" onclick="discBulkAdd()"${groupChoice ? '' : ' disabled'}><span class="ms">playlist_add</span>Masukkan</button>
+    ${trapClipboardButton('explore', [...DISC.sel])}
+    ${hasGrouped ? '<button type="button" class="bulk-danger" onclick="discBulkDel()"><span class="ms">delete</span>Hapus</button>' : ''}` : '';
   const mainEl = el, keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
   el.innerHTML = `
         <div class="dsticky"><div class="dtools">
@@ -3890,7 +3954,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
             return `<tr data-s="${d.s}" class="${g && g.off ? 'dim ' : ''}drt${DISC.open === d.s ? ' open' : ''}" onclick="discToggle('${d.s}')"><td class="sel" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Pilih ${d.s}"${DISC.sel.has(d.s) ? ' checked' : ''} onchange="discSelTog('${d.s}',this.checked)"></td><td class="pw"><i>…</i>${d.s}${CONF[d.s] > 0 ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[d.s]}×)">check_circle</span>` : ''}${discFrom(d) ? `<small class="from">↑ ${discFrom(d)}</small>` : ''}</td>
               <td class="rn">${d.e.toLocaleString('id-ID')}</td><td class="rn${d.tot <= 1 ? ' bad' : ''}">${d.rem === d.tot ? d.tot : d.rem + '/' + d.tot}</td>
               <td class="rn disc-ratio"><div class="rcell">${discSignal(d.r, maxLog)}<span class="rv">${fmtR(d.r)}</span></div></td>
-              <td class="disc-group" onclick="event.stopPropagation()"><span class="disc-group-number" aria-hidden="true" style="--gc:${g ? gcolor(d.gi) : 'var(--mute)'}">${g ? '#' + (d.gi + 1) : '–'}</span><select aria-label="Grup untuk ${d.s}" title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Belum Ada'}" class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)};--chev:${chevOf(gcolor(d.gi))}"` : ''} onchange="discGrp('${d.s}',this.value)">
+              <td class="disc-group" onclick="event.stopPropagation()"><span class="disc-group-number" aria-hidden="true" style="--gc:${g ? gcolor(d.gi) : 'var(--mute)'}">${g ? '#' + (d.gi + 1) : ''}</span><select aria-label="Grup untuk ${d.s}" title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Belum Ada'}" class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)};--chev:${chevOf(gcolor(d.gi))}"` : ''} onchange="discGrp('${d.s}',this.value)">
                 <option value="">Belum Ada</option>${GROUPS.map((group, index) => `<option value="${index}"${index === d.gi ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}<option value="new">+ Grup Baru</option>
               </select></td></tr>${DISC.open === d.s ? discDetail(d) : ''}`;
           }).join('') || `<tr><td colspan="6" class="emptyrow">${DISC.tab === 'mine' ? 'Belum ada trap di grupmu. Buka tab Kandidat untuk mencari.' : 'Tidak ada yang cocok dengan filter ini.'}</td></tr>`}</tbody>
@@ -3916,6 +3980,12 @@ const kbSaveCfg = () => lsSet('wh_kbcfg_v1', KBCFG);
 const kbSaveIgn = () => lsSet('wh_kbign_v1', [...KBIGN]);
 const KBCHK = new Set(lsGet('wh_kbchk_v1', []) || []);          // awalan yang sudah dicek (kandidatnya pernah diabaikan, atau ditandai manual)
 let kbCheckReset = lsGet('wh_kbchk_reset_v1', null);
+const kbIgnored = word => KBIGN.has(word) && (!kbCheckReset || kbTemporaryIgnored.has(word));
+const kbTemporaryIgnored = new Set(lsGet('wh_kbign_temp_v1', []) || []);
+function kbRememberIgnored(word) {
+  KBIGN.add(word);
+  if (kbCheckReset) { kbTemporaryIgnored.add(word); lsSet('wh_kbign_temp_v1', [...kbTemporaryIgnored]); }
+}
 const kbCheckLog = lsGet('wh_kbchk_log_v1', {}) || {};
 if (kbCheckReset) {
   KBCHK.clear();
@@ -3939,6 +4009,9 @@ function kbResetChecks() {
     kbCheckReset = null;
   } else kbCheckReset = {};
   lsSet('wh_kbchk_reset_v1', kbCheckReset);
+  kbTemporaryIgnored.clear();
+  lsSet('wh_kbign_temp_v1', []);
+  KB.cc = new Map();
   KB.order = null;
   kbRender(true);
 }
@@ -4248,7 +4321,7 @@ function kbCands(p, eq, md) {      // md: 'start' (bawaan) atau 'end' (mode Akhi
   if (md === 'end') return kbCandsEnd(p);
   const out = new Map();
   const put = (w, srcs, plant) => {
-    if ((w.length <= p.length && !(eq && w === p)) || !w.startsWith(p) || WSET.has(w) || KBIGN.has(w)) return;
+    if ((w.length <= p.length && !(eq && w === p)) || !w.startsWith(p) || WSET.has(w) || kbIgnored(w)) return;
     let e = out.get(w); if (!e) out.set(w, e = { w, src: [], plant: true });
     srcs.forEach(n => { if (!e.src.includes(n)) e.src.push(n); }); if (!plant) e.plant = false;
   };
@@ -4276,7 +4349,7 @@ function kbRidx() { if (!KB.ridx) KB.ridx = (KB.idx || []).map((e, i) => ({ r: k
 function kbCandsEnd(p) {
   const out = new Map(), R = kbRidx(), r = kbRev(p);
   for (let k = kbLowS(R, r, x => x.r); k < R.length && R[k].r.startsWith(r); k++) {
-    const e0 = KB.idx[R[k].i], w = e0.w; if (w.length <= p.length || WSET.has(w) || KBIGN.has(w)) continue;
+    const e0 = KB.idx[R[k].i], w = e0.w; if (w.length <= p.length || WSET.has(w) || kbIgnored(w)) continue;
     out.set(w, { w, src: e0.src.slice(), plant: e0.plant });
   }
   const arr = [...out.values()];
@@ -4321,7 +4394,7 @@ async function kbGbifSp(p, o) {      // tahap 2: epitet spesies (kata kedua nama
 }
 // cek catatan di Indonesia per nama (hanya bila opsi "Hanya yang tercatat di Indonesia" menyala)
 async function kbGbifCheck(o) {
-  const todo = [...o.gbifInfo.values()].filter(e => e.key && !e.sp && e.id === null && !WSET.has(e.w) && !KBIGN.has(e.w) && !kbCheck(e.w, true)).slice(0, 150);
+  const todo = [...o.gbifInfo.values()].filter(e => e.key && !e.sp && e.id === null && !WSET.has(e.w) && !kbIgnored(e.w) && !kbCheck(e.w, true)).slice(0, 150);
   o.gbifTotal = todo.length; o.gbifChecked = 0;
   const worker = async () => {
     while (todo.length) {
@@ -4348,12 +4421,12 @@ function kbIgnoreAll(p, which) {
   const ws = kbCands(p, false, KB.mode).filter(c => which === 'rej' ? c.bad : !c.bad).map(c => c.w);
   if (!ws.length) return;
   if (ws.length > 30 && !confirm(`Hapus ${ws.length.toLocaleString('id-ID')} kata dari daftar? (bisa dipulihkan lewat panel Diabaikan)`)) return;
-  ws.forEach(w => KBIGN.add(w)); kbSaveIgn(); kbMark(p, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true);
+  ws.forEach(kbRememberIgnored); kbSaveIgn(); kbMark(p, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true);
   toast(`${ws.length.toLocaleString('id-ID')} kata dihapus (bisa dipulihkan)`);
 }
 // Wiktionary Indonesia memuat entri banyak bahasa. Buang yang jelas bahasa lain (kategori "fr:", "en:", dst. tanpa "id:")
 async function kbWiktIndo(list, p) {
-  const cand = [...new Set(list)].filter(w => w.length > p.length && !WSET.has(w) && !KBIGN.has(w) && !kbCheck(w, false)).slice(0, 600);
+  const cand = [...new Set(list)].filter(w => w.length > p.length && !WSET.has(w) && !kbIgnored(w) && !kbCheck(w, false)).slice(0, 600);
   const info = new Map();
   for (let i = 0; i < cand.length; i += 50) {
     const titles = cand.slice(i, i + 50).join('|'); let cont = null;
@@ -4458,19 +4531,19 @@ async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat, seperti 
   if (KBCFG.wikt) jobs.push((async () => {
     await kbWiki('https://id.wiktionary.org/w/api.php', p, o.wikt, part); part();
     try { const drop = await kbTimed(kbWiktIndo(o.wikt, p), 6000); o.dropped = drop.size; o.droppedList = [...drop].sort(); o.wikt = o.wikt.filter(w => !drop.has(w)); } catch (e) { o.langErr = true; }
-  })().catch(() => o.err.push('Wiktionary')).then(part));
-  if (KBCFG.wiki) jobs.push(kbWiki('https://id.wikipedia.org/w/api.php', p, o.wiki, part).catch(() => o.err.push('Wikipedia')).then(part));
-  if (KBCFG.gbif) jobs.push(kbGbif(p, o, part).catch(() => o.err.push('GBIF')).then(part));
+  })().catch(error => kbSourceFailure(o, 'Wiktionary', error)).then(part));
+  if (KBCFG.wiki) jobs.push(kbWiki('https://id.wikipedia.org/w/api.php', p, o.wiki, part).catch(error => kbSourceFailure(o, 'Wikipedia', error)).then(part));
+  if (KBCFG.gbif) jobs.push(kbGbif(p, o, part).catch(error => kbSourceFailure(o, 'GBIF', error)).then(part));
   await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 8000))]); o.state = 'done'; part();
   if (CURA !== p && !document.body.classList.contains('v-kb')) return;
-  if (KBCFG.gbif && KBCFG.gbifSp) more.push(kbGbifSp(p, o).catch(() => o.err.push('GBIF')).then(part));
-  if (KBCFG.pubchem) more.push(kbPubchem(p, o).catch(() => o.err.push('PubChem')).then(part));
-  if (KBCFG.chebi) more.push(kbChebi(p, o).catch(() => o.err.push('ChEBI')).then(part));
-  if (KBCFG.glr) more.push(kbGlr(p, o).catch(() => o.err.push('Google LR')).then(part));
-  if (KBCFG.alay) more.push(kbAlay(p, o).catch(() => o.err.push('Kamus Alay')).then(part));
-  if (KBCFG.wilayah) more.push(kbWilayah(p, o).catch(() => o.err.push('Wilayah ID')).then(part));
-  if (KBCFG.javlex) more.push(kbJavlex(p, o).catch(() => o.err.push('Leksikon Jawa')).then(part));
-  if (KBCFG.singkatan) more.push(kbSingkatan(p, o).catch(() => o.err.push('Singkatan ID')).then(part));
+  if (KBCFG.gbif && KBCFG.gbifSp) more.push(kbGbifSp(p, o).catch(error => kbSourceFailure(o, 'GBIF', error)).then(part));
+  if (KBCFG.pubchem) more.push(kbPubchem(p, o).catch(error => kbSourceFailure(o, 'PubChem', error)).then(part));
+  if (KBCFG.chebi) more.push(kbChebi(p, o).catch(error => kbSourceFailure(o, 'ChEBI', error)).then(part));
+  if (KBCFG.glr) more.push(kbGlr(p, o).catch(error => kbSourceFailure(o, 'Google LR', error)).then(part));
+  if (KBCFG.alay) more.push(kbAlay(p, o).catch(error => kbSourceFailure(o, 'Kamus Alay', error)).then(part));
+  if (KBCFG.wilayah) more.push(kbWilayah(p, o).catch(error => kbSourceFailure(o, 'Wilayah ID', error)).then(part));
+  if (KBCFG.javlex) more.push(kbJavlex(p, o).catch(error => kbSourceFailure(o, 'Leksikon Jawa', error)).then(part));
+  if (KBCFG.singkatan) more.push(kbSingkatan(p, o).catch(error => kbSourceFailure(o, 'Singkatan ID', error)).then(part));
   if (more.length) { o.more = true; part(); await Promise.race([Promise.all(more), new Promise(r => setTimeout(r, 7000))]); o.more = false; part(); }
 }
 // ---- Kata di luar kamus yang pernah terdeteksi OCR (disimpan permanen sampai ditambahkan ke kamus) ----
@@ -4863,12 +4936,12 @@ function renderOnlineRec(a, box, suffix = false) {       // cari online & datase
   const total = oodHits.length + all.length;
   if (!embedded) {
     if (ld && !total) { target.className = 'empty'; target.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. ' + (suffix ? 'Mencari di dataset…' : 'Mencari kata di internet &amp; dataset…'); return; }
-    if (!total) { target.className = 'empty'; target.textContent = (suffix ? 'Tidak ada kata cocok di kamus atau dataset.' : 'Tidak ada kata cocok, dan internet maupun dataset tidak menemukan kandidat.') + (o && o.err && o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
+    if (!total) { target.className = 'empty'; target.textContent = (suffix ? 'Tidak ada kata cocok di kamus atau dataset.' : 'Tidak ada kata cocok, dan internet maupun dataset tidak menemukan kandidat.') + (o?.err?.length ? ' ' + kbFailureText(o) + '.' : ''); return; }
     target.className = 'netcol';
   } else {
     if (ld && !total) { target.innerHTML = '<div class="status netld"><span class="netspin"></span> ' + (suffix ? 'Mencari kandidat di dataset…' : 'Mencari kandidat di internet &amp; dataset…') + '</div>'; return; }
     if (!total && suffix) { target.replaceChildren(); return; }
-    if (!total) { target.innerHTML = `<div class="status netld">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di internet maupun dataset.'}${o && o.err && o.err.length ? ' (gagal: ' + esc(o.err.join(', ')) + ')' : ''}</div>`; return; }
+    if (!total) { target.innerHTML = `<div class="status netld">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di internet maupun dataset.'}${o?.err?.length ? '<div class="source-error">' + esc(kbFailureText(o)) + '</div>' : ''}</div>`; return; }
   }
   const rank = s => NET_RANK[s] !== undefined ? NET_RANK[s] : 3, groups = new Map();
   if (oodHits.length) groups.set('Pernah Terscan', oodHits.map(w => ({ w, src: ['Pernah Terscan'], used: used.has(w) })));
@@ -4888,19 +4961,19 @@ async function kbFind(p) {
   if (KBCFG.wikt) jobs.push((async () => {
     await kbWiki('https://id.wiktionary.org/w/api.php', p, o.wikt);
     try { const drop = await kbTimed(kbWiktIndo(o.wikt, p), 6000); o.dropped = drop.size; o.droppedList = [...drop].sort(); o.wikt = o.wikt.filter(w => !drop.has(w)); } catch (e) { o.langErr = true; }
-  })().catch(() => o.err.push('Wiktionary')));
-  if (KBCFG.wiki) jobs.push(kbWiki('https://id.wikipedia.org/w/api.php', p, o.wiki).catch(() => o.err.push('Wikipedia')));
-  if (KBCFG.gbif) jobs.push(kbGbif(p, o).catch(() => o.err.push('GBIF')));
+  })().catch(error => kbSourceFailure(o, 'Wiktionary', error)));
+  if (KBCFG.wiki) jobs.push(kbWiki('https://id.wikipedia.org/w/api.php', p, o.wiki).catch(error => kbSourceFailure(o, 'Wikipedia', error)));
+  if (KBCFG.gbif) jobs.push(kbGbif(p, o).catch(error => kbSourceFailure(o, 'GBIF', error)));
   await Promise.all(jobs);
   o.state = 'done'; kbRender(true);
-  if (KBCFG.gbif && KBCFG.gbifSp) more.push(kbGbifSp(p, o).catch(() => o.err.push('GBIF')).then(() => kbRender(true)));
-  if (KBCFG.pubchem) more.push(kbPubchem(p, o).catch(() => o.err.push('PubChem')).then(() => kbRender(true)));
-  if (KBCFG.chebi) more.push(kbChebi(p, o).catch(() => o.err.push('ChEBI')).then(() => kbRender(true)));
-  if (KBCFG.glr) more.push(kbGlr(p, o).catch(() => o.err.push('Google LR')).then(() => kbRender(true)));
-  if (KBCFG.alay) more.push(kbAlay(p, o).catch(() => o.err.push('Kamus Alay')).then(() => kbRender(true)));
-  if (KBCFG.wilayah) more.push(kbWilayah(p, o).catch(() => o.err.push('Wilayah ID')).then(() => kbRender(true)));
-  if (KBCFG.javlex) more.push(kbJavlex(p, o).catch(() => o.err.push('Leksikon Jawa')).then(() => kbRender(true)));
-  if (KBCFG.singkatan) more.push(kbSingkatan(p, o).catch(() => o.err.push('Singkatan ID')).then(() => kbRender(true)));
+  if (KBCFG.gbif && KBCFG.gbifSp) more.push(kbGbifSp(p, o).catch(error => kbSourceFailure(o, 'GBIF', error)).then(() => kbRender(true)));
+  if (KBCFG.pubchem) more.push(kbPubchem(p, o).catch(error => kbSourceFailure(o, 'PubChem', error)).then(() => kbRender(true)));
+  if (KBCFG.chebi) more.push(kbChebi(p, o).catch(error => kbSourceFailure(o, 'ChEBI', error)).then(() => kbRender(true)));
+  if (KBCFG.glr) more.push(kbGlr(p, o).catch(error => kbSourceFailure(o, 'Google LR', error)).then(() => kbRender(true)));
+  if (KBCFG.alay) more.push(kbAlay(p, o).catch(error => kbSourceFailure(o, 'Kamus Alay', error)).then(() => kbRender(true)));
+  if (KBCFG.wilayah) more.push(kbWilayah(p, o).catch(error => kbSourceFailure(o, 'Wilayah ID', error)).then(() => kbRender(true)));
+  if (KBCFG.javlex) more.push(kbJavlex(p, o).catch(error => kbSourceFailure(o, 'Leksikon Jawa', error)).then(() => kbRender(true)));
+  if (KBCFG.singkatan) more.push(kbSingkatan(p, o).catch(error => kbSourceFailure(o, 'Singkatan ID', error)).then(() => kbRender(true)));
   if (more.length) { o.more = true; kbRender(true); await Promise.all(more); o.more = false; kbRender(true); }
 }
 
@@ -4911,7 +4984,7 @@ function kbAddAll(p) {
   if (!confirm(`Tambahkan ${ok.length.toLocaleString('id-ID')} kata berawalan “${p}” ke kata tambahan?`)) return;
   dbRun([{ tab: 'custom', remove: [], add: ok }], `${ok.length.toLocaleString('id-ID')} kata ditambahkan`);
 }
-function kbIgnore(w) { KBIGN.add(w); kbSaveIgn(); if (KB.open) kbMark(KB.open, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true); toast(`“${w}” tidak direkomendasikan lagi`); }
+function kbIgnore(w) { kbRememberIgnored(w); kbSaveIgn(); if (KB.open) kbMark(KB.open, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true); toast(`“${w}” tidak direkomendasikan lagi`); }
 function kbIgnOpen() { KBI.q = ''; KBI.all = false; KBI.sel = new Set(); $('kbIgnQ').value = ''; kbIgnRender(); $('kbIgnModal').style.display = 'flex'; }
 function kbIgnClose() { $('kbIgnModal').style.display = 'none'; }
 const KBI = { q: '', fa: new Set(), fz: new Set(), open: !!lsGet('wh_kbignaz', false), all: false, sel: new Set(), sort: 'az' };
@@ -5033,6 +5106,17 @@ function kbRows(md) {
   if (q && !hasQ && /^[a-z]{2,8}$/.test(q) && !ban.has(q)) rows.push({ s: q, e: 0, tot: startCount(q), seen: CONF[q] > 0, c: -1 });   // awalan yang belum punya kata berakhiran itu pun tetap bisa dieksplor
   return rows;
 }
+function kbSourceFailure(o, name, error) {
+  if (!o.err.includes(name)) o.err.push(name);
+  o.failure ??= {};
+  const message = String(error?.message || '');
+  const http = message.match(/\bHTTP\s+(\d{3})\b/i);
+  o.failure[name] = http ? 'HTTP ' + http[1] : /timeout|timed out|waktu/i.test(message) ? 'waktu tunggu habis' : 'sumber tidak merespons';
+}
+function kbFailureText(o) {
+  return [...new Set(o?.err || [])].map(name => name + ' gagal dimuat (' +
+    (o.failure?.[name] || 'sumber tidak merespons') + ')').join(' · ');
+}
 function kbEmptyWhy() {          // daftar kosong: tunjukkan filter mana yang kemungkinan penyebabnya
   const M = MAXLEN[GM], ban = banSet(), q = KB.q.trim().toLowerCase(), single = {}, any = {}; let cand = 0, outLen = 0;
   const hit = (k, only) => { any[k] = (any[k] || 0) + 1; if (only) single[k] = (single[k] || 0) + 1; };
@@ -5074,7 +5158,7 @@ function kbDetail(r) {
   const found = new Set();
   if (o) [...o.wikt, ...o.wiki, ...o.gbif, ...(o.pubchem || []), ...(o.chebi || [])].forEach(w => { if (w.startsWith(r.s) && w.length > r.s.length) found.add(w); });
   if (KB.idx) for (let i = kbLower(KB.idx, r.s); i < KB.idx.length && KB.idx[i].w.startsWith(r.s); i++) { if (KB.idx[i].w.length > r.s.length) found.add(KB.idx[i].w); }
-  const exWords = [...found].filter(w => WSET.has(w)).sort(), ignWords = [...found].filter(w => !WSET.has(w) && KBIGN.has(w)).sort();
+  const exWords = [...found].filter(w => WSET.has(w)).sort(), ignWords = [...found].filter(w => !WSET.has(w) && kbIgnored(w)).sort();
   const tab = ['all', 'ex', 'new', 'rej', 'ign', 'drop'].includes(KB.tab) ? KB.tab : 'all';
   const pre = w => `<span class="kbw"><b>${w.slice(0, r.s.length)}</b>${w.slice(r.s.length)}</span>`;
   const ctip = c => esc(rtip + (c.bad ? '\nTidak lolos: ' + c.bad : c.aff ? '\n• Kata berimbuhan\n• Cari arti di Google' : '\nCari arti di Google'));
@@ -5101,7 +5185,7 @@ function kbDetail(r) {
     + tabBtnX('rej', 'Tidak Lolos', 'r', 'Tidak lolos penyaring') + tabBtnX('ign', 'Diabaikan', '', 'Sudah kamu abaikan')
     + tabBtnX('drop', 'Dibuang', '', 'Entri bahasa lain di Wiktionary yang dibuang') + `</div>`
     + (o && o.langErr ? '<span class="kpill o" title="Bahasa entri Wiktionary tidak bisa dicek">bahasa ?</span>' : '')
-    + (o && o.err.length ? `<span class="kpill o" title="Sumber gagal dihubungi">gagal: ${o.err.join(', ')}</span>` : '');
+    + (o && o.err.length ? `<div class="source-error" role="status">${esc(kbFailureText(o))}. Coba lagi atau gunakan sumber lain.</div>` : '');
   { const nT = (pills.match(/class="kbt(?: |")/g) || []).length; pills = pills.replace('<div class="kbtabs">', `<div class="kbtabs" data-n="${nT}">`); }
   const have = KB.src.length || o;
   const empty = `<div class="kbno"><span class="ms">${have ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
@@ -5187,7 +5271,7 @@ function renderKbSettings() {
     ['gbif','GBIF','Nama ilmiah tumbuhan dan hewan.'],
     ['affix','Imbuhan','Bentuk kata dari kata dasar dalam kamus.']
   ];
-  const optionButton = key => `<button type="button" class="kb-source-gear" aria-label="Pengaturan ${key === 'gbif' ? 'GBIF' : 'Imbuhan'}" data-source-options="${key}" aria-expanded="${kbSourceOptions === key}" onclick="toggleKbSourceOptions('${key}')"><span class="ms" aria-hidden="true">settings</span></button>`;
+  const optionButton = key => `<button type="button" class="kb-source-gear" aria-label="Pengaturan ${key === 'gbif' ? 'GBIF' : 'Imbuhan'}" data-source-options="${key}" aria-expanded="${kbSourceOptions === key}" onclick="toggleKbSourceOptions('${key}')"><span class="ms" aria-hidden="true">expand_more</span></button>`;
   const affixes = [['Awalan', AFX_PRE.map(x => x + '-')], ['Akhiran', AFX_SUF.map(x => '-' + x)], ['Gabungan', AFX_CONF]];
   const affixOptions = () => `<div class="kb-source-detail">${check('afxSmart','Hanya kata dasar yang cocok','Gunakan kata dasar yang bentuk berimbuhannya sudah ada di kamus.')}${affixes.map(([title, values]) =>
     `<section><h4>${title}</h4><div class="kb-affix-options">${values.map(x => `<label><input type="checkbox"${(KBCFG.afx || []).includes(x) ? ' checked' : ''} onchange="kbAfx('${x}')"><span>${x}</span></label>`).join('')}</div></section>`).join('')}
@@ -5307,7 +5391,7 @@ function ctOpen(text) { $('ctIn').value = text || ''; ctParseInput(); $('ctModal
 function ctClose() { $('ctModal').style.display = 'none'; }
 function botResultsTable(rows, selected, handler) {
   if (!rows.length) return '<div class="status bot-hint">Belum ada hasil.</div>';
-  return `<table class="bot-result-table"><tbody>${rows.map(({w, status, available, valid}) => `<tr>
+  return `<table class="bot-result-table"><tbody>${rows.map(({w, status, available, valid}) => `<tr class="${!available ? 'bot-unavailable' : selected.has(w) ? 'bot-selected' : 'bot-unselected'}">
     <td class="bot-select"><input type="checkbox" aria-label="Pilih ${w}"${available ? '' : ' disabled'}${selected.has(w) ? ' checked' : ''} onchange="${handler}('${w}',this.checked)"></td>
     <td><b>${w}</b></td><td class="bot-result-status ${available ? (valid ? 'valid' : 'invalid') : ''}">${status}</td>
   </tr>`).join('')}</tbody></table>`;
@@ -5322,17 +5406,19 @@ function ctParseInput() {
 function ctRender() {
   const rows = CT.items.map(x => ({ ...x, available:ctAvailable(x), valid:x.spawn,
     status:ctAvailable(x) ? (x.spawn ? 'Valid' : 'Invalid') : (x.spawn ? 'Sudah Valid' : 'Sudah di Blacklist') }));
-  $('ctSum').innerHTML = rows.length ? [[true,'Valid'],[false,'Invalid']].map(([valid,label]) => `<button type="button" class="${valid?'valid':'invalid'}" onclick="ctCategory(${valid})">${label} <span>${rows.filter(row=>row.valid===valid).length}</span></button>`).join('') : '';
+  $('ctSum').innerHTML = rows.length ? [[true,'Valid'],[false,'Invalid']].map(([valid,label]) => `<button type="button" class="${valid?'valid':'invalid'}" aria-pressed="${rows.some(row => row.valid === valid && CT.sel.has(row.w))}" onclick="ctCategory(${valid})">${label} <span>${rows.filter(row=>row.valid===valid).length}</span></button>`).join('') : '';
   $('ctList').innerHTML = botResultsTable(rows, CT.sel, 'ctToggle');
   const selected = CT.items.filter(x => CT.sel.has(x.w) && ctAvailable(x));
   const valid = selected.some(x => x.spawn), invalid = selected.some(x => !x.spawn);
-  $('ctAddBtn').textContent = valid && invalid ? 'Tambah ke Blacklist & Valid' : valid ? 'Tambah ke Valid' : invalid ? 'Tambah ke Blacklist' : 'Tambah';
+  $('ctAddBtn').textContent = valid && invalid ? 'Blacklist & Valid' : valid ? 'Valid' : invalid ? 'Blacklist' : 'Tambah';
   $('ctAddBtn').disabled = !selected.length;
   $('ctDone').textContent = !rows.length && CT.done ? CT.done : '';
 }
 function ctToggle(w, on) { on ? CT.sel.add(w) : CT.sel.delete(w); ctRender(); }
 function ctCategory(spawn) {
-  CT.sel = new Set(CT.items.filter(x => x.spawn === spawn && ctAvailable(x)).map(x => x.w));
+  const words = CT.items.filter(x => x.spawn === spawn && ctAvailable(x)).map(x => x.w);
+  const clear = words.every(w => CT.sel.has(w));
+  for (const w of words) clear ? CT.sel.delete(w) : CT.sel.add(w);
   ctRender();
 }
 function ctAll(on) { CT.sel = new Set(on ? CT.items.filter(ctAvailable).map(x => x.w) : []); ctRender(); }
@@ -5367,7 +5453,7 @@ function cekParseInput() {
 }
 function cekRender() {
   const it = CEK.items, ok = it.filter(x => x.ok), bad = it.filter(x => !x.ok), have = ok.filter(x => WSET.has(x.w)), fresh = ok.filter(x => !WSET.has(x.w));
-  $('cekSum').innerHTML = it.length ? `<button type="button" class="valid" onclick="cekAll(true)">Valid baru <span>${fresh.length}</span></button>` + (have.length ? `<span class="kpill">${have.length} sudah ada</span>` : '') + (bad.length ? `<span class="invalid">${bad.length} Invalid</span>` : '') : '';
+  $('cekSum').innerHTML = it.length ? `<button type="button" class="valid" aria-pressed="${CEK.sel.size > 0}" onclick="cekAll(!CEK.sel.size)">Valid baru <span>${fresh.length}</span></button>` + (have.length ? `<span class="kpill">${have.length} sudah ada</span>` : '') + (bad.length ? `<span class="invalid">${bad.length} Invalid</span>` : '') : '';
   $('cekList').innerHTML = botResultsTable([...fresh, ...have, ...bad].map(x => ({
     ...x, available:x.ok && !WSET.has(x.w), valid:x.ok,
     status:!x.ok ? 'Invalid' : WSET.has(x.w) ? 'Sudah ada' : 'Valid'
@@ -6014,13 +6100,13 @@ function dbToggle(ev, w) {
 }
 function dbGoSearch(v, m) { DB.open = ''; DB.fa.clear(); DB.fz.clear(); DB.tr.clear(); DB.ts = ''; DB.tm = 'or'; DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); $('dbSearch2').value = ''; $('dbSearch').value = v; dbSetMode(m); const l = $('dbList'); if (l) l.scrollTop = 0; }
 function dbDetailHtml(w) {
-  const changeLabel = entryDateLabel('word', w);
+  const changeLabel = ENTRY_CHANGES['word:' + w]?.ts ? entryDateLabel('word', w) : '';
   const ak = DB.pm === 'akhiran', Ls = [7, 6, 5, 4, 3, 2].filter(L => L <= w.length), az = dbBaseIdx().az, secs = [];
   for (const L of Ls) {
     // mode Awalan: kata yang BERAKHIRAN awalan w (L huruf pertama); mode Akhiran: kata yang BERAWALAN akhiran w (L huruf terakhir)
     const p = ak ? w.slice(w.length - L) : w.slice(0, L), list = []; let total = 0;
     const op = DBEXP.has(w + '|' + L); for (let i = 0; i < az.length; i++) { const x = az[i]; if (x === w) continue; if (ak ? x.startsWith(p) : x.endsWith(p)) { total++; if (list.length < (op ? 1500 : 40)) list.push(x); } }
-    const col = TRC[L] || 'var(--text)', chip = x => ak ? `<span class="dw" onclick="wdOpen('${x}')"><b style="color:${col}">${p}</b>${x.slice(L)}</span>` : `<span class="dw" onclick="wdOpen('${x}')">${x.slice(0, x.length - L)}<b style="color:${col}">${p}</b></span>`;
+    const col = 'var(--ok)', chip = x => ak ? `<span class="dw" onclick="wdOpen('${x}')"><b style="color:${col}">${p}</b>${x.slice(L)}</span>` : `<span class="dw" onclick="wdOpen('${x}')">${x.slice(0, x.length - L)}<b style="color:${col}">${p}</b></span>`;
     const lab = ak ? `${total.toLocaleString('id-ID')} solve${total < 2 ? ' · tidak muncul di game' : ''}` : `${total.toLocaleString('id-ID')} kata berakhiran`;
     secs.push(`<div class="dbds${DB.tr.size && !DB.tr.has(L) ? ' dim' : ''}${ak && total < 2 ? ' lo' : ''}"><div class="dbdh"><span class="dbdhr"><b style="color:${col}">${p}</b><button type="button" class="blsrch" onclick="${ak ? `discOpen('${p}')` : `discOpenEnd('${p}')`}" data-tip="Cari di pencarian"><span class="ms">search</span></button></span><span>${lab}</span></div><div class="dbdc"${op ? '' : ` data-total="${total}"`}>${list.map(chip).join('')}${total ? (op ? `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},false)">Sembunyikan</button>` : `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},true)">+${(total - list.length).toLocaleString('id-ID')}</button>`) : '<span class="kbmore">Tidak ada</span>'}</div></div>`);
   }
@@ -6054,7 +6140,7 @@ function dbRowHtml0(w) {
   return `<div class="dbrow${isNew ? ' new' : ''}${DB.open === w ? ' open' : ''}" onclick="dbToggle(event,'${w}')">
       <input type="checkbox" aria-label="Pilih ${w}" ${DB.sel.has(w) ? 'checked' : ''} onchange="dbTick('${w}', this.checked)">
       ${editing ? `<input class="dbedit" id="dbEditIn" value="${w}" onkeydown="if(event.key==='Enter')dbEditCommit('${w}',this.value);else if(event.key==='Escape'){DB.editing=null;dbRender()}">`
-                : `<span class="dbw" title="${esc(entryDateLabel('word', w))}">${dbHl(w, DB.Q)}</span>`}
+                : `<span class="dbw" ${ENTRY_CHANGES['word:' + w]?.ts ? 'title="' + esc(entryDateLabel('word', w)) + '"' : ''}>${dbHl(w, DB.Q)}</span>`}
       <button class="sm" aria-label="Opsi" onclick="dbRowMenu(event,'${w}')"><span class="ms">more_vert</span></button>
     </div>`;
 }
@@ -7149,7 +7235,7 @@ function kbHasPrefix(p) {      // ada kata yang berawalan p di basis data unggah
   if (KB.idx && KB.idx.length) {
     for (let i = kbLower(KB.idx, p); i < KB.idx.length && KB.idx[i].w.startsWith(p); i++) {
       const e = KB.idx[i];
-      if (e.w.length > p.length && !KBIGN.has(e.w) && !kbCheck(e.w, e.plant)) return true;
+      if (e.w.length > p.length && !kbIgnored(e.w) && !kbCheck(e.w, e.plant)) return true;
     }
   }
   for (const w in OOD) if (w.length > p.length && w.startsWith(p)) return true;
@@ -7375,6 +7461,7 @@ const hashView = () => { const v = location.hash.split('+')[0]; return v === '#'
     if (!top) return;
     const back = RETSET && top !== $('setModal');
     if (top === $('settingsHubModal')) closeSettingsHub();
+    else if (top === $('presetActionModal')) closePresetAction();
     else if (top === $('adModal')) closeAd();
     else if (top === $('msModal')) {
       if (!msTryClose()) {
@@ -7409,7 +7496,7 @@ function selPick(i) {
 function selMark(i) { if (!SELM) return; SELM.idx = i; [...SELM.el.children].forEach((b, k) => b.classList.toggle('kb', k === i)); const b = SELM.el.children[i]; if (b) b.scrollIntoView({ block: 'nearest' }); }
 function selOpen(sel) {
   if (sel.disabled || sel.multiple) return; const same = SELM && SELM.sel === sel; selClose(); if (same) return;
-  const opts = [...sel.options].filter(o => !o.hidden), el = document.createElement('div'); el.className = 'selmenu';
+  const opts = [...sel.options].filter(o => !o.hidden), el = document.createElement('div'); el.className = 'selmenu' + (sel.id === 'discPreset' ? ' preset-select-menu' : '');
   el.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.selected ? 'on' : ''}${o.disabled ? ' dis' : ''}"${o.disabled ? ' disabled' : ''}${o.dataset.c ? ` style="--oc:${o.dataset.c}"` : ''}><span class="t">${o.dataset.grad === 'br' ? '<span style="color:#ff9f43">Brutal</span> <span style="color:var(--text)">&amp;</span> <span style="color:#ff5f7e">Ranked</span>' : esc(o.dataset.full || o.textContent)}</span>${o.dataset.hint ? `<span class="hn">${esc(o.dataset.hint)}</span>` : ''}<span class="ms ck">${o.selected ? 'check' : ''}</span></button>`).join('');
   document.body.appendChild(el);
   const r = sel.getBoundingClientRect(), w = Math.max(r.width, 150); el.style.minWidth = w + 'px';
@@ -8429,7 +8516,7 @@ function cmdRenderSugs(raw, parsed) {
       + '<div style="display:flex;align-items:center;gap:18px;flex:1;overflow:hidden;white-space:nowrap">'
       + primary.map(ex => `<span onclick="cmdFill('${ex.fill}')" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--mute);flex-shrink:0"><b style="color:${ex.col};font-weight:600">${ex.sh}</b>${ex.title}</span>`).join('')
       + '</div>'
-      + `<button type="button" onclick="cmdToggleHelp()" title="Semua perintah" style="flex-shrink:0;width:24px;height:24px;border-radius:4px;border:1px solid ${CMD_HELP_OPEN ? '#3dffb0' : 'var(--line)'};background:${CMD_HELP_OPEN ? 'rgba(61,255,176,.14)' : '#0d0e13'};color:${CMD_HELP_OPEN ? '#3dffb0' : 'var(--mute)'};font-weight:600;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">?</button>`
+      + `<button type="button" onclick="cmdToggleHelp()" title="Semua perintah" class="cmd-help-toggle" aria-pressed="${CMD_HELP_OPEN}">?</button>`
       + '</div>';
     if (CMD_HELP_OPEN) {
       html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1px;border-top:1px solid color-mix(in srgb,#3dffb0 32%,var(--line));background:color-mix(in srgb,#3dffb0 32%,var(--line))">'

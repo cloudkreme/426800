@@ -706,7 +706,7 @@
           <div class="setting-file-row"><span class="setting-file-name"><span class="ms">desktop_windows</span><span>Installer Windows<small>.exe</small></span></span><label class="setting-file-action">Unggah<input type="file" accept=".exe" onchange="WHFiles.uploadAsset('installer', this)"></label></div>
         </div></section>
         <section class="setting-file-section"><h3 class="stt">Kamus Default</h3><div class="setting-file-table">
-          <div class="setting-file-row"><label class="setting-file-action"><span>Pilih file .txt atau .json</span><input id="acctDefFile" type="file" accept=".txt,.json" onchange="fpName(this)"></label><button type="button" onclick="WHA.defDict()">Ganti Kamus</button></div>
+          <div class="setting-file-row"><label class="setting-file-action"><span>Pilih file .txt atau .json</span><input id="acctDefFile" type="file" accept=".txt,.json" onchange="fpName(this)"></label><button type="button" onclick="WHA.defDict()">Unggah</button></div>
         </div></section>
         <section class="setting-file-section"><h3 class="stt">Sumber Kata Bersama</h3><div class="setting-file-table">
           <div class="setting-file-row"><span class="setting-file-name"><span class="ms">description</span><span>Sumber Baru<small>TXT, CSV, JSON, TSV</small></span></span><label class="setting-file-action">Unggah<input id="adminSourceUpload" type="file" accept=".txt,.json,.csv,.tsv" onchange="kbPick(this.files[0],true)"></label></div>
