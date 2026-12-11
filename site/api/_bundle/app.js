@@ -1982,12 +1982,12 @@ function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awal
   return h;
 }
 function infoLine(html) { return '<div class="tails wr btm"><div class="tin">' + html + '</div></div>'; }
-function situationTable(solve, hit, counter) {
+function situationTable(solve, hit, counter, suffix) {
   const opacity = value => (.46 + .54 * Math.max(0, Math.min(1, Number(value) || 0))).toFixed(2);
   const remaining = solve === '–' ? Infinity : Number(solve.split('/')[0]);
   const solveOpacity = opacity(1 - remaining / 6);
   return `<div class="tails wr btm situation-table" aria-label="Baca Situasi">
-    <span class="situation-cell situation-solve" style="--severity-opacity:${solveOpacity}"><span>Solve</span><b class="situation-value">${solve}</b></span>
+    <span class="situation-cell situation-solve" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · Sisa / total jawaban' : 'Sisa / total jawaban'}"><span>Solve</span><b class="situation-value">${solve}</b></span>
     <span class="situation-cell situation-hit" style="--severity-opacity:${opacity(hit)}" title="Peluang kena trap: ${pc(hit)}"><span>Kena</span><span aria-label="${pc(hit)}">${sigSvg(lvl5(hit))}</span></span>
     <span class="situation-cell situation-counter" style="--severity-opacity:${opacity(counter)}" title="Peluang dibalik: ${pc(counter)}"><span>Dibalik</span><span aria-label="${pc(counter)}">${sigSvg(lvl5(counter))}</span></span>
   </div>`;
@@ -1998,7 +1998,7 @@ function renderAnswerInfo(ts, key, word) {
   if (key !== 'sum') return '';
   const suffix = [...(ts.tails || [])].filter(t => t.ok && word.endsWith(t.t)).sort((a, b) => b.p - a.p)[0]?.t;
   const solve = suffix ? Math.max(0, solvesLeft(suffix)) + '/' + startCount(suffix) : '–';
-  return situationTable(solve, ts.pAny, ts.pBack);
+  return situationTable(solve, ts.pAny, ts.pBack, suffix);
 }
 function closeCardInfoPreview() { $('cardInfoPreview').hidden = true; }
 function showCardInfoPreview(section) {
