@@ -1622,8 +1622,7 @@ function oddsBar(get) {                                          // get(L) = bat
     if (v) v.textContent = Math.round(pct);
     if (t) t.classList.toggle('dis', L > M);
   }
-  const s = $('oddsSum'); if (s) s.textContent = '';
-  const ms = $('oddsMaxSum'); if (ms) ms.textContent = Math.abs(msum - 100) < 0.05 || msum === 0 ? '' : `Total ${(Math.round(msum * 10) / 10).toLocaleString('id-ID')}% (dinormalkan)`;      // jumlah desimal sering meleset di belakang koma (99,99999…): dibulatkan, dan dianggap 100 kalau selisihnya kecil
+  const ms = $('oddsMaxSum'); if (ms) ms.textContent = `Total ${(Math.round(msum * 10) / 10).toLocaleString('id-ID')}%${msum > 0 && Math.abs(msum - 100) >= .05 ? ' (dinormalkan)' : ''}`;      // jumlah desimal sering meleset di belakang koma (99,99999…): dibulatkan, dan dianggap 100 kalau selisihnya kecil
 }
 const oddsFit = el => { el.style.width = (String(el.value === '' ? 0 : el.value).length + 0.3) + 'ch'; };   // lebar kolom = jumlah digit, jadi % ikut bergeser
 function oddsPreview(el) { oddsBar(L => $('od' + L).value); }
@@ -1650,13 +1649,13 @@ function oddsObs(mode) {      // awalan yang hanya muncul di satu match belum pa
   return { cnt, total, nm, pct };
 }
 let BTHTML = '';
-let OBSOPEN = false, ODP = null;      // ODP = angka dari match tersimpan yang sudah mengisi kotak tapi belum disimpan
+let ODP = null;      // ODP = angka dari match tersimpan yang sudah mengisi kotak tapi belum disimpan
 const oddsVal = L => (ODP && ODP.m === om()) ? ODP.pct[L] : ODDS[om()][L];
 function oddsObsRender() {
   const el = $('oddsObs'); if (!el) return;
   const m = om(), o = oddsObs(m), rows = [1, 2, 3, 4, 5, 6, 7];      // semua panjang tampil, walau 0%
-  const body = o.total ? `<table class="bltab mst"><thead><tr><th>Panjang</th><th class="r">Muncul</th><th class="r">Peluang</th></tr></thead><tbody>${rows.map(L => `<tr${o.cnt[L] ? '' : ' style="opacity:.5"'}><td>${L} huruf</td><td class="r">${o.cnt[L].toLocaleString('id-ID')}</td><td class="r">${o.pct[L].toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table><small>${o.total.toLocaleString('id-ID')} scan dari ${o.nm.toLocaleString('id-ID')} match. (muncul 1 match dihitung 0,6×).</small><button type="button" class="oddsapply" onclick="oddsApplyObs()"><span class="ms">calculate</span> Pakai Sebagai Batas Maksimal</button><button type="button" class="oddsapply" onclick="btRun()"><span class="ms">science</span> Uji Akurasi Prediksi</button><div id="btOut">${BTHTML}</div>` : '<small>Belum ada scan tersimpan untuk mode ini.</small>';
-  el.innerHTML = `<details class="oddsacc"${OBSOPEN ? ' open' : ''} ontoggle="OBSOPEN=this.open"><summary><span class="ms">calculate</span> Dari Match Tersimpan<span class="ms ch">expand_more</span></summary><div class="oddsacb">${body}</div></details>`;
+  const body = o.total ? `<table class="bltab mst"><thead><tr><th>Panjang</th><th class="r">Muncul</th><th class="r">Peluang</th></tr></thead><tbody>${rows.map(L => `<tr${o.cnt[L] ? '' : ' style="opacity:.5"'}><td>${L} huruf</td><td class="r">${o.cnt[L].toLocaleString('id-ID')}</td><td class="r">${o.pct[L].toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table><small>${o.total.toLocaleString('id-ID')} scan dari ${o.nm.toLocaleString('id-ID')} match. (muncul 1 match dihitung 0,6×).</small><div class="odds-actions"><button type="button" class="oddsapply" onclick="oddsApplyObs()"><span class="ms">calculate</span> Pakai Sebagai Batas Maksimal</button><button type="button" class="oddsapply" onclick="btRun()"><span class="ms">science</span> Uji Akurasi Prediksi</button></div><div id="btOut">${BTHTML}</div>` : '<small>Belum ada scan tersimpan untuk mode ini.</small>';
+  el.innerHTML = `<section class="oddsacc"><h3 class="stt odds-match-title">Dari Match Tersimpan</h3><div class="oddsacb">${body}</div></section>`;
 }
 function btRun() {      // uji mundur: untuk tiap ronde yang katanya diketahui, hitung peluang awalan berikutnya dari data match LAIN, lalu cocokkan dengan awalan yang benar-benar muncul
   const mode = om(), O = ODDS[mode] || {}; let M = 0; for (let L = 1; L <= 7; L++) if (+O[L] > 0) M = L;
@@ -2283,10 +2282,19 @@ function applyShortcutTitles() {
   o('btnScan', 'Scan OCR', 'scan'); o('banScanBtn', 'Scan Ban', 'scan_ban'); o('banAreaBtn', 'Pilih Area Ban', 'region_ban');
 }
 function renderShortcuts() {
-  $('scList').innerHTML = SC_DEFS.map(d => `<div class="srow"><span>${d.label}</span><button class="kbd${SC_REC === d.id ? ' rec' : ''}" onclick="scRecord('${d.id}')">${SC_REC === d.id ? 'Tekan tombol…' : (SC[d.id] || '— kosong —')}</button></div>`).join('') +
-    `<div class="stt" style="margin:8px 0 0">OCR</div>` +
-    OCR_DEFS.map(d => `<div class="srow"><span>${d.label}</span><button class="kbd${OCR_REC === d.id ? ' rec' : ''}" onclick="ocrRecord('${d.id}')">${OCR_REC === d.id ? 'Tekan tombol…' : OCR_PEND ? 'Menyimpan…' : ocrFmt(OCR[d.id])}</button></div>`).join('') +
-    SC_FIXED.map(([l, k]) => `<div class="srow fixed"><span>${l}</span><span class="kbd off">${k}</span></div>`).join('');
+  const groups = [
+    ['Navigasi & Pencarian', ['cmd', 'focus', 'sidebar', 'notes', 'player']],
+    ['Match & Mode Game', ['savematch', 'reset', 'newstart', 'mode', 'len5', 'len6', 'len7']],
+    ['Kata & Trap', ['addWord', 'addTrap', 'blacklist', 'validtrap']]
+  ];
+  const table = (heading, rows) => `<section class="shortcut-group"><h3 class="stt">${heading}</h3>${rows}</section>`;
+  const row = (label, binding) => `<div class="srow"><span>${label}</span>${binding}</div>`;
+  const hotkey = (id, value, current, handler) => `<button type="button" class="kbd${current === id ? ' rec' : ''}" onclick="${handler}('${id}')">${current === id ? 'Tekan tombol…' : value}</button>`;
+  const defs = new Map(SC_DEFS.map(item => [item.id, item]));
+  $('scList').innerHTML = groups.map(([heading, ids]) => table(heading, ids.map(id =>
+    row(defs.get(id).label, hotkey(id, SC[id] || '— kosong —', SC_REC, 'scRecord'))).join(''))).join('') +
+    table('Bridge & OCR', OCR_DEFS.map(item => row(item.label, hotkey(item.id, OCR_PEND ? 'Menyimpan…' : ocrFmt(OCR[item.id]), OCR_REC, 'ocrRecord'))).join('')) +
+    table('Pintasan Tetap', SC_FIXED.map(([label, key]) => row(label, `<span class="kbd off">${key}</span>`)).join(''));
 }
 function openShortcuts() { SC_REC = null; renderShortcuts(); showSettingPanel('scModal'); }
 function closeShortcuts() { closeSettingsHub(); }
@@ -2642,7 +2650,7 @@ async function downloadWindows() {
   $('dlBtn').disabled = true;
   setStatus('Menyiapkan unduhan…');
   try {
-    await window.desktopDl(setStatus);
+    if (!(await window.WHFiles?.downloadAsset('installer', setStatus))) await window.desktopDl(setStatus);
     setStatus('Installer dikirim ke unduhan browser.');
   } catch (error) {
     setStatus(error.message || 'Unduhan gagal. Coba lagi.');
@@ -2655,6 +2663,7 @@ async function downloadWindows() {
 }
 async function usDl() {
   try {
+    if (await window.WHFiles?.downloadAsset('userscript')) return;
     const r = await fetch('/discord_cek_kata.user.js', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
     const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'discord_cek_kata.user.js';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -3081,6 +3090,33 @@ function showSettingPanel(id) {
 }
 function openSettingSelection(id) {
   settingNav.find(button => button.dataset.setting === id && button.style.display !== 'none')?.click();
+}
+function searchSettings(query) {
+  const list = $('settingsSearchResults');
+  const term = query.trim().toLowerCase();
+  list.replaceChildren();
+  list.hidden = !term;
+  if (!term) return;
+  for (const nav of settingNav) {
+    if (nav.style.display === 'none') continue;
+    const label = nav.querySelector('.ms').nextSibling.textContent.trim();
+    const panel = $(nav.dataset.setting);
+    const content = [...panel.querySelectorAll('b,label,.stt')].map(element => element.textContent.trim());
+    const match = content.find(text => text.toLowerCase().includes(term));
+    if (!label.toLowerCase().includes(term) && !match) continue;
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label.toLowerCase().includes(term) ? label : label + ' · ' + match;
+    button.onclick = () => { nav.click(); $('settingsSearch').value = ''; searchSettings(''); };
+    item.append(button);
+    list.append(item);
+  }
+  if (!list.children.length) {
+    const item = document.createElement('li');
+    item.textContent = 'Tidak ada setting yang cocok.';
+    list.append(item);
+  }
 }
 function openSettingsHub() { openView(); }
 function closeSettingsHub() {
@@ -3871,6 +3907,67 @@ function kbExtractTagged(text, fname) {
   return { words: [...words].sort(), sci: [...sci].sort(), mixed: hasSci && hasNorm };
 }
 function kbExtract(text, fname) { return kbExtractTagged(text, fname).words; }
+let kbSharedSources = [];
+let kbSharedError = '';
+const kbSourceJobs = new Set();
+const kbKinds = { kata: 'Kata Umum', tumbuhan: 'Nama Ilmiah', campuran: 'Campuran' };
+async function kbRefreshShared() {
+  if (!window.WHFiles) return;
+  try {
+    kbSharedSources = await window.WHFiles.listSources();
+    kbSharedError = '';
+  } catch {
+    kbSharedError = 'Sumber bersama belum bisa dimuat.';
+  }
+  kbSharedRender();
+}
+function kbSharedRender() {
+  const body = $('kbSharedSources');
+  if (!body) return;
+  body.innerHTML = kbSharedSources.map((source, index) => {
+    const downloaded = KB.src.some(local => local.id === 'shared-' + source.id);
+    return `<div class="kb-shared-row"><span><b>${esc(source.name)}</b><small>${kbKinds[source.kind]}</small></span><button type="button" onclick="kbDownloadShared(${index})" ${kbSourceJobs.has(source.id) ? 'disabled' : ''}>${downloaded ? 'Unduh Ulang' : 'Unduh'}</button></div>`;
+  }).join('') || `<div class="status">${kbSharedError || 'Belum ada sumber bersama.'}</div>`;
+}
+function kbEditSource(id) {
+  const source = KB.src.find(item => item.id === id);
+  if (!source) return;
+  KBUP = { ...source };
+  kbUpRender();
+  $('kbUpModal').style.display = 'flex';
+}
+async function kbPublishSource(id) {
+  const source = KB.src.find(item => item.id === id);
+  if (!source || !window.WH_CLOUD?.isAdmin || kbSourceJobs.has(id)) return;
+  kbSourceJobs.add(id);
+  try {
+    await window.WHFiles.publishSource(source);
+    await kbRefreshShared();
+    toast('Sumber tersedia untuk diunduh anggota.');
+  } catch (error) { toast(error.message || 'Gagal menerbitkan sumber.'); }
+  finally { kbSourceJobs.delete(id); }
+}
+async function kbDownloadShared(index) {
+  const source = kbSharedSources[index];
+  if (!source || kbSourceJobs.has(source.id)) return;
+  kbSourceJobs.add(source.id);
+  kbSharedRender();
+  try {
+    await kbEnsure();
+    const data = await window.WHFiles.downloadSource(source);
+    if (typeof data.name !== 'string' || !Object.hasOwn(kbKinds, data.kind) || !Array.isArray(data.words) || !data.words.length || !data.words.every(word => typeof word === 'string' && /^[a-z]{2,40}$/.test(word))) throw new Error('Format sumber tidak valid.');
+    const words = [...new Set(data.words)].sort();
+    const wordSet = new Set(words);
+    const item = { id: 'shared-' + source.id, name: data.name.slice(0, 40), kind: data.kind, words, sci: Array.isArray(data.sci) ? data.sci.filter(word => wordSet.has(word)) : [], added: Date.now() };
+    await kbDbPut(item);
+    KB.src = [...KB.src.filter(local => local.id !== item.id), item];
+    kbBuildIdx();
+    kbRender(true);
+    toast('Sumber diunduh ke Eksplor Kata.');
+  } catch (error) { toast(error.message || 'Gagal mengunduh sumber.'); }
+  finally { kbSourceJobs.delete(source.id); kbSharedRender(); }
+}
+
 let KBUP = null;
 function kbPick(file) {
   if (!file) return;
@@ -3888,6 +3985,7 @@ function kbPick(file) {
 }
 function kbUpRender() {
   const u = KBUP; if (!u) return;
+  $('kbUpTitle').textContent = u.id ? 'Edit Sumber Kata' : 'Tambah Sumber Kata';
   $('kbUpBody').innerHTML = `
     <label class="status" style="display:flex;flex-direction:column;gap:6px">Nama sumber<input type="text" id="kbUpName" value="${esc(u.name)}" maxlength="40" style="font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;padding:8px 10px"></label>
     <div class="status" style="display:flex;flex-direction:column;gap:6px">Jenis isi file
@@ -3901,9 +3999,11 @@ function kbUpClose() { $('kbUpModal').style.display = 'none'; KBUP = null; }
 async function kbUpSave() {
   const u = KBUP; if (!u) return;
   const name = ($('kbUpName').value || '').trim() || u.name, kind = (document.querySelector('input[name=kbk]:checked') || {}).value || 'kata';
-  const x = { id: 's' + Date.now().toString(36), name, kind, words: u.words, sci: kind === 'campuran' ? u.sci : undefined, added: Date.now() };
+  const x = { id: u.id || 's' + crypto.randomUUID(), name, kind, words: u.words, sci: u.sci || [], added: u.added || Date.now() };
   try { await kbDbPut(x); } catch (e) { toast('Gagal menyimpan: ' + ((e && e.message) || e)); return; }
-  KB.src.push(x); kbBuildIdx(); kbUpClose();
+  const index = KB.src.findIndex(item => item.id === x.id);
+  if (index < 0) KB.src.push(x); else KB.src[index] = x;
+  kbBuildIdx(); kbUpClose();
   toast(`${x.words.length.toLocaleString('id-ID')} kata dari “${name}” disimpan`); kbRender(true);
 }
 async function kbSrcDel(id) {
@@ -4625,7 +4725,12 @@ function kbUnign(w) { KBIGN.delete(w); kbSaveIgn(); KB.cc = new Map(); kbIgnRend
 function kbIgnClear() { if (!KBIGN.size || !confirm(`Pulihkan semua ${KBIGN.size.toLocaleString('id-ID')} kata yang diabaikan?`)) return; KBIGN.clear(); KBI.sel.clear(); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true); }
 
 // ---- pengaturan & tampilan ----
-function openKbSettings() { kbRender(true); showSettingPanel('kbSettingsModal'); }
+async function openKbSettings() {
+  showSettingPanel('kbSettingsModal');
+  await kbEnsure();
+  kbRender(true);
+  await kbRefreshShared();
+}
 function kbCfg(k, v) { KBCFG[k] = v; kbSaveCfg(); if (k === 'gbifSp') toast('Berlaku untuk pencarian GBIF berikutnya'); KB.show = 80; KB.cc = new Map(); KB.order = null; kbRender(true);
   if (k === 'gbifIN' && v) Object.values(KBO).forEach(o => { if (o && o.gbifInfo && o.gbifInfo.size && !o.gbifTotal) kbGbifCheck(o).then(() => { KB.cc = new Map(); kbRender(true); }); }); }
 function scrollParentOf(el) { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; } return document.scrollingElement; }
@@ -4642,7 +4747,7 @@ let KBT = null;
 function kbRefresh() { clearTimeout(KBT); KBT = setTimeout(() => { if (document.body.classList.contains('v-kb')) { if (KB.gm !== GM) KB.order = null; kbRender(true); } }, 80); }
 function kbOpen() {
   KB.order = null; kbRender();
-  if (!KB.loaded) kbDbAll().then(a => { KB.src = a; KB.loaded = true; kbBuildIdx(); if (document.body.classList.contains('v-kb')) kbRender(true); });
+  if (!KB.loaded) kbEnsure().then(() => { if (document.body.classList.contains('v-kb')) kbRender(true); });
 }
 function kbSolveList(p, lim) {                    // kata berawalan p (WORDS sudah terurut): cari batas bawah lalu ambil beberapa
   let lo = 0, hi = WORDS.length; while (lo < hi) { const m = (lo + hi) >> 1; if (WORDS[m] < p) lo = m + 1; else hi = m; }
@@ -4865,7 +4970,7 @@ function kbRender(keep, focusId) {
   const opt = (v, t, cur, c) => `<option value="${v}"${c ? ` data-c="${c}"` : ''}${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
   const lens = [0]; for (let L = 2; L <= M; L++) lens.push(L);
   const chk = (k, label, cls, tip) => `<label class="kbchk${cls ? ' ' + cls : ''}"${tip ? ` title="${esc(tip)}"` : ''}><input type="checkbox" ${KBCFG[k] ? 'checked' : ''} onchange="kbCfg('${k}',this.checked)"> <span>${label}</span></label>`;
-  const srcs = KB.src.map(x => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" style="font-size:18px;margin:0;color:${x.kind === 'tumbuhan' ? '#22c55e' : x.kind === 'campuran' ? 'var(--warn)' : 'var(--mute)'}" title="${x.kind === 'tumbuhan' ? 'Nama ilmiah' : x.kind === 'campuran' ? 'Campuran' : 'Kata umum'}">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button class="sm sq" onclick="kbSrcHide('${x.id}')" data-tip="${KBHIDE.has(x.id) ? 'Disembunyikan. Klik untuk memakainya lagi' : 'Sembunyikan (tidak dihapus)'}"><span class="ms">${KBHIDE.has(x.id) ? 'visibility_off' : 'visibility'}</span></button><button class="sm sq" onclick="kbSrcDel('${x.id}')" data-tip="Hapus sumber ini"><span class="ms">delete</span></button></div>`).join('') || '<div class="kbnote">Belum ada file. Unggah daftar kata untuk mendapat kandidat.</div>';
+  const srcs = KB.src.map(x => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" style="font-size:18px;margin:0;color:${x.kind === 'tumbuhan' ? '#22c55e' : x.kind === 'campuran' ? 'var(--warn)' : 'var(--mute)'}" title="${x.kind === 'tumbuhan' ? 'Nama ilmiah' : x.kind === 'campuran' ? 'Campuran' : 'Kata umum'}">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button class="sm sq" onclick="kbEditSource('${x.id}')" aria-label="Edit sumber"><span class="ms">edit</span></button>${window.WH_CLOUD?.isAdmin && !x.id.startsWith('shared-') ? `<button class="sm sq" onclick="kbPublishSource('${x.id}')" aria-label="Jadikan sumber bersama" data-tip="Jadikan sumber bersama"><span class="ms">publish</span></button>` : ''}<button class="sm sq" onclick="kbSrcHide('${x.id}')" data-tip="${KBHIDE.has(x.id) ? 'Disembunyikan. Klik untuk memakainya lagi' : 'Sembunyikan (tidak dihapus)'}"><span class="ms">${KBHIDE.has(x.id) ? 'visibility_off' : 'visibility'}</span></button><button class="sm sq" onclick="kbSrcDel('${x.id}')" data-tip="Hapus sumber ini"><span class="ms">delete</span></button></div>`).join('') || '<div class="kbnote">Belum ada file. Unggah daftar kata untuk mendapat kandidat.</div>';
   el.innerHTML = `
     <div class="dhead"><h2 class="dtitle">Eksplor Kata</h2><button class="sm sq" onclick="openKbSettings()" aria-label="Setting Eksplor Kata"><span class="ms">settings</span></button></div>
     <p class="dsub">Cari kata baru dari file unggahan atau sumber online (khusus awalan) ke Kata Tambahan.</p>
@@ -4898,6 +5003,7 @@ function kbRender(keep, focusId) {
         <div class="panel"><h3>Sumber Kata</h3>${srcs}
           <div style="margin-top:8px"><label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--ok);color:var(--ok);border-radius:var(--r-s);font-size:13px"><span class="ms" style="margin:0;font-size:18px">upload_file</span> Unggah File<input type="file" id="kbFile" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv" style="display:none" onchange="kbPick(this.files[0])"></label></div>
           <p class="kbnote">.txt, .csv, .json, .tsv</p></div>
+        <div class="panel"><h3>Sumber Kata Bersama</h3><div id="kbSharedSources"></div></div>
         <div class="panel"><h3>Sumber Online</h3>
           ${chk('wikt', 'Wiktionary Indonesia')}${chk('wiki', 'Wikipedia Indonesia')}${chk('gbif', 'GBIF', 'tr', 'GBIF: Global Biodiversity Information Facility')}${KBCFG.gbif ? chk('gbifIN', 'Hanya yang tercatat di Indonesia', 'sub tr') + chk('gbifSp', 'Termasuk epitet spesies', 'sub tr', 'Epitet spesies = kata kedua nama ilmiah, mis. aliumbellatus dari Lupinus aliumbellatus') : ''}${chk('pubchem', 'PubChem: nama senyawa', 'tr')}${chk('chebi', 'ChEBI: nama senyawa', 'tr')}${chk('singkatan', 'Wiktionary: singkatan', 'tr')}${chk('wilayah', 'Wilayah: desa & kecamatan', 'tr', 'Desa, kecamatan, kabupaten & provinsi Indonesia')}${chk('javlex', 'Wiktionary Jawa', 'tr')}${chk('glr', 'Google LR: Jawa & Sunda', 'tr', 'Korpus bahasa daerah Jawa & Sunda dari github.com/google/language-resources')}${chk('alay', 'Kamus Alay: singkatan', 'tr', 'Singkatan & padanan kata dari github.com/nasalsabila/kamus-alay')}${chk('affix', 'Imbuhan: tebakan dari kamus', 'tr', 'Tebak bentuk kata dari kamusmu + imbuhan pilihanmu')}${KBCFG.affix ? `<button type="button" class="kbbtn kbafo" onclick="openAfx()"><span class="ms">tune</span> Pilih Imbuhan (${(KBCFG.afx || []).length})</button>` : ''}
           </div>
@@ -4905,6 +5011,7 @@ function kbRender(keep, focusId) {
           ${chk('filt', 'Terapkan kriteria bentuk kata', 'tr')}${chk('strict2', 'Tolak akhiran dua konsonan', 'tr', 'Tolak akhiran dua konsonan selain ng, ks, rs, ns, st, rt, rk')}          </div>
         <div class="panel"><h3>Diabaikan</h3><p class="kbnote" style="margin:0 0 8px">${KBIGN.size.toLocaleString('id-ID')} kata tidak direkomendasikan lagi.</p><button class="sm" onclick="kbIgnOpen()"><span class="ms">visibility_off</span> Kelola</button></div>
       </div>`;
+  kbSharedRender();
   fitSh(el); kbAlign(); kbFitLines(); $('kbSettingsBody').querySelectorAll('select.gcol').forEach(gcolSync);
   if (keep) mainEl.scrollTop = keepTop;
   const nf = el.querySelector('.dfilters'); if (nf) nf.scrollLeft = keepFilL;
@@ -6230,7 +6337,7 @@ function renderBackup() {
   let h = row('Trap', 'Sidebar trap, beberapa format', nTrap, 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', 'Database Kata', BASE.length.toLocaleString('id-ID'), "bkExportMenu(event,'dict')", 'closeBackup();openDict()');
   h += Object.keys(BK_ITEMS).map(k => row(BK_ITEMS[k].name, BK_ITEMS[k].sub, BK_ITEMS[k].get().length.toLocaleString('id-ID'), "bkExportMenu(event,'" + k + "')", "bkPick('" + k + "')")).join('');
   h += row('Match Tersimpan', 'Match', MATCHES.length.toLocaleString('id-ID'), 'bkMatchMenu(event)', "bkPick('matches')");
-  $('bkBody').innerHTML = '<div class="atw"><table class="atb" style="min-width:0"><thead><tr><th>Data</th><th style="text-align:right">Jumlah</th><th class="tact"></th></tr></thead><tbody>' + h + '</tbody></table></div>';
+  $('bkBody').innerHTML = '<div class="atw"><table class="atb" style="min-width:0"><thead><tr><th>Data</th><th style="text-align:right">Jumlah</th><th class="tact">Aksi</th></tr></thead><tbody>' + h + '</tbody></table></div>';
 }
 function bkMatchMenu(ev) { showMenu(ev, [{ t: '<span class="ms">data_object</span> JSON (.json)', fn: "bkExportMatches('json')" }, { t: '<span class="ms">table_chart</span> CSV Ringkasan (.csv)', fn: "bkExportMatches('csv')" }], { left: true, gap: 4, compact: true }); }
 function bkExportMatches(fmt) {

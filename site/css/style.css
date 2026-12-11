@@ -2326,3 +2326,32 @@ td.tact{height:1px}
   #kb .kbl>.open,#kb .kbl>.kbno{grid-column:1/-1}
 }
 #kbSettingsBody .dfwrap>.dfilters{position:static;box-shadow:none}
+
+#oddsModal :is(.otiles,.omax){gap:0;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+#oddsModal .otile,#oddsModal .omax>label{border:0;border-radius:0}
+#oddsModal :is(.otile,.omax>label)+:is(.otile,.omax>label){border-left:1px solid var(--line)}
+#oddsModal .omax input{width:100%;border:0;border-top:1px solid var(--line);border-radius:0}
+#oddsModal #rndFull{width:44px}
+.odds-max-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.odds-max-head .stt{margin:0}
+.odds-match-title{padding:8px 12px;margin:0}
+.oddsacc .oddsacb{padding:0;gap:0}
+.odds-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+.odds-actions .oddsapply{margin:0;border:0;border-radius:0;min-width:0}
+.odds-actions .oddsapply+button{border-left:1px solid var(--line)}
+.settings-search{padding:10px 12px}
+.settings-search input{width:100%;min-width:0;padding:7px 8px;font-size:12px}
+.settings-search ul{max-height:34vh;overflow:auto;margin:6px 0 0;padding:0;list-style:none;border:1px solid var(--line);font-size:12px}
+.settings-search li{padding:4px}
+.settings-search li button{padding:6px;border:0;overflow-wrap:anywhere;text-align:left}
+.shortcut-head{padding-inline:16px;border-bottom:1px solid var(--line)}
+.shortcut-group .stt{margin:8px 0 4px}
+.shortcut-group .srow{margin:0;border-radius:0}
+.shortcut-group .srow+.srow{border-top:0}
+.kb-shared-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--line)}
+.kb-shared-row small{display:block;color:var(--mute);font-size:11px}
+.odds-round-table{border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+#oddsModal .odds-round-table>.otiles{border:0;border-radius:0}
+.odds-round-table>.kbox{border:0;border-top:1px solid var(--line);border-radius:0}
+.oddsacb>small{padding:6px 10px}
+#btOut:empty{display:none}

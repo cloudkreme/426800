@@ -58,7 +58,7 @@
         <button type="button" data-setting="adminModal" id="adminRow" style="display:none" onclick="openAdmin()"><span class="ms" aria-hidden="true">admin_panel_settings</span>Admin<span id="acctBadge" style="display:none">0</span></button>
       </nav>
       <div class="settings-content" id="settingsContent"></div>
-      <div class="settings-footer" id="settingsLogout" hidden><button type="button" onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
+      <div class="settings-footer" id="settingsLogout" hidden><div class="settings-search"><input type="search" id="settingsSearch" placeholder="Cari setting…" aria-label="Cari setting" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
     </div>
   </div>
 </div>
@@ -104,11 +104,10 @@
 </div>
 <div id="scModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeShortcuts()">
   <div class="modal lg" style="overflow:hidden;gap:0;padding:0">
-    <div class="mtitle ic" style="padding:12px 16px;border-bottom:1px solid var(--line);flex:none"><span class="ms">keyboard</span> Pintasan Keyboard</div>
+    <div class="mhead shortcut-head"><b class="mtitle ic"><span class="ms">keyboard</span>Pintasan Keyboard</b><button type="button" class="hb" onclick="resetShortcuts()"><span class="ms">restart_alt</span> Bawaan</button><button type="button" class="sm sq" onclick="closeShortcuts()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div style="overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;min-height:0">
       <div class="status" style="line-height:1.5">Klik untuk ubah (wajib Ctrl/Alt). Backspace hapus, Esc batal.</div>
       <div id="scList" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div class="row"><button onclick="resetShortcuts()"><span class="ms">restart_alt</span> Bawaan</button><button onclick="closeShortcuts();if(RETSET)openSettings()" style="margin-left:auto">Tutup</button></div>
     </div>
   </div>
 </div>
@@ -161,7 +160,6 @@
 <div id="bkModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)closeBackup()">
   <div class="modal lg" style="max-height:88vh;overflow-y:auto">
     <div class="mhead"><b class="mtitle ic"><span class="ms">backup</span> Impor &amp; Ekspor</b><button class="sm sq" onclick="closeBackup();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="status" style="line-height:1.6">Ekspor ke file atau impor kapan saja (digabung otomatis).</div>
     <div id="bkBody"></div>
     <input type="file" id="bkFile" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none" onchange="bkImport(this.files[0])">
   </div>
@@ -222,7 +220,7 @@
 </div>
 <div id="kbUpModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)kbUpClose()">
   <div class="modal md" style="overflow-y:auto">
-    <div class="mhead"><b class="mtitle ic"><span class="ms">upload_file</span> Tambah Sumber Kata</b><button class="sm sq" onclick="kbUpClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><b class="mtitle ic"><span class="ms">upload_file</span><span id="kbUpTitle">Tambah Sumber Kata</span></b><button class="sm sq" onclick="kbUpClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="kbUpBody" style="display:flex;flex-direction:column;gap:12px"></div>
     <div class="row"><button onclick="kbUpClose()">Batal</button><button onclick="kbUpSave()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)">Simpan Sumber</button></div>
   </div>
@@ -308,7 +306,7 @@
     <div class="osec">
       <div class="stt" id="oddsTitle" style="margin:0">Peluang Sekarang</div>
       <div class="obar" id="oddsBar"><i id="ob1"></i><i id="ob2"></i><i id="ob3"></i><i id="ob4"></i><i id="ob5"></i><i id="ob6"></i><i id="ob7"></i></div>
-      <div class="otiles" id="oddsRow">
+      <div class="odds-round-table"><div class="otiles" id="oddsRow">
         <div class="otile" id="ot1" style="--oc:#7b8094"><span>1</span><div><b id="cv1">0</b><em>%</em></div></div>
         <div class="otile" id="ot2" style="--oc:#c4c8d8"><span>2</span><div><b id="cv2">0</b><em>%</em></div></div>
         <div class="otile" id="ot3" style="--oc:#ffcc44"><span>3</span><div><b id="cv3">0</b><em>%</em></div></div>
@@ -317,12 +315,10 @@
         <div class="otile" id="ot6" style="--oc:#f472b6"><span>6</span><div><b id="cv6">0</b><em>%</em></div></div>
         <div class="otile" id="ot7" style="--oc:#c084fc"><span>7</span><div><b id="cv7">0</b><em>%</em></div></div>
       </div>
-      <div class="status" id="oddsSum"></div>
-      <label class="kbox"><span>Penuh di ronde</span><input class="num" id="rndFull" type="number" min="8" onchange="rndFullSet(this.value)"></label>
+      <label class="kbox"><span>Penuh di ronde</span><input class="num" id="rndFull" type="number" min="8" onchange="rndFullSet(this.value)"></label></div>
     </div>
     <div class="osec omaxbox">
-<div class="stt" style="margin:0">Batas Maksimal</div>
-      <div class="status" style="line-height:1.5"><span id="oddsMaxSum" style="float:right"></span>Samakan dengan panel Prefix Length Odds di game.</div>
+<div class="odds-max-head"><h3 class="stt">Batas Maksimal</h3><span id="oddsMaxSum" class="status"></span></div>
       <div class="omax"><label><span>1</span><input id="od1" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(1,this.value)"></label><label><span>2</span><input id="od2" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(2,this.value)"></label><label><span>3</span><input id="od3" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(3,this.value)"></label><label><span>4</span><input id="od4" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(4,this.value)"></label><label><span>5</span><input id="od5" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(5,this.value)"></label><label><span>6</span><input id="od6" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(6,this.value)"></label><label><span>7</span><input id="od7" type="number" min="0" max="100" oninput="oddsPreview(this)" onchange="setOdds(7,this.value)"></label></div>
       <div id="oddsCap"></div>
       <div id="oddsObs"></div>

@@ -546,6 +546,116 @@
     h += '<div class="asec"><div class="at">Ganti Password</div><div class="arow pwr"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
     body.innerHTML = h;
   }
+  const memberFiles = () => sb.storage.from('member-files');
+  const fileChunkSize = 8 * 1024 * 1024;
+  const installerLimit = 2 * 1024 * 1024 * 1024;
+  function fileResult(result) {
+    if (result.error) throw result.error;
+    return result.data;
+  }
+  async function putFile(path, file, upsert = true) {
+    return fileResult(await memberFiles().upload(path, file, { upsert, cacheControl: '0' }));
+  }
+  async function getFile(path, optional = false) {
+    const result = await memberFiles().download(path);
+    const status = result.error?.statusCode ?? result.error?.originalError?.status ?? result.error?.status;
+    if (optional && result.error && (Number(status) === 404 || /not found|does not exist/i.test(result.error.message || ''))) return null;
+    return fileResult(result);
+  }
+  function saveMemberFile(blob, filename) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }
+  let adminFileBusy = false;
+  async function uploadMemberAsset(kind, input) {
+    if (!PROFILE?.is_admin || adminFileBusy || !input.files[0]) return;
+    const file = input.files[0];
+    adminFileBusy = true;
+    input.disabled = true;
+    try {
+      if (kind === 'userscript') {
+        if (!/\.user\.js$/i.test(file.name) || file.size > 2e6 || !/\/\/\s*==UserScript==/.test(await file.text())) throw new Error('Pilih userscript .user.js yang valid, maksimal 2 MB.');
+        await putFile('userscript.user.js', file);
+      } else {
+        const signature = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+        if (!/\.exe$/i.test(file.name) || file.size > installerLimit || signature[0] !== 77 || signature[1] !== 90) throw new Error('Pilih installer Windows .exe yang valid, maksimal 2 GB.');
+        const release = crypto.randomUUID();
+        const paths = [];
+        try {
+          for (let offset = 0; offset < file.size; offset += fileChunkSize) {
+            const path = 'installers/' + release + '/' + paths.length;
+            await putFile(path, file.slice(offset, offset + fileChunkSize, 'application/octet-stream'), false);
+            paths.push(path);
+          }
+          await putFile('installer.json', new Blob([JSON.stringify({ release, size: file.size })], { type: 'application/json' }));
+        } catch (error) {
+          if (paths.length) await memberFiles().remove(paths).catch(() => {});
+          throw error;
+        }
+      }
+      toast('Berkas sudah tersedia untuk anggota.');
+    } catch (error) {
+      toast(error.message || 'Unggah gagal.');
+    } finally {
+      input.value = '';
+      input.disabled = false;
+      adminFileBusy = false;
+    }
+  }
+  window.WHFiles = {
+    async downloadAsset(kind, status = () => {}) {
+      if (kind === 'userscript') {
+        const blob = await getFile('userscript.user.js', true);
+        if (!blob) return false;
+        saveMemberFile(blob, 'discord_cek_kata.user.js');
+        return true;
+      }
+      const file = await getFile('installer.json', true);
+      if (!file) return false;
+      const { release, size } = JSON.parse(await file.text());
+      if (!/^[a-f0-9-]{36}$/.test(release) || !Number.isSafeInteger(size) || size < 2 || size > installerLimit) throw new Error('Info installer tidak valid.');
+      const pieces = [];
+      for (let offset = 0; offset < size; offset += fileChunkSize) {
+        const blob = await getFile('installers/' + release + '/' + pieces.length);
+        if (blob.size !== Math.min(fileChunkSize, size - offset)) throw new Error('Potongan installer tidak lengkap.');
+        pieces.push(blob);
+        status('Mengunduh installer ' + Math.floor(Math.min(1, (offset + blob.size) / size) * 100) + '%');
+      }
+      saveMemberFile(new Blob(pieces, { type: 'application/octet-stream' }), '426800-Setup.exe');
+      return true;
+    },
+    async listSources() {
+      const results = [];
+      for (let offset = 0; ; offset += 100) {
+        const batch = fileResult(await memberFiles().list('sources', { limit: 100, offset, sortBy: { column: 'name', order: 'asc' } }));
+        for (const file of batch) {
+          const match = /^([a-z0-9-]+)--(kata|tumbuhan|campuran)--(.+)\.json$/.exec(file.name);
+          if (match) results.push({ path: 'sources/' + file.name, id: match[1], kind: match[2], name: match[3].replace(/_/g, ' ') });
+        }
+        if (batch.length < 100) return results;
+      }
+    },
+    async publishSource(source) {
+      if (!PROFILE?.is_admin) throw new Error('Hanya admin yang bisa menerbitkan sumber.');
+      const name = source.name.normalize('NFKD').replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '') || 'Sumber_Kata';
+      const blob = new Blob([JSON.stringify({ name: source.name, kind: source.kind, words: source.words, sci: source.sci })], { type: 'application/json' });
+      if (blob.size > 52428800) throw new Error('Sumber bersama maksimal 50 MB.');
+      const entries = await this.listSources();
+      const path = 'sources/' + source.id + '--' + source.kind + '--' + name + '.json';
+      await putFile(path, blob);
+      const previous = entries.filter(item => item.id === source.id && item.path !== path).map(item => item.path);
+      if (previous.length) fileResult(await memberFiles().remove(previous));
+    },
+    async downloadSource(source) {
+      return JSON.parse(await (await getFile(source.path)).text());
+    },
+    uploadAsset: uploadMemberAsset
+  };
   const ADM = { tab: 'user', inviteUrl: '', inviteBusy: false, inviteTimer: 0 };
   window.openAdmin = function () { if (PROFILE?.is_admin) { showSettingPanel('adminModal'); adminRender(); } };
   window.closeAdmin = function () { closeSettingsHub(); };
@@ -553,7 +663,7 @@
   async function adminRender() {
     const body = g('adminBody'); if (!body || !SESSION || !PROFILE.is_admin) return;
     const tab0 = ADM.tab;
-    g('adminTabs').innerHTML = [['user', 'Pengguna'], ['dict', 'Kamus']].map(([k, l]) => '<button class="' + (ADM.tab === k ? 'on' : '') + '" onclick="admTab(\'' + k + '\')">' + l + (k === 'user' && lastPend > 0 ? ' <span class="gchip w">' + lastPend + '</span>' : '') + '</button>').join('');
+    g('adminTabs').innerHTML = [['user', 'Pengguna'], ['files', 'Berkas']].map(([k, l]) => '<button class="' + (ADM.tab === k ? 'on' : '') + '" onclick="admTab(\'' + k + '\')">' + l + (k === 'user' && lastPend > 0 ? ' <span class="gchip w">' + lastPend + '</span>' : '') + '</button>').join('');
     let h = '';
     if (ADM.tab === 'user') {
       const uid = SESSION.user.id;
@@ -591,6 +701,9 @@
 
     } else {
       h += '<div class="asec"><div class="at">Kamus Default (Semua Anggota)</div><div class="asub">Kamus bawaan semua akun (Impor &amp; Ekspor hanya ubah kamus pribadi).</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
+      h += '<div class="asec"><div class="at">Berkas Unduhan</div><div class="arow"><label>Userscript <input type="file" accept=".js" onchange="WHFiles.uploadAsset(\'userscript\', this)"></label></div><div class="arow"><label>Installer Windows <input type="file" accept=".exe" onchange="WHFiles.uploadAsset(\'installer\', this)"></label></div></div>';
+      h += '<div class="asec"><div class="at">Sumber Kata Bersama</div><button class="gbtn" onclick="openKbSettings()">Kelola di Setting Eksplor Kata</button></div>';
+
     }
     if (tab0 === ADM.tab) body.innerHTML = h;      // abaikan hasil yang terlambat bila tab sudah berpindah
   }
