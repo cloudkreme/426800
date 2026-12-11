@@ -423,7 +423,7 @@ function msOpenSave(id, reset = false, inbox = null) {
   MS_RESET = reset;
   MS_INBOX_ID = inbox?.id || '';
   MSEDIT = id || ''; const m = inbox?.match || (id ? MATCHES.find(x => x.id === id) : null);
-  $('msSkipSave').hidden = !reset;
+  $('msSkipSave').hidden = !!(id || inbox || (!reset && !matchInProgress()));
   $('msSaveInbox').hidden = !!(id || inbox);
   $('msTitle').textContent = id ? 'Ubah Match' : inbox ? 'Tinjau Match Inbox' : 'Simpan game?';
   $('msInfo').textContent = '';
