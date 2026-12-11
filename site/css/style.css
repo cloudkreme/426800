@@ -2082,8 +2082,11 @@ td.tact{height:1px}
 .settings-content > .setting-panel + .setting-panel{border-top:1px solid var(--line)}
 .settings-content > .setting-panel:last-child{min-height:100%}
 #botStatsHint{padding:4px 10px;color:var(--mute);font-size:12px}
-.sr.bot-high .sn,.sr.bot-high .sg,.sr .sv.bot-local{color:var(--mute)}
-.sr .sv.bot-total{color:#fff}
+#side #grpList .grp.ad .sr.bot-high .sn,
+#side #grpList .grp.ad .sr .sv.bot-local{color:var(--mute)}
+#side #grpList .grp.ad .sr.bot-high .sg{opacity:.45}
+#side #grpList .grp.ad .sr .sv.bot-total{color:#fff}
+.rcell .bar:has(>.sg),.rcw .rbar:has(>.sg){height:auto;background:none;text-align:right}
 .inbox-tabs{display:flex;margin-block:8px 12px}
 .inbox-tabs button{flex:1}
 #inboxSave{margin-top:12px}
