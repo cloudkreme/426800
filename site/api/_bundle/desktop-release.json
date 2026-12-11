@@ -1,7 +1,9 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.64",
   "platform": "win32-x64",
-  "sha256": "f48b6e5644b860baa823838fd41147e288a6dc558ad7c056b247530c5b6a5d3a",
-  "size": 505467633,
-  "notes": ["Bridge OCR berjalan langsung dari aplikasi Windows.", "Command Palette mengenali perintah tambah Trap ke Adaptif.", "Jendela 426800 mendukung Sembunyikan dari Share Screen dan Klik Tanpa Pindah Fokus."]
+  "sha256": "69fc9132b6f4bec462ddef7936c43d10f4a87c0d7129c30176aa4030e1f8b1bf",
+  "size": 525609615,
+  "notes": [
+    "Seret file .426800patch ke aplikasi Windows untuk memverifikasi dan menyiapkan pembaruan."
+  ]
 }
