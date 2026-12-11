@@ -85,6 +85,24 @@ async function desktopProtocol(request) {
   if (url.pathname === '/api/app-release') {
     return Response.json({ version: APP_VERSION, notes: require('./release-notes.json') });
   }
+  if (url.pathname === '/api/drop-patch' && request.method === 'POST') {
+    if (request.headers.get('X-426800-Bridge') !== BRIDGE_TOKEN) return new Response(null, { status: 403 });
+    const authorization = request.headers.get('Authorization');
+    if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
+    if (!request.body) return new Response(null, { status: 400 });
+    if (checkingUpdate || installingUpdate) return new Response(null, { status: 409 });
+    checkingUpdate = true;
+    try {
+      readyUpdate = await stageUpdate({ fetch: net.fetch, authorization, installedVersion: APP_VERSION,
+        updatesDir: UPDATES_DIR, bootstrapDir: app.getAppPath(), patchBody: request.body }) || readyUpdate;
+      return new Response(null, { status: readyUpdate ? 204 : 404 });
+    } catch (error) {
+      console.warn('Dropped desktop patch:', error.message);
+      return new Response(null, { status: 422 });
+    } finally {
+      checkingUpdate = false;
+    }
+  }
   const updateResource = url.pathname === '/api/bundle' && url.searchParams.get('desktop');
   if (updateResource === 'update' || updateResource === 'payload') {
     const authorization = request.headers.get('Authorization');

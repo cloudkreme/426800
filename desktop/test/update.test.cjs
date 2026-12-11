@@ -76,3 +76,14 @@ test('manual patch is staged only if it matches the authenticated release', asyn
   await fs.writeFile(patchFile, Buffer.alloc(config.payload.length + 1));
   await assert.rejects(stageUpdate({ ...config, patchFile }), /exceeded/);
 });
+
+test('dropped patch bytes use the same authenticated integrity checks', async t => {
+  const config = await setup(t);
+  const release = await stageUpdate({ ...config, patchBody: new Response(config.payload).body });
+  assert.equal(release.sha256, config.release.sha256);
+  assert.equal(config.requests.length, 1);
+  await assert.rejects(fs.access(path.join(config.updatesDir, 'active')), { code: 'ENOENT' });
+  await assert.rejects(stageUpdate({
+    ...config, patchBody: new Response(Buffer.alloc(config.payload.length)).body
+  }), /checksum/);
+});

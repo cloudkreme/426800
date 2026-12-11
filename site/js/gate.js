@@ -545,6 +545,43 @@
     if (sha !== release.sha256) throw new Error('Pemeriksaan patch gagal.');
     saveMemberFile(blob, '426800-update-v' + release.version + '.426800patch');
   };
+  let droppedPatch = null;
+  async function prepareDroppedPatch() {
+    if (!droppedPatch || !SESSION?.access_token || !window.WH_BRIDGE_TOKEN) return;
+    const patch = droppedPatch;
+    droppedPatch = null;
+    window.toast?.('Memverifikasi patch…');
+    try {
+      const response = await fetch('/api/drop-patch', {
+        method:'POST', body:patch, signal:AbortSignal.timeout(45000),
+        headers:{ Authorization:'Bearer ' + SESSION.access_token, 'X-426800-Bridge':window.WH_BRIDGE_TOKEN }
+      });
+      if (response.status === 409) throw new Error('Update sedang diproses. Coba lagi setelah selesai.');
+      if (response.status === 404) throw new Error('Tidak ada update yang lebih baru untuk aplikasi ini.');
+      if (!response.ok) throw new Error('Patch gagal diverifikasi. Gunakan patch dari menu Unduh.');
+      if (g('btnReset')?.classList.contains('on')) {
+        window.toast?.('Patch siap. Muat ulang tersedia setelah match selesai.');
+      } else {
+        window.checkDesktopUpdateWhenIdle();
+      }
+    } catch (error) { window.toast?.(error.message || 'Patch gagal diproses.'); }
+  }
+  if (DESKTOP) {
+    document.addEventListener('dragover', event => {
+      if (Array.from(event.dataTransfer?.types || []).includes('Files')) event.preventDefault();
+    }, true);
+    document.addEventListener('drop', event => {
+      const patches = Array.from(event.dataTransfer?.files || []).filter(file => /\.426800patch$/i.test(file.name));
+      if (!patches.length) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (patches.length !== 1) return window.toast?.('Lepas satu file patch saja.');
+      const patch = patches[0];
+      if (!patch.size || patch.size > 5 * 1024 * 1024) return window.toast?.('Ukuran file patch tidak valid.');
+      droppedPatch = patch;
+      prepareDroppedPatch();
+    }, true);
+  }
   window.checkDesktopUpdateWhenIdle = (manual = false) => {
     if (DESKTOP && SESSION?.access_token && window.WH_BRIDGE_TOKEN && !g('btnReset')?.classList.contains('on')) {
       fetch('/api/update-check' + (manual === true ? '?manual=1' : ''), {
@@ -556,7 +593,8 @@
   function postStart() {
     bridgeUi();
     resetBtnState();
-    window.checkDesktopUpdateWhenIdle();
+    if (droppedPatch) prepareDroppedPatch();
+    else window.checkDesktopUpdateWhenIdle();
     const row = g('acctRow'); if (row) row.style.display = '';
     const logout = g('settingsLogout'); if (logout) logout.hidden = false;
     if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; }

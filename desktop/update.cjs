@@ -80,12 +80,14 @@ async function getUpdate({ fetch, authorization, installedVersion }) {
   return release;
 }
 
-async function stageUpdate({ fetch, authorization, installedVersion, updatesDir, bootstrapDir, expectedRelease, onProgress, patchFile }) {
+async function stageUpdate({ fetch, authorization, installedVersion, updatesDir, bootstrapDir, expectedRelease, onProgress, patchFile, patchBody }) {
   const release = await getUpdate({ fetch, authorization, installedVersion });
   if (!release) return null;
   if (expectedRelease && release.sha256 !== expectedRelease.sha256) throw Error('Desktop release changed');
   let payload;
-  if (patchFile) {
+  if (patchBody) {
+    payload = await collectUpdateBytes(patchBody, release.size);
+  } else if (patchFile) {
     if (!(await fs.stat(patchFile)).isFile()) throw Error('Desktop patch is not a file');
     payload = await collectUpdateBytes(createReadStream(patchFile), release.size);
   } else {
