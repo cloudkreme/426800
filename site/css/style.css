@@ -2224,3 +2224,32 @@ td.tact{height:1px}
   .settings-content>.setting-panel>.modal{padding:14px}
   .choice-row{gap:7px;padding-inline:9px}
 }
+
+#clnFilters{margin:0 -16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+#clnFilters .azacc{padding-inline:16px}
+#cleanModal #cleanDropEmpty{width:auto;font-size:12px}
+#adModal .modal{--match-cell:42px}
+#adModal .modal>.mhd>button.sq,#adTop .adic{width:var(--match-cell);min-width:var(--match-cell);padding:0}
+#adTop .dbt{box-shadow:inset 1px 0 var(--line)}
+#adTop .dbt.active{box-shadow:inset 1px 0 var(--ok),inset -1px 0 var(--ok),inset 0 -2px var(--ok)}
+#msdModal .ms-detail-head{padding-left:0!important;min-height:42px}
+#msdModal .ms-detail-head>button.sq{width:42px;min-width:42px;min-height:42px;padding:0;border-left-color:var(--line)}
+#msdModal .ms-detail-head>button:first-child{border-left:0;border-right:1px solid var(--line)}
+#msdTitle{padding-inline:10px}
+#msdTbl col.cg,#msdTbl th.g,#msdTbl td.g{width:42px}
+#msdTbl .msdrag{width:100%;height:42px;align-items:center;justify-content:center;vertical-align:middle}
+#dbList .dbrow>button.sm{border:0;background:transparent;padding:0}
+#dbList .dbrow>button.sm:hover{color:var(--ok)}
+#dbDl{height:36px;align-items:stretch}
+#dbDl>.sb2{padding:0;width:34px;flex:0 0 34px;justify-content:center;align-self:stretch}
+.dtable td.disc-group,.dtable th.disc-group{width:132px;min-width:132px;max-width:132px;padding-inline:10px}
+#disc .dtable .disc-group select.gsel{width:112px;max-width:112px;padding-right:19px}
+.dtable th.sel,.dtable td.sel{width:40px;min-width:40px}
+.dtable td.sel input{width:40px;height:40px;top:50%;transform:translateY(-50%)}
+.dtable td.pw{padding-left:10px}
+#side #grpList .grp.ad .sr.lc{--gc:#c8cdd9}
+.w.g.lc{--gc:#c8cdd9!important}
+@media(max-width:540px){
+  .dtable td.disc-group,.dtable th.disc-group{width:100px;min-width:100px;max-width:100px;padding-inline:8px}
+  #disc .dtable .disc-group select.gsel{width:84px;max-width:84px}
+}

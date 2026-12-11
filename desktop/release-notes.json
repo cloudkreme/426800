@@ -1,7 +1,5 @@
 [
-  "Jendela desktop bisa diperkecil sampai 512 px. Popup menyisakan jarak lebih lebar dari tepi jendela.",
-  "Match kembali ke home dan tetap ada di Lainnya. Unduh kembali ke header Lainnya.",
-  "Pilihan Strategi memakai tabel. Info di kartu jawaban dan kolom trap masing-masing punya dua baris dengan contoh.",
-  "Serangan Dari Ban dihapus. Trap Adaptif 0 solve tampil putih dan coinflip Ranked tetap ungu redup.",
-  "Bridge memakai kotak centang. Sinyal Prediksi dan Rasio tampil bersama metriknya."
+  "Filter Trap dan header Match memakai garis dan ukuran aksi yang konsisten.",
+  "Eksplor Trap menampilkan pilihan grup bernama dalam satu kolom berlebar tetap.",
+  "Coinflip Ranked tampil putih redup. Trap yang sudah terpakai tetap berpindah ke bawah."
 ]

@@ -45,7 +45,7 @@ UI bersama memakai Inter `400/500/600` dengan fallback sistem dan Material Symbo
 - `#sideStk` menempel di `top: 0`. Label dan ikon **Lipat** atau **Buka** mengikuti kondisi grup. Header grup yang sticky mempertahankan radius sudut atas.
 - Grup bergaya tabel rapat dengan pemisah `1px`. Kolom rank pada header dan baris lebarnya `42px` dan mengisi tinggi sel. Saat rank diedit, latar seluruh sel menjadi hitam. Baris yang di-pin mendapat garis penuh dengan warna grup.
 - Jumlah Trap tampil setelah nama grup dalam `11px` redup. Nama panjang dipotong dengan elipsis. Tombol tambah dan pengaturan memakai ikon tanpa kotak. Tombol tambah membuka modal dengan grup terpilih, sedangkan pengaturan Adaptif membuka Strategi.
-- Awalan dari scan yang tersisa 0 atau 1 solve tetap masuk Adaptif. Untuk 0-solve, tampilkan angka `0`, nama dan angka putih berbobot `600`, serta aksen putih lembut `#c8cdd9`. Coinflip Ranked tampil ungu redup. Trap yang sudah terpakai tampil redup dengan tanda `–`. Jika ada angka dari bot, angka bot tampil putih di kanan dan angka kamus lokal tampil abu-abu di sebelahnya.
+- Awalan dari scan yang tersisa 0 atau 1 solve tetap masuk Adaptif. Untuk 0-solve, tampilkan angka `0`, nama dan angka putih berbobot `600`, serta aksen putih lembut `#c8cdd9`. Coinflip Ranked memakai aksen putih yang sama dalam keadaan redup. Trap yang sudah terpakai tampil redup dengan tanda `–`. Jika ada angka dari bot, angka bot tampil putih di kanan dan angka kamus lokal tampil abu-abu di sebelahnya.
 
 ### Kartu hasil dan sumber kata
 
