@@ -2413,3 +2413,90 @@ td.tact{height:1px}
 .br-area-tabs{display:flex;width:100%;margin-block:8px}
 .br-area-tabs>.dbt{flex:1;justify-content:center}
 #brAreas .brdef+.brdef{margin-top:8px}
+
+/* Action cells in Settings share the row's outer border. */
+.setting-files{display:grid;gap:14px;min-width:0}
+#kbSettingsBody .setting-files{gap:14px;border:0;overflow:visible}
+.setting-file-section{min-width:0}
+.setting-file-section>.stt{display:flex;align-items:center;gap:6px;margin:0 0 6px}
+.setting-file-table,.br-area-actions{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+.setting-file-row{display:flex;min-height:42px;align-items:stretch}
+.setting-file-row+.setting-file-row,.setting-file-table>.kbsrc,.kb-source-options>.kbchk+.kbchk{border-top:1px solid var(--line)}
+.setting-file-name,.setting-file-action{display:flex;align-items:center;gap:8px;padding:8px 10px;min-width:0}
+.setting-file-name,.setting-file-row>select{flex:1;min-width:0}
+.setting-file-name .ms,.setting-file-action .ms{margin:0;flex:none}
+.setting-file-name small{display:block;color:var(--mute);font-size:var(--fs-xs);margin-top:2px}
+.setting-file-row>button,.setting-file-action,.setting-file-row>select{border:0;border-radius:0;background:transparent}
+.setting-file-row>*+*{border-left:1px solid var(--line)}
+.setting-file-row>select{padding-inline:10px}
+.setting-file-action{position:relative;cursor:pointer}
+.setting-file-action:first-child{flex:1}
+.setting-file-action:hover,.setting-file-row>button:hover{background:var(--card);color:var(--ok)}
+.setting-file-action:focus-within{outline:1px solid var(--ok);outline-offset:-2px}
+.setting-file-action input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.setting-file-action:has(input:disabled){opacity:.55;cursor:wait}
+.setting-file-action>span:not(.ms){overflow-wrap:anywhere}
+.setting-file-table>.kbsrc{padding:0 0 0 10px;gap:0;min-height:36px;border-bottom:0}
+.setting-file-table>.kbsrc>.ms,.setting-file-table>.kbsrc>small{margin-right:8px}
+.setting-file-table>.kbsrc>.sm{align-self:stretch;flex:0 0 36px;width:36px;height:auto;padding:0;border:0;border-left:1px solid var(--line);border-radius:0}
+.setting-file-table>.kb-shared-row,.setting-file-table>.status{padding:8px 10px}
+.kb-source-options>.kbchk{margin:0;padding:0 10px 0 0;min-height:36px;align-items:stretch}
+.kb-source-options>.kbchk>input{appearance:none;position:relative;flex:0 0 36px;width:36px;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;cursor:pointer}
+.kb-source-options>.kbchk>span{align-self:center;white-space:normal;padding:6px 0}
+.kb-source-options>.kbchk>input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.kb-source-options>.kbchk>input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
+
+.br-area-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.br-area-actions>button{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-height:40px;padding:8px 10px;border:0;border-radius:0;text-align:left;background:transparent;font-weight:var(--fw-m);font-size:var(--fs-s)}
+.br-area-actions>button .ms{margin:0}
+.br-area-actions>button small{color:var(--mute);font-size:var(--fs-xs);font-weight:var(--fw-n);white-space:nowrap}
+.br-area-actions>button:nth-child(even){border-left:1px solid var(--line)}
+.br-area-actions>button:nth-child(n+3){border-top:1px solid var(--line)}
+
+#viewModal #viewMain>.accp,#viewModal #adsBody>.adsx{padding:0}
+#viewModal #viewMain>.accp>.accb,#viewModal #adsBody>.adsx>.accb{margin:0;padding:10px 16px 14px}
+#viewModal #viewMain .game-acc-head,#viewModal #adsBody .game-acc-head{display:flex;align-items:stretch;height:54px;gap:0;margin:0}
+.game-acc-head>.acct{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:0 16px}
+.game-acc-head>.acct>b{font-size:var(--fs-m)}
+.game-acc-head>.acct>small{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:var(--fs-xs)}
+.game-acc-head>input[type=checkbox],.game-acc-head>.choice-chevron{appearance:none;position:relative;flex:0 0 54px;width:54px;height:54px;margin:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;cursor:pointer}
+.game-acc-head>.choice-chevron{display:grid;place-items:center}
+.game-acc-head>.choice-chevron .ms{margin:0}
+.game-acc-head>input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.game-acc-head>input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
+#viewModal #cardInfoPreview{padding:10px 0 20px}
+#cardInfoPreviewBody .w{position:relative}
+#cardInfoPreviewBody .card-preview-word{padding-right:28px}
+#cardInfoPreviewBody .w>button{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border:0;background:transparent}
+#cardInfoPreviewBody .w>button .ms{margin:0}
+.adb>.adpill,.adb>.adpill.on{background:transparent;border-left:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}
+
+.w{--situation-solve:#c4b5fd;--situation-hit:#4ade80;--situation-counter:#fbbf24}
+.w .tails.wr.situation-table{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;border-color:var(--line);box-sizing:border-box}
+.w.g .tails.wr.situation-table{border-color:color-mix(in srgb,var(--gc) 50%,var(--line))}
+.w.g .tails.wr + .tails.wr.situation-table{border-color:var(--line)}
+.situation-cell{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;min-height:30px;padding:4px clamp(4px,1vw,9px);font-size:var(--fs-xs);white-space:nowrap}
+.situation-cell+.situation-cell{border-left:1px solid}
+.situation-table>.situation-cell{border-left-color:inherit}
+.situation-cell svg{display:block;width:15px;height:auto;margin:0!important}
+.situation-solve{color:var(--situation-solve)}
+.situation-hit{color:var(--situation-hit)}
+.situation-counter{color:var(--situation-counter)}
+.situation-solve b{font-variant-numeric:tabular-nums}
+#scModal .modal>.shortcut-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;gap:0;width:100%}
+#scModal .modal>.shortcut-head>.hb{grid-column:2;min-width:max-content;height:100%;margin:0;justify-self:end}
+#scModal .modal>.shortcut-head>button[aria-label="Tutup"]{grid-column:3}
+.situation-cell>*{opacity:var(--severity-opacity,1)}
+
+#discModal>.disc-modal{padding:0;gap:0}
+#discModal>.disc-modal>.mhead{padding-left:16px;border-bottom:1px solid var(--line);flex:none}
+#discModal>.disc-modal>.mhead .mtitle{min-height:46px;gap:8px}
+#discModal .mhead .dsel{min-width:0;max-width:clamp(72px,18vw,156px)}
+#discModal #disc{min-width:0;--mpt:0px}
+#discModal #disc>.dsub{margin:0;padding:9px 16px;border-bottom:1px solid var(--line)}
+#discModal #disc>.dsticky{top:0;border:0;border-radius:0}
+#discModal #disc .dtools{padding:0 0 8px;gap:8px}
+#discModal #disc .dtools>.seg{border:0;border-bottom:1px solid var(--line);border-radius:0}
+#discModal #disc .dtools>.seg>.dbt{min-width:0;justify-content:center;border-radius:0}
+#discModal #disc .dsrch{min-width:0;margin-inline:12px}
+#discModal #disc .dtable{border:0;border-radius:0}

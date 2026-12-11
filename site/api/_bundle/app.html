@@ -211,11 +211,11 @@
     <div id="adminBody"></div>
   </div>
 </div>
-<div id="kbUpModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)kbUpClose()">
+<div id="kbUpModal" class="scrim" style="display:none;z-index:31" onclick="if(event.target===this)kbUpClose()">
   <div class="modal md" style="overflow-y:auto">
     <div class="mhead"><b class="mtitle ic"><span class="ms">upload_file</span><span id="kbUpTitle">Tambah Sumber Kata</span></b><button class="sm sq" onclick="kbUpClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="kbUpBody" style="display:flex;flex-direction:column;gap:12px"></div>
-    <div class="row"><button onclick="kbUpClose()">Batal</button><button onclick="kbUpSave()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)">Simpan Sumber</button></div>
+    <div class="row"><button onclick="kbUpClose()">Batal</button><button id="kbUpSaveBtn" onclick="kbUpSave()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)">Simpan Sumber</button></div>
   </div>
 </div>
 <div id="kbIgnModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)kbIgnClose()">
@@ -330,21 +330,23 @@
   </div>
 </div>
 <div id="discModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)setView('search')">
-  <div class="modal disc-modal" role="dialog" aria-modal="true" aria-labelledby="discTitle"><div id="disc"></div></div>
+  <div class="modal disc-modal" role="dialog" aria-modal="true" aria-labelledby="discTitle">
+    <div class="mhead"><div class="mtitle ic"><span class="ms" aria-hidden="true">science</span><b id="discTitle">Eksplor Trap</b><select id="discPreset" class="num dsel" onchange="setPreset(this.value)" aria-label="Preset"></select></div><button type="button" class="sm sq" onclick="setView('search')" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div id="disc"></div>
+  </div>
 </div>
 <div id="kbSettingsModal" class="scrim" style="display:none">
-  <div class="modal lg"><div class="mhead"><b class="mtitle">Eksplor Kata</b></div><div id="kbSettingsBody"></div></div>
+  <div class="modal lg"><div class="mhead"><b class="mtitle ic"><span class="ms" aria-hidden="true">travel_explore</span>Eksplor Kata</b></div><div id="kbSettingsBody"></div></div>
 </div>
 <div id="viewModal" class="scrim" style="display:none;z-index:24" onclick="if(event.target===this)closeView()">
   <div class="modal lg" style="overflow-y:auto">
     <div class="mhead"><b class="mtitle ic"><span class="ms" aria-hidden="true">sports_esports</span>Game</b><button class="sm sq" onclick="closeView()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="viewMain" style="display:flex;flex-direction:column;gap:0">
-    <div class="accp" data-acc="strat"><div class="adsh2 acch" onclick="accTog('strat')"><div><b>Strategi</b></div><span class="ms chev">expand_more</span></div><div class="accb"><div id="stratPick" class="infol"></div><div class="vsec"><div class="adolab">Target Combo (2 Langkah)</div><div id="cmbPick" class="infol"></div></div><div id="stratBody"></div></div></div>
+    <div class="accp" data-acc="strat"><div class="adsh2 game-acc-head"><div class="acct" onclick="accTog('strat')"><b>Strategi</b><small>Tentukan prioritas jawaban dan target combo.</small></div><button type="button" class="choice-chevron" onclick="accTog('strat')" aria-label="Rincian Strategi"><span class="ms chev">expand_more</span></button></div><div class="accb"><div id="stratPick" class="infol"></div><div class="vsec"><div class="adolab">Target Combo (2 Langkah)</div><div id="cmbPick" class="infol"></div></div><div id="stratBody"></div></div></div>
     <div class="accp" data-acc="answerinfo">
-      <div class="adsh2 acch" onclick="accTog('answerinfo')"><div><b>Info di Kartu Jawaban</b><small>Pilih hingga dua baris info di bawah kata.</small></div><span class="ms chev">expand_more</span></div>
-      <div class="accb"><div id="infoBody" class="infol"></div></div>
+      <div class="adsh2 game-acc-head"><div class="acct" onclick="accTog('answerinfo')"><b>Info di Kartu Jawaban</b><small>Pilih hingga dua baris info di bawah kata.</small></div><button type="button" class="choice-chevron" onclick="accTog('answerinfo')" aria-label="Rincian Info di Kartu Jawaban"><span class="ms chev">expand_more</span></button></div><div class="accb"><div id="infoBody" class="infol"></div></div>
     </div>
-    <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info di Kolom Trap</b><small>Pilih hingga dua baris info di kartu trap.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:10px"><div id="rshBody" class="infol"></div></div></div>
+    <div class="accp" data-acc="rsh"><div class="adsh2 game-acc-head"><div class="acct" onclick="accTog('rsh')"><b>Info di Kolom Trap</b><small>Pilih hingga dua baris info di kartu trap.</small></div><button type="button" class="choice-chevron" onclick="accTog('rsh')" aria-label="Rincian Info di Kolom Trap"><span class="ms chev">expand_more</span></button></div><div class="accb" style="gap:10px"><div id="rshBody" class="infol"></div></div></div>
     </div>
     <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0"></div>
     <aside id="cardInfoPreview" class="card-info-preview" hidden aria-label="Pratinjau kartu">

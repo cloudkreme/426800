@@ -1,3 +1,5 @@
 [
-  "Bridge mengambil satu gambar layar saat mulai memilih area. Tab Awalan dan Ban menampilkan gambar serta kotak pilihan masing-masing."
+  "Baca Situasi tampil sebagai tabel tiga kolom dengan intensitas sesuai sisa solve dan peluang.",
+  "Bridge, Game, Pintasan Keyboard, dan popup Eksplor Trap mengikuti pola header dan baris Setting.",
+  "Eksplor Kata mengelola unggahan pribadi. Publikasi sumber bersama dilakukan dari Admin → Berkas."
 ]

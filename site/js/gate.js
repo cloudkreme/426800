@@ -700,12 +700,24 @@
       h += '<div class="asec"><div class="at">Anggota <span class="gchip">' + others.length + '</span></div>' + tbl(['Email', 'Roblox', 'Perangkat', 'Lokasi', 'Terakhir Aktif', 'Status', 'Aksi'], rows, 'Belum ada.') + '</div>';
 
     } else {
-      h += '<div class="asec"><div class="at">Kamus Default (Semua Anggota)</div><div class="asub">Kamus bawaan semua akun (Impor &amp; Ekspor hanya ubah kamus pribadi).</div><div class="arow"><label class="fpk"><span>Pilih file .txt</span><input id="acctDefFile" type="file" accept=".txt,.json" style="display:none" onchange="fpName(this)"></label><button class="gbtn" onclick="WHA.defDict()">Ganti</button></div></div>';
-      h += '<div class="asec"><div class="at">Berkas Unduhan</div><div class="arow"><label>Userscript <input type="file" accept=".js" onchange="WHFiles.uploadAsset(\'userscript\', this)"></label></div><div class="arow"><label>Installer Windows <input type="file" accept=".exe" onchange="WHFiles.uploadAsset(\'installer\', this)"></label></div></div>';
-      h += '<div class="asec"><div class="at">Sumber Kata Bersama</div><button class="gbtn" onclick="openKbSettings()">Kelola di Setting Eksplor Kata</button></div>';
-
+      h = `<div class="setting-files">
+        <section class="setting-file-section"><h3 class="stt">Berkas Unduhan</h3><div class="setting-file-table">
+          <div class="setting-file-row"><span class="setting-file-name"><span class="ms">code</span><span>Userscript<small>.user.js</small></span></span><label class="setting-file-action"><span class="ms">upload_file</span>Unggah<input type="file" accept=".js" onchange="WHFiles.uploadAsset('userscript', this)"></label></div>
+          <div class="setting-file-row"><span class="setting-file-name"><span class="ms">desktop_windows</span><span>Installer Windows<small>.exe</small></span></span><label class="setting-file-action"><span class="ms">upload_file</span>Unggah<input type="file" accept=".exe" onchange="WHFiles.uploadAsset('installer', this)"></label></div>
+        </div></section>
+        <section class="setting-file-section"><h3 class="stt">Kamus Default</h3><div class="setting-file-table">
+          <div class="setting-file-row"><label class="setting-file-action"><span>Pilih file .txt atau .json</span><input id="acctDefFile" type="file" accept=".txt,.json" onchange="fpName(this)"></label><button type="button" onclick="WHA.defDict()">Ganti Kamus</button></div>
+        </div></section>
+        <section class="setting-file-section"><h3 class="stt">Sumber Kata Bersama</h3><div class="setting-file-table">
+          <div class="setting-file-row"><span class="setting-file-name"><span class="ms">description</span><span>Sumber Baru<small>TXT, CSV, JSON, TSV</small></span></span><label class="setting-file-action"><span class="ms">upload_file</span>Unggah<input id="adminSourceUpload" type="file" accept=".txt,.json,.csv,.tsv" onchange="kbPick(this.files[0],true)"></label></div>
+          <div class="setting-file-row"><select class="num" id="adminWordSource" aria-label="Unggahan pribadi" onchange="document.getElementById('adminPublishSource').disabled=!this.value"><option value="">Memuat unggahan pribadi…</option></select><button id="adminPublishSource" type="button" disabled onclick="kbPublishSource(document.getElementById('adminWordSource').value)">Jadikan Default</button></div>
+        </div></section>
+      </div>`;
     }
-    if (tab0 === ADM.tab) body.innerHTML = h;      // abaikan hasil yang terlambat bila tab sudah berpindah
+    if (tab0 === ADM.tab) {
+      body.innerHTML = h;
+      if (tab0 === 'files') window.renderAdminWordSources?.();
+    }
   }
   const rpcDo = async (name, args, ok) => {
     const r = await sb.rpc(name, args);
