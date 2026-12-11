@@ -249,7 +249,7 @@ def _is_game_active() -> bool:
     if not ONLY_ROBLOX or os.name != "nt":
         return True
     exe, title, pid = _foreground_info()
-    if DESKTOP and pid and str(pid) == os.environ.get("WH_DESKTOP_PID", str(os.getppid())):
+    if DESKTOP and pid and str(pid) in {str(os.getpid()), os.environ.get("WH_DESKTOP_PID", str(os.getppid()))}:
         return True
     if exe in _ROBLOX_PLAYER_EXES:
         return True

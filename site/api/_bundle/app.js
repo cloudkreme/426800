@@ -2769,7 +2769,7 @@ function renderDl() {
     const notes = release?.notes || ['Bridge OCR sudah dibundel di aplikasi Windows.'];
     $('dlBody').innerHTML = releaseHistoryHtml('app', release?.version, notes) + '<p class="status" id="desktopDlStatus" role="status"></p>';
     b.innerHTML = '<span class="ms">download</span> Unduh Installer Windows';
-    b.style.display = window.desktopDl ? '' : 'none';
+    b.style.display = '';
     b.disabled = desktopDlBusy;
   } else {
     $('dlBody').innerHTML = releaseHistoryHtml('us', '2.6.0', ['Hasil Discord memakai waktu posting dan mengumpulkan kandidat dari pencarian Solve dan Trigger.']);
@@ -2781,14 +2781,24 @@ function renderDl() {
 }
 function dlAct() { if (DLT === 'us') usDl(); else if (DLT === 'app') downloadWindows(); }
 async function downloadWindows() {
-  if (desktopDlBusy || !window.desktopDl) return;
+  if (desktopDlBusy) return;
   const setStatus = value => { desktopDlStatus = value; syncDlProgress(); };
   desktopDlBusy = true;
   $('dlBtn').disabled = true;
   setStatus('Menyiapkan unduhan…');
   try {
-    if (!(await window.WHFiles?.downloadAsset('installer', setStatus))) await window.desktopDl(setStatus);
-    setStatus('Installer dikirim ke unduhan browser.');
+    let downloaded = false;
+    try {
+      downloaded = await window.WHFiles?.downloadAsset('installer', setStatus);
+    } catch (error) {
+      if (!window.desktopDl) throw error;
+      setStatus('Mencoba sumber unduhan lain…');
+    }
+    if (!downloaded) {
+      if (!window.desktopDl) throw new Error('Installer belum tersedia. Masuk kembali dan coba lagi.');
+      await window.desktopDl(setStatus);
+    }
+    setStatus('Installer dikirim ke daftar unduhan.');
   } catch (error) {
     setStatus(error.message || 'Unduhan gagal. Coba lagi.');
     toast(desktopDlStatus);
