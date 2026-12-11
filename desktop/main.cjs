@@ -62,6 +62,39 @@ async function desktopProtocol(request) {
   if (url.pathname === '/api/app-release') {
     return Response.json({ version: APP_VERSION, notes: require('./release-notes.json') });
   }
+  const updateResource = url.pathname === '/api/bundle' && url.searchParams.get('desktop');
+  if (updateResource === 'update' || updateResource === 'payload') {
+    const authorization = request.headers.get('Authorization');
+    if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
+    const sha = url.searchParams.get('sha') || '';
+    if (updateResource === 'payload' && !/^[a-f0-9]{64}$/.test(sha)) return new Response(null, { status: 400 });
+    const params = new URLSearchParams({ runtime: '1', desktop: updateResource });
+    if (sha) params.set('sha', sha);
+    try {
+      return await net.fetch('https://426800.vercel.app/api/bundle?' + params, {
+        headers: { Authorization: authorization }, redirect: 'error', signal: AbortSignal.timeout(45000)
+      });
+    } catch {
+      return new Response(null, { status: 503 });
+    }
+  }
+  if (url.pathname === '/api/apply-patch' && request.method === 'POST') {
+    if (request.headers.get('X-426800-Bridge') !== BRIDGE_TOKEN) return new Response(null, { status: 403 });
+    const authorization = request.headers.get('Authorization');
+    if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
+    if (checkingUpdate || installingUpdate || readyUpdate) return new Response(null, { status: 409 });
+    checkingUpdate = true;
+    try {
+      readyUpdate = await stageUpdate({ fetch: net.fetch, authorization, installedVersion: APP_VERSION,
+        updatesDir: UPDATES_DIR, bootstrapDir: app.getAppPath(), patchRequest: request });
+      if (!readyUpdate) return new Response(null, { status: 404 });
+      return new Response(null, { status: 204 });
+    } catch {
+      return new Response(null, { status: 422 });
+    } finally {
+      checkingUpdate = false;
+    }
+  }
   if (url.pathname === '/api/bundle' && url.searchParams.get('desktop') === 'installer') {
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 });
@@ -86,7 +119,7 @@ async function desktopProtocol(request) {
       });
       // Older Vercel deployments respond with the full bundle after the same check.
       await check.body?.cancel();
-      if (updating && check.ok && process.platform === 'win32' && app.isPackaged) checkForUpdate(authorization);
+      if (updating && check.ok && process.platform === 'win32' && app.isPackaged) checkForUpdate(authorization, url.searchParams.get('manual') === '1');
       return new Response(null, { status: check.ok ? 204 : check.status });
     } catch {
       return new Response(null, { status: 503 });
@@ -136,7 +169,7 @@ function captureProtectionEnabled() {
   } catch { return true; }
 }
 
-async function checkForUpdate(authorization) {
+async function checkForUpdate(authorization, manual = false) {
   if (checkingUpdate || installingUpdate) return;
   checkingUpdate = true;
   const config = { fetch: net.fetch, authorization, installedVersion: APP_VERSION };
@@ -155,9 +188,14 @@ async function checkForUpdate(authorization) {
       return;
     }
     const release = await getUpdate(config);
-    if (!release || offeredUpdates.has(release.sha256) || window.isDestroyed()) return;
+    if (!release || (!manual && offeredUpdates.has(release.sha256)) || window.isDestroyed()) return;
     const offer = await showWhatsNew(window, release.version, release.notes);
     if (offer === 'defer') return;
+    if (offer === 'patch' && !window.isDestroyed()) {
+      offeredUpdates.add(release.sha256);
+      await window.webContents.executeJavaScript('window.openManualDownload()');
+      return;
+    }
     if (offer !== 'apply' || window.isDestroyed()) {
       offeredUpdates.add(release.sha256);
       return;
@@ -176,7 +214,7 @@ async function checkForUpdate(authorization) {
       showUpdateDialog(mainWindow, {
         title: 'Pembaruan Gagal',
         heading: 'Pembaruan gagal',
-        notes: ['Coba lagi setelah membuka ulang 426800.'],
+        notes: ['Unduh patch manual dari menu Unduh, atau coba pembaruan aplikasi lagi.'],
         action: 'Tutup'
       }).catch(() => {});
     }
@@ -202,10 +240,11 @@ async function showReadyUpdate(window) {
 
 function showWhatsNew(window, version, notes, installed = false) {
   return showUpdateDialog(window, {
-    title: 'Yang Baru di 426800',
+    title: installed ? 'Yang Baru di 426800' : 'Update Tersedia',
     heading: 'Versi ' + version,
     notes,
-    action: installed ? 'Update berhasil' : 'Unduh Update'
+    action: installed ? 'Update berhasil' : 'Update Lewat Aplikasi',
+    offerPatch: !installed
   });
 }
 

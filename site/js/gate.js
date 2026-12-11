@@ -514,9 +514,51 @@
   function bridgeUi() {                           // status unduhan Bridge dibaca modal Pembaruan lewat WH_CLOUD.bridgeOk
     const ok = !!(window.WH_CLOUD && window.WH_CLOUD.bridgeOk);
   }
-  window.checkDesktopUpdateWhenIdle = () => {
+  async function desktopPatchRequest(resource, sha) {
+    const { data } = await sb.auth.getSession();
+    if (!data?.session?.access_token) throw new Error('Masuk kembali untuk mengunduh patch.');
+    const params = new URLSearchParams({ runtime:'1', desktop:resource });
+    if (sha) params.set('sha', sha);
+    return fetch('/api/bundle?' + params, {
+      headers:{ Authorization:'Bearer ' + data.session.access_token },
+      cache:'no-store', signal:AbortSignal.timeout(45000)
+    });
+  }
+  window.getDesktopPatch = async () => {
+    const response = await desktopPatchRequest('update');
+    if (response.status === 204 || response.status === 404) return null;
+    if (!response.ok) throw new Error('Info patch belum bisa dimuat.');
+    const release = await response.json();
+    if (release.kind !== 'app-data' || release.runtime !== 1 ||
+        !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(release.version) ||
+        !/^[a-f0-9]{64}$/.test(release.sha256) || !Number.isSafeInteger(release.size) ||
+        release.size <= 0 || release.size > 5 * 1024 * 1024) throw new Error('Info patch tidak valid.');
+    return release;
+  };
+  window.downloadDesktopPatch = async release => {
+    const response = await desktopPatchRequest('payload', release.sha256);
+    if (!response.ok) throw new Error('Unduhan patch gagal. Buka ulang menu Unduh dan coba lagi.');
+    const blob = await response.blob();
+    if (blob.size !== release.size) throw new Error('Ukuran patch tidak sesuai.');
+    const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    const sha = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (sha !== release.sha256) throw new Error('Pemeriksaan patch gagal.');
+    saveMemberFile(blob, '426800-update-v' + release.version + '.gz');
+  };
+  window.applyDesktopPatch = async file => {
+    if (!DESKTOP || !SESSION?.access_token || !window.WH_BRIDGE_TOKEN) throw new Error('Masuk lewat aplikasi untuk memasang patch.');
+    if (file.size > 5 * 1024 * 1024) throw new Error('Ukuran patch melebihi batas.');
+    const response = await fetch('/api/apply-patch', {
+      method:'POST', body:file, signal:AbortSignal.timeout(45000),
+      headers:{ Authorization:'Bearer ' + SESSION.access_token, 'X-426800-Bridge':window.WH_BRIDGE_TOKEN }
+    });
+    if (response.status === 409) throw new Error('Update sedang berjalan atau sudah siap dimuat ulang.');
+    if (response.status === 404) throw new Error('Aplikasi sudah memakai versi terbaru.');
+    if (!response.ok) throw new Error('Patch gagal diverifikasi. Gunakan patch terbaru dari menu Unduh.');
+  };
+  window.checkDesktopUpdateWhenIdle = (manual = false) => {
     if (DESKTOP && SESSION?.access_token && window.WH_BRIDGE_TOKEN && !g('btnReset')?.classList.contains('on')) {
-      fetch('/api/update-check', {
+      fetch('/api/update-check' + (manual === true ? '?manual=1' : ''), {
         headers: { Authorization: 'Bearer ' + SESSION.access_token, 'X-426800-Bridge': window.WH_BRIDGE_TOKEN },
         cache: 'no-store'
       }).catch(() => {});

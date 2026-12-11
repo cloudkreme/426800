@@ -1258,7 +1258,21 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .release-form{display:flex;flex-direction:column;min-height:0;flex:1}
 #desktopUpdateModal .mhead{flex:none;margin:0;padding:0 0 0 16px;border-bottom:1px solid var(--line)}
 #desktopUpdateModal .release-body{flex:1;max-height:none;padding:12px 16px}
-#desktopUpdateAction{flex:none;width:100%;border:0;border-top:1px solid var(--line);border-radius:0}
+#desktopUpdateAction{border-radius:0}
+#desktopUpdatePatch[hidden],#dlPatch[hidden]{display:none}
+#desktopUpdatePatch[hidden]+#desktopUpdateAction{border-left:0}
+#dlPatchVersion{color:var(--mute);font-weight:400}
+.release-actions #dlBtn{border:0;font-size:var(--fs-s)}
+.release-actions #dlPatch{border-left:1px solid var(--line)}
+.release-actions>button{overflow-wrap:anywhere}
+#matchDiscard{margin:auto;padding:0;width:min(400px,calc(100% - 32px));color:var(--text);overflow:hidden}
+#matchDiscard:not([open]){display:none}
+#matchDiscard[open]{display:flex;gap:0}
+#matchDiscard::backdrop{background:rgba(0,0,0,.72)}
+#matchDiscard>.mhead{min-height:44px;align-items:stretch;padding-left:16px;border-bottom:1px solid var(--line)}
+#matchDiscard>.mhead>.mtitle{align-self:center}
+#matchDiscard>.mhead>.sq{width:44px;height:auto;flex:none;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
+.match-discard-copy{padding:14px 16px;color:var(--mute)}
 #desktopUpdateModal :is(.mhead>button,#desktopUpdateAction):focus-visible{outline-offset:-2px}
 .modal.settings-hub{width:min(760px,100%);max-width:none;max-height:min(690px,calc(100dvh - 32px));padding:0;gap:0;overflow:hidden}
 .settings-hub>.mhead{padding:12px 16px;border-bottom:1px solid var(--line)}
@@ -2026,7 +2040,7 @@ td.tact{height:1px}
 .notechk .ms{font-size:20px}
 .notebody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .notetxt{font-size:13.5px;line-height:1.45;color:var(--text);word-break:break-word;white-space:pre-wrap}
-.notemeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--mute)}
+.notemeta{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;font-size:11px;color:var(--mute)}
 .notetag{font-size:10.5px;font-weight:500;padding:1px 6px;border-radius:var(--r-s);border:1px solid color-mix(in srgb,var(--tc,var(--line)) 45%,var(--line));color:var(--tc,var(--mute));background:color-mix(in srgb,var(--tc,var(--text)) 10%,transparent)}
 .noteacts{display:flex;gap:2px;flex:none}
 .noteacts button{width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-s);cursor:pointer}
@@ -2656,6 +2670,11 @@ header .top>#btnPalette .ms{margin:0}
 .bot-result-table .bot-select{position:relative;padding:0;width:38px;border-right:1px solid var(--line)}
 .bot-select input{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}
 .bot-result-status{text-align:right;color:var(--mute)}
+#cekList .bot-result-table{table-layout:fixed}
+#cekList .bot-result-status{width:24%}
+#cekList .bot-result-table b,#cekDone>span,#qaLast{overflow-wrap:anywhere;white-space:normal}
+#cekDone>span{min-width:0}
+#qaModal .qa-entry>input{min-width:0}
 .bot-modal .valid{color:var(--ok)}
 .bot-modal .invalid{color:#ff5f7e}
 
@@ -2740,6 +2759,9 @@ header .top>#btnPalette .ms{margin:0}
 .kb-source-options .kbchk small{display:block;margin-top:2px;color:var(--mute);font-size:var(--fs-xs);font-weight:var(--fw-n);line-height:1.35}
 .kb-source-options .kbchk>input{--choice-size:40px}
 .kb-source-with-options{display:flex;align-items:stretch}
+.kb-source-with-options>.kbchk{flex:1;min-width:0}
+.kb-source-with-options>[data-online-source]{flex-basis:34px;width:34px;align-self:stretch;height:auto;min-height:0}
+.kb-source-with-options>[data-online-source]:disabled{opacity:.25}
 .kb-source-gear{display:grid;place-items:center;flex:0 0 40px;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
 .kb-source-gear>.ms{margin:0}
 .kb-source-gear[aria-expanded=true]{color:var(--ok)}

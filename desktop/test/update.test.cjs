@@ -30,7 +30,7 @@ async function setup(t, change) {
     return new Response(change === 'corrupt' ? Buffer.alloc(payload.length) : payload);
   };
   return {
-    updatesDir: path.join(root, 'updates'), bootstrapDir: root, release, requests, fetch,
+    updatesDir: path.join(root, 'updates'), bootstrapDir: root, release, requests, fetch, payload,
     authorization: 'Bearer test-user-session', installedVersion: '1.1.7'
   };
 }
@@ -61,4 +61,17 @@ test('corrupt data and unexpected paths cannot activate a release', async t => {
     await assert.rejects(stageUpdate(config), message);
     await assert.rejects(fs.access(config.updatesDir), { code: 'ENOENT' });
   }
+});
+
+test('manual patch is staged only if it matches the authenticated release', async t => {
+  const config = await setup(t);
+  const patchRequest = new Request('https://example.invalid/patch', { method: 'POST', body: config.payload });
+  const release = await stageUpdate({ ...config, patchRequest });
+  assert.equal(release.sha256, config.release.sha256);
+  assert.equal(config.requests.length, 1);
+  await assert.rejects(fs.access(path.join(config.updatesDir, 'active')), { code: 'ENOENT' });
+  const corrupt = new Request('https://example.invalid/patch', {
+    method: 'POST', body: Buffer.alloc(config.payload.length)
+  });
+  await assert.rejects(stageUpdate({ ...config, patchRequest: corrupt }), /checksum/);
 });

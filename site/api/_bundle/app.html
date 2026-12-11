@@ -176,7 +176,9 @@
     <div class="mhead"><b class="mtitle ic"><span class="ms">download</span> Unduh</b><button class="sm sq" onclick="closeDl();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="seg" id="dlTabs"></div>
     <div id="dlBody" class="release-body"></div>
-    <button id="dlBtn" class="release-action" onclick="dlAct()"></button>
+    <div class="bulk-action-row release-actions"><button id="dlBtn" class="release-action" onclick="dlAct()"></button><button type="button" id="dlPatch" onclick="downloadLatestPatch()" hidden>Unduh Update <small id="dlPatchVersion"></small></button></div>
+    <div class="bulk-action-row release-actions" id="dlDesktopActions" hidden><button type="button" onclick="requestSystemUpdate()">Update Lewat Aplikasi</button><button type="button" onclick="document.getElementById('dlPatchFile').click()">Pasang Patch</button></div>
+    <input type="file" id="dlPatchFile" accept=".gz" hidden onchange="applyLatestPatch(this)">
   </div>
 </div>
 <dialog id="desktopUpdateModal" class="modal lg" aria-labelledby="desktopUpdateTitle">
@@ -185,7 +187,7 @@
     <div class="release-body" id="desktopUpdateBody">
       <div class="dlg"><div class="dlh"><b id="desktopUpdateHeading"></b></div><ul id="desktopUpdateNotes"></ul></div>
     </div>
-    <button id="desktopUpdateAction" class="release-action" value="apply"></button>
+    <div class="bulk-action-row"><button id="desktopUpdatePatch" value="patch" hidden>Unduh Patch</button><button id="desktopUpdateAction" class="bt-seen" value="apply"></button></div>
   </form>
 </dialog>
 <div id="lsModal" class="scrim" style="display:none;z-index:30" onclick="if(event.target===this)lsClose()">
@@ -401,6 +403,11 @@
     <div class="mssgl" id="plList" style="margin-top:0"></div>
   </div>
 </div>
+<dialog id="matchDiscard" class="modal sm" aria-labelledby="matchDiscardTitle">
+  <div class="mhead"><b class="mtitle" id="matchDiscardTitle">Tutup Tanpa Menyimpan?</b><button type="button" class="sm sq" onclick="document.getElementById('matchDiscard').close()" aria-label="Tutup"><span class="ms">close</span></button></div>
+  <div class="match-discard-copy">Perubahan match ini belum disimpan.</div>
+  <div class="bulk-action-row"><button type="button" autofocus onclick="document.getElementById('matchDiscard').close()">Lanjut Edit</button><button type="button" class="bulk-danger" onclick="msClose()">Tutup Match</button></div>
+</dialog>
 <div id="msModal" class="scrim" style="display:none;z-index:27">
   <div class="modal md ms-save-dialog" role="dialog" aria-modal="true" aria-labelledby="msTitle">
     <div class="mhead"><b class="mtitle" id="msTitle">Simpan Game?</b><button type="button" class="sm sq" onclick="msTryClose()" aria-label="Tutup"><span class="ms">close</span></button></div>

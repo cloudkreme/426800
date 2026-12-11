@@ -76,11 +76,11 @@ async function getUpdate({ fetch, authorization, installedVersion }) {
   return release;
 }
 
-async function stageUpdate({ fetch, authorization, installedVersion, updatesDir, bootstrapDir, expectedRelease, onProgress }) {
+async function stageUpdate({ fetch, authorization, installedVersion, updatesDir, bootstrapDir, expectedRelease, onProgress, patchRequest }) {
   const release = await getUpdate({ fetch, authorization, installedVersion });
   if (!release) return null;
   if (expectedRelease && release.sha256 !== expectedRelease.sha256) throw Error('Desktop release changed');
-  const response = await fetch(API + 'payload&sha=' + release.sha256, {
+  const response = patchRequest ? new Response(patchRequest.body) : await fetch(API + 'payload&sha=' + release.sha256, {
     headers: { Authorization: authorization }, redirect: 'error', signal: AbortSignal.timeout(45000)
   });
   const payload = await readLimited(response, release.size);

@@ -508,11 +508,15 @@ let MSSNAP = '';
 function msTryClose() {
   const review = $('oodReview').parentElement === $('msReview');
   const dirty = msSnap() !== MSSNAP || (review && (OOD_UI.actions.size || OOD_UI.addWords.size));
-  if ($('msModal').style.display === 'flex' && dirty && !confirm('Perubahan belum disimpan. Tutup tanpa menyimpan?')) return false;
+  if ($('msModal').style.display === 'flex' && dirty) {
+    if (!$('matchDiscard').open) $('matchDiscard').showModal();
+    return false;
+  }
   msClose();
   return true;
 }
 function msClose() {
+  if ($('matchDiscard').open) $('matchDiscard').close();
   $('msModal').style.display = 'none';
   if ($('oodReview').parentElement === $('msReview')) $('oodReviewHome').append($('oodReview'));
   MS_RESET = false; MS_INBOX_ID = '';
@@ -626,7 +630,7 @@ function msdAssign(m) {      // kata tiap ronde: dari daftar kata terpakai yang 
   }
   return res;
 }
-async function kbEnsure() { if (KB.loaded) return; if (!KB._p) KB._p = kbDbAll().then(s => { KB.src = s; KB.loaded = true; kbBuildIdx(); }).catch(() => { KB.src = []; KB.loaded = true; kbBuildIdx(); }); await KB._p; }      // basis data unggahan (Eksplor kata baru) siap dipakai di mana saja
+async function kbEnsure() { if (KB.loaded) return; if (!KB._p) KB._p = kbDbAll().then(s => { KB.src = kbOrderSources(s, 'wh_kbsrc_order_v1', x => x.id); KB.loaded = true; kbBuildIdx(); }).catch(() => { KB.src = []; KB.loaded = true; kbBuildIdx(); }); await KB._p; }      // basis data unggahan (Eksplor kata baru) siap dipakai di mana saja
 async function msdOnline(ev, i) {      // ronde tanpa tebakan: cari kata di internet (sumber yang sama dengan pencarian saat kamus habis), lalu pilih kandidatnya
   ev.stopPropagation(); const m = MATCHES.find(x => x.id === MSD); if (!m) return;
   const el = ev.currentTarget, t = (m.log[i] && m.log[i].t) || '', n1 = m.log[i + 1], nx = n1 && n1.t && !(n1.c === 'skip' && !VALIDM.has(n1.t)) ? n1.t : '';
@@ -2706,7 +2710,7 @@ function renderView() {
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
-window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action }) => {
+window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action, offerPatch = false }) => {
   const modal = $('desktopUpdateModal');
   if ($('btnReset').classList.contains('on')) return Promise.resolve('defer');
   if (modal.open) return Promise.resolve('dismiss');
@@ -2718,6 +2722,7 @@ window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action }) =
     return item;
   }));
   $('desktopUpdateAction').textContent = action;
+  $('desktopUpdatePatch').hidden = !offerPatch;
   $('desktopUpdateBody').hidden = !heading && !notes.length;
   modal.returnValue = 'dismiss';
   modal.showModal();
@@ -2730,8 +2735,14 @@ let DLT = 'app';
 let desktopDlStatus = '';
 let desktopDlBusy = false;
 let desktopRelease = null;
+let desktopPatch = null;
+let patchBusy = false;
 function openDl() {
   DLT = 'app'; renderDl(); $('dlModal').style.display = 'flex'; syncDlProgress();
+  window.getDesktopPatch?.().then(release => {
+    desktopPatch = release;
+    if ($('dlModal').style.display === 'flex') renderDl();
+  }).catch(() => {});
   if (window.desktopReleaseInfo && !desktopRelease) {
     const info = DESKTOP_WINDOW
       ? fetch('/api/app-release').then(response => response.ok ? response.json() : window.desktopReleaseInfo())
@@ -2741,6 +2752,30 @@ function openDl() {
       if (DLT === 'app' && $('dlModal').style.display === 'flex') renderDl();
     }).catch(() => {});
   }
+}
+window.openManualDownload = openDl;
+async function downloadLatestPatch() {
+  if (!desktopPatch || patchBusy) return;
+  patchBusy = true; renderDl();
+  try { await window.downloadDesktopPatch(desktopPatch); toast('Patch dikirim ke daftar unduhan.'); }
+  catch (error) { toast(error.message || 'Unduhan patch gagal.'); }
+  finally { patchBusy = false; renderDl(); }
+}
+async function applyLatestPatch(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file || patchBusy) return;
+  patchBusy = true; renderDl();
+  try {
+    await window.applyDesktopPatch(file);
+    toast('Patch siap. Muat ulang saat match selesai.');
+    window.checkDesktopUpdateWhenIdle();
+  } catch (error) { toast(error.message || 'Patch gagal disiapkan.'); }
+  finally { patchBusy = false; renderDl(); }
+}
+function requestSystemUpdate() {
+  if ($('btnReset').classList.contains('on')) return toast('Selesaikan atau reset match untuk melihat update.');
+  window.checkDesktopUpdateWhenIdle(true);
 }
 function closeDl() { $('dlModal').style.display = 'none'; syncDlProgress(); }
 function dlTab(k) { DLT = k; renderDl(); }
@@ -2767,6 +2802,10 @@ function renderDl() {
     '<button class="dbt' + (DLT === key ? ' active' : '') + '" onclick="dlTab(\'' + key + '\')">' + label + '</button>'
   ).join('');
   const b = $('dlBtn');
+  $('dlPatch').hidden = DLT !== 'app' || !desktopPatch;
+  $('dlPatch').disabled = patchBusy;
+  $('dlPatchVersion').textContent = desktopPatch ? 'v' + desktopPatch.version : '';
+  $('dlDesktopActions').hidden = DLT !== 'app' || !DESKTOP_WINDOW || !desktopPatch;
   if (DLT === 'app') {
     const release = desktopRelease;
     const notes = release?.notes || ['Bridge OCR sudah dibundel di aplikasi Windows.'];
@@ -4959,7 +4998,11 @@ function renderOnlineRec(a, box, suffix = false) {       // cari online & datase
     if (!total && suffix) { target.replaceChildren(); return; }
     if (!total) { target.innerHTML = `<div class="status netld">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di internet maupun dataset.'}${o?.err?.length ? '<div class="source-error">' + esc(kbFailureText(o)) + '</div>' : ''}</div>`; return; }
   }
-  const rank = s => NET_RANK[s] !== undefined ? NET_RANK[s] : 3, groups = new Map();
+  const localRanks = new Map(KB.src.map((source, i) => [source.name, 3 + (i + 1) / (KB.src.length + 1)]));
+  const onlineOrder = lsGet('wh_kbonline_order_v1', []);
+  const onlineRanks = new Map((Array.isArray(onlineOrder) ? onlineOrder : []).map((key, i) => [KB_ONLINE_TAGS[key], i]));
+  const rank = s => s === 'Pernah Terscan' ? -1 : onlineRanks.get(s) ?? NET_RANK[s] ?? localRanks.get(s) ?? 3;
+  const groups = new Map();
   if (oodHits.length) groups.set('Pernah Terscan', oodHits.map(w => ({ w, src: ['Pernah Terscan'], used: used.has(w) })));
   all.forEach(c => { const g = c.src.slice().sort((x, y) => rank(x) - rank(y))[0] || 'Lainnya'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });      // satu kata masuk kelompok sumber terprioritas; sumber lainnya jadi pil
   const order = [...groups.keys()].sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1));
@@ -5257,11 +5300,40 @@ function kbFitLines() {      // maksimal 2 baris per daftar; sisanya ringkas jad
 }
 (function () { let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('v-kb')) { kbFitLines(); } }, 120); }); })();
 let kbSourceOptions = '';
+const KB_ONLINE_TAGS = { wikt:'Wiktionary', wiki:'Wikipedia', pubchem:'PubChem', chebi:'ChEBI',
+  singkatan:'Singkatan ID', wilayah:'Wilayah ID', javlex:'Leksikon Jawa', glr:'Google LR',
+  alay:'Kamus Alay', gbif:'GBIF', affix:'Imbuhan' };
+function kbMoveOnlineSource(key, offset) {
+  const order = kbOrderSources(Object.keys(KB_ONLINE_TAGS), 'wh_kbonline_order_v1', value => value);
+  const index = order.indexOf(key), next = index + offset;
+  if (index < 0 || next < 0 || next >= order.length) return;
+  [order[index], order[next]] = [order[next], order[index]];
+  lsSet('wh_kbonline_order_v1', order);
+  kbRender(true);
+  document.querySelector(`#kbSettingsBody [data-online-source="${key}"]:not(:disabled)`)?.focus({ preventScroll:true });
+  if (document.body.classList.contains('v-search')) search();
+}
+function kbOrderSources(items, storeKey, idOf) {
+  const saved = lsGet(storeKey, []);
+  const index = new Map((Array.isArray(saved) ? saved : []).map((id, i) => [id, i]));
+  return items.slice().sort((a, b) => (index.get(idOf(a)) ?? Infinity) - (index.get(idOf(b)) ?? Infinity));
+}
+function kbMovePrivateSource(index, offset) {
+  const next = index + offset;
+  if (index < 0 || next < 0 || index >= KB.src.length || next >= KB.src.length) return;
+  [KB.src[index], KB.src[next]] = [KB.src[next], KB.src[index]];
+  lsSet('wh_kbsrc_order_v1', KB.src.map(source => source.id));
+  kbBuildIdx();
+  kbRender(true);
+  document.querySelector(`#kbSettingsBody [data-source-index="${next}"]`)?.focus({ preventScroll:true });
+}
 function kbSourceMenu(ev, index) {
   const source = KB.src[index];
   if (!source) return;
   const id = esc(JSON.stringify(source.id));
   showMenu(ev, [
+    ...(index > 0 ? [{ t:'<span class="ms">arrow_upward</span>Pindah ke Atas', fn:`kbMovePrivateSource(${index},-1)` }] : []),
+    ...(index < KB.src.length - 1 ? [{ t:'<span class="ms">arrow_downward</span>Pindah ke Bawah', fn:`kbMovePrivateSource(${index},1)` }] : []),
     { t:'<span class="ms">edit</span>Edit', fn:`kbEditSource(${id})` },
     { t:'<span class="ms">visibility</span>' + (KBHIDE.has(source.id) ? 'Tampilkan' : 'Sembunyikan'), fn:`kbSrcHide(${id})` },
     { t:'<span class="ms">delete</span>Hapus', fn:`kbSrcDel(${id})` }
@@ -5292,13 +5364,14 @@ function renderKbSettings() {
   const affixOptions = () => `<div class="kb-source-detail">${check('afxSmart','Hanya kata dasar yang cocok','Gunakan kata dasar yang bentuk berimbuhannya sudah ada di kamus.')}${affixes.map(([title, values]) =>
     `<section><h4>${title}</h4><div class="kb-affix-options">${values.map(x => `<label><input type="checkbox"${(KBCFG.afx || []).includes(x) ? ' checked' : ''} onchange="kbAfx('${x}')"><span>${x}</span></label>`).join('')}</div></section>`).join('')}
     <div class="bulk-action-row"><button type="button" onclick="kbAfxClear()"${(KBCFG.afx || []).length ? '' : ' disabled'}>Kosongkan</button></div></div>`;
-  const online = sources.map(([key,label,description]) => {
-    if (key !== 'gbif' && key !== 'affix') return check(key,label,description);
-    const details = kbSourceOptions !== key ? '' : key === 'gbif' ?
+  const online = kbOrderSources(sources, 'wh_kbonline_order_v1', ([key]) => key).map(([key,label,description], index) => {
+    const expandable = key === 'gbif' || key === 'affix';
+    const details = !expandable || kbSourceOptions !== key ? '' : key === 'gbif' ?
       `<div class="kb-source-detail">${check('gbifIN','Hanya yang tercatat di Indonesia','Batasi hasil pada spesies dengan catatan dari Indonesia.')}${check('gbifSp','Sertakan epitet spesies','Tambahkan kata kedua dari nama ilmiah.')}</div>` : affixOptions();
-    return `<div class="kb-source-with-options">${check(key,label,description)}${optionButton(key)}</div>${details}`;
+    const move = (offset, icon, direction, disabled) => `<button type="button" class="kb-source-gear" data-online-source="${key}" aria-label="Pindah ${label} ke ${direction}" title="Pindah ke ${direction}" onclick="kbMoveOnlineSource('${key}',${offset})"${disabled ? ' disabled' : ''}><span class="ms" aria-hidden="true">${icon}</span></button>`;
+    return `<div class="kb-source-with-options">${check(key,label,description)}${expandable ? optionButton(key) : ''}${move(-1,'keyboard_arrow_up','atas',index === 0)}${move(1,'keyboard_arrow_down','bawah',index === sources.length - 1)}</div>${details}`;
   }).join('');
-  const files = KB.src.map((x,index) => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" aria-hidden="true">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button type="button" class="sm source-menu" onclick="kbSourceMenu(event,${index})" aria-label="Opsi sumber"><span class="ms">more_horiz</span></button></div>`).join('') || '<div class="status">Belum ada file.</div>';
+  const files = KB.src.map((x,index) => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" aria-hidden="true">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button type="button" class="sm source-menu" data-source-index="${index}" onclick="kbSourceMenu(event,${index})" aria-label="Opsi sumber"><span class="ms">more_horiz</span></button></div>`).join('') || '<div class="status">Belum ada file.</div>';
   $('kbResetChecksBtn').textContent = kbCheckReset ? 'Pulihkan' : 'Reset Sementara';
   $('kbSettingsBody').innerHTML = `<div class="setting-files">
     <section class="setting-file-section"><h3 class="stt">Sumber Kata Pribadi</h3><div class="setting-file-table">
@@ -5470,7 +5543,7 @@ function cekParseInput() {
 function cekRender() {
   const it = CEK.items, ok = it.filter(x => x.ok), bad = it.filter(x => !x.ok), have = ok.filter(x => WSET.has(x.w)), fresh = ok.filter(x => !WSET.has(x.w));
   $('cekSum').innerHTML = it.length ? `<button type="button" class="valid" aria-pressed="${CEK.sel.size > 0}" onclick="cekAll(!CEK.sel.size)">Valid baru <span>${fresh.length}</span></button>` + (have.length ? `<span>Sudah ada ${have.length}</span>` : '') + (bad.length ? `<span class="invalid">Invalid ${bad.length}</span>` : '') : '';
-  $('cekList').innerHTML = botResultsTable([...fresh, ...have, ...bad].map(x => ({
+  $('cekList').innerHTML = CEK.done && !it.length ? '' : botResultsTable([...fresh, ...have, ...bad].map(x => ({
     ...x, available:x.ok && !WSET.has(x.w), valid:x.ok,
     status:!x.ok ? 'Invalid' : WSET.has(x.w) ? 'Sudah ada' : 'Valid'
   })), CEK.sel, 'cekToggle');

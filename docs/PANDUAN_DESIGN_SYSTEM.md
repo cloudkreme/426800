@@ -106,6 +106,7 @@ Periksa perilaku dan contoh perintah di [app.js](../site/api/_bundle/app.js) dan
 - Di profil lawan, Ban, Rekomendasi, Andalan, dan Pembunuh memakai satu panel. Isi tab menempel pada tab bar tanpa padding dari panel luar. Rekomendasi Ban masuk ke Rekomendasi. Search dan tabel Riwayat Match memenuhi lebar panel.
 - Simpan dan Ubah Match memakai header serta footer selebar popup. Formulir dan akordeon tinjauan berada dalam satu area gulir. Footer memakai divider netral, dengan aksi Tutup di header, Inbox untuk match baru, dan Reset Saja ketika ada match aktif untuk direset.
 - Detail Match, Kata Baru, Trap Baru, dan Inventory Solve berbagi satu akordeon. Kata Baru dan Inventory Solve memakai sel centang setinggi baris. Kata terakhir yang sendirian mengisi lebar daftar.
+- Menutup match dengan perubahan yang belum disimpan membuka konfirmasi HTML. Lanjut Edit mempertahankan isi formulir, dan Tutup Match membuang perubahan.
 - Di Trap Baru, jumlah pilihan dan urutan berada dalam satu baris kontrol. Salin ke Bot, Valid, dan Blacklist berbagi baris aksi. Di bawahnya, Preset dan Grup satu baris dengan Tambah ke Grup.
 - Filter Trap memakai area filter overlay, opsi grup ringkas di layar kecil, dan footer aksi rata tepi. Pada Eksperimen Ban, panah sortir berada di kiri label, tombol tambah persegi, dan kolom Mix memiliki ruang sebelum kolom aksi.
 - Pilihan Valid dan Invalid dari hasil Cek Trap dapat digabung. Teks status diberi warna tanpa kotak dan tombol kategori hanya mengubah centangan di kategorinya sendiri.

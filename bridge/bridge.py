@@ -262,7 +262,7 @@ def _is_game_active() -> bool:
 
 
 def _scan_allowed(from_hotkey):
-    if _is_game_active():
+    if _is_game_active() or _pointer_on_desktop():
         return True
     if not from_hotkey or DESKTOP:
         broadcast({"type": "toast", "message": "Aktifkan jendela Roblox atau 426800 untuk scan."})
@@ -343,7 +343,6 @@ _cmd_suppressed_scans: set[int] = set()
 _cmd_key_hooked = False
 _cmd_lock = threading.RLock()
 _desktop_input_peer = None
-_desktop_input_until = 0.0
 _desktop_app_hwnd = int(os.environ.get("WH_APP_HWND", "0")) if DESKTOP else 0
 
 _MOD_KEY_NAMES = {
@@ -358,38 +357,41 @@ _EDIT_NAV_NAMES = {
     "home", "end", "space", "up", "down", "page up", "page down",
 }
 
-
-def _desktop_input_key(raw, nm, ctrl, alt, shift, win):
-    """Relay an explicitly selected input while Roblox is foreground and the pointer is on 426800."""
-    global _desktop_input_peer, _desktop_input_until
-    peer = _desktop_input_peer
-    if not peer or not loop or time.monotonic() >= _desktop_input_until or alt or win:
-        return False
-    if ctrl and nm not in ("a", "backspace", "delete"):
-        return False
-    if not ctrl and not (nm in _EDIT_NAV_NAMES or len(raw) == 1):
+def _pointer_on_desktop():
+    if not _desktop_app_hwnd or os.name != "nt":
         return False
     import ctypes
     from ctypes import wintypes
     u32 = ctypes.windll.user32
-    u32.GetForegroundWindow.restype = wintypes.HWND
     u32.WindowFromPoint.argtypes = [wintypes.POINT]
     u32.WindowFromPoint.restype = wintypes.HWND
     u32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
     u32.GetAncestor.restype = wintypes.HWND
     cursor = wintypes.POINT()
-    exe, title, _pid = _foreground_info()
-    if not _is_roblox_window(exe, title):
-        _desktop_input_peer = None
+    return bool(u32.GetCursorPos(ctypes.byref(cursor)) and
+                u32.GetAncestor(u32.WindowFromPoint(cursor), 2) == _desktop_app_hwnd)
+
+def _desktop_input_key(raw, nm, ctrl, alt, shift, win):
+    """Relay input to a selected 426800 field while its window is under the pointer."""
+    global _desktop_input_peer
+    peer = _desktop_input_peer
+    if not peer or not loop or alt or win:
         return False
-    if not u32.GetCursorPos(ctypes.byref(cursor)) or u32.GetAncestor(u32.WindowFromPoint(cursor), 2) != _desktop_app_hwnd:
+    if ctrl and nm not in ("a", "backspace", "delete"):
+        return False
+    if not ctrl and not (nm in _EDIT_NAV_NAMES or len(raw) == 1):
+        return False
+    if not _pointer_on_desktop():
+        return False
+    _exe, _title, pid = _foreground_info()
+    if pid and str(pid) == os.environ.get("WH_DESKTOP_PID", str(os.getppid())):
+        # Aplikasi sudah fokus: Windows mengirim ketikan langsung.
         return False
     if not (hk_paused or ctrl or shift):
         for action in ("scan", "scan_ban"):
             if nm and nm == HOTKEYS.get(action):
                 _fire(_action_fn(action), action)
                 return True
-    _desktop_input_until = time.monotonic() + 45
     if nm == "esc":
         _desktop_input_peer = None
     asyncio.run_coroutine_threadsafe(peer.send(json.dumps({
@@ -403,9 +405,9 @@ def _cmd_key_hook(event):
     sc = getattr(event, "scan_code", 0) or 0
     raw = getattr(event, "name", None) or ""
     nm = raw.strip().lower()
-    if nm in ("back space", "back-space", "bs") or (not nm and sc == 14):
+    if nm in ("back space", "back-space", "bs") or sc == 14:
         raw = nm = "backspace"
-    elif nm == "del" or (not nm and sc == 83):
+    elif nm == "del" or (sc == 83 and not getattr(event, "is_keypad", False)):
         raw = nm = "delete"
     if nm in _MOD_KEY_NAMES:
         return True
@@ -3433,7 +3435,7 @@ def clean_words(raw: str) -> list[str]:
 
 
 async def ws_handler(ws):
-    global hk_paused, ONLY_ROBLOX, HIDE_CAPTURE, _ui_want_hide_sync, _desktop_input_peer, _desktop_input_until
+    global hk_paused, ONLY_ROBLOX, HIDE_CAPTURE, _ui_want_hide_sync, _desktop_input_peer
     clients.add(ws)
     log("ok", f"Web Client Terhubung! {_C(90)}(Total client: {len(clients)}){_C(0)}")
     await ws.send(json.dumps({"type": "status", "message": "connected"}))
@@ -3543,7 +3545,6 @@ async def ws_handler(ws):
                 threading.Thread(target=do_reselect_ban, daemon=True).start()
             elif msg.get("type") == "desktop_input" and DESKTOP and _desktop_app_hwnd:
                 _desktop_input_peer = ws if msg.get("active") is True else None
-                _desktop_input_until = time.monotonic() + 45
             elif msg.get("type") == "set_bridge_opts":
                 changed = False
                 if "only_roblox" in msg:
