@@ -2656,6 +2656,7 @@ window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action }) =
   $('desktopUpdateBody').hidden = !heading && !notes.length;
   modal.returnValue = 'dismiss';
   modal.showModal();
+  $('desktopUpdateBody').scrollTop = 0;
   return new Promise(resolve => {
     modal.addEventListener('close', () => resolve(modal.returnValue), { once: true });
   });

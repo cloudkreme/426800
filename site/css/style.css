@@ -1251,9 +1251,8 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .release-body .status:empty{display:none}
 .release-action{padding:12px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
 .release-action[hidden],#desktopUpdateBody[hidden],#desktopUpdateModal:not([open]){display:none}
-#desktopUpdateModal{margin:auto;padding:0;width:min(340px,calc(100% - 32px));max-height:calc(100% - 32px);color:var(--text);overflow:hidden}
+#desktopUpdateModal{margin:auto;padding:0;width:min(400px,calc(100% - 32px));max-height:min(92dvh,calc(100dvh - 32px));color:var(--text);overflow:hidden}
 #desktopUpdateModal[open]{display:flex;flex-direction:column;gap:0}
-#desktopUpdateModal:has(#desktopUpdateBody:not([hidden])){aspect-ratio:1}
 #desktopUpdateModal::backdrop{background:rgba(0,0,0,.8)}
 .release-form{display:flex;flex-direction:column;min-height:0;flex:1}
 #desktopUpdateModal .mhead{flex:none;margin:0;padding:0 0 0 16px;border-bottom:1px solid var(--line)}
