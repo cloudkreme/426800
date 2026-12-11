@@ -1203,7 +1203,7 @@ const ENTRY_DATE = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeS
 const ENTRY_BASELINE_LABEL = ENTRY_DATE.format(ENTRY_BASELINE);
 function entryDateLabel(kind, word) {
   const entry = ENTRY_CHANGES[kind + ':' + word];
-  if (!entry?.ts) return 'Data awal · ' + ENTRY_BASELINE_LABEL;
+  if (!entry?.ts) return ENTRY_BASELINE_LABEL;
   return (ENTRY_ACTIONS[entry.action] || 'Diubah') + ' · ' + ENTRY_DATE.format(entry.ts);
 }
 function trapDateCell(t, action) {
@@ -2871,7 +2871,7 @@ function blPredictionCell(t, baseline) {
   const estimate = sample?.sampled ? sample.sum / sample.sampled : 0;
   const shown = sample ? (estimate * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' : v.h + '/' + v.e.toLocaleString('id-ID', { maximumFractionDigits: 1 });
   const hint = sample?.sampled ? 'Estimasi peluang saat memainkan kata pemicu · sampel ' + sample.sampled + ' kata. ' : sample ? 'Belum ada kata pemicu lokal untuk estimasi. ' : '';
-  return `<td class="n rsg" data-tip="${esc(hint + observed)}">${shown}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`;
+  return `<td class="n rsg bl-metric" data-tip="${esc(hint + observed)}">${shown}<span style="color:${SIG4[v.lvl - 1]}" data-tip="${PVTIP[v.lvl]}">${sigSvg(v.lvl)}</span></td>`;
 }
 let BLCAP = 150;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
 function renderBl() {
@@ -2886,23 +2886,23 @@ function renderBl() {
   if (BLF.sort === 'def') unseen = unseen.map((x, i) => [x, i]).sort((p, q) => { if (!!p[0].mu !== !!q[0].mu) return p[0].mu ? -1 : 1; if (p[0].mu) return q[0].n - p[0].n || p[1] - q[1]; const u = pvVerdict(p[0].t), w = pvVerdict(q[0].t); return (u.o ? u.lvl : 9) - (w.o ? w.lvl : 9) || w.q - u.q || p[1] - q[1]; }).map(x => x[0]);      // urutan awal: yang hampir pasti tidak muncul di atas
   const tabs = [['bl', 'Blacklist', a.length], ['new', 'Unchecked', unseen.length], ['seen', 'Valid', seen.length]];
   $('blTabs').innerHTML = tabs.map(([k, n, c]) => `<button class="dbt${BLT === k ? ' active' : ''}" onclick="blTab('${k}')">${n} <b>${c.toLocaleString('id-ID')}</b></button>`).join('');
-  $('blInLbl').innerHTML = BLT === 'seen' ? 'Tambah Ke <b style="color:var(--ok)">Valid</b>' : 'Tambah Ke <b style="color:#ff5f7e">Blacklist</b>';
+  $('blInLbl').innerHTML = BLT === 'seen' ? 'Tambah ke <b style="color:var(--ok)">Valid</b>' : 'Tambah ke <b style="color:#ff5f7e">Blacklist</b>';
   $('blNote').textContent = BLT === 'bl' ? 'Diabaikan di semua strategi (trap di grupmu tetap aman).'
     : BLT === 'new' ? 'Tebakan belum terlihat di scan & awalan match solve 0–1 (belum pasti ada di game).' : 'Trap yang sudah pasti muncul di game. Ketik awalan di atas untuk tambah.';
   const signalMetric = BLF.sort === 'solve' || BLF.sort === 'trigger' ? BLF.sort : 'ratio';
   if (BLT === 'bl') {
     BL_VIS = a.slice();
-    $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n')}${blth('n', 'Muncul', 'n')}<th class="n trap-signal">Kekuatan</th><th class="tact"></th></tr></thead><tbody>${a.map(t => {
+    $('blList').innerHTML = a.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear')}<th class="n trap-signal">Kekuatan</th><th scope="col" class="tact">Aksi</th></tr></thead><tbody>${a.map(t => {
       const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = CONF[t] || 0;
-      return `<tr class="blr${BLOPEN === t ? ' open' : ''}" onclick="blTog('${t}')">${blSelTd(t)}<td class="tn">${t}${trapDateCell(t, 'blacklist')}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n">${endCount(t).toLocaleString('id-ID')}</td><td class="n" title="Berapa kali muncul di scan">${n ? n + '×' : '—'}</td><td class="n trap-signal" title="${esc(stTip(endCount(t), rem, tot))}">${strength(endCount(t), rem, tot)}</td><td class="tact" onclick="event.stopPropagation()"><div class="tacts">${blAct(t, 'new')}${blAct(t, 'seen')}</div></td></tr>${BLOPEN === t ? blDetail(t, 7) : ''}`;
+      return `<tr class="blr${BLOPEN === t ? ' open' : ''}" onclick="blTog('${t}')">${blSelTd(t)}<td class="tn">${t}${trapDateCell(t, 'blacklist')}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n bl-trigger">${endCount(t).toLocaleString('id-ID')}</td><td class="n bl-appear" title="Berapa kali muncul di scan">${n ? n + '×' : '—'}</td><td class="n trap-signal" title="${esc(stTip(endCount(t), rem, tot))}">${strength(endCount(t), rem, tot)}</td><td class="tact" onclick="event.stopPropagation()"><div class="tacts">${blAct(t, 'new')}${blAct(t, 'seen')}</div></td></tr>${BLOPEN === t ? blDetail(t, 7) : ''}`;
     }).join('')}</tbody></table>` : `<div class="status">${q ? 'Tidak ada yang cocok.' : 'Belum ada trap di blacklist.'}</div>`;
   } else {
     const list = BLT === 'seen' ? seen : unseen, CAPN = BLCAP;
     const showN = BLT === 'seen', rows = list.slice(0, CAPN);
     const baseline = showN ? null : blPredictionBaseline(rows);
     BL_VIS = rows.map(x => x.t);
-    $('blList').innerHTML = list.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n')}${blth('n', 'Muncul', 'n', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n', showN ? 'Kata berakhiran dibagi sisa solve' : 'Muncul sungguhan dibanding yang diharapkan')}<th class="tact"></th></tr></thead><tbody>${rows.map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}"` : ''}>${x.t}${showN ? trapDateCell(x.t, 'valid') : ''}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n">${x.e.toLocaleString('id-ID')}</td><td class="n" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg" title="${esc(stTip(x.e, x.rem, x.tot))}">${fmtR(x.r)} ${strength(x.e, x.rem, x.tot)}</td>` : blPredictionCell(x.t, baseline)}<td class="tact" onclick="event.stopPropagation()"><div class="tacts">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</div></td></tr>${BLOPEN === x.t ? blDetail(x.t, 7) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi — klik untuk tampilkan.</div>` : ''}`
+    $('blList').innerHTML = list.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n bl-metric', showN ? 'Kata berakhiran dibagi sisa solve' : 'Muncul sungguhan dibanding yang diharapkan')}<th scope="col" class="tact">Aksi</th></tr></thead><tbody>${rows.map(x =>
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}"` : ''}>${x.t}${showN ? trapDateCell(x.t, 'valid') : ''}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${x.rem === x.tot ? x.tot : x.rem + '/' + x.tot}</td><td class="n bl-trigger">${x.e.toLocaleString('id-ID')}</td><td class="n bl-appear" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg bl-metric" title="${esc(stTip(x.e, x.rem, x.tot))}">${fmtR(x.r)} ${strength(x.e, x.rem, x.tot)}</td>` : blPredictionCell(x.t, baseline)}<td class="tact" onclick="event.stopPropagation()"><div class="tacts">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}</div></td></tr>${BLOPEN === x.t ? blDetail(x.t, 7) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi — klik untuk tampilkan.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
@@ -4871,13 +4871,13 @@ function kbDetailEnd(r) {
   const chip = c => `<span class="kbc${c.aff ? ' aff' : ''}${c.bad ? ' rej' : ''}${c.plant ? ' pl' : ''}" data-tip="${esc(c.bad ? 'Tidak lolos: ' + c.bad : 'Cari arti di Google')}"><span class="kbgo" onclick="kbGoogle('${c.w}')">${hl(c.w)}</span>${c.bad ? `<i class="kbs">${esc(kbShort(c.src[0] || ''))}</i>` : ''}<button class="kba" onclick="kbAdd('${c.w}')" data-tip="Tambahkan ke kata tambahan"><span class="ms">add</span></button><button class="kbx" onclick="kbIgnore('${c.w}')" data-tip="Jangan rekomendasikan lagi"><span class="ms">close</span></button></span>`;
   const exs = ex.length ? ex.map(w => `<span class="dw kbpick${used.has(w) ? ' u' : ''}" onclick="wdOpen('${w}')">${w.slice(0, w.length - r.s.length)}<b>${r.s}</b></span>`).join('') : '<span class="kbmute">Belum ada kata di kamus.</span>';
   return `<div class="kbdet">
-    <section class="kbsec">
-      <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${n(r.e)})</span></h4><div class="kblinks"><button class="kblink" onclick="discOpen('${r.s}')"><span class="ms">search</span><span class="kbl"> Pencarian</span></button></div></div>
-      <div class="dws kbclamp${KBEXP.has(r.s + '|solve') ? ' open' : ''}" data-total="${r.e}" data-key="solve">${exs}${r.e > ex.length && !KBEXP.has(r.s + '|solve') ? `<button type="button" class="kbmoreb" onclick="kbExp('solve')">+0</button>` : ''}</div>
-    </section>
-    <section class="kbsec">
+    <section class="kbsec kb-found">
       <div class="kbsh"><h4>Kata Baru Berakhiran Ini</h4><div class="kbacts"><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah Semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
       <div class="kbbox"><div class="kbgl">${ok.length ? `<div class="kbws">${ok.map(chip).join('')}</div>` : '<div class="kbmute">Belum ada kandidat dari file unggahan.</div>'}${rej.length ? `<div class="kbg"><div class="kbgh">Tidak lolos <span>(${n(rej.length)})</span></div><div class="kbws">${rej.slice(0, 150).map(chip).join('')}</div></div>` : ''}</div><div class="kbmute" style="margin-top:8px">Sumber online hanya bisa mencari awalan. Untuk akhiran, unggah file kata di panel Sumber Kata (mis. WCVP atau GBIF).</div></div>
+    </section>
+    <section class="kbsec kb-existing">
+      <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${n(r.e)})</span></h4><div class="kblinks"><button class="kblink" aria-label="Pencarian" onclick="discOpenEnd('${r.s}')"><span class="ms">search</span><span class="kblink-label"> Pencarian</span></button></div></div>
+      <div class="dws kbclamp${KBEXP.has(r.s + '|solve') ? ' open' : ''}" data-total="${r.e}" data-key="solve">${exs}${r.e > ex.length && !KBEXP.has(r.s + '|solve') ? `<button type="button" class="kbmoreb" onclick="kbExp('solve')">+0</button>` : ''}</div>
     </section>
   </div>`;
 }
@@ -4979,14 +4979,14 @@ function kbDetail(r) {
   const rejBar = '';
   const content = views[tab] ? `<div class="kbgl">${views[tab]}</div>` : (found.size ? '<div class="kbmute">Tidak ada.</div>' : empty);
   return `<div class="kbdet" style="--rc:${rc}">
-    <section class="kbsec">
-      <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? esc(kbCheckedTip(r.s)) + ' · klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span><span class="kbl"> Dicek</span></button><button class="kblink" onclick="discOpen('${r.s}')"><span class="ms">search</span><span class="kbl"> Pencarian</span></button></div></div>
-      <div class="dws kbclamp${KBEXP.has(r.s + '|solve') ? ' open' : ''}" data-total="${solveWords.length}" data-key="solve">${solves}${solveWords.length && !KBEXP.has(r.s + '|solve') ? `<button type="button" class="kbmoreb" onclick="kbExp('solve')">+0</button>` : ''}</div>
-    </section>
-    <section class="kbsec">
+    <section class="kbsec kb-found">
       <div class="kbsh"><h4>Kata Ditemukan</h4>
         <div class="kbacts"><button class="kbbtn" onclick="kbCopyBot('${r.s}')"${cp.length ? '' : ' disabled'} data-tip="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin untuk Bot${cpT > 1 ? ' (' + (cpI + 1) + '/' + cpT + ')' : ''}</button><button class="kbbtn pri" onclick="kbFind('${r.s}')"${loading ? ' disabled' : ''}><span class="ms">travel_explore</span> Cari online</button><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah Semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
       <div class="kbbox">${pills ? `<div class="kbstat">${pills}</div>` : ''}${rejBar}${content}</div>
+    </section>
+    <section class="kbsec kb-existing">
+      <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" aria-label="Dicek" aria-pressed="${KBCHK.has(r.s)}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? esc(kbCheckedTip(r.s)) + ' · klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span><span class="kblink-label"> Dicek</span></button><button class="kblink" aria-label="Pencarian" onclick="discOpen('${r.s}')"><span class="ms">search</span><span class="kblink-label"> Pencarian</span></button></div></div>
+      <div class="dws kbclamp${KBEXP.has(r.s + '|solve') ? ' open' : ''}" data-total="${solveWords.length}" data-key="solve">${solves}${solveWords.length && !KBEXP.has(r.s + '|solve') ? `<button type="button" class="kbmoreb" onclick="kbExp('solve')">+0</button>` : ''}</div>
     </section>
   </div>`;
 }
@@ -5010,15 +5010,7 @@ function kbGoogle(w) { window.open('https://www.google.com/search?q=' + encodeUR
 function kbTab(t) { KB.tab = t; KB.expand = ''; kbRender(true); }
 const KBEXP = new Set();
 function kbExp(k) { KBEXP.add(KB.open + '|' + k); kbRender(true); }
-function kbFitLinks() {      // ikon Dicek dan Pencarian: label disembunyikan kalau tidak muat di baris judulnya
-  document.querySelectorAll('#kb .kblinks').forEach(l => {
-    l.classList.remove('ico'); const sec = l.closest('.kbsec'), h = l.closest('.kbsh'); if (!sec || !h) return;
-    const lim = sec.getBoundingClientRect().right - (parseFloat(getComputedStyle(sec).paddingRight) || 0) + 1, r = l.getBoundingClientRect();
-    if (r.right > lim || h.scrollWidth > h.clientWidth + 1 || l.offsetTop - h.offsetTop > 4) l.classList.add('ico');
-  });
-}
-function kbFitLines() {
-  kbFitLinks();      // maksimal 2 baris per daftar; sisanya ringkas jadi "+N lagi" (klik untuk membuka semua)
+function kbFitLines() {      // maksimal 2 baris per daftar; sisanya ringkas jadi "+N lagi"
   document.querySelectorAll('#kb .kbclamp:not(.open)').forEach(c => {
     const more = c.querySelector('.kbmoreb'); if (!more) return;
     const chips = [...c.children].filter(e => e !== more), total = +c.dataset.total; if (!chips.length) return;
@@ -5065,9 +5057,8 @@ function kbRender(keep, focusId) {
   const chk = (k, label, cls, tip) => `<label class="kbchk${cls ? ' ' + cls : ''}"${tip ? ` title="${esc(tip)}"` : ''}><input type="checkbox" ${KBCFG[k] ? 'checked' : ''} onchange="kbCfg('${k}',this.checked)"> <span>${label}</span></label>`;
   const srcs = KB.src.map(x => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" style="font-size:18px;margin:0;color:${x.kind === 'tumbuhan' ? '#22c55e' : x.kind === 'campuran' ? 'var(--warn)' : 'var(--mute)'}" title="${x.kind === 'tumbuhan' ? 'Nama ilmiah' : x.kind === 'campuran' ? 'Campuran' : 'Kata umum'}">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button class="sm sq" onclick="kbEditSource('${x.id}')" aria-label="Edit sumber"><span class="ms">edit</span></button><button class="sm sq" onclick="kbSrcHide('${x.id}')" data-tip="${KBHIDE.has(x.id) ? 'Disembunyikan. Klik untuk memakainya lagi' : 'Sembunyikan (tidak dihapus)'}"><span class="ms">${KBHIDE.has(x.id) ? 'visibility_off' : 'visibility'}</span></button><button class="sm sq" onclick="kbSrcDel('${x.id}')" data-tip="Hapus sumber ini"><span class="ms">delete</span></button></div>`).join('') || '<div class="kbnote">Belum ada file. Unggah daftar kata untuk mendapat kandidat.</div>';
   el.innerHTML = `
-    <div class="dhead"><h2 class="dtitle">Eksplor Kata</h2><button class="sm sq" onclick="openKbSettings()" aria-label="Setting Eksplor Kata"><span class="ms">settings</span></button></div>
-    <p class="dsub">Cari kata baru dari file unggahan atau sumber online (khusus awalan) ke Kata Tambahan.</p>
-    <div class="kbgrid">
+    <div class="dhead"><h2 class="dtitle"><span class="ms" aria-hidden="true">travel_explore</span>Eksplor Kata</h2><button class="sm sq" onclick="openKbSettings()" aria-label="Setting Eksplor Kata"><span class="ms">settings</span></button></div>
+      <div class="kbgrid">
       <div class="panel">
         <div class="dsticky"><div class="dtools">
           <input id="kbq" type="search" placeholder="${KB.mode === 'end' ? 'Cari akhiran…' : 'Cari awalan…'}" autocomplete="off" value="${esc(KB.q)}" oninput="KB.q=this.value;KB.show=80;KB.order=null;kbRender(true,'kbq')">
@@ -5872,10 +5863,9 @@ function dbRowHtml(w) { return dbRowHtml0(w) + (DB.open === w && DB.editing !== 
 function dbRowHtml0(w) {
   const isNew = DB.custom && DB.recent.has(w), editing = DB.editing === w;
   return `<div class="dbrow${isNew ? ' new' : ''}${DB.open === w ? ' open' : ''}" onclick="dbToggle(event,'${w}')">
-      <input type="checkbox" ${DB.sel.has(w) ? 'checked' : ''} onchange="dbTick('${w}', this.checked)">
+      <input type="checkbox" aria-label="Pilih ${w}" ${DB.sel.has(w) ? 'checked' : ''} onchange="dbTick('${w}', this.checked)">
       ${editing ? `<input class="dbedit" id="dbEditIn" value="${w}" onkeydown="if(event.key==='Enter')dbEditCommit('${w}',this.value);else if(event.key==='Escape'){DB.editing=null;dbRender()}">`
                 : `<span class="dbw" title="${esc(entryDateLabel('word', w))}">${dbHl(w, DB.Q)}</span>`}
-      <span class="sp"></span>
       <button class="sm" aria-label="Opsi" onclick="dbRowMenu(event,'${w}')"><span class="ms">more_vert</span></button>
     </div>`;
 }

@@ -112,7 +112,7 @@
 <div id="tip" class="tip"></div>
 <main><div id="out" class="empty">Memuat kata…</div><div id="kb" style="display:none"></div>
 <div id="dbpage" style="display:none"><div class="dbbox">
-    <div class="dhead"><h2 class="dtitle">Database Kata</h2><span class="sp"></span>
+    <div class="dhead"><h2 class="dtitle"><span class="ms" aria-hidden="true">database</span>Database Kata</h2><span class="sp"></span>
       <button onclick="undoDb()" title="Urungkan perubahan terakhir"><span class="ms">undo</span></button>
       <button class="sq" type="button" onclick="openAdd()" aria-label="Tambah kata"><span class="ms">add</span></button>
       <button id="dbDl" class="splitb" onclick="dbDlMenu(event)"><span class="sb1"><span class="ms">download</span><span>Unduh</span></span><span class="sb2"><span class="ms">expand_more</span></span></button>
@@ -131,7 +131,7 @@
         <div class="dbselbar">
           <label><input type="checkbox" id="dbAll" onchange="dbSelAll(this.checked)"> Pilih Semua <span id="dbSelN"></span></label>
           <span class="count" id="dbCount"></span>
-          <button id="dbDelSel" onclick="dbDelSelected()" style="border-color:#ff5f7e;color:#ff5f7e"><span class="ms">delete</span> Hapus</button>
+          <button id="dbDelSel" onclick="dbDelSelected()"><span class="ms">delete</span> Hapus</button>
         </div>
         <div id="dbList" class="dbgridlist"></div>
       </section>
@@ -159,7 +159,7 @@
 <div id="dlModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)closeDl()">
   <div class="modal lg">
     <div class="mhead"><b class="mtitle ic"><span class="ms">download</span> Unduh</b><button class="sm sq" onclick="closeDl();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="seg" id="dlTabs" style="display:flex"></div>
+    <div class="seg" id="dlTabs"></div>
     <div id="dlBody" class="release-body"></div>
     <button id="dlBtn" class="release-action" onclick="dlAct()"></button>
   </div>
@@ -486,7 +486,7 @@
     </div>
     <div class="bl-add">
       <label id="blInLbl" for="blIn"></label>
-      <div class="bl-add-row"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')blAdd()"><button type="button" onclick="blAdd()">Tambah</button><button type="button" class="sq" onclick="ctOpen('')" aria-label="Tempel Hasil Bot"><span class="ms">fact_check</span></button></div>
+      <div class="bl-add-row"><div class="bl-add-field"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')blAdd()"><button type="button" onclick="blAdd()">Tambah</button></div><button type="button" class="sq" onclick="ctOpen('')" aria-label="Tempel Hasil Bot"><span class="ms">fact_check</span></button></div>
     </div>
     <div class="blt"><label>Urutkan<select class="num" id="blSort" onchange="blSortSel(this.value)"><option value="def">Terbaru</option><option value="longest">Terpanjang</option><option value="shortest">Terpendek</option><option value="az">A–Z</option><option value="za">Z–A</option><option value="r">Rasio</option><option value="solve">Solve</option><option value="trigger">Trigger</option><option value="col" disabled hidden>Sesuai kolom</option></select></label><label>Jumlah Huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label></div>
     <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
