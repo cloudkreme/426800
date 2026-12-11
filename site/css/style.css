@@ -2855,8 +2855,14 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #msModal .ms-save-actions>button:not([hidden])~button:not([hidden]){border-left:1px solid var(--line)}
 .situation-cell{padding-inline:10px;flex-wrap:wrap;column-gap:5px;row-gap:2px}
 @media(max-width:690px){
-  .modal.settings-hub{height:auto;max-height:min(92dvh,calc(100dvh - 24px))}
-  .settings-mobile-head #settingsSelect,#settingsHubModal .settings-hub>.mhead>button.sq{flex:0 0 44px;width:44px;min-width:44px;padding-inline:0}
+  .modal.settings-hub{--settings-action-width:44px;height:auto;max-height:min(92dvh,calc(100dvh - 24px))}
+  .settings-mobile-head #settingsSelect,#settingsHubModal .settings-hub>.mhead>button.sq,
+  .settings-hub .game-acc-head>:is(input[type=checkbox],.choice-chevron){
+    flex:0 0 var(--settings-action-width);width:var(--settings-action-width);min-width:var(--settings-action-width);padding-inline:0
+  }
+  .settings-hub .settings-footer>#settingsLogout{
+    width:calc(2 * var(--settings-action-width));padding-inline:0;box-sizing:border-box
+  }
 }
 
 .cmpt td{padding-block:5px}
