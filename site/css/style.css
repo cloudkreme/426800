@@ -551,7 +551,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 :is(.dbrow,.dbselbar) input[type=checkbox]{width:16px;height:16px}
 :is(.dbrow,.dbselbar) input[type=checkbox]:focus-visible{outline:1px solid var(--ok);outline-offset:2px}
 .dbbox>.dhead{justify-content:space-between}.dbbox>.dhead .sp{flex:1;margin:0}.dbbox>.dhead h2{margin-right:auto}
-.dbselbar{padding:0 10px 0 11px!important;gap:10px!important;min-height:38px}
+.dbselbar{padding:0 10px 0 0!important;gap:10px!important;min-height:38px}
 
 .dbselbar .sp{flex:1}
 .dbselbar .count{flex:1;min-width:0;text-align:center;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
