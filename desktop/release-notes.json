@@ -1,5 +1,6 @@
 [
-  "Daftar Database Kata mengisi ruang yang tersedia dan memakai centang yang lebih ringkas.",
-  "Tab dan tombol Unduh memenuhi lebar popup. Detail Eksplor Kata memakai dua kolom sama lebar di desktop.",
-  "Validitas Trap menyembunyikan kolom berprioritas rendah saat ruang terbatas."
+  "Setting memakai pencarian selebar panel. Pratinjau Game menutupi konten dengan gradien tanpa mengubah area gulir.",
+  "Eksplor Trap memakai pencarian lintas tab, sinyal horizontal, dan kolom yang menyesuaikan lebar panel.",
+  "Arsip, profil pemain, Inbox, dan Catatan memakai kontrol yang lebih rapat dan menampilkan jumlah pilihan.",
+  "Ban Awalan memakai tabel per sisi dan bar pilihan Eksperimen di luar area gulir."
 ]

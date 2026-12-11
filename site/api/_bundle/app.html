@@ -43,20 +43,28 @@
 <div id="settingsHubModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)closeSettingsHub()">
   <div class="modal settings-hub" role="dialog" aria-modal="true" aria-labelledby="settingsHubTitle">
     <div class="mhead"><b class="mtitle ic" id="settingsHubTitle"><span class="ms" aria-hidden="true">settings</span> Setting</b><button type="button" class="sm sq" onclick="closeSettingsHub()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="settings-search"><input type="search" id="settingsSearch" placeholder="Cari setting…" aria-label="Cari setting" autocomplete="off" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div>
     <div class="settings-columns">
-      <select class="num settings-select" id="settingsSelect" aria-label="Bagian Setting" onchange="openSettingSelection(this.value)"></select>
-      <nav class="settings-nav" aria-label="Bagian Setting">
-        <button type="button" data-setting="viewModal" onclick="openView()"><span class="ms" aria-hidden="true">sports_esports</span>Game</button>
-        <button type="button" data-setting="brModal" onclick="brClick()"><span class="ms" aria-hidden="true">sensors</span>Bridge</button>
-        <button type="button" data-setting="oddsModal" onclick="openOdds()"><span class="ms" aria-hidden="true">tune</span>Spawn &amp; Trap</button>
-        <button type="button" data-setting="scModal" onclick="openShortcuts()"><span class="ms" aria-hidden="true">keyboard</span>Pintasan Keyboard</button>
-        <button type="button" data-setting="kbSettingsModal" onclick="openKbSettings()"><span class="ms" aria-hidden="true">travel_explore</span>Eksplor Kata</button>
-        <button type="button" data-setting="bkModal" onclick="openBackup()"><span class="ms" aria-hidden="true">backup</span>Impor &amp; Ekspor</button>
-        <button type="button" data-setting="acctModal" id="acctRow" style="display:none" onclick="openAcct()"><span class="ms" aria-hidden="true">account_circle</span>Akun &amp; Perangkat</button>
-        <button type="button" data-setting="adminModal" id="adminRow" style="display:none" onclick="openAdmin()"><span class="ms" aria-hidden="true">admin_panel_settings</span>Admin<span id="acctBadge" style="display:none">0</span></button>
-      </nav>
-      <div class="settings-content" id="settingsContent"></div>
-      <div class="settings-footer" id="settingsLogout" hidden><div class="settings-search dsrch"><input type="search" id="settingsSearch" placeholder="Cari setting…" aria-label="Cari setting" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
+      <div class="settings-navigation">
+        <button type="button" class="settings-select" id="settingsSelect" aria-controls="settingsNav" aria-expanded="false" onclick="toggleSettingsNav()"><span class="ms" id="settingsSelectIcon" aria-hidden="true"></span><span id="settingsSelectLabel"></span><span class="ms settings-chevron" aria-hidden="true">expand_more</span></button>
+        <nav class="settings-nav" id="settingsNav" aria-label="Bagian Setting">
+          <button type="button" data-setting="viewModal" onclick="openView()"><span class="ms" aria-hidden="true">sports_esports</span>Game</button>
+          <button type="button" data-setting="brModal" onclick="brClick()"><span class="ms" aria-hidden="true">sensors</span>Bridge</button>
+          <button type="button" data-setting="oddsModal" onclick="openOdds()"><span class="ms" aria-hidden="true">tune</span>Spawn &amp; Trap</button>
+          <button type="button" data-setting="scModal" onclick="openShortcuts()"><span class="ms" aria-hidden="true">keyboard</span>Pintasan Keyboard</button>
+          <button type="button" data-setting="kbSettingsModal" onclick="openKbSettings()"><span class="ms" aria-hidden="true">travel_explore</span>Eksplor Kata</button>
+          <button type="button" data-setting="bkModal" onclick="openBackup()"><span class="ms" aria-hidden="true">backup</span>Impor &amp; Ekspor</button>
+          <button type="button" data-setting="acctModal" id="acctRow" style="display:none" onclick="openAcct()"><span class="ms" aria-hidden="true">account_circle</span>Akun &amp; Perangkat</button>
+          <button type="button" data-setting="adminModal" id="adminRow" style="display:none" onclick="openAdmin()"><span class="ms" aria-hidden="true">admin_panel_settings</span>Admin<span id="acctBadge" style="display:none">0</span></button>
+        </nav>
+      </div>
+      <div class="settings-main">
+        <div class="settings-content" id="settingsContent"></div>
+        <aside id="cardInfoPreview" class="card-info-preview" hidden aria-label="Pratinjau kartu">
+          <div id="cardInfoPreviewBody" aria-live="polite"></div>
+        </aside>
+      </div>
+      <div class="settings-footer" id="settingsLogout" hidden><button type="button" onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
     </div>
   </div>
 </div>
@@ -323,13 +331,17 @@
       <label>Rasio Minimal<input class="num" type="number" id="cfgTrap" min="1" step="0.5" onchange="saveCfg()"></label>
       <label>Solve Maksimal<input class="num" type="number" id="cfgSolve" min="1" onchange="saveCfg()"></label>
     </div>
+    <div class="odds-risk-rules choice-table">
+      <label class="kbox"><span><b>Batas Risiko</b><small>Jika lawan punya setidaknya sebanyak ini pilihan yang bisa menjebak balik, risikonya dianggap 100%.</small></span><span class="kin"><input id="cfgRisk" class="num" type="number" min="1" onchange="setK(this.value)">kata</span></label>
+      <label class="kbox"><span><b>Balasan Ekor Kuat</b><small>Maksimal jumlah balasan yang bisa menjebak balik agar akhiran masih dianggap kuat.</small></span><span class="kin"><input id="cfgStrongBack" class="num" type="number" min="0" onchange="setStrB(this.value)">kata</span></label>
+    </div>
     </section>
     <div id="oddsTray"></div>
   </div>
 </div>
 <div id="discModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)setView('search')">
   <div class="modal disc-modal" role="dialog" aria-modal="true" aria-labelledby="discTitle">
-    <div class="mhead"><div class="mtitle ic"><span class="ms" aria-hidden="true">science</span><b id="discTitle">Eksplor Trap</b><select id="discPreset" class="num dsel" onchange="setPreset(this.value)" aria-label="Preset"></select></div><button type="button" class="sm sq" onclick="setView('search')" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><div class="mtitle ic"><span class="ms" aria-hidden="true">science</span><b id="discTitle">Eksplor Trap</b></div><select id="discPreset" class="num" onchange="setPreset(this.value)" aria-label="Preset"></select><button type="button" class="sm sq" onclick="setView('search')" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="disc"></div>
     <div id="discBulk" class="bulk-action-row"></div>
   </div>
@@ -341,16 +353,13 @@
   <div class="modal lg" style="overflow-y:auto">
     <div class="mhead"><b class="mtitle ic"><span class="ms" aria-hidden="true">sports_esports</span>Game</b><button class="sm sq" onclick="closeView()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="viewMain" style="display:flex;flex-direction:column;gap:0">
-    <div class="accp" data-acc="strat"><div class="adsh2 game-acc-head"><div class="acct" onclick="accTog('strat')"><b>Strategi</b><small>Tentukan prioritas jawaban dan target combo.</small></div><button type="button" class="choice-chevron" onclick="accTog('strat')" aria-label="Rincian Strategi"><span class="ms chev">expand_more</span></button></div><div class="accb"><div id="stratPick" class="infol"></div><div class="vsec"><div class="adolab">Target Combo (2 Langkah)</div><div id="cmbPick" class="infol"></div></div><div id="stratBody"></div></div></div>
+    <div class="accp" data-acc="strat"><div class="adsh2 game-acc-head"><div class="acct" onclick="accTog('strat')"><b>Strategi</b><small>Tentukan prioritas jawaban dan target combo.</small></div><button type="button" class="choice-chevron" onclick="accTog('strat')" aria-label="Rincian Strategi"><span class="ms chev">expand_more</span></button></div><div class="accb"><div id="stratPick" class="infol"></div><div class="vsec"><div class="adolab">Target Combo (2 Langkah)</div><div id="cmbPick" class="infol"></div></div></div></div>
     <div class="accp" data-acc="answerinfo">
       <div class="adsh2 game-acc-head"><div class="acct" onclick="accTog('answerinfo')"><b>Info di Kartu Jawaban</b><small>Pilih hingga dua baris info di bawah kata.</small></div><button type="button" class="choice-chevron" onclick="accTog('answerinfo')" aria-label="Rincian Info di Kartu Jawaban"><span class="ms chev">expand_more</span></button></div><div class="accb"><div id="infoBody" class="infol"></div></div>
     </div>
     <div class="accp" data-acc="rsh"><div class="adsh2 game-acc-head"><div class="acct" onclick="accTog('rsh')"><b>Info di Kolom Trap</b><small>Pilih hingga dua baris info di kartu trap.</small></div><button type="button" class="choice-chevron" onclick="accTog('rsh')" aria-label="Rincian Info di Kolom Trap"><span class="ms chev">expand_more</span></button></div><div class="accb" style="gap:10px"><div id="rshBody" class="infol"></div></div></div>
     </div>
     <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0"></div>
-    <aside id="cardInfoPreview" class="card-info-preview" hidden aria-label="Pratinjau kartu">
-      <div id="cardInfoPreviewBody" aria-live="polite"></div>
-    </aside>
   </div>
 </div>
 <div id="afxModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)closeAfx()">
@@ -391,15 +400,6 @@
     <div class="mssgl" id="plList" style="margin-top:0"></div>
   </div>
 </div>
-<div id="msbModal" class="scrim" style="display:none;z-index:33" onclick="if(event.target===this)msbClose()">
-  <div class="modal sm">
-    <div class="mhead"><b class="mtitle">Ubah Ban</b><button class="sm sq" onclick="msbClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <label class="msf">Ban Kamu<input id="msbMe" type="text" placeholder="contoh: ng ana ria" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msbSave()"></label>
-    <label class="msf">Ban Lawan<input id="msbOpp" type="text" placeholder="contoh: ing lah" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msbSave()"></label>
-    <div class="status" style="line-height:1.5">Pisah spasi/koma, huruf a–z, maks. 8 ban per sisi.</div>
-    <div style="display:flex;gap:8px"><button onclick="msbSave()" style="flex:1"><span class="ms">check</span> Simpan</button><button onclick="msbClose()">Batal</button></div>
-  </div>
-</div>
 <div id="msModal" class="scrim" style="display:none;z-index:27">
   <div class="modal md" style="overflow-y:auto">
     <div class="mhead"><b class="mtitle" id="msTitle">Simpan Match</b><button class="sm sq" onclick="msTryClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
@@ -409,12 +409,16 @@
     <div class="msf"><span>Giliran Pertama</span><div class="seg" id="msFirst" style="display:flex"></div></div>
     <label class="msf">Deskripsi (Opsional)<textarea id="msDesc" rows="3" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
     <label class="msf">Kode Replay (Opsional)<input id="msReplay" type="text" placeholder="Tempel kode replay dari game" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msSubmit()"></label>
+    <div class="ms-edit-bans" id="msEditBans" hidden>
+      <label class="msf">Ban Kamu<input id="msBanMe" type="text" autocomplete="off" spellcheck="false" placeholder="Pisahkan dengan spasi atau koma"></label>
+      <label class="msf">Ban Lawan<input id="msBanOpp" type="text" autocomplete="off" spellcheck="false" placeholder="Pisahkan dengan spasi atau koma"></label>
+    </div>
     <div id="msReview"></div>
     <div class="row ms-save-actions"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Simpan ke Inbox</button><button onclick="msSubmit()" class="ms-save-primary" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
 <div id="inboxModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)inboxClose()">
-  <div class="modal xl" data-hdr="1">
+  <div class="modal md" data-hdr="1">
     <div class="mhead mhd"><b class="mtitle">Inbox</b><button type="button" class="sm sq" onclick="inboxClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="seg inbox-tabs" aria-label="Kategori Inbox">
       <button class="dbt" data-inbox="words" onclick="inboxOpen('words')">Kata</button>
@@ -473,6 +477,7 @@
     <div class="status" id="banHint" style="line-height:1.5"></div></div>
     <div id="banActsBan" class="bulk-action-row"><button type="button" onclick="banScan()" id="banScanBtn" aria-label="Scan Ban"><span class="ms">document_scanner</span></button><button type="button" onclick="banArea()" id="banAreaBtn" aria-label="Pilih Area Ban"><span class="ms">crop_free</span></button><button type="button" onclick="banApplyDef()" aria-label="Pakai Ban Default" data-tip="Pakai ban default sebagai ban kamu"><span class="ms">history</span></button><button type="button" class="bulk-danger" onclick="banClearMenu(event)">Kosongkan<span class="ms">expand_more</span></button></div>
     <div id="banActsDef" class="bulk-action-row" style="display:none"><button type="button" class="bulk-danger" onclick="banClearDef()">Kosongkan</button></div>
+    <div id="banActsLab" class="bulk-action-row" hidden><span id="banLabCount" class="bulk-selection-count"></span><button type="button" class="bt-seen" onclick="banLabUse()"><span class="ms" aria-hidden="true">check</span>Pakai</button><button type="button" onclick="banLabClear()">Batal</button></div>
   </div>
 </div>
 <div id="blModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeBl()">
@@ -522,7 +527,7 @@
       <label>Urutan<select class="num" id="noteOrder" onchange="renderNotes()"><option value="new">Terbaru</option><option value="old">Tertua</option></select></label>
     </div></details></div>
     <div id="notesList" class="notelist"></div>
-    <div class="notefoot bulk-action-row"><button type="button" id="notesPinSelected" onclick="notePinSelected()" style="display:none"><span class="ms">push_pin</span> Pin Terpilih</button><button type="button" id="notesClearDone" onclick="noteClearDone()" class="bulk-danger" style="display:none"><span class="ms">delete_sweep</span> Hapus yang Selesai</button></div>
+    <div class="notefoot bulk-action-row"><button type="button" id="notesPinSelected" onclick="notePinSelected()" style="display:none"><span class="ms">push_pin</span> Pin <span id="notePinCount" class="note-count"></span></button><button type="button" id="notesClearDone" onclick="noteDeleteBatch()" class="bulk-danger" style="display:none"><span class="ms">delete_sweep</span><span id="noteDeleteLabel">Hapus yang Selesai</span><span id="noteDeleteCount" class="note-count" hidden></span></button></div>
   </div>
 </div>
 <div id="cmdModal" class="scrim cmdscrim" style="display:none;z-index:34" onclick="if(event.target===this)closeCmd()">
