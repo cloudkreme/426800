@@ -402,20 +402,23 @@
   </div>
 </div>
 <div id="msModal" class="scrim" style="display:none;z-index:27">
-  <div class="modal md" style="overflow-y:auto">
-    <div class="mhead"><b class="mtitle" id="msTitle">Simpan Match</b><button class="sm sq" onclick="msTryClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="status" id="msInfo" style="line-height:1.5"></div>
-    <div style="display:flex;gap:8px;align-items:flex-end"><label class="msf" style="flex:1;min-width:0;position:relative">Lawan<input id="msOpp" type="text" placeholder="Username lawan" autocomplete="off" spellcheck="false" oninput="msOppInput(event)" onkeydown="msOppKey(event)"><div id="msSug" class="mssgl"></div></label><div class="msf" style="flex:none;width:150px"><span>Mode</span><button type="button" class="msdd" id="msModeBtn" style="height:40px" onclick="msModeMenu(event)"></button></div></div>
+  <div class="modal md ms-save-dialog" role="dialog" aria-modal="true" aria-labelledby="msTitle">
+    <div class="mhead"><b class="mtitle" id="msTitle">Simpan Game?</b><button type="button" class="sm sq" onclick="msTryClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="ms-save-body" id="msSaveBody">
+      <div class="ms-save-fields">
+    <div class="ms-save-pair"><div class="msf ms-opponent"><label for="msOpp">Lawan</label><input id="msOpp" type="text" placeholder="Username lawan" autocomplete="off" spellcheck="false" oninput="msOppInput(event)" onkeydown="msOppKey(event)"><div id="msSug" class="mssgl"></div></div><div class="msf"><span>Mode</span><button type="button" class="msdd" id="msModeBtn" onclick="msModeMenu(event)"></button></div></div>
     <div class="msf"><span>Status</span><div class="seg" id="msRes" style="display:flex"></div></div>
     <div class="msf"><span>Giliran Pertama</span><div class="seg" id="msFirst" style="display:flex"></div></div>
-    <label class="msf">Deskripsi (Opsional)<textarea id="msDesc" rows="3" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
+    <label class="msf">Deskripsi (Opsional)<textarea id="msDesc" rows="2" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
     <label class="msf">Kode Replay (Opsional)<input id="msReplay" type="text" placeholder="Tempel kode replay dari game" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msSubmit()"></label>
     <div class="ms-edit-bans" id="msEditBans" hidden>
       <label class="msf">Ban Kamu<input id="msBanMe" type="text" autocomplete="off" spellcheck="false" placeholder="Pisahkan dengan spasi atau koma"></label>
       <label class="msf">Ban Lawan<input id="msBanOpp" type="text" autocomplete="off" spellcheck="false" placeholder="Pisahkan dengan spasi atau koma"></label>
     </div>
-    <div id="msReview"></div>
-    <div class="row ms-save-actions"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Simpan ke Inbox</button><button onclick="msSubmit()" class="ms-save-primary" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
+      </div>
+      <div id="msReview"></div>
+    </div>
+    <div class="bulk-action-row ms-save-actions"><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Inbox</button><button type="button" onclick="msSubmit()" class="bt-seen"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
 <div id="inboxModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)inboxClose()">
@@ -443,26 +446,25 @@
     </div>
     </details>
     <details class="oodSection" id="oodTrapSection"><summary id="oodTrapTitle">Trap Baru</summary>
-    <div id="oodTrapPane" style="display:flex;flex-direction:column;gap:12px">
-      <div class="status" style="line-height:1.45">Trap yang terscan di match ini dan belum ada di preset aktif. Pilih tujuan preset/grup, tandai valid, atau masukkan ke blacklist.</div>
+    <div id="oodTrapPane">
       <div class="ooddst">
         <label>Preset<select id="oodPre" class="num" onchange="oodSetPre(this.value)"></select></label>
         <label>Grup<select id="oodGrp" class="num gcol" onchange="oodSetGrp(this.value)"></select></label>
       </div>
       <div id="oodTrapFilters"></div>
-      <div class="status" id="oodTrapSelInfo"></div>
-      <label class="ood-sort">Urutan Trap
+      <div class="ood-trap-toolbar"><div class="status" id="oodTrapSelInfo" aria-live="polite"></div>
+      <label class="ood-sort">Urutan
         <select class="num" id="oodTrapSort" onchange="oodSort(this.value)">
           <option value="ratio">Rasio</option><option value="solve">Solve</option><option value="trigger">Trigger</option>
         </select>
-      </label>
+      </label></div>
       <div class="atw"><table class="bltab ood-trap-table"><thead><tr><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th><th>Awalan</th><th>Solve</th><th>Trigger</th><th>Rasio</th><th>Status</th></tr></thead><tbody id="oodTrapList"></tbody></table></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin untuk Bot</button>
+      <div class="bulk-action-row ood-trap-actions">
+        <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin ke Bot</button>
         <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>
         <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled><span class="ms">block</span> Blacklist</button>
-        <button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" disabled>Tambah ke Grup</button>
       </div>
+      <div class="bulk-action-row ood-trap-actions"><button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" disabled>Tambah ke Grup</button></div>
     </div>
     </details>
     <details class="oodSection" id="oodResearchSection"><summary>Inventory Solve</summary><div>

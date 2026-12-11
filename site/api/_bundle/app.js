@@ -460,8 +460,7 @@ function msOpenSave(id, reset = false, inbox = null) {
   MSEDIT = id || ''; const m = inbox?.match || (id ? MATCHES.find(x => x.id === id) : null);
   $('msSkipSave').hidden = !!(id || inbox || (!reset && !matchInProgress()));
   $('msSaveInbox').hidden = !!(id || inbox);
-  $('msTitle').textContent = id ? 'Ubah Match' : inbox ? 'Tinjau Match Inbox' : 'Simpan game?';
-  $('msInfo').textContent = '';
+  $('msTitle').textContent = id ? 'Ubah Match' : inbox ? 'Tinjau Match Inbox' : 'Simpan Game?';
   $('msBanMe').value = (m?.bans?.me || []).join(' ');
   $('msBanOpp').value = (m?.bans?.opp || []).join(' ');
   $('msOpp').value = m ? msOppNorm(m.opp) : msOppNorm(AD.player); $('msDesc').value = m ? m.desc : (AD.note || []).join('\n'); $('msReplay').value = m ? m.replay : ''; MSRES = m ? m.res : ''; MSFIRST = m ? (m.first || '') : (AD.first || ''); MSMODE = m ? ((m.gm || 'ranked') === 'ranked' ? (msRl(m) ? 'ranked' + msRl(m) : 'ranked') : m.gm) : (msRank() === 'ranked' ? 'ranked' + LEN : msRank()); msResRender(); msFirstRender(); msModeRender(); MSSNAP = msSnap();
@@ -469,7 +468,10 @@ function msOpenSave(id, reset = false, inbox = null) {
     $('msReview').append($('oodReview'));
     oodPrepare(inbox ? inbox.words : oodPending(), inbox ? inbox.traps : trapPending(), inbox ? inbox.research : matchResearch());
   }
-  $('msModal').style.display = 'flex'; msSug(); setTimeout(() => $('msOpp').focus(), 30);
+  $('msModal').style.display = 'flex';
+  $('msSaveBody').scrollTop = 0;
+  msSug();
+  setTimeout(() => $('msOpp').focus({ preventScroll: true }), 30);
 }
 // saran nama lawan: muncul di bawah kolom seiring mengetik, diurutkan dari yang paling sering dilawan, lengkap dengan jumlah match
 function msNames() { const c = new Map(); MATCHES.forEach((m, i) => { const n = msOppNorm(m.opp); if (!n) return; const e = c.get(n) || { n, c: 0, i }; e.c++; c.set(n, e); }); return [...c.values()].sort((a, b) => b.c - a.c || a.i - b.i); }
@@ -4884,7 +4886,7 @@ function oodRender() {
     $('oodTrapBlBtn').disabled = !n;
     const copy = $('oodTrapCopyBtn'), pages = Math.ceil((n || ts.length) / OOD_TRAP_BATCH);
     copy.disabled = !ts.length;
-    copy.innerHTML = '<span class="ms">content_copy</span> Salin untuk Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
+    copy.innerHTML = '<span class="ms">content_copy</span> Salin ke Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
     $('oodTrapSort').value = OOD_UI.sort;
     $('oodTrapList').innerHTML = ts.map(({ t, tot, ec, botStatus }) => {
       const gi = p.groups.findIndex(group => group.suffixes.includes(t)), group = p.groups[gi];

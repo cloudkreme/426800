@@ -104,6 +104,7 @@ Periksa perilaku dan contoh perintah di [app.js](../site/api/_bundle/app.js) dan
 - Di Unduh, tab Aplikasi dan Userscript menampilkan versi terbaru beserta riwayatnya. Nomor versi memakai putih redup.
 - Search dan pemicu Filter Arsip tetap terlihat ketika daftar digulir. Isi filter menimpa daftar. Sisakan padding kanan pada kolom Status.
 - Di profil lawan, Ban, Rekomendasi, Andalan, dan Pembunuh memakai satu panel. Isi tab menempel pada tab bar tanpa padding dari panel luar. Rekomendasi Ban masuk ke Rekomendasi. Search dan tabel Riwayat Match memenuhi lebar panel.
-- Footer Simpan dan Ubah Match memakai baris aksi selebar popup dengan divider netral. Tombol Inbox hanya muncul untuk match baru dan Reset Saja hanya muncul saat alur dibuka dari reset.
+- Simpan dan Ubah Match memakai header serta footer selebar popup. Formulir dan akordeon tinjauan berada dalam satu area gulir. Footer memakai divider netral, dengan aksi Tutup di header, Inbox untuk match baru, dan Reset Saja ketika ada match aktif untuk direset.
+- Di Trap Baru, pilihan preset dan grup berada di atas tabel. Jumlah pilihan dan urutan berada dalam satu baris kontrol. Salin ke Bot, Valid, dan Blacklist berbagi baris aksi, lalu Tambah ke Grup mengisi baris tersendiri.
 - Filter Trap memakai area filter overlay, opsi grup ringkas di layar kecil, dan footer aksi rata tepi. Pada Eksperimen Ban, panah sortir berada di kiri label, tombol tambah persegi, dan kolom Mix memiliki ruang sebelum kolom aksi.
 - Pilihan Valid dan Invalid dari hasil Cek Trap dapat digabung. Teks status diberi warna tanpa kotak dan tombol kategori hanya mengubah centangan di kategorinya sendiri.

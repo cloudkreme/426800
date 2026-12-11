@@ -1504,7 +1504,6 @@ details.nr .w{margin-top:6px}
 .wdl2.sc{text-transform:none;letter-spacing:0;font-size:12px}.wdl2.sc span{opacity:.6;font-weight:400}
 .wdtw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;white-space:normal}
 
-#msInfo:empty{display:none}
 #msFirst .dbt{flex:1;justify-content:center;white-space:nowrap}
 
 /* ===== blok posisi: tingkat Adaptif mengikuti penekanan di hasil pencarian (border 1px seragam; Habis & Sisa 1 diberi drop shadow halus) ===== */
@@ -2219,8 +2218,7 @@ td.tact{height:1px}
 #oddsTabs .dbt:last-child{border-right:0}
 
 #setModal #updRow{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding-inline:12px}
-#setModal #updRow .ms,.ms-save-primary .ms{margin:0}
-.ms-save-primary{display:inline-flex;align-items:center;gap:8px}
+#setModal #updRow .ms{margin:0}
 #desktopUpdateModal .mhead>button{width:46px;flex:none;padding:0}
 #msprModal>.modal{gap:0;padding-top:0!important}
 #msprModal .ms-profile-head>button{width:46px;padding:0}
@@ -2832,7 +2830,8 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .settings-content .kb-source-with-options>.kbchk,.settings-content .kb-source-detail>.kbchk{--choice-size:40px;position:relative;min-height:40px}
 .settings-content :is(.kb-source-with-options,.kb-source-detail)>.kbchk>input{width:40px;height:40px;margin:0;border:0;border-right:1px solid var(--line);border-radius:0}
 #side #grpList .grp .hd .nm,#side #grpList .grp .sr>.sn{padding-left:6px;margin-left:0}
-#banBody .ban-inputs th{padding-block:7px}
+#banBody .ban-inputs th{padding-block:0}
+#banBody .banh{min-height:36px;padding-block:4px}
 #banBody .labt th.c:nth-last-child(2),#banBody .labt td.c:nth-last-child(2){padding-right:14px}
 #banBody .labt col:last-child,#banBody .labt :is(th,td).x{width:42px}
 #banBody .labt .msx2.pick{width:42px;height:42px;min-height:42px;box-sizing:border-box}
@@ -2850,9 +2849,39 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #msprBody .mspm>.msbt{margin:0;padding:10px 14px}
 #msprBody .mspm .msfil input{width:100%;min-height:38px}
 #msprBody .mspm .mslt{width:100%}
-#msModal .ms-save-actions{margin:0 -16px -16px;display:flex;gap:0;border:0;border-top:1px solid var(--line);border-radius:0}
-#msModal .ms-save-actions>button:not([hidden]){flex:1;min-height:42px;border:0;border-radius:0;background:transparent}
-#msModal .ms-save-actions>button:not([hidden])~button:not([hidden]){border-left:1px solid var(--line)}
+#msModal .ms-save-dialog{width:min(100%,560px);max-height:min(90dvh,calc(100dvh - 32px));padding:0;gap:0;overflow:hidden}
+.ms-save-dialog>.mhead{flex:none;min-height:44px;align-items:stretch;margin:0;padding:0;border-bottom:1px solid var(--line)}
+.ms-save-dialog>.mhead>.mtitle{align-self:center;padding-inline-start:16px}
+.ms-save-dialog>.mhead>button.sq{flex:0 0 44px;width:44px;height:auto;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
+.ms-save-body{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.ms-save-fields{display:grid;gap:12px;padding:14px 16px 16px}
+.ms-save-pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.ms-save-pair>.msf{min-width:0}
+.ms-opponent{position:relative}
+.ms-save-fields :is(input,.msdd){min-width:0;min-height:36px;height:36px;box-sizing:border-box}
+.ms-save-fields textarea{resize:vertical}
+.ms-save-fields .seg{width:100%}
+.ms-save-fields .seg>button{flex:1;min-width:0}
+.ms-save-actions>button:not([hidden]){border-left:0}
+.ms-save-actions>button:not([hidden])~button:not([hidden]){border-left:1px solid var(--line)}
+#msReview:not(:empty){border-top:1px solid var(--line)}
+#msReview .oodSection{margin:0;border:0;border-radius:0}
+#msReview .oodSection+.oodSection{border-top:1px solid var(--line)}
+#msReview .oodSection>summary{min-height:42px;padding:12px 16px}
+#oodTrapPane{display:grid;gap:0;padding:0}
+#oodTrapPane>.ooddst{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 16px 8px}
+#oodTrapFilters:not(:empty){padding-inline:16px}
+.ood-trap-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:8px 16px}
+.ood-trap-toolbar .ood-sort{margin:0}
+.ood-trap-toolbar select{min-width:92px;font-size:var(--fs-s)}
+#oodTrapPane>.atw{border-inline:0;border-radius:0}
+#oodTrapPane .ood-trap-table{min-width:330px}
+#oodTrapPane .ood-trap-table :is(th,td){padding-inline:6px}
+#oodTrapPane .ood-trap-table :is(th,td).sel{padding:0}
+#oodTrapPane .ood-trap-table td:last-child{white-space:normal}
+#oodTrapPane .oodst{display:inline-block;max-width:100%;white-space:normal}
+#oodTrapPane #oodTrapAddBtn{width:100%;margin:0;border:0}
+#oodTrapPane .ood-trap-actions button{border-top:0;border-bottom:0;border-right:0}
 .situation-cell{padding-inline:10px;flex-wrap:wrap;column-gap:5px;row-gap:2px}
 @media(max-width:690px){
   .modal.settings-hub{--settings-action-width:44px;height:auto;max-height:min(92dvh,calc(100dvh - 24px))}
