@@ -2691,7 +2691,7 @@ header .top>#btnPalette .ms{margin:0}
 #cardInfoPreviewBody .card-preview-head>button{border-left-color:var(--preview-line)}
 .w.g .tails.wr + .tails.wr,.w.g .tails.wr + .tails.wr.situation-table{border-color:color-mix(in srgb,var(--gc) 55%,var(--line))}
 .w .situation-solve .situation-value{color:var(--situation-solve)}
-.w .trap-new .dpic{color:var(--ok)}
+.w .tails.wr.dp.trap-new .dpic{color:var(--ok)}
 #brOn[hidden]{display:none}
 #brAreas .br-area-tabs{margin-top:0}
 #oddsTabs>.dbt+.dbt{border-left:1px solid var(--line);border-right:0}

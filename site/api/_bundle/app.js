@@ -1982,13 +1982,13 @@ function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awal
   return h;
 }
 function infoLine(html) { return '<div class="tails wr btm"><div class="tin">' + html + '</div></div>'; }
-function situationTable(solve, hit, counter, suffix) {
+function situationTable(solve, hit, counter, suffix, target) {
   const opacity = value => (.46 + .54 * Math.max(0, Math.min(1, Number(value) || 0))).toFixed(2);
   const remaining = solve === '–' ? Infinity : Number(solve.split('/')[0]);
   const solveOpacity = opacity(1 - remaining / 6);
   return `<div class="tails wr btm situation-table" aria-label="Baca Situasi">
     <span class="situation-cell situation-solve" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · Sisa / total jawaban' : 'Sisa / total jawaban'}"><span>Solve</span><b class="situation-value">${solve}</b></span>
-    <span class="situation-cell situation-hit" style="--severity-opacity:${opacity(hit)}" title="Peluang kena trap: ${pc(hit)}"><span>Kena</span><span aria-label="${pc(hit)}">${sigSvg(lvl5(hit))}</span></span>
+    <span class="situation-cell situation-hit" title="${target ? 'Target trap: ' + esc(target) + ' · ' + TIER_NAME[tier(endCount(target), Math.max(0, solvesLeft(target)))] : target === null ? 'Tidak ada target trap' : 'Peluang kena trap: ' + pc(hit)}"><span>${target ? esc(target) : target === null ? '–' : 'Kena'}</span>${target ? strength(endCount(target), Math.max(0, solvesLeft(target)), startCount(target)) : target === null ? '' : sigSvg(lvl5(hit))}</span>
     <span class="situation-cell situation-counter" style="--severity-opacity:${opacity(counter)}" title="Peluang dibalik: ${pc(counter)}"><span>Dibalik</span><span aria-label="${pc(counter)}">${sigSvg(lvl5(counter))}</span></span>
   </div>`;
 }
@@ -1996,9 +1996,11 @@ function renderAnswerInfo(ts, key, word) {
   if (key === 'def') return dpills(ts);
   if (key === 'new') return npills(ts);
   if (key !== 'sum') return '';
-  const suffix = [...(ts.tails || [])].filter(t => t.ok && word.endsWith(t.t)).sort((a, b) => b.p - a.p)[0]?.t;
+  const tails = (ts.tails || []).filter(t => t.ok && word.endsWith(t.t)).sort((a, b) => b.p - a.p);
+  const target = tails.find(t => t.trap && t.p > 0)?.t ?? null;
+  const suffix = target || tails[0]?.t;
   const solve = suffix ? Math.max(0, solvesLeft(suffix)) + '/' + startCount(suffix) : '–';
-  return situationTable(solve, ts.pAny, ts.pBack, suffix);
+  return situationTable(solve, ts.pAny, ts.pBack, suffix, target);
 }
 function closeCardInfoPreview() { $('cardInfoPreview').hidden = true; }
 function showCardInfoPreview(section) {
@@ -2009,7 +2011,7 @@ function showCardInfoPreview(section) {
     `<i class="tp" style="--gc:${color}">${word}${signal ? sigSvg(level) : ''}</i>`).join('');
   const sampleRow = (icon, items, isNew = false) => `<div class="tails wr btm dp${isNew ? ' trap-new' : ''}"><span class="ms dpic" aria-hidden="true">${icon}</span><div class="tin">${chips(items, isNew)}</div></div>`;
   const samples = {
-    sum: situationTable('3/5', .7, .35),
+    sum: situationTable('3/5', .7, .35, 'nya', 'nya'),
     def: sampleRow('repeat', [['kannya','#ff4769'],['nnya','#ff9f43'],['nya','#ffcc44']]),
     new: sampleRow('add_circle', [['akannya','#4ade80',4],['annya','#ffcc44',3],['ya','#fb7185',2]])
   };
