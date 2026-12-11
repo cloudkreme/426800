@@ -3543,7 +3543,7 @@ function cleanRender() {
   $('clnStats').textContent = `${vis.length.toLocaleString('id-ID')} trap cocok · ${sel.length.toLocaleString('id-ID')} dipilih`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
-      <b>${r.s}</b><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select><span class="bd cr cln-col-e">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw cln-col-r"><span class="rbar">${discSignal(r.r, mlog)}</span><span class="rv">${fmtR(r.r)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
+      <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}</span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}${g.name ? ' ' + esc(g.name) : ''}</option>`).join('')}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw cln-col-r"><span class="rbar">${discSignal(r.r, mlog)}</span><span class="rv">${fmtR(r.r)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
   cleanFitDet();
   $('clnList').scrollTop = sc;
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
@@ -5321,7 +5321,12 @@ function ctRender() {
 }
 function ctToggle(w, on) { on ? CT.sel.add(w) : CT.sel.delete(w); ctRender(); }
 function ctCategory(spawn) {
-  CT.sel = new Set(CT.items.filter(x => x.spawn === spawn && ctAvailable(x)).map(x => x.w));
+  const words = CT.items.filter(x => x.spawn === spawn && ctAvailable(x)).map(x => x.w);
+  const remove = words.every(word => CT.sel.has(word));
+  for (const word of words) {
+    if (remove) CT.sel.delete(word);
+    else CT.sel.add(word);
+  }
   ctRender();
 }
 function ctAll(on) { CT.sel = new Set(on ? CT.items.filter(ctAvailable).map(x => x.w) : []); ctRender(); }

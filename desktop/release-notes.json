@@ -1,6 +1,4 @@
 [
-  "Pengaturan memakai pencarian di footer, satu judul per bagian di layar kecil, dan scrollbar di atas konten.",
-  "Sumber Kata, Bridge, impor dan ekspor, serta popup tambah kata dan trap mengikuti tata letak panel lain.",
-  "Cek Trap dapat menyimpan hasil Valid ke Valid dan hasil Invalid ke Blacklist dalam satu langkah.",
-  "Filter Trap, riwayat match, panel Ban, dan kartu pratinjau disesuaikan untuk layar kecil."
+  "Pilihan grup di Filter Trap mengikuti tampilan ringkas Eksplor Trap.",
+  "Tombol kategori hasil Cek Trap mengubah centangan kategorinya tanpa menghapus pilihan kategori lain."
 ]

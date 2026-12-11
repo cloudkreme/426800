@@ -2829,3 +2829,11 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .game-acc-head .choice-chevron .ms,#settingsLogout .ms,#settingsMobileActions .ms,.kb-source-gear .ms{display:inline-block;width:18px;overflow:hidden;white-space:nowrap}
 .settings-content .kb-source-with-options>.kbchk,.settings-content .kb-source-detail>.kbchk{--choice-size:40px;position:relative;min-height:40px}
 .settings-content :is(.kb-source-with-options,.kb-source-detail)>.kbchk>input{width:40px;height:40px;margin:0;border:0;border-right:1px solid var(--line);border-radius:0}
+
+#cleanModal .clean-group{position:relative;min-width:0}
+#cleanModal .clean-group-number{display:none}
+@media(max-width:690px){
+  #cleanModal .clean-group select.cgs{color:transparent;padding-inline:0}
+  #cleanModal .clean-group select.cgs option{color:var(--text);background:var(--bg)}
+  #cleanModal .clean-group-number{display:block;position:absolute;inset:0 13px 0 0;display:grid;place-items:center;color:var(--gc);font-size:var(--fs-xs);pointer-events:none;z-index:1}
+}
