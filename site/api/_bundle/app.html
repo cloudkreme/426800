@@ -405,7 +405,9 @@
   <div class="modal md ms-save-dialog" role="dialog" aria-modal="true" aria-labelledby="msTitle">
     <div class="mhead"><b class="mtitle" id="msTitle">Simpan Game?</b><button type="button" class="sm sq" onclick="msTryClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="ms-save-body" id="msSaveBody">
-      <div class="ms-save-fields">
+      <details class="oodSection" id="msDetails" name="match-review" open>
+        <summary>Detail Match</summary>
+        <div class="ms-save-fields">
     <div class="ms-save-pair"><div class="msf ms-opponent"><label for="msOpp">Lawan</label><input id="msOpp" type="text" placeholder="Username lawan" autocomplete="off" spellcheck="false" oninput="msOppInput(event)" onkeydown="msOppKey(event)"><div id="msSug" class="mssgl"></div></div><div class="msf"><span>Mode</span><button type="button" class="msdd" id="msModeBtn" onclick="msModeMenu(event)"></button></div></div>
     <div class="msf"><span>Status</span><div class="seg" id="msRes" style="display:flex"></div></div>
     <div class="msf"><span>Giliran Pertama</span><div class="seg" id="msFirst" style="display:flex"></div></div>
@@ -415,7 +417,8 @@
       <label class="msf">Ban Kamu<input id="msBanMe" type="text" autocomplete="off" spellcheck="false" placeholder="Pisahkan dengan spasi atau koma"></label>
       <label class="msf">Ban Lawan<input id="msBanOpp" type="text" autocomplete="off" spellcheck="false" placeholder="Pisahkan dengan spasi atau koma"></label>
     </div>
-      </div>
+        </div>
+      </details>
       <div id="msReview"></div>
     </div>
     <div class="bulk-action-row ms-save-actions"><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Inbox</button><button type="button" onclick="msSubmit()" class="bt-seen"><span class="ms">save</span> Simpan</button></div>
@@ -434,23 +437,18 @@
   </div>
 </div>
 <div id="oodReviewHome" hidden><div id="oodReview">
-    <details class="oodSection" id="oodWordSection"><summary id="oodWordTitle">Kata Baru</summary>
-    <div id="oodWordPane" style="display:flex;flex-direction:column;gap:12px">
-      <div class="status" style="line-height:1.45">Kata di luar kamus yang terdeteksi OCR di match ini. Centang yang ingin ditambahkan ke kamus.</div>
+    <details class="oodSection" id="oodWordSection" name="match-review"><summary id="oodWordTitle">Kata Baru</summary>
+    <div id="oodWordPane">
       <div class="oodbar"><button type="button" class="oodtog" id="oodTogBtn" onclick="oodToggleAll()">Hapus pilihan</button><span id="oodSelInfo" class="status"></span></div>
       <div id="oodList" class="oodlist"></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button type="button" id="oodCopyBtn" onclick="oodCopyBot()" title="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin untuk Bot</button>
-        <button type="button" id="oodAddBtn" onclick="oodAddSelected()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">add</span> Tambah Semua</button>
+      <div class="bulk-action-row">
+        <button type="button" id="oodCopyBtn" onclick="oodCopyBot()" title="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin ke Bot</button>
+        <button type="button" id="oodAddBtn" class="bt-seen" onclick="oodAddSelected()"><span class="ms">add</span> Tambah Semua</button>
       </div>
     </div>
     </details>
-    <details class="oodSection" id="oodTrapSection"><summary id="oodTrapTitle">Trap Baru</summary>
+    <details class="oodSection" id="oodTrapSection" name="match-review"><summary id="oodTrapTitle">Trap Baru</summary>
     <div id="oodTrapPane">
-      <div class="ooddst">
-        <label>Preset<select id="oodPre" class="num" onchange="oodSetPre(this.value)"></select></label>
-        <label>Grup<select id="oodGrp" class="num gcol" onchange="oodSetGrp(this.value)"></select></label>
-      </div>
       <div id="oodTrapFilters"></div>
       <div class="ood-trap-toolbar"><div class="status" id="oodTrapSelInfo" aria-live="polite"></div>
       <label class="ood-sort">Urutan
@@ -464,12 +462,16 @@
         <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>
         <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled><span class="ms">block</span> Blacklist</button>
       </div>
-      <div class="bulk-action-row ood-trap-actions"><button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" disabled>Tambah ke Grup</button></div>
+      <div class="bulk-action-row ood-trap-actions ooddst">
+        <label><span>Preset</span><select id="oodPre" class="num" onchange="oodSetPre(this.value)"></select></label>
+        <label><span>Grup</span><select id="oodGrp" class="num gcol" onchange="oodSetGrp(this.value)"></select></label>
+        <button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" disabled>Tambah ke Grup</button>
+      </div>
     </div>
     </details>
-    <details class="oodSection" id="oodResearchSection"><summary>Inventory Solve</summary><div>
+    <details class="oodSection" id="oodResearchSection" name="match-review"><summary>Inventory Solve</summary><div class="ood-research">
       <div class="status">Awalan dengan maksimal 2 solve saat pertama kali dipindai.</div>
-      <div id="oodResearchList" class="oodlist"></div>
+      <table class="bltab ood-research-table"><thead><tr><th class="sel"></th><th scope="col">Awalan</th><th scope="col">Solve Awal</th></tr></thead><tbody id="oodResearchList"></tbody></table>
     </div></details>
 </div></div>
 <div id="banModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeBan()">

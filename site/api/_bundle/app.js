@@ -468,6 +468,7 @@ function msOpenSave(id, reset = false, inbox = null) {
     $('msReview').append($('oodReview'));
     oodPrepare(inbox ? inbox.words : oodPending(), inbox ? inbox.traps : trapPending(), inbox ? inbox.research : matchResearch());
   }
+  $('msDetails').open = true;
   $('msModal').style.display = 'flex';
   $('msSaveBody').scrollTop = 0;
   msSug();
@@ -4771,9 +4772,9 @@ function oodTrapToggle(t) {
 const OOD_TRAP_BATCH = 5;
 const trapFields = [['tot', 'Solve'], ['ec', 'Trigger'], ['ratio', 'Rasio']];
 function trapFilterMarkup(prefix) {
-  return '<details class="oodfilters"><summary>Filter Trap</summary><div class="oodfilterlen">' +
-    Array.from({ length: 7 }, (_, i) => i + 1).map(len => `<label><input type="checkbox" onchange="${prefix}FilterLength(${len},this.checked)">${len}` + '</label>').join('') +
-    '</div><div class="oodfilterlimits">' + trapFields.map(([key, label]) => `<div><span>${label}</span><div class="rng"><label><input type="number" min="0" step="any" placeholder="Min" aria-label="Minimum ${label}" onchange="${prefix}FilterValue('${key}Min',this.value)"></label><label><input type="number" min="0" step="any" placeholder="Maks" aria-label="Maksimum ${label}" onchange="${prefix}FilterValue('${key}Max',this.value)"></label></div></div>`).join('') + '</div></details>';
+  return '<details class="oodfilters"><summary>Filter Trap</summary><div class="ood-filter-body"><div class="status">Jumlah Huruf</div><div class="oodfilterlen">' +
+    Array.from({ length: 7 }, (_, i) => i + 1).map(len => `<label><input type="checkbox" onchange="${prefix}FilterLength(${len},this.checked)"><span>${len}</span></label>`).join('') +
+    '</div><div class="oodfilterlimits">' + trapFields.map(([key, label]) => `<div><span>${label}</span><div class="rng"><label class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" oninput="${prefix}FilterValue('${key}Min',this.value)"></label><i aria-hidden="true"></i><label class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" oninput="${prefix}FilterValue('${key}Max',this.value)"></label></div></div>`).join('') + '</div></div></details>';
 }
 function trapMatchesFilters(item, filters) {
   if (filters.lengths.size && !filters.lengths.has(item.t.length)) return false;
@@ -4841,7 +4842,7 @@ function oodRender() {
   $('oodWordSection').hidden = !OOD_UI.words.length;
   $('oodTrapSection').hidden = !OOD_UI.traps.length;
   $('oodResearchSection').hidden = !OOD_UI.research.length;
-  $('oodResearchList').innerHTML = OOD_UI.research.map(([t, count]) => `<label class="oodit"><input type="checkbox" ${OOD_UI.researchSelected.has(t) ? 'checked' : ''} onchange="oodResearchToggle('${t}',this.checked)"><b>${t}</b><small>${count} solve awal</small></label>`).join('');
+  $('oodResearchList').innerHTML = OOD_UI.research.map(([t, count]) => `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${esc(t)}" ${OOD_UI.researchSelected.has(t) ? 'checked' : ''} onchange="oodResearchToggle('${esc(t)}',this.checked)"></td><td>${esc(t)}</td><td>${count}</td></tr>`).join('');
   $('oodWordTitle').textContent = 'Kata Baru (' + ws.length + ')';
   $('oodTrapTitle').textContent = 'Trap Baru (' + ts.length + ')';
   if (!ws.length) {
@@ -4856,13 +4857,13 @@ function oodRender() {
     $('oodSelInfo').textContent = `${sel.size}/${ws.length} dipilih`;
     $('oodList').innerHTML = ws.map(w => {
       const on = sel.has(w), n = (OOD[w] && OOD[w].n) || 1;
-      return `<label class="oodit${on ? ' on' : ''}"><input type="checkbox"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"><b>${esc(w)}</b>${n > 1 ? `<small>${n}× terscan</small>` : ''}</label>`;
+      return `<label class="choice-row ood-word-choice"><input type="checkbox"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"><span><b>${esc(w)}</b></span>${n > 1 ? `<small>${n}× terscan</small>` : ''}</label>`;
     }).join('');
     const ab = $('oodAddBtn');
     ab.disabled = !sel.size;
     ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
     const cb = $('oodCopyBtn'), list = sel.size ? ws.filter(w => sel.has(w)) : ws, tot = Math.ceil(list.length / 15);
-    cb.innerHTML = `<span class="ms">content_copy</span> Salin untuk Bot${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
+    cb.innerHTML = `<span class="ms">content_copy</span> Salin ke Bot${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
   }
   if (OOD_UI.traps.length) {
     const P = PRE[GM], p = oodPresetObj(), ps = $('oodPre'), gs = $('oodGrp'), all = ts.length && ts.every(x => OOD_UI.tsel.has(x.t));
@@ -7550,10 +7551,15 @@ function selOpen(sel) {
   const opts = [...sel.options].filter(o => !o.hidden), el = document.createElement('div'); el.className = 'selmenu' + (sel.id === 'discPreset' ? ' preset-select-menu' : '');
   el.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.selected ? 'on' : ''}${o.disabled ? ' dis' : ''}"${o.disabled ? ' disabled' : ''}${o.dataset.c ? ` style="--oc:${o.dataset.c}"` : ''}><span class="t">${o.dataset.grad === 'br' ? '<span style="color:#ff9f43">Brutal</span> <span style="color:var(--text)">&amp;</span> <span style="color:#ff5f7e">Ranked</span>' : esc(o.dataset.full || o.textContent)}</span>${o.dataset.hint ? `<span class="hn">${esc(o.dataset.hint)}</span>` : ''}<span class="ms ck">${o.selected ? 'check' : ''}</span></button>`).join('');
   document.body.appendChild(el);
-  const r = sel.getBoundingClientRect(), w = Math.max(r.width, 150); el.style.minWidth = w + 'px';
+  const r = sel.getBoundingClientRect(), review = sel.closest('#oodReview');
+  const dialog = review?.closest('.modal')?.getBoundingClientRect();
+  const left = dialog ? dialog.left + 8 : 8;
+  const right = dialog ? dialog.right - 14 : innerWidth - 8;
+  el.style.maxWidth = Math.max(0, right - left) + 'px';
+  el.style.minWidth = Math.min(Math.max(r.width, 150), right - left) + 'px';
   const h = el.offsetHeight, below = innerHeight - r.bottom - 12, above = r.top - 12, up = h > below && above > below, mh = Math.max(120, up ? above : below);
   el.style.maxHeight = mh + 'px'; const hh = Math.min(h, mh);
-  el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left)) + 'px'; el.style.top = (up ? r.top - hh - 4 : r.bottom + 4) + 'px';
+  el.style.left = Math.max(left, Math.min(right - el.offsetWidth, r.left)) + 'px'; el.style.top = (up ? r.top - hh - 4 : r.bottom + 4) + 'px';
   SELM = { sel, el, opts, idx: Math.max(0, opts.findIndex(o => o.selected)) }; selMark(SELM.idx);
 }
 document.addEventListener('mousedown', e => {
