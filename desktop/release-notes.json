@@ -1,3 +1,5 @@
 [
-  "Tampilan dan urutan Trap dikembalikan ke versi 1.1.22."
+  "Header pembaruan, Match, Profil Pemain, dan tombol Unduh mengikuti ukuran kontrol yang konsisten.",
+  "Menu Lainnya dan sidebar Setting memakai baris sampai tepi. Tab aktif ditandai garis bawah.",
+  "Strategi dan Bridge memakai sel centang setinggi baris. Contoh info Solve dan Rasio tampil di bagian yang bisa dilipat."
 ]

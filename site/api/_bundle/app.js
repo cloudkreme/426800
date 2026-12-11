@@ -384,18 +384,17 @@ function adMove(t, d) {      // geser di antara blok yang tampil terpisah (blok 
   const i = lay.indexOf(t), j = lay.indexOf(vis[vj]); [lay[i], lay[j]] = [lay[j], lay[i]]; adLaySave(lay);
 }
 let ADRAG = '';
-function cmpTable() {      // batas bawaan satu baris penuh, lalu tiap grup dan blok Adaptif dua kolom; klik nama kotak untuk membuka jatah tiap trap di dalamnya
-  const items = adLayout().filter(t => t[0] === 'g' || AD.on).map(t => { const k = t[0] === 'g' ? +t.slice(1) : 0; return { t, nm: t[0] === 'g' ? '#' + (k + 1) + ' ' + esc(GROUPS[k].name || 'Tanpa nama') : AD_NAME[t], col: t[0] === 'g' ? gcolor(k) : (t === 'a-1' ? AD0C : ADC), sf: t[0] === 'g' ? GROUPS[k].suffixes : adList().filter(s => 'a' + adGi(s) === t) }; });
-  const cell = it => it ? `<td><div class="cmpc"><button type="button" class="cmpn" style="color:${it.col}" onclick="cmpOpen('${it.t}')" title="Atur jatah tiap trap di kotak ini"><span class="ms">${CMPOPEN.has(it.t) ? 'expand_less' : 'expand_more'}</span>${it.nm}</button><div class="kin"><input class="num" type="number" min="0" placeholder="${CMP.def}" value="${CMP.lim[it.t] === undefined ? '' : CMP.lim[it.t]}" onchange="cmpLim('${it.t}',this.value)"><span>kata</span></div></div></td>` : '<td></td>';
-  const det = it => `<div class="cmpd" style="--c:${it.col}"><div class="cmpdh" style="color:${it.col}">${it.nm}: jatah tiap trap</div>${it.sf.length ? it.sf.map(s => `<div class="cmpc"><b>${esc(s)}</b><div class="kin"><input class="num" type="number" min="0" placeholder="${CMP.pdef || '∞'}" value="${CMP.tr[s] === undefined ? '' : CMP.tr[s]}" onchange="cmpTr('${esc(s)}',this.value)"><span>kata</span></div></div>`).join('') : '<div class="status">Belum ada trap.</div>'}</div>`;
-  let rows = ''; for (let i = 0; i < items.length; i += 2) { const pr = items.slice(i, i + 2); rows += `<tr>${cell(pr[0])}${cell(pr[1])}</tr>`; const op = pr.filter(x => CMPOPEN.has(x.t)); if (op.length) rows += `<tr><td colspan="2">${op.map(det).join('')}</td></tr>`; }
-  return `<table class="bltab mst cmpt"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tbody><tr><td colspan="2"><div class="cmpc"><div><b>Batas Bawaan</b><small>Jumlah kata yang tampil per blok. 0 = semua.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CMP.def}" onchange="cmpDef(this.value)"><span>kata</span></div></div></td></tr><tr><td colspan="2"><div class="cmpc"><div><b>Jatah Per Trap</b><small>Maks. kata per trap (jika grup >2 trap). 0 = semua. Klik kotak untuk atur.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CMP.pdef}" onchange="cmpPdef(this.value)"><span>kata</span></div></div></td></tr>${rows}</tbody></table>`;
+function cmpTable() {
+  const items = adLayout().filter(t => t[0] === 'g' || AD.on).map(t => { const k = t[0] === 'g' ? +t.slice(1) : 0; return { t, nm: t[0] === 'g' ? '#' + (k + 1) + ' ' + esc(GROUPS[k].name || 'Tanpa nama') : AD_NAME[t], col: t[0] === 'g' ? gcolor(k) : (t === 'a-1' ? AD0C : ADC) }; });
+  const cell = it => it ? `<td><div class="cmpc"><b style="color:${it.col}">${it.nm}</b><div class="kin"><input class="num" type="number" min="0" placeholder="${CMP.def}" value="${CMP.lim[it.t] === undefined ? '' : CMP.lim[it.t]}" onchange="cmpLim('${it.t}',this.value)"><span>kata</span></div></div></td>` : '<td></td>';
+  let rows = ''; for (let i = 0; i < items.length; i += 2) { const pr = items.slice(i, i + 2); rows += `<tr>${cell(pr[0])}${cell(pr[1])}</tr>`; }
+  return `<table class="bltab mst cmpt"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tbody><tr><td colspan="2"><div class="cmpc"><div><b>Batas Bawaan</b><small>Jumlah kata yang tampil per blok. 0 = semua.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CMP.def}" onchange="cmpDef(this.value)"><span>kata</span></div></div></td></tr><tr><td colspan="2"><div class="cmpc"><div><b>Jatah per Trap</b><small>Maks. kata per trap (jika grup >2 trap). 0 = semua.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CMP.pdef}" onchange="cmpPdef(this.value)"><span>kata</span></div></div></td></tr>${rows}</tbody></table>`;
 }
 function renderAds() {
   const b = $('adsBody'); if (!b) return;
   const inf = AD.inf !== false, sc = ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all';
   const toggle = (on, fn, title) => `<input type="checkbox" aria-label="${title}"${on ? ' checked' : ''} onchange="${fn}">`;
-  const head = (title, detail, on, fn, id) => `<div class="adsh2">${toggle(on, fn, title)}
+  const head = (title, detail, on, fn, id) => `<div class="adsh2 choice-row">${toggle(on, fn, title)}
     <div${id ? ` class="acct" onclick="accTog('${id}')"` : ''}><b>${title}</b><small>${detail}</small></div>
     ${id ? `<button class="choice-chevron" type="button" onclick="accTog('${id}')" aria-label="Rincian ${title}"><span class="ms chev">expand_more</span></button>` : ''}</div>`;
   const lay = adLayout();
@@ -414,7 +413,8 @@ function renderAds() {
       ['valid', 'Sertakan Trap Valid', 'Sertakan trap valid di luar grupmu.'],
       ['all', 'Semua Trap', 'Sertakan juga trap di luar grup yang belum divalidasi.']
     ], 'adSc(this.value)')}
-      <div class="adsub">
+      <div class="adolab">Opsi Lainnya</div>
+      <div class="adsub choice-table">
         ${head('Eliminasi Kata Terpakai', 'Tandai kata terpakai dari scan berurutan.', inf, 'adInfToggle()')}
         ${head('Peringatan Trap Balik', 'Pindahkan jawaban yang berisiko dibalas trap ke Trap Barusan / Trap Lain.', BNC, 'bncToggle()')}
       </div></div>` : ''}</section>
@@ -2536,22 +2536,27 @@ function openOdds() {
 }
 function closeOdds() { closeSettingsHub(); }
 function settingChoiceTable(name, selected, options, action, label = '') {
-  return `<div class="choice-table" role="group"${label ? ' aria-label="' + label + '"' : ''}>${label ? '<div class="choice-heading">' + label + '</div>' : ''}
+  return `<div class="choice-table" role="group"${label ? ' aria-label="' + label + '"' : ''}>
     ${options.map(([key, title, detail, sample]) => `<label class="choice-row">
       <input type="radio" name="${name}" value="${key}"${key === selected ? ' checked' : ''} onchange="${action}">
       <span><b>${title}</b><small>${detail}</small></span><span class="choice-sample" aria-hidden="true">${sample || ''}</span>
     </label>`).join('')}</div>`;
 }
-function infoRowTables(name, current, options, action) {
-  return current.map((key, i) => settingChoiceTable(name + '-' + i, key, options, action + '(' + i + ',this.value)', 'Baris ' + (i + 1))).join('');
+function infoRowTables(container, name, current, options, action) {
+  const previous = [...container.querySelectorAll('.info-row')];
+  container.innerHTML = current.map((key, i) => {
+    const open = previous.length ? previous[i]?.open : i === 0;
+    const label = 'Baris ' + (i + 1);
+    return `<details class="info-row"${open ? ' open' : ''}><summary class="choice-heading">${label}</summary>${settingChoiceTable(name + '-' + i, key, options, action + '(' + i + ',this.value)', label)}</details>`;
+  }).join('');
 }
 function renderView() {
   const off = CFG.strategy === 'off';
   $('stratBody').innerHTML = `<div class="kbox"><div><b>Batas Risiko</b><small>Jika lawan punya setidaknya sebanyak ini pilihan yang bisa menjebak balik, risikonya dianggap 100%.</small></div><div class="kin"><input class="num" type="number" min="1" value="${CFG.K}" onchange="setK(this.value)"><span>kata</span></div></div><div class="kbox"><div><b>Balasan Ekor Kuat</b><small>Maksimal jumlah balasan yang bisa menjebak balik agar akhiran masih dianggap kuat.</small></div><div class="kin"><input class="num" type="number" min="0" value="${STRB}" onchange="setStrB(this.value)"><span>kata</span></div></div>`;
   const trapOptions = [
     ['summary','Ringkasan Trap','Gabungkan indikator solve, jebakan, dan risiko.', infoSample('sum')],
-    ['pill','Solve','Jumlah jawaban yang masih tersisa.','<span class="rp rk-pill">3/5</span>'],
-    ['ratio','Rasio','Jumlah kata pemicu dibanding sisa solve.','<span class="rp rk-ratio">Kuat</span>'],
+    ['pill','Solve','Jumlah jawaban yang masih tersisa.',`<span class="rp rk-pill" style="--gc:${SOLVE_PAL[3]};--fl:60%">3/5</span>`],
+    ['ratio','Rasio','Jumlah kata pemicu dibanding sisa solve.',`<span class="rp rk-ratio" style="--gc:${SIG4[2]}">Kuat${sigSvg(3)}</span>`],
     ['trap','Trap','Peluang lawan kena trapmu.', dot5('target', DOT_TRAP, '', false, 3, .7)],
     ['cnt','Risiko','Peluang lawan bisa menjebak balik.', dot5('bolt', DOT_CNT, '', false, 2, .4)],
     ['spawn','Peluang Spawn','Awalan yang bisa muncul untuk lawan.', infoSample('spawn')],
@@ -2566,8 +2571,8 @@ function renderView() {
     none: 'Sembunyikan baris ini.'
   };
   const answerOptions = INFO_OPTS.map(([key, label]) => [key, label, answerDescriptions[key], infoSample(key)]);
-  $('infoBody').innerHTML = infoRowTables('answer', answerInfo, answerOptions, 'setInfo');
-  $('rshBody').innerHTML = infoRowTables('trap', trapInfo, trapOptions, 'setTrapInfo');
+  infoRowTables($('infoBody'), 'answer', answerInfo, answerOptions, 'setInfo');
+  infoRowTables($('rshBody'), 'trap', trapInfo, trapOptions, 'setTrapInfo');
   const SP = [['def', 'Utamakan Defensif', 'Hybrid paling atas, lalu kata yang paling aman dari balasan lawan.'], ['off', 'Utamakan Ofensif', 'Hybrid paling atas, lalu kata dengan combo 2 langkah / menjebak.']];
   $('stratPick').innerHTML = settingChoiceTable('strategy-choice', CFG.strategy, SP, 'setStrat(this.value)');
   const CM = [['ad', 'Adaptif saja', 'Incar trap Adaptif (sisa 0–3 solve). Awal game fokus bertahan.'], ['ad1', 'Adaptif + Grup #1', 'Incar trap Adaptif sekaligus trap di grup #1 sejak awal game.'], ['off', 'Mati', 'Sembunyikan strip combo 2 langkah.']];
@@ -4434,7 +4439,7 @@ function oodRender() {
     ab.disabled = !sel.size;
     ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
     const cb = $('oodCopyBtn'), list = sel.size ? ws.filter(w => sel.has(w)) : ws, tot = Math.ceil(list.length / 15);
-    cb.innerHTML = `<span class="ms">content_copy</span> Salin Untuk Bot${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
+    cb.innerHTML = `<span class="ms">content_copy</span> Salin untuk Bot${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
   }
   if (OOD_UI.traps.length) {
     const P = PRE[GM], p = oodPresetObj(), ps = $('oodPre'), gs = $('oodGrp'), all = ts.length && ts.every(x => OOD_UI.tsel.has(x.t));
@@ -4458,7 +4463,7 @@ function oodRender() {
     $('oodTrapBlBtn').disabled = !n;
     const copy = $('oodTrapCopyBtn'), pages = Math.ceil((n || ts.length) / OOD_TRAP_BATCH);
     copy.disabled = !ts.length;
-    copy.innerHTML = '<span class="ms">content_copy</span> Salin Untuk Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
+    copy.innerHTML = '<span class="ms">content_copy</span> Salin untuk Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
     $('oodTrapSort').value = OOD_UI.sort;
     $('oodTrapList').innerHTML = ts.map(({ t, tot, ec, botStatus }) => {
       const gi = p.groups.findIndex(group => group.suffixes.includes(t)), group = p.groups[gi];
@@ -4770,7 +4775,7 @@ function kbDetail(r) {
     </section>
     <section class="kbsec">
       <div class="kbsh"><h4>Kata Ditemukan</h4>
-        <div class="kbacts"><button class="kbbtn" onclick="kbCopyBot('${r.s}')"${cp.length ? '' : ' disabled'} data-tip="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin Untuk Bot${cpT > 1 ? ' (' + (cpI + 1) + '/' + cpT + ')' : ''}</button><button class="kbbtn pri" onclick="kbFind('${r.s}')"${loading ? ' disabled' : ''}><span class="ms">travel_explore</span> Cari online</button><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah Semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
+        <div class="kbacts"><button class="kbbtn" onclick="kbCopyBot('${r.s}')"${cp.length ? '' : ' disabled'} data-tip="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin untuk Bot${cpT > 1 ? ' (' + (cpI + 1) + '/' + cpT + ')' : ''}</button><button class="kbbtn pri" onclick="kbFind('${r.s}')"${loading ? ' disabled' : ''}><span class="ms">travel_explore</span> Cari online</button><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah Semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
       <div class="kbbox">${pills ? `<div class="kbstat">${pills}</div>` : ''}${rejBar}${content}</div>
     </section>
   </div>`;
@@ -4858,7 +4863,7 @@ function kbRender(keep, focusId) {
   const chk = (k, label, cls, tip) => `<label class="kbchk${cls ? ' ' + cls : ''}"${tip ? ` title="${esc(tip)}"` : ''}><input type="checkbox" ${KBCFG[k] ? 'checked' : ''} onchange="kbCfg('${k}',this.checked)"> <span>${label}</span></label>`;
   const srcs = KB.src.map(x => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" style="font-size:18px;margin:0;color:${x.kind === 'tumbuhan' ? '#22c55e' : x.kind === 'campuran' ? 'var(--warn)' : 'var(--mute)'}" title="${x.kind === 'tumbuhan' ? 'Nama ilmiah' : x.kind === 'campuran' ? 'Campuran' : 'Kata umum'}">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button class="sm sq" onclick="kbSrcHide('${x.id}')" data-tip="${KBHIDE.has(x.id) ? 'Disembunyikan. Klik untuk memakainya lagi' : 'Sembunyikan (tidak dihapus)'}"><span class="ms">${KBHIDE.has(x.id) ? 'visibility_off' : 'visibility'}</span></button><button class="sm sq" onclick="kbSrcDel('${x.id}')" data-tip="Hapus sumber ini"><span class="ms">delete</span></button></div>`).join('') || '<div class="kbnote">Belum ada file. Unggah daftar kata untuk mendapat kandidat.</div>';
   el.innerHTML = `
-    <div class="dhead"><h2 class="dtitle">Eksplor Kata Baru</h2></div>
+    <div class="dhead"><h2 class="dtitle">Eksplor Kata</h2></div>
     <p class="dsub">Cari kata baru dari file unggahan atau sumber online (khusus awalan) ke Kata Tambahan.</p>
     <div class="kbgrid">
       <div class="panel">
@@ -6010,11 +6015,9 @@ const bncTip = bn => `Lawan bisa membalas dengan ${bn.reply}, trap ${bn.t} (sisa
 // ---- Mode Compact: batasi jumlah kata yang tampil di tiap grup dan blok Adaptif di kolom kanan; sisanya lewat tombol Lihat ----
 const CMP = Object.assign({ on: false, def: 5, lim: {}, pdef: 0, tr: {} }, lsGet('wh_cmp_v1', {}) || {});
 if (!CMP.tr || typeof CMP.tr !== 'object') CMP.tr = {};
-const CMPOPEN = new Set(); let CMPHID = {};      // CMPOPEN: kotak grup yang dropdown jatah trapnya terbuka (pengaturan); CMPHID: kata yang tersembunyi per blok di pencarian terakhir
+let CMPHID = {};
 const cmpTrapLim = t => { if (!CMP.on) return 0; const v = CMP.tr[t]; return Math.max(0, Math.round(+(v === undefined || v === '' ? CMP.pdef : v) || 0)); };      // jatah tampil satu trap (akhiran) di dalam grupnya; 0 = semua
 function cmpPdef(v) { CMP.pdef = Math.max(0, Math.round(+v || 0)); cmpSave(); renderAds(); search(); }
-function cmpTr(t, v) { if (v === '' || v == null) delete CMP.tr[t]; else CMP.tr[t] = Math.max(0, Math.round(+v || 0)); cmpSave(); search(); }
-function cmpOpen(t) { CMPOPEN.has(t) ? CMPOPEN.delete(t) : CMPOPEN.add(t); renderAds(); adsFit(); }
 const CMPX = new Set();      // blok yang sedang dibuka penuh (tidak disimpan)
 const cmpSave = () => lsSet('wh_cmp_v1', CMP);
 const cmpTok = gi => gi >= 0 ? 'g' + gi : 'a' + gi;
@@ -6209,10 +6212,10 @@ const USED_UNDO = [], USED_REDO = [];
 const BK = { cur: '' };
 const BK_ITEMS = {
   custom: { name: 'Kata Tambahan', sub: 'Database Kata', file: 'kata-tambahan', get: () => CUSTOM, re: /^[a-z]{2,}$/ },
-  bl: { name: 'Blacklist Trap', sub: 'Blacklist & Valid Trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
-  valid: { name: 'Valid Trap', sub: 'Blacklist & Valid Trap', file: 'valid-trap', get: () => validAll(), re: /^[a-z]{1,15}$/ },
-  kbign: { name: 'Kata Diabaikan', sub: 'Eksplor Kata Baru', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
-  kbchk: { name: 'Awalan Sudah Dicek', sub: 'Eksplor Kata Baru', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
+  bl: { name: 'Blacklist Trap', sub: 'Validitas Trap', file: 'blacklist-trap', get: () => [...BL], re: /^[a-z]{1,15}$/ },
+  valid: { name: 'Valid Trap', sub: 'Validitas Trap', file: 'valid-trap', get: () => validAll(), re: /^[a-z]{1,15}$/ },
+  kbign: { name: 'Kata Diabaikan', sub: 'Eksplor Kata', file: 'kata-diabaikan', get: () => [...KBIGN], re: /^[a-z]{2,40}$/ },
+  kbchk: { name: 'Awalan Sudah Dicek', sub: 'Eksplor Kata', file: 'awalan-dicek', get: () => [...KBCHK], re: /^[a-z]{1,15}$/ }
 };
 function renderBackup() {
   const ib = (fn, icon, tip) => '<button type="button" class="pri" onclick="' + fn + '" data-tip="' + tip + '"><span class="ms">' + icon + '</span></button>';

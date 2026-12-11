@@ -35,8 +35,8 @@
     </div></div>
     <div class="mg"><div class="mgh">Kata &amp; Trap</div><div class="menu">
       <button class="mrow" onclick="RETSET=true;closeSettings();openDb('base')"><span class="mi"><span class="ms">database</span></span>Database Kata</button>
-      <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata Baru</button>
-      <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Blacklist &amp; Valid Trap</button>
+      <button class="mrow" onclick="closeSettings();setView('kb')"><span class="mi"><span class="ms">travel_explore</span></span>Eksplor Kata</button>
+      <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Validitas Trap</button>
       <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
     </div></div>
     <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
@@ -195,9 +195,11 @@
     <div id="brOn" style="display:none;flex-direction:column;gap:10px">
       <div class="bract"><button onclick="closeBr();scan()"><span class="ms">document_scanner</span><span><b>Scan Awalan</b><small id="brSc1"></small></span></button><button onclick="arPick()"><span class="ms">crop_free</span><span><b>Pilih Area</b><small id="brSc2"></small></span></button></div>
     </div>
-    <div class="kbox" id="brRbxBox" style="display:none"><div><span style="font-weight:500">Hanya di Roblox dan 426800</span><small>Abaikan shortcut di aplikasi lain dan cek kotak putih di area OCR.</small></div><input type="checkbox" id="brOnlyRbx" onchange="setOnlyRoblox(this.checked)" aria-label="Hanya di Roblox dan 426800"></div>
-    <div class="kbox" id="brHideBox" style="display:none"><div><span style="font-weight:500">Sembunyikan dari Share Screen</span><small id="brHideDesc">Sembunyikan overlay Bridge dari tangkapan layar yang mendukung.</small></div><input type="checkbox" id="brHideCap" onchange="setHideCapture(this.checked)" aria-label="Sembunyikan dari Share Screen"></div>
-    <div class="kbox" id="brFocusBox" style="display:none"><div><span style="font-weight:500">Klik Tanpa Pindah Fokus</span><small>Klik kolom untuk mengetik sambil Roblox tetap fokus. Jaga penunjuk di atas 426800 saat mengetik.</small></div><input type="checkbox" id="brKeepFocus" onchange="setKeepGameFocus(this.checked)" aria-label="Klik Tanpa Pindah Fokus"></div>
+    <div class="choice-table bridge-options">
+    <label class="choice-row" id="brRbxBox" style="display:none"><input type="checkbox" id="brOnlyRbx" onchange="setOnlyRoblox(this.checked)" aria-label="Hanya di Roblox dan 426800"><div><span style="font-weight:500">Hanya di Roblox dan 426800</span><small>Abaikan shortcut di aplikasi lain dan cek kotak putih di area OCR.</small></div></label>
+    <label class="choice-row" id="brHideBox" style="display:none"><input type="checkbox" id="brHideCap" onchange="setHideCapture(this.checked)" aria-label="Sembunyikan dari Share Screen"><div><span style="font-weight:500">Sembunyikan dari Share Screen</span><small id="brHideDesc">Sembunyikan overlay Bridge dari tangkapan layar yang mendukung.</small></div></label>
+    <label class="choice-row" id="brFocusBox" style="display:none"><input type="checkbox" id="brKeepFocus" onchange="setKeepGameFocus(this.checked)" aria-label="Klik Tanpa Pindah Fokus"><div><span style="font-weight:500">Klik Tanpa Pindah Fokus</span><small>Klik kolom untuk mengetik sambil Roblox tetap fokus. Jaga penunjuk di atas 426800 saat mengetik.</small></div></label>
+    </div>
     <div id="brAreas"></div>
     <div id="brOff" style="display:flex;flex-direction:column;gap:12px">
     <div class="status" style="line-height:1.6;font-size:13px">Untuk baca layar (OCR) &amp; shortcut global. Cari tetap jalan tanpanya.</div>
@@ -268,7 +270,7 @@
     <div id="dictPreview" style="display:none;font-size:13px"></div>
     <div class="row" id="dictActions" style="display:none">
       <button onclick="dictApply('replace')" style="border-color:var(--ok);color:var(--ok)">Ganti Kamus</button>
-      <button onclick="dictApply('merge')">Gabung Ke Kamus</button>
+      <button onclick="dictApply('merge')">Gabung ke Kamus</button>
     </div>
     <div class="row">
       <button id="dictRestoreBtn" onclick="dictRestore()"><span class="ms">history</span> Kembalikan Kamus Sebelumnya</button>
@@ -363,7 +365,7 @@
 </div>
 <div id="adModal" class="scrim" style="display:none;z-index:22">
   <div class="modal md" style="max-height:min(92vh,760px);overflow:hidden">
-    <div class="mhead"><b class="mtitle">Match</b><button class="sm sq" onclick="closeAd()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><b class="mtitle ic"><span class="ms" aria-hidden="true">storage</span>Match</b><button class="sm sq" onclick="closeAd()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="adTop" class="adtop"></div>
     <div id="adSet" style="display:none;flex-direction:column;gap:8px;flex:none"></div>
     <div id="adBody" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0;flex:0 1 auto"></div>
@@ -379,7 +381,7 @@
   <div class="modal lg" style="max-height:min(92vh,820px);overflow:hidden;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="wdBack()" aria-label="Kembali"><span class="ms">arrow_back</span></button><div id="wdTitle" style="flex:1;min-width:0"></div><button class="sm sq" onclick="wdGoogle()" title="Cari Online (Google)"><span class="ms">travel_explore</span></button><button class="sm sq" onclick="wdSearch()" title="Cari Di Pencarian"><span class="ms">search</span></button><button class="sm sq" onclick="wdClose()" aria-label="Tutup"><span class="ms">close</span></button></div><div id="wdBody" style="overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0;padding:0 16px 16px"></div></div>
 </div>
 <div id="msprModal" class="scrim" style="display:none;z-index:25" onclick="if(event.target===this)msprClose()">
-  <div class="modal lg" style="max-height:min(92vh,760px);overflow:hidden;padding:16px 0 0"><div style="display:flex;align-items:center;gap:8px;padding:0 16px"><button class="sm sq" onclick="msprClose()" aria-label="Kembali"><span class="ms">arrow_back</span></button><b id="msprTitle" class="mtitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button class="sm sq" onclick="msprClose()" aria-label="Tutup"><span class="ms">close</span></button></div><div id="msprBody" style="overflow:auto;display:flex;flex-direction:column;gap:0;min-height:0;border-top:1px solid var(--line)"></div></div>
+  <div class="modal lg" style="max-height:min(92vh,760px);overflow:hidden;padding:16px 0 0"><div class="mhead ms-profile-head"><button class="sm sq" onclick="msprClose()" aria-label="Kembali"><span class="ms">arrow_back</span></button><b id="msprTitle" class="mtitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button class="sm sq" onclick="msprClose()" aria-label="Tutup"><span class="ms">close</span></button></div><div id="msprBody" style="overflow:auto;display:flex;flex-direction:column;gap:0;min-height:0;border-top:1px solid var(--line)"></div></div>
 </div>
 <div id="plModal" class="scrim" style="display:none;z-index:32" onclick="if(event.target===this)plClose()">
   <div class="modal md">
@@ -407,7 +409,7 @@
     <label class="msf">Deskripsi (Opsional)<textarea id="msDesc" rows="3" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
     <label class="msf">Kode Replay (Opsional)<input id="msReplay" type="text" placeholder="Tempel kode replay dari game" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')msSubmit()"></label>
     <div id="msReview"></div>
-    <div class="row ms-save-actions"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Simpan Ke Inbox</button><button onclick="msSubmit()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
+    <div class="row ms-save-actions"><button onclick="msTryClose()">Batal</button><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Simpan ke Inbox</button><button onclick="msSubmit()" class="ms-save-primary" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
 <div id="inboxModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)inboxClose()">
@@ -429,7 +431,7 @@
       <div class="oodbar"><button type="button" class="oodtog" id="oodTogBtn" onclick="oodToggleAll()">Hapus pilihan</button><span id="oodSelInfo" class="status"></span></div>
       <div id="oodList" class="oodlist"></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button type="button" id="oodCopyBtn" onclick="oodCopyBot()" title="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin Untuk Bot</button>
+        <button type="button" id="oodCopyBtn" onclick="oodCopyBot()" title="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin untuk Bot</button>
         <button type="button" id="oodAddBtn" onclick="oodAddSelected()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">add</span> Tambah Semua</button>
       </div>
     </div>
@@ -450,7 +452,7 @@
       </label>
       <div class="atw"><table class="bltab ood-trap-table"><thead><tr><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th><th>Awalan</th><th>Solve</th><th>Trigger</th><th>Rasio</th><th>Status</th></tr></thead><tbody id="oodTrapList"></tbody></table></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin Untuk Bot</button>
+        <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin untuk Bot</button>
         <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>
         <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled><span class="ms">block</span> Blacklist</button>
         <button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" disabled>Tambah ke Grup</button>
@@ -474,7 +476,7 @@
 </div>
 <div id="blModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeBl()">
   <div class="modal xxl" style="overflow-y:auto">
-    <div class="mhead"><b class="mtitle">Blacklist &amp; Valid Trap <span id="blCount" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="closeBl();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><b class="mtitle">Validitas Trap <span id="blCount" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="closeBl();openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="status" id="blNote" style="display:none"></div>
     <div class="blstk"><div style="display:flex;flex-direction:column;gap:6px"><div id="blInLbl" style="font-size:12px;color:var(--mute)"></div><div class="row" style="gap:6px;align-items:stretch"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-size:14px" onkeydown="if(event.key==='Enter')blAdd()"><button onclick="blAdd()">Tambah</button><button onclick="ctOpen('')" data-tip="Tempel Hasil Bot"><span class="ms">fact_check</span></button></div></div>
     <div class="seg" id="blTabs" style="display:flex"></div></div>
