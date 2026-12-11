@@ -190,9 +190,7 @@ async function showReadyUpdate(window) {
   window.setProgressBar(-1);
   const result = await showUpdateDialog(window, {
     title: 'v' + readyUpdate.version + ' siap dipasang. Muat ulang?',
-    action: 'Muat Ulang',
-    cancel: true,
-    later: 'Nanti Saja'
+    action: 'Muat Ulang'
   });
   if (result !== 'apply' || window.isDestroyed()) return;
   installingUpdate = true;
@@ -207,8 +205,7 @@ function showWhatsNew(window, version, notes, installed = false) {
     title: 'Yang Baru di 426800',
     heading: 'Versi ' + version,
     notes,
-    action: installed ? 'Update berhasil' : 'Unduh Update',
-    cancel: !installed
+    action: installed ? 'Update berhasil' : 'Unduh Update'
   });
 }
 

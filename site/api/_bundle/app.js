@@ -2441,7 +2441,7 @@ function moveSuffixToGroup(gi, si, v) {
 })();
 // heading grup yang sedang menempel di atas sidebar diberi garis atas & bawah (pengganti border kotak yang sudah tergulir)
 (function () {
-  const side = $('side'); let raf = 0;
+  const side = $('sideScroll'); let raf = 0;
   const upd = () => { raf = 0; const sh0 = $('sideStk'), top = sh0 ? sh0.getBoundingClientRect().bottom : side.getBoundingClientRect().top; document.querySelectorAll('#grpList .grp .hd').forEach(h => h.classList.toggle('stuck', h.getBoundingClientRect().top <= top + 2)); };
   side.addEventListener('scroll', upd, { passive: true });
   window.updStuck = upd;
@@ -2487,7 +2487,7 @@ let PEND = null;
 function updPend() {
   const ok = PEND && PEND.mode === GM && PEND.pid === PRE[GM].active;
   if (PEND && !ok) PEND = null;                                    // pindah mode / preset = urutan dianggap disimpan
-  const b = $('pendBar'); if (b) b.style.display = PEND ? 'flex' : 'none';
+  const b = $('pendBar'); if (b) b.hidden = !PEND;
 }
 function pendSave() { PEND = null; updPend(); toast('Urutan disimpan'); }
 function pendCancel() {
@@ -2504,9 +2504,12 @@ function compareTraps(a, b, metric) {
   return (x === y ? 0 : y > x ? 1 : -1) || endCount(b) - endCount(a) || a.localeCompare(b);
 }
 function trapSortOptions(gi) {
-  return Object.entries(TRAP_SORT_LABELS).map(([metric, label]) => ({
-    t: '<span class="ms" aria-hidden="true">sort</span> Urutkan menurut ' + label.toLowerCase(), fn: "sortTrapGroup(" + gi + ",'" + metric + "')"
-  }));
+  return [
+    trapMenuHeading('Urutkan', 'sort'),
+    ...Object.entries(TRAP_SORT_LABELS).map(([metric, label]) => ({
+      t: label, cls: 'ctx-indent', fn: `sortTrapGroup(${gi},'${metric}')`
+    }))
+  ];
 }
 function sortTrapGroup(gi, metric) {
   const snap = JSON.parse(JSON.stringify(GROUPS)), n0 = USED_UNDO.length;                          // gi = indeks grup, atau -1 untuk semua grup
@@ -2546,7 +2549,7 @@ function groupMenu(ev, gi) {
   showMenu(ev, [
     ...trapSortOptions(gi),
     ...(hasPins(gi) ? [{ t: '<span class="ms">history</span> Kembalikan Posisi Asli', fn: `restorePins(${gi})` }] : []),
-    { html: `<button onclick="event.stopPropagation();toggleSwatches(this)"><span class="cdot" style="background:${gcolor(gi)}"></span>Warna</button><div class="swatches" style="display:none" onclick="event.stopPropagation()">${SWATCHES.map(c => `<button class="sw${c.toLowerCase() === String(gcolor(gi)).toLowerCase() ? ' on' : ''}" style="background:${c}" onclick="pickColor(${gi},'${c}')"></button>`).join('')}</div>` },
+    '-', { html: `<button onclick="event.stopPropagation();toggleSwatches(this)"><span class="cdot" style="background:${gcolor(gi)}"></span>Warna</button><div class="swatches" style="display:none" onclick="event.stopPropagation()">${SWATCHES.map(c => `<button class="sw${c.toLowerCase() === String(gcolor(gi)).toLowerCase() ? ' on' : ''}" style="background:${c}" onclick="pickColor(${gi},'${c}')"></button>`).join('')}</div>` },
     { t: '<span class="ms">edit</span> Ganti Nama', fn: `renameGroup(${gi})` },
     { t: g.off ? '<span class="ms">visibility</span> Tampilkan Grup' : '<span class="ms">visibility_off</span> Sembunyikan Grup', fn: `toggleOff(${gi})` },
     '-', { t: '<span class="ms">delete</span> Hapus Grup', fn: `delGroup(${gi})` }]);
@@ -2595,7 +2598,7 @@ function renderView() {
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
-window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action, cancel, later = 'Nanti' }) => {
+window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action }) => {
   const modal = $('desktopUpdateModal');
   if ($('btnReset').classList.contains('on')) return Promise.resolve('defer');
   if (modal.open) return Promise.resolve('dismiss');
@@ -2608,8 +2611,6 @@ window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action, can
   }));
   $('desktopUpdateAction').textContent = action;
   $('desktopUpdateBody').hidden = !heading && !notes.length;
-  $('desktopUpdateLater').textContent = later;
-  $('desktopUpdateLater').hidden = !cancel;
   modal.returnValue = 'dismiss';
   modal.showModal();
   return new Promise(resolve => {
@@ -3160,13 +3161,24 @@ matchNoteSync(false);
   $('setModal').style.display = 'flex';
 }
 function closeSettings() { $('setModal').style.display = 'none'; }
-function sideMenu(ev) {
-  showMenu(ev, [{ t: '<span class="ms">download</span> Impor Trap', fn: 'openImport()' }, { t: '<span class="ms">upload</span> Ekspor Trap', fn: 'openExport()' },
-    { t: '<span class="ms">filter_alt</span> Filter Trap', fn: 'openClean()' }]);
+function trapMenuHeading(label, icon) {
+  return { html: `<div class="ctx-heading"><span class="ms" aria-hidden="true">${icon}</span>${label}</div>` };
 }
 function presetMenu(ev) {
-  showMenu(ev, [...trapSortOptions(-1),
-    ...(hasPins(-1) ? [{ t: '<span class="ms">history</span> Kembalikan Posisi', fn: 'restorePins(-1)' }] : []), '-', { t: '<span class="ms">add</span> Preset Baru', fn: 'newPreset()' }, { t: '<span class="ms">content_copy</span> Duplikat Preset Ini', fn: 'dupPreset()' }, { t: '<span class="ms">edit</span> Ganti Nama', fn: 'renamePreset()' }, '-', { t: '<span class="ms">delete</span> Hapus Preset Ini', fn: 'delPreset()' }]);
+  const allCollapsed = GROUPS.every(g => g.collapsed);
+  showMenu(ev, [
+    ...trapSortOptions(-1),
+    ...(hasPins(-1) ? [{ t: 'Kembalikan Posisi', cls: 'ctx-indent', fn: 'restorePins(-1)' }] : []),
+    '-', trapMenuHeading('Tampilan', 'tune'),
+    ...(GROUPS.length ? [{ t: allCollapsed ? 'Buka Semua Grup' : 'Lipat Semua Grup', cls: 'ctx-indent', fn: 'collapseAll()' }] : []),
+    { t: 'Game', cls: 'ctx-indent', fn: 'openView()' },
+    { t: 'Filter Trap', cls: 'ctx-indent', fn: 'openClean()' },
+    '-', trapMenuHeading('Preset', 'lists'),
+    { t: 'Preset Baru', cls: 'ctx-indent', fn: 'newPreset()' },
+    { t: 'Duplikat Preset Ini', cls: 'ctx-indent', fn: 'dupPreset()' },
+    { t: 'Ganti Nama', cls: 'ctx-indent', fn: 'renamePreset()' },
+    { t: 'Hapus Preset Ini', cls: 'ctx-indent', fn: 'delPreset()' }
+  ], { maxH: 'calc(100dvh - 16px)' });
 }
 function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adaptif (Trap habis, Sisa 1-3)
   if (!AD.on) return '';
@@ -3232,8 +3244,6 @@ function renderGroups() {
   if (window.updSideHead) updSideHead(); else if (window.updStuck) updStuck();
   updPend();
   const ab = $('btnAd'); if (ab) ab.classList.toggle('on', AD.on);
-  const rb = $('btnResetPins'); if (rb) { const on = GROUPS.some(g => g.pin && Object.keys(g.pin).length); rb.disabled = !on; rb.classList.toggle('on', on); }
-  const cb = $('btnCollapseAll'); if (cb) { const allCol = GROUPS.length > 0 && GROUPS.every(g => g.collapsed); const ic = cb.querySelector('.ms'), lb = cb.querySelector('.lb'); if (ic) ic.textContent = allCol ? 'unfold_more' : 'unfold_less'; if (lb) lb.textContent = allCol ? 'Buka' : 'Lipat'; cb.title = allCol ? 'Buka semua grup' : 'Lipat semua grup'; cb.disabled = !GROUPS.length; }
 }
 
 // drag & drop (delegasi, dipasang sekali)
@@ -3292,7 +3302,7 @@ function dropAt(e) {
   });
   L.addEventListener('dragover', e => {
     if (!DRAG) return;
-    const sd = $('side'), sr = sd.getBoundingClientRect();           // auto-scroll sidebar kalau mouse dekat tepi atas/bawah
+    const sd = $('sideScroll'), sr = sd.getBoundingClientRect();           // auto-scroll sidebar kalau mouse dekat tepi atas/bawah
     if (e.clientY < sr.top + 70) sd.scrollTop -= 16; else if (e.clientY > sr.bottom - 70) sd.scrollTop += 16;
     const d = dropAt(e); if (!d) return;
     e.preventDefault(); e.dataTransfer.dropEffect = 'move'; wipe(); d.el.classList.add(d.h ? (d.after ? 'ind-r' : 'ind-l') : (d.after ? 'ind-a' : 'ind-b'));

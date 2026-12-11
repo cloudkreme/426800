@@ -63,29 +63,27 @@
 <div id="wrap">
 <aside id="side">
   <span id="sideMode" style="display:none">Normal</span>
+  <div id="sideScroll">
   <div id="sideStk">
   <div id="banBar" role="button" tabindex="0" onclick="openBan()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBan()}" aria-label="Atur Ban Awalan" title="Atur Ban Awalan"></div>
   <div id="sideHead">
   <div class="tb">
-    <div class="side-actions">
-      <button id="btnCollapseAll" onclick="collapseAll()" title="Lipat semua grup"><span class="ms" aria-hidden="true">unfold_less</span><span class="lb">Lipat</span></button>
-      <button id="btnResetPins" onclick="restorePins(-1)" title="Kembalikan posisi semula" disabled><span class="ms" aria-hidden="true">restart_alt</span><span class="lb">Reset</span></button>
-      <button id="btnFind" onclick="findOpen()" title="Cari trap di grup"><span class="ms" aria-hidden="true">search</span><span class="lb">Cari</span></button>
-      <button class="gmt" id="viewBtn" onclick="openView()" title="Game" aria-label="Game"><span class="ms" aria-hidden="true" id="viewIco">sports_esports</span></button>
-      <button onclick="openClean()" title="Filter Trap"><span class="ms" aria-hidden="true">filter_alt</span><span class="lb">Filter</span></button>
-      <button id="btnNewGrp" onclick="addGroup()" title="Grup Baru"><span class="ms" aria-hidden="true">add</span><span class="lb">Grup</span></button>
-    </div>
-    <div class="side-preset">
-      <select id="presetSel" class="num" onchange="setPreset(this.value)" aria-label="Preset"></select>
-      <button type="button" onclick="presetMenu(event)" title="Kelola Preset" aria-label="Kelola Preset"><span class="ms" aria-hidden="true">more_horiz</span></button>
-    </div>
+    <select id="presetSel" class="num" onchange="setPreset(this.value)" aria-label="Preset"></select>
+    <button type="button" id="btnFind" onclick="findOpen()" title="Cari trap di grup" aria-label="Cari trap di grup"><span class="ms" aria-hidden="true">search</span></button>
+    <button type="button" id="btnNewGrp" onclick="addGroup()" title="Grup Baru" aria-label="Grup Baru"><span class="ms" aria-hidden="true">add</span></button>
+    <button type="button" onclick="presetMenu(event)" title="Menu Trap" aria-label="Menu Trap"><span class="ms" aria-hidden="true">more_horiz</span></button>
   </div>
   <div id="findRow"><span class="fwrap"><input id="findIn" class="num" placeholder="Cari akhiran di grup…" autocomplete="off" spellcheck="false" oninput="findGo(0)" onkeydown="if(event.key==='Enter'){event.preventDefault();findGo(1)}else if(event.key==='Escape')findClose()"><span id="findCnt"></span></span><button class="sm sq" onclick="findClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
   </div>
   </div>
   <div id="grpNote" style="display:none;background:color-mix(in srgb,var(--ok) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:var(--r-m);padding:8px 10px;font-size:12px;line-height:1.5;color:var(--text)"></div>
   <div id="grpList" style="display:flex;flex-direction:column;gap:8px"></div>
-  <div id="pendBar" class="pend" style="display:none"><span>Urutan diubah</span><button onclick="pendCancel()">Batal</button><button class="pri" onclick="pendSave()">Simpan</button></div>
+  </div>
+  <div id="pendBar" class="bulk-action-row" hidden>
+    <span class="bulk-selection-count">Urutan diubah</span>
+    <button type="button" class="bt-seen" onclick="pendSave()"><span class="ms" aria-hidden="true">check</span>Simpan</button>
+    <button type="button" onclick="pendCancel()">Batal</button>
+  </div>
 </aside>
 <div id="sideGrip"></div>
 <div id="trapModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeAddTrap()">
@@ -172,7 +170,7 @@
     <div class="release-body" id="desktopUpdateBody">
       <div class="dlg"><div class="dlh"><b id="desktopUpdateHeading"></b></div><ul id="desktopUpdateNotes"></ul></div>
     </div>
-    <div class="release-actions"><button id="desktopUpdateLater" class="release-action" value="dismiss">Nanti</button><button id="desktopUpdateAction" class="release-action" value="apply"></button></div>
+    <button id="desktopUpdateAction" class="release-action" value="apply"></button>
   </form>
 </dialog>
 <div id="lsModal" class="scrim" style="display:none;z-index:30" onclick="if(event.target===this)lsClose()">
