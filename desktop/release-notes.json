@@ -1,7 +1,7 @@
 [
-  "Match memakai ikon penyimpanan dan tab Arsip.",
-  "Adaptasi per ronde selalu aktif. Tab mode di Spawn & Trap juga mengatur bagian Syarat Jadi Trap.",
-  "Eliminasi Kata Terpakai dan Peringatan Trap Balik pindah ke Mode Adaptif.",
-  "Tabel trap punya kolom Sinyal. Command Palette mendukung afk dan hide.",
-  "Info di kartu jawaban bisa ditampilkan dalam dua baris dan dipilih terpisah dari pengurutan."
+  "Header popup memakai pembatas vertikal dan scrollbar lebih tipis. Match serta Unduh pindah ke Lainnya.",
+  "Tab Match memenuhi lebar popup. Filter Arsip terbuka sebagai overlay.",
+  "Catatan tampil dalam tabel dengan filter lawan dan mode serta urutan tanggal.",
+  "Panel trap pindah ke bawah saat jendela sempit. Pencarian akhiran memakai indeks dan menampilkan saran dari dataset.",
+  "Tempel hasil bot Discord untuk membuka popup tinjauan secara langsung."
 ]

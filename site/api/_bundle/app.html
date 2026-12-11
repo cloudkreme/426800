@@ -1,7 +1,6 @@
 <header>
   <div class="row top">
     <button id="discBack" class="sq" style="display:none" onclick="setView('search')" aria-label="Kembali"><span class="ms">chevron_left</span></button><div class="seg" id="ocrSeg"><span class="bridge" id="bridgeBox" title="Status Bridge OCR" onclick="brClick()" style="cursor:pointer"><span class="dot" id="dot"></span></span></div><span class="status" id="status" style="display:none">Bridge offline</span>
-    <button id="btnAd" class="gmt" onclick="openAd()" aria-label="Match"><span class="ms">storage</span><span class="lb">Match</span></button>
     <div class="seg" id="gmSeg">
       <button class="gmt" id="gmNormal" onclick="setGM('normal')" title="Awalan maks 3 huruf">Normal</button>
       <button class="gmt" id="gmBrutal" onclick="setGM('brutal')" title="Awalan maks 5 huruf">Brutal</button>
@@ -26,11 +25,12 @@
 </header>
 <div id="setModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeSettings()">
   <div class="modal md" style="overflow-y:auto">
-    <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button><button class="sm hb" id="updRow" style="order:1" onclick="RETSET=true;closeSettings();openDl()"><span class="ms">download</span><span class="hl">Unduh</span></button></div>
+    <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button></div>
     <div class="mg"><div class="mgh">Alat</div><div class="menu">
       <button class="mrow" onclick="openSettingsHub()"><span class="mi"><span class="ms">settings</span></span>Setting</button>
-      <button class="mrow" onclick="closeSettings();openCmd()"><span class="mi"><span class="ms">terminal</span></span>Command Palette</button>
+      <button class="mrow" id="updRow" onclick="RETSET=true;closeSettings();openDl()"><span class="mi"><span class="ms">download</span></span>Unduh</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openNotes()"><span class="mi"><span class="ms">sticky_note_2</span></span>Catatan</button>
+      <button class="mrow" id="btnAd" onclick="closeSettings();openAd()"><span class="mi"><span class="ms">storage</span></span>Match</button>
       <button class="mrow" onclick="inboxOpen()"><span class="mi"><span class="ms">inbox</span></span>Inbox</button>
     </div></div>
     <div class="mg"><div class="mgh">Kata &amp; Trap</div><div class="menu">
@@ -57,6 +57,7 @@
         <button type="button" data-setting="adminModal" id="adminRow" style="display:none" onclick="openAdmin()"><span class="ms" aria-hidden="true">admin_panel_settings</span>Admin<span id="acctBadge" style="display:none">0</span></button>
       </nav>
       <div class="settings-content" id="settingsContent"></div>
+      <div class="settings-footer" id="settingsLogout" hidden><button type="button" onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
     </div>
   </div>
 </div>
@@ -506,8 +507,13 @@
     <div class="noteadd"><input id="noteIn" type="text" placeholder="Tulis catatan baru…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')noteSubmit()"><button type="button" onclick="noteSubmit()" style="border-color:var(--ok);color:var(--ok)"><span class="ms">add</span> Tambah</button></div>
     <label class="status noteatt"><input type="checkbox" id="noteAttach" checked> Tempel ke deskripsi match saat ini</label>
     <div class="notefil"><input id="noteQ" type="search" placeholder="Cari catatan…" autocomplete="off" spellcheck="false" oninput="renderNotes()"><div class="seg" id="noteTabs"></div></div>
+    <div class="note-filters">
+      <label>Lawan<select class="num" id="noteOpponent" onchange="renderNotes()"><option value="">Semua</option></select></label>
+      <label>Mode<select class="num" id="noteMode" onchange="renderNotes()"><option value="">Semua</option></select></label>
+      <label>Urutan<select class="num" id="noteOrder" onchange="renderNotes()"><option value="new">Terbaru</option><option value="old">Tertua</option></select></label>
+    </div>
     <div id="notesList" class="notelist"></div>
-    <div class="row notefoot"><button type="button" id="notesClearDone" onclick="noteClearDone()" style="display:none;color:#ff5f7e;border-color:#ff5f7e"><span class="ms">delete_sweep</span> Hapus Yang Selesai</button><button type="button" onclick="closeNotes();openCmd()" style="margin-left:auto"><span class="ms">terminal</span> Command Palette</button></div>
+    <div class="row notefoot"><button type="button" id="notesClearDone" onclick="noteClearDone()" style="display:none;color:#ff5f7e;border-color:#ff5f7e"><span class="ms">delete_sweep</span> Hapus Yang Selesai</button></div>
   </div>
 </div>
 <div id="cmdModal" class="scrim cmdscrim" style="display:none;z-index:34" onclick="if(event.target===this)closeCmd()">

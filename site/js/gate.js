@@ -492,6 +492,7 @@
     resetBtnState();
     window.checkDesktopUpdateWhenIdle();
     const row = g('acctRow'); if (row) row.style.display = '';
+    const logout = g('settingsLogout'); if (logout) logout.hidden = false;
     if (PROFILE.is_admin) { const ar = g('adminRow'); if (ar) ar.style.display = ''; }
     if (PROFILE.is_admin) { adminPoll(); adT = setInterval(adminPoll, 12000); }
   }
@@ -543,7 +544,6 @@
     h += '<div class="asec"><div class="at">Perangkat</div>' + tbl(['Perangkat', 'Lokasi', 'Terdaftar', 'Terakhir Aktif', 'Status'], mine.map(d =>
       '<tr><td>' + esc(d.label || 'Perangkat') + (currentSession && d.session_id === currentSession ? ' <span class="gchip ok me">Ini</span>' : '') + '</td><td>' + locf(d) + '</td><td>' + dtf(d.requested_at) + '</td><td>' + dtf(d.last_seen) + '</td><td>' + chip(d.status) + '</td></tr>'), 'Belum ada.') + '</div>';
     h += '<div class="asec"><div class="at">Ganti Password</div><div class="arow pwr"><input id="acctPw" type="password" placeholder="Password baru (min. 8)" autocomplete="new-password"><button class="gbtn" onclick="WHA.pw()">Simpan</button></div></div>';
-    h += '<div class="arow" style="justify-content:flex-end"><button class="gbtn bad" onclick="WHG.logout()">Keluar</button></div>';
     body.innerHTML = h;
   }
   const ADM = { tab: 'user', inviteUrl: '', inviteBusy: false, inviteTimer: 0 };

@@ -834,6 +834,11 @@ function msDD(k, c) {      // tombol filter berlabel; menunya memakai gaya menu 
   const d = MSDDF[k], v = msddSt(c)[k] || '', o = d.o.find(x => x[0] === v) || d.o[0];
   return `<label>${d.t}<button type="button" class="msdd" onclick="msddOpen(event,'${k}','${c}')"><span style="color:${o[2]}">${o[3] || o[1]}</span><span class="ms">expand_more</span></button></label>`;
 }
+function msArchiveSelect(k) {
+  const field = MSDDF[k];
+  return `<label>${field.t}<select class="num" onchange="msFilt('${k}',this.value)">${field.o.map(([value, label, , full]) =>
+    `<option value="${value}"${(MSF[k] || '') === value ? ' selected' : ''}>${full || label}</option>`).join('')}</select></label>`;
+}
 function msddOpen(ev, k, c) {
   const d = MSDDF[k], v = msddSt(c)[k] || '', ck = on => `<span class="ms" style="margin-left:auto;width:16px;margin-right:-4px;font-size:16px;color:currentColor">${on ? 'check' : ''}</span>`;
   showMenu(ev, d.o.map(o => ({ t: `<span style="${o[0].length > 6 ? 'margin-left:18px;' : ''}margin-right:22px">${o[1]}</span>${ck(o[0] === v)}`, fn: `msddSet('${k}','${o[0]}','${c}')`, cls: o[0] === v ? 'on' : '', oc: o[2] })), { left: true, gap: 8, compact: true });
@@ -872,7 +877,7 @@ function mslTable(list, fromProfile) {
   const selTh = fromProfile ? '' : `<th class="sel"><input type="checkbox" onclick="msSelAll(this.checked)" aria-label="Pilih semua"${allsel ? ' checked' : ''}></th>`;
   return `<table class="bltab mst mslt"><thead><tr>${selTh}${th('p', 'Pemain')}${th('d', 'Waktu')}${th('m', 'Mode')}${th('s', 'Status', 'r')}</tr></thead><tbody>${a.map(m => `<tr onclick="${fromProfile ? 'msprClose();' : ''}msdOpen('${m.id}')">${fromProfile ? '' : `<td class="sel" onclick="event.stopPropagation()"><input type="checkbox" onchange="msSelTog('${m.id}',this.checked)"${MSSEL.has(m.id) ? ' checked' : ''}></td>`}<td class="mspn"><b>${esc(msOppNorm(m.opp) || 'Lawan')}</b>${m.desc ? `<small>${esc(m.desc)}</small>` : ''}</td><td class="msdt2">${msShort(m.ts)}</td><td class="msmd" style="color:${msModeCol(m)}">${esc(msModeLbl(m))}</td><td class="r">${badge(m.res)}</td></tr>`).join('')}</tbody></table>${bar}`;
 }
-function msbReset() { MSF.banMe.clear(); MSF.banOpp.clear(); MSF.q_opp = ''; MSF.q_me = ''; MSF.open = ''; msStore(); }
+function msbReset() { MSF.res = ''; MSF.mode = ''; MSF.banMe.clear(); MSF.banOpp.clear(); MSF.q_opp = ''; MSF.q_me = ''; MSF.open = ''; msStore(); }
 function msbExp(side) { MSF.bx = MSF.bx || {}; MSF.bx[side] = !MSF.bx[side]; msStore(); }
 function msbFit() {
   document.querySelectorAll('#adBody .msbl2[data-total]').forEach(c => {
@@ -884,6 +889,39 @@ function msbFit() {
   });
 }
 addEventListener('resize', () => { if (typeof ADMAIN !== 'undefined' && ADMAIN === 'store') msbFit(); });
+function msFilterOverlay(details) {
+  if (!details?.isConnected) return;
+  MSF.banOpenAcc = details.open;
+  const panel = details.querySelector('.ms-filter-overlay');
+  if (!panel?.showPopover) return;
+  if (!details.open) {
+    if (panel.matches(':popover-open')) panel.hidePopover();
+    return;
+  }
+  const rect = details.getBoundingClientRect();
+  const roomBelow = innerHeight - rect.bottom - 20;
+  const roomAbove = rect.top - 20;
+  const above = roomBelow < 180 && roomAbove > roomBelow;
+  panel.style.left = rect.left + 'px';
+  panel.style.width = rect.width + 'px';
+  panel.style.maxHeight = Math.min(365, Math.max(100, above ? roomAbove : roomBelow)) + 'px';
+  panel.style.top = above ? 'auto' : rect.bottom + 'px';
+  panel.style.bottom = above ? innerHeight - rect.top + 'px' : 'auto';
+  if (!panel.matches(':popover-open')) panel.showPopover();
+  msbFit();
+}
+document.addEventListener('click', event => {
+  const details = document.querySelector('#adBody .msban[open]');
+  if (details && !details.contains(event.target)) details.open = false;
+}, true);
+document.addEventListener('keydown', event => {
+  const details = document.querySelector('#adBody .msban[open]');
+  if (event.key === 'Escape' && details) {
+    details.open = false;
+    event.stopImmediatePropagation();
+  }
+}, true);
+addEventListener('resize', () => msFilterOverlay(document.querySelector('#adBody .msban[open]')));
 function msStore() {
   const body = $('adBody'); if (!body) return;
   const q = MSF.q.trim().toLowerCase(), n = x => x.toLocaleString('id-ID');
@@ -919,8 +957,9 @@ function msStore() {
     const pill = ([w, c], on) => `<button type="button" class="msbp${on ? ' on' : ''}" onclick="msBan('${side}','${w}')">${w}<small>${c}</small></button>`;
     return `<div class="msbc"><input type="search" class="num" placeholder="${title}…" autocomplete="off" spellcheck="false" value="${esc(MSF['q_' + side] || '')}" oninput="MSF['q_${side}']=this.value;msStore();var e=document.getElementById('msq_${side}');e.focus();e.setSelectionRange(e.value.length,e.value.length)" id="msq_${side}"><div class="blch2 msbl2" data-side="${side}"${op ? '' : ` data-total="${total}"`}>${picked.map(w => pill([w, cnt.get(w) || 0], true)).join('')}${rest.map(x => pill(x, false)).join('') || (picked.length ? '' : '<span class="status" style="padding:0">Tidak ada</span>')}${total ? `<button type="button" class="msbmore" onclick="msbExp('${side}')">${op ? 'Sembunyikan' : '+0'}</button>` : ''}</div></div>`;
   };
-  const bans = `<details class="msban"${MSF.banOpenAcc || MSF.banMe.size || MSF.banOpp.size || MSF.res || MSF.mode ? ' open' : ''} ontoggle="MSF.banOpenAcc=this.open"><summary><span class="ms">filter_list</span> Filter${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0) ? ` <b>${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0)}</b>` : ''}${MSF.banMe.size + MSF.banOpp.size || (MSF.q_opp || MSF.q_me) ? '<button type="button" class="sm msrst" onclick="event.preventDefault();event.stopPropagation();msbReset()">Reset Filter</button>' : ''}<span class="ms ch">expand_more</span></summary><div class="msfil3">${msDD('res','ms')}${msDD('mode','ms')}</div><div class="msbg"><div><span class="msbt">Ban Lawan</span>${bcol('opp', MSF.banOpp, 'Cari ban lawan')}</div><div><span class="msbt">Ban Kamu</span>${bcol('me', MSF.banMe, 'Cari ban kamu')}</div></div></details>`;
+  const bans = `<details class="msban"${MSF.banOpenAcc ? ' open' : ''} ontoggle="msFilterOverlay(this)"><summary><span class="ms">filter_list</span> Filter${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0) ? ` <b>${MSF.banMe.size + MSF.banOpp.size + (MSF.res ? 1 : 0) + (MSF.mode ? 1 : 0)}</b>` : ''}${MSF.banMe.size + MSF.banOpp.size || MSF.res || MSF.mode || MSF.q_opp || MSF.q_me ? '<button type="button" class="sm msrst" onclick="event.preventDefault();event.stopPropagation();msbReset()">Reset Filter</button>' : ''}<span class="ms ch">expand_more</span></summary><div class="ms-filter-overlay" popover="manual"><div class="msfil3">${msArchiveSelect('res')}${msArchiveSelect('mode')}</div><div class="msbg"><div><span class="msbt">Ban Lawan</span>${bcol('opp', MSF.banOpp, 'Cari ban lawan')}</div><div><span class="msbt">Ban Kamu</span>${bcol('me', MSF.banMe, 'Cari ban kamu')}</div></div></div></details>`;
   body.innerHTML = `<div class="msfil"><input type="search" id="msQ" placeholder="Cari lawan, deskripsi, atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSF.q)}" oninput="MSF.q=this.value;MSF.open='';msStore();var e=document.getElementById('msQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>${bans}<div class="status">${n(list.length)} dari ${n(MATCHES.length)} match</div><div class="mslist">${list.length ? mslTable(list) : `<div class="status">${MATCHES.length ? 'Tidak ada match yang cocok.' : 'Belum ada match. Simpan dengan ' + esc(SC.savematch || 'Alt+S') + '.'}</div>`}</div>`;
+  if (MSF.banOpenAcc) msFilterOverlay(body.querySelector('.msban'));
   body.querySelectorAll('select.gcol').forEach(gcolSync); msbFit();
 }
 function adTab(t) { ADTAB = t; renderAd(); }
@@ -993,7 +1032,7 @@ function openAd() {
   $('adModal').style.display = 'flex'; ADMAIN = 'now';
   try { renderAd(); } catch (e) { $('adBody').innerHTML = '<div class="status">Gagal menampilkan Mode Adaptif: ' + String(e && e.message || e).replace(/</g, '&lt;') + '</div>'; }
 }
-function closeAd() { $('adModal').style.display = 'none'; }
+function closeAd() { const filter = document.querySelector('#adBody .msban[open]'); if (filter) { filter.open = false; msFilterOverlay(filter); } $('adModal').style.display = 'none'; }
 function adToggle() { AD.on = !AD.on; adSave(); renderAd(); renderGroups(); search(); }
 // PELUANG PANJANG AWALAN ronde ini (panel "Prefix Length Odds" di game; berubah tiap ronde, isi lewat kotak 🎲 di atas).
 // Game memilih panjang awalan dengan peluang ini, tapi hanya dari panjang yang bisa dibentuk kata kita (ekor dengan solve >= 2).
@@ -3919,8 +3958,8 @@ function kbCands(p, eq, md) {      // md: 'start' (bawaan) atau 'end' (mode Akhi
 function kbCount(p) { const k = KB.mode + p; let c = KB.cc.get(k); if (c === undefined) { c = kbCands(p, false, KB.mode).filter(x => !x.bad).length; KB.cc.set(k, c); } return c; }
 // ---- mode Akhiran: cari kata baru yang berakhiran s (dari file unggahan; sumber online hanya mendukung awalan). Indeks kata dibalik supaya pencarian akhiran secepat awalan
 const kbRev = s => s.split('').reverse().join('');
-let WREV = null, WREVN = 0;
-function kbWrev() { if (!WREV || WREVN !== WORDS.length) { WREV = WORDS.map(kbRev).sort(); WREVN = WORDS.length; } return WREV; }
+let WREV = null, WREV_SOURCE = null;
+function kbWrev() { if (WREV_SOURCE !== WORDS) { WREV = WORDS.map(kbRev).sort(); WREV_SOURCE = WORDS; } return WREV; }
 function kbLowS(arr, r, get) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (get(arr[m]) < r) lo = m + 1; else hi = m; } return lo; }
 function kbEndWords(s, lim) { const A = kbWrev(), r = kbRev(s), out = []; for (let i = kbLowS(A, r, x => x); i < A.length && A[i].startsWith(r); i++) { const w = kbRev(A[i]); if (w !== s) { out.push(w); if (out.length >= lim) break; } } return out; }
 function kbRidx() { if (!KB.ridx) KB.ridx = (KB.idx || []).map((e, i) => ({ r: kbRev(e.w), i })).sort((a, b) => a.r < b.r ? -1 : a.r > b.r ? 1 : 0); return KB.ridx; }
@@ -4486,19 +4525,19 @@ function oodAddSelected() {
 }
 const NET_RANK = { 'Pernah Terscan': -1, GBIF: 0, Wikipedia: 1, Wiktionary: 2, 'Singkatan ID': 3, 'Wilayah ID': 3, 'Leksikon Jawa': 3, 'Google LR': 3, 'Kamus Alay': 3, PubChem: 4, ChEBI: 5, Imbuhan: 999 };
 const NET_COL = { 'Pernah Terscan': '#3dffb0', GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', 'Singkatan ID': '#f43f5e', 'Wilayah ID': '#34d399', 'Leksikon Jawa': '#facc15', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
-var NET_TMR = null;
-function renderOnlineRec(a, box) {       // cari online & dataset otomatis; box = elemen #netSec di bawah hasil pencarian (atau null jika menggantikan seluruh #out saat tidak ada solve)
+var NET_TMR = null, CUR_END = '';
+function renderOnlineRec(a, box, suffix = false) {       // cari online & dataset otomatis; box = elemen #netSec di bawah hasil pencarian (atau null jika menggantikan seluruh #out saat tidak ada solve)
   const target = box || $('out'), embedded = !!box;
   if (!target || !a) return;
-  const o = KBO[a], isScan = !!(AOS && AOS.a === a);
+  const o = suffix ? null : KBO[a], isScan = !!(AOS && AOS.a === a);
   const again = () => {
-    if (CURA !== a) return;
+    if ((suffix ? CUR_END : CURA) !== a) return;
     const b = embedded ? $('netSec') : null;
     if (embedded && !b) return;
-    renderOnlineRec(a, b);
+    renderOnlineRec(a, b, suffix);
   };
   if (!KB.loaded) kbEnsure().then(again);      // sumber txt/dataset yang kamu unggah ikut dicari walau halaman Eksplor belum pernah dibuka
-  const canNet = a.length >= 2 && (KBCFG.wikt || KBCFG.wiki || KBCFG.gbif || KBCFG.pubchem || KBCFG.chebi || KBCFG.glr || KBCFG.alay);
+  const canNet = !suffix && a.length >= 2 && (KBCFG.wikt || KBCFG.wiki || KBCFG.gbif || KBCFG.pubchem || KBCFG.chebi || KBCFG.glr || KBCFG.alay);
   if (!o && canNet) {
     clearTimeout(NET_TMR);
     if (isScan || !embedded) kbFindQ(a, again).then(again, () => {});
@@ -4506,24 +4545,25 @@ function renderOnlineRec(a, box) {       // cari online & dataset otomatis; box 
   }
   const ld = (canNet && (!o || o.state === 'load' || !!o.more)) || !KB.loaded;
   const oodHits = Object.keys(OOD)
-    .filter(w => w.length > a.length && w.startsWith(a) && !WSET.has(w))
+    .filter(w => w.length > a.length && (suffix ? w.endsWith(a) : w.startsWith(a)) && !WSET.has(w))
     .sort((x, y) => (used.has(x) ? 1 : 0) - (used.has(y) ? 1 : 0) || ((OOD[y].n || 0) - (OOD[x].n || 0)) || ((OOD[y].ts || 0) - (OOD[x].ts || 0)) || (x < y ? -1 : 1));
   const oodSet = new Set(oodHits);
-  const all = kbCands(a, true).filter(c => !c.bad && !oodSet.has(c.w));      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
+  const all = (suffix ? kbCandsEnd(a) : kbCands(a, true)).filter(c => !c.bad && !oodSet.has(c.w));      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
   const total = oodHits.length + all.length;
   if (!embedded) {
-    if (ld && !total) { target.className = 'empty'; target.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. Mencari kata di internet &amp; dataset…'; return; }
-    if (!total) { target.className = 'empty'; target.textContent = 'Tidak ada kata cocok, dan internet maupun dataset tidak menemukan kandidat.' + (o && o.err && o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
+    if (ld && !total) { target.className = 'empty'; target.innerHTML = '<span class="netspin"></span> Tidak ada di kamus. ' + (suffix ? 'Mencari di dataset…' : 'Mencari kata di internet &amp; dataset…'); return; }
+    if (!total) { target.className = 'empty'; target.textContent = (suffix ? 'Tidak ada kata cocok di kamus atau dataset.' : 'Tidak ada kata cocok, dan internet maupun dataset tidak menemukan kandidat.') + (o && o.err && o.err.length ? ' (gagal: ' + o.err.join(', ') + ')' : ''); return; }
     target.className = 'netcol';
   } else {
-    if (ld && !total) { target.innerHTML = '<div class="status netld"><span class="netspin"></span> Mencari kandidat di internet &amp; dataset…</div>'; return; }
+    if (ld && !total) { target.innerHTML = '<div class="status netld"><span class="netspin"></span> ' + (suffix ? 'Mencari kandidat di dataset…' : 'Mencari kandidat di internet &amp; dataset…') + '</div>'; return; }
+    if (!total && suffix) { target.replaceChildren(); return; }
     if (!total) { target.innerHTML = `<div class="status netld">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di internet maupun dataset.'}${o && o.err && o.err.length ? ' (gagal: ' + esc(o.err.join(', ')) + ')' : ''}</div>`; return; }
   }
   const rank = s => NET_RANK[s] !== undefined ? NET_RANK[s] : 3, groups = new Map();
   if (oodHits.length) groups.set('Pernah Terscan', oodHits.map(w => ({ w, src: ['Pernah Terscan'], used: used.has(w) })));
   all.forEach(c => { const g = c.src.slice().sort((x, y) => rank(x) - rank(y))[0] || 'Lainnya'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });      // satu kata masuk kelompok sumber terprioritas; sumber lainnya jadi pil
   const order = [...groups.keys()].sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1));
-  const row = (c, g) => { const other = c.src.filter(s => s !== g); return `<div class="w lw dl net${c.used ? ' oodused' : ''}" onclick="pick('${c.w}')"><span><b>${c.w.slice(0, a.length)}</b>${c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<i class="tp" style="--gc:#38bdf8" title="Juga ditemukan di sumber ini">${other.map(kbShort).join(' · ')}</i>` : ''}<button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
+  const row = (c, g) => { const other = c.src.filter(s => s !== g); return `<div class="w lw dl net${c.used ? ' oodused' : ''}" onclick="pick('${c.w}')"><span>${suffix ? c.w.slice(0, -a.length) + '<b>' + c.w.slice(-a.length) + '</b>' : '<b>' + c.w.slice(0, a.length) + '</b>' + c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<i class="tp" style="--gc:#38bdf8" title="Juga ditemukan di sumber ini">${other.map(kbShort).join(' · ')}</i>` : ''}<button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
   target.innerHTML = order.map((g, gi) => {
     const l = groups.get(g).slice(0, g === 'Imbuhan' ? 24 : 60);
     return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)}${gi === 0 && ld ? ' <span class="netspin"></span>' : ''}<span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : '');
@@ -4893,10 +4933,16 @@ function kbRender(keep, focusId) {
 // ---------- tempel hasil cek bot ("CEK KATA"): saring yang Valid, pilih, lalu tambahkan ----------
 const CEK = { items: [], sel: new Set() };
 const CT = { items: [], sel: new Set(), done: null };
-function ctParse(text) {       // "🔹Trap: IULUS" ... "🔹Status: :checkmark: Bisa spawn" / ":error: Tidak bisa spawn"
-  const out = new Map(), re = /Trap\s*:\s*([A-Za-z]{1,8})[\s\S]{0,80}?Status\s*:[^\n]*?(tidak\s*bisa\s*spawn|bisa\s*spawn)/gi; let m;
-  while ((m = re.exec(String(text)))) { const w = m[1].toLowerCase(); if (!out.has(w)) out.set(w, !/tidak/i.test(m[2])); }
-  return [...out].map(([w, spawn]) => ({ w, spawn }));
+function ctParse(text) {
+  const traps = new Map();
+  for (const block of String(text).split(/\bTrap\s*:\s*/i).slice(1)) {
+    const w = block.match(/^[a-z]{1,8}\b/i)?.[0].toLowerCase();
+    const status = block.match(/\bStatus\s*:\s*([^\n]+)/i)?.[1];
+    if (!w || !status || traps.has(w)) continue;
+    if (/tidak\s*(?:bisa\s*spawn|valid)|\binvalid\b/i.test(status)) traps.set(w, false);
+    else if (/bisa\s*spawn|\bvalid\b/i.test(status)) traps.set(w, true);
+  }
+  return [...traps].map(([w, spawn]) => ({ w, spawn }));
 }
 function ctOpen(text) { $('ctIn').value = text || ''; ctParseInput(); $('ctModal').style.display = 'flex'; if (!text) setTimeout(() => $('ctIn').focus(), 30); }
 function ctClose() { $('ctModal').style.display = 'none'; }
@@ -4965,15 +5011,29 @@ function cekAdd() {
   CEK.done = list; CEK.items = []; CEK.sel = new Set(); $('cekIn').value = '';     // tetap di dialog ini untuk balasan bot berikutnya
   cekRender(); $('cekIn').focus();
 }
-document.addEventListener('paste', e => {                           // tempel balasan bot di mana saja (atau di kolom Tambah kata) -> buka daftar pilihan
-  const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
-  if (typing && !['qaIn', 'dbAddIn', 'blIn'].includes(t.id)) return;
-  const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
-  if (/spawn/i.test(text) && ctParse(text).length) { e.preventDefault(); ctOpen(text); return; }        // balasan "CEK TRAP"
-  if (typing && t.id === 'blIn') return;
-  const solve = /CARI\s*SOLVE|Daftar\s*Solve/i.test(text) || /^\s*[`'"]?\d+[`'"]?\s*\|\s*[A-Za-z]{2,}\s*$/m.test(text);
-  if (!((/valid/i.test(text) && (/\|/.test(text) || /Status\s*:/i.test(text))) || solve) || !cekParse(text).length) return;
-  e.preventDefault(); cekOpen(text);
+document.addEventListener('paste', event => {
+  const target = event.target;
+  const editing = target instanceof Element && !!target.closest('input,textarea,[contenteditable="true"]');
+  if (editing && target.matches('input[type=password]')) return;
+  const text = event.clipboardData?.getData('text/plain')?.trim();
+  if (!text) return;
+  const traps = ctParse(text);
+  if (traps.length) {
+    event.preventDefault();
+    if ($('cekModal').style.display === 'flex') cekClose();
+    ctOpen(text);
+    return;
+  }
+  const looksLikeWords = /(?:CEK\s*KATA|CARI\s*(?:SOLVE|TRIGGER)|Daftar\s*(?:Solve|Trigger))/i.test(text) ||
+    /(?:\||Status\s*:)\s*[^\n]*(?:valid|invalid)/i.test(text) ||
+    /^\s*[`'"]?\d+[`'"]?\s*\|\s*[A-Za-z]{2,}\s*$/m.test(text);
+  if (looksLikeWords && cekParse(text).length) {
+    event.preventDefault();
+    if ($('ctModal').style.display === 'flex') ctClose();
+    cekOpen(text);
+    return;
+  }
+  if (!editing || ['ctIn', 'cekIn'].includes(target.id)) toast('Hasil bot tidak dikenali');
 });
 
 // ---------- impor / ekspor trap (format Samkat: {normal:[{name,groups:[{segment,weight,mode}]}], brutal:[...]}) ----------
@@ -5722,39 +5782,51 @@ function searchInput() {      // pengetikan manual ditunda tipis supaya huruf ya
   clearTimeout(SRCH_TMR); SRCH_TMR = 0;
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
-  if (!wantA && !wantB) { clearTimeout(NET_TMR); clearTimeout(window.__netDef); CURA = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
-  const isOne = (wantA && !wantB && a.length === 1) || (mode === 'end' && b.length === 1);
+  if (!wantA && !wantB) { search(); return; }
+  const isOne = (wantA && !wantB || wantB && !wantA) && (wantA || wantB).length === 1;
   SRCH_TMR = setTimeout(() => { SRCH_TMR = 0; search(); }, isOne ? 90 : 28);
+}
+let suffixSearchSource = null, suffixSearchIndex;
+function searchSuffixWords(suffix) {
+  if (suffixSearchSource !== WORDS) {
+    suffixSearchSource = WORDS;
+    suffixSearchIndex = new Map();
+    for (const word of WORDS) {
+      for (const key of [word.slice(-1), word.length > 1 ? word.slice(-2) : '']) {
+        if (!key) continue;
+        const bucket = suffixSearchIndex.get(key);
+        if (bucket) bucket.push(word);
+        else suffixSearchIndex.set(key, [word]);
+      }
+    }
+  }
+  return (suffixSearchIndex.get(suffix.slice(-2)) || []).filter(word =>
+    word.length > suffix.length && word.endsWith(suffix) && !used.has(word));
 }
 function search() {
   if (SRCH_TMR) { clearTimeout(SRCH_TMR); SRCH_TMR = 0; }
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
   const hint = $('botStatsHint');
-  const sol = wantA ? botCount(a, 'sol') : undefined;
-  const trigger = wantA ? botCount(a, 'trig') : undefined;
+  const statsKey = wantA || wantB;
+  const sol = statsKey ? botCount(statsKey, 'sol') : undefined;
+  const trigger = statsKey ? botCount(statsKey, 'trig') : undefined;
   const differences = [];
-  if (sol !== undefined && sol !== localStartCount(a)) differences.push(sol + ' solve menurut bot · ' + localStartCount(a) + ' di kamus');
-  if (trigger !== undefined && trigger !== localEndCount(a)) differences.push(trigger + ' trigger menurut bot · ' + localEndCount(a) + ' di kamus');
+  if (sol !== undefined && sol !== localStartCount(statsKey)) differences.push(sol + ' solve menurut bot · ' + localStartCount(statsKey) + ' di kamus');
+  if (trigger !== undefined && trigger !== localEndCount(statsKey)) differences.push(trigger + ' trigger menurut bot · ' + localEndCount(statsKey) + ' di kamus');
   hint.hidden = !differences.length;
-  hint.textContent = differences.length ? a + ' · ' + differences.join(' / ') : '';
-  if (!wantA && !wantB) { clearTimeout(NET_TMR); clearTimeout(window.__netDef); CURA = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
-  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = wantA && !wantB && a.length === 1; RBUD = isOne ? 80 : 220; RSTEP = isOne ? 100 : 400; NRSHOW = false; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
+  hint.textContent = differences.length ? statsKey + ' · ' + differences.join(' / ') : '';
+  if (!wantA && !wantB) { clearTimeout(NET_TMR); clearTimeout(window.__netDef); CURA = ''; CUR_END = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
+  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 80 : 220; RSTEP = isOne ? 100 : 400; NRSHOW = false; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
   let res;
   if (wantA) {      // binary search di daftar kata terurut: <0,1 ms daripada memindai 800 ribu kata
     res = [];
     for (let i = bsearchStart(a); i < WORDS.length && WORDS[i].startsWith(a); i++) {
       const w = WORDS[i];
-      if (w !== a && !used.has(w) && (!wantB || w.endsWith(b))) res.push(w);
+      if (w !== a && !used.has(w) && (!wantB || w !== b && w.endsWith(b))) res.push(w);
     }
   } else {
-    res = [];
-    const bl = b.length, c1 = b.charCodeAt(bl - 1), c2 = bl > 1 ? b.charCodeAt(bl - 2) : -1;
-    for (let i = 0, wn = WORDS.length; i < wn; i++) {
-      const w = WORDS[i], wl = w.length;
-      if (wl < bl || w.charCodeAt(wl - 1) !== c1 || (c2 >= 0 && w.charCodeAt(wl - 2) !== c2)) continue;
-      if (w.endsWith(b) && !used.has(w)) res.push(w);
-    }
+    res = searchSuffixWords(b);
   }
   render(res, wantA ? a : '', wantB ? b : '');
 }
@@ -5992,8 +6064,8 @@ function blockedRecommendation(word) {
   return false;
 }
 function render(res, a, b) {
-  const out = $('out'); CURA = a;
-  if (!res.length) { if (a && !b) { renderOnlineRec(a); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
+  const out = $('out'); CURA = a; CUR_END = b;
+  if (!res.length) { if (!a || !b) { renderOnlineRec(a || b, null, !a); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
 
   // klasifikasi tiap kata:
   //  trap  = berakhiran akhiran milik grupmu (kanan, per grup)
@@ -6003,8 +6075,8 @@ function render(res, a, b) {
   //  nr    = tidak direkomendasikan: tidak ada awalan yang bisa muncul, atau semua awalan yang bisa muncul berbahaya
   //  (ekor yang di kamus 0/1 solve tidak akan muncul di game, jadi tidak dihitung)
   const _p0 = performance.now(); syncCaches();
-  const off = CFG.strategy === 'off', ADL = adList(), SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = BNC && !!a && !b;
-  const BIGN = 400, one = !!a && !b && a.length === 1 && res.length > 300; let todo = res, cut = 0;
+  const off = CFG.strategy === 'off', ADL = adList(), SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = BNC;
+  const BIGN = 400, one = (!a || !b) && (a || b).length === 1 && res.length > 300; let todo = res, cut = 0;
   CMPF = one; if (!one) BTOT = {};
   if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
     const SM1 = SM, byBlk = new Map(), rest1 = []; BTOT = {};
@@ -6148,12 +6220,16 @@ function render(res, a, b) {
   out.className = 'cols';
   const _p3 = performance.now(); window.__prof = { classify: _p1 - _p0, sort: _p2 - _p1, html: _p3 - _p2 };
   out.innerHTML = `<div class="col"><div class="list">${left || '<div class="more">—</div>'}</div></div>
-    <div class="col"><div class="list">${right}</div></div>${a && !b ? '<div id="netSec" class="netcol netsec"></div>' : ''}`;
+    <div class="col"><div class="list">${right}</div></div>${!a || !b ? '<div id="netSec" class="netcol netsec"></div>' : ''}`;
   $('count').textContent = res.length.toLocaleString('id-ID') + ' cocok';
   fitTails(true); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => fitTails(false));
-  if (a && !b) {
-    clearTimeout(window.__netDef);
-    window.__netDef = setTimeout(() => { if (CURA === a) { const ns = $('netSec'); if (ns) renderOnlineRec(a, ns); } }, 0);
+  clearTimeout(window.__netDef);
+  if (!a || !b) {
+    window.__netDef = setTimeout(() => {
+      if (CURA !== a || CUR_END !== b) return;
+      const section = $('netSec');
+      if (section) renderOnlineRec(a || b, section, !a);
+    }, 0);
   }
 }
 
@@ -6892,6 +6968,7 @@ const hashView = () => { const v = location.hash.split('+')[0]; return v === '#'
     if (!top) return;
     const back = RETSET && top !== $('setModal');
     if (top === $('settingsHubModal')) closeSettingsHub();
+    else if (top === $('adModal')) closeAd();
     else if (top === $('msModal')) {
       if (!msTryClose()) {
         history.pushState({ modal: 1 }, '', (hashView() || '#') + '+ms');
@@ -7068,22 +7145,34 @@ function renderNotes() {
       .map(([k, l]) => `<button type="button" class="dbt${NOTE_TAB === k ? ' active' : ''}" onclick="noteTab('${k}')">${l}</button>`).join('');
   }
   if ($('notesClearDone')) $('notesClearDone').style.display = doneN ? '' : 'none';
+  const filterOptions = (id, values) => {
+    const select = $(id), current = select.value;
+    const items = [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+    select.replaceChildren(new Option('Semua', ''), ...items.map(value => new Option(value, value)));
+    select.value = items.includes(current) ? current : '';
+    return select.value;
+  };
+  const opponent = filterOptions('noteOpponent', NOTES.map(n => msOppNorm(n.opp)));
+  const noteMode = filterOptions('noteMode', NOTES.map(n => n.mode));
+  const direction = $('noteOrder').value === 'old' ? 1 : -1;
   const attSet = new Set(AD.noteIds || []);
   const rows = NOTES.filter(n => {
+    if (opponent && msOppNorm(n.opp) !== opponent) return false;
+    if (noteMode && n.mode !== noteMode) return false;
     if (NOTE_TAB === 'open' && n.done) return false;
     if (NOTE_TAB === 'done' && !n.done) return false;
     if (q && !n.text.toLowerCase().includes(q) && !(n.opp || '').toLowerCase().includes(q) && !(n.mode || '').toLowerCase().includes(q)) return false;
     return true;
-  });
+  }).sort((a, b) => direction * (a.ts - b.ts));
   if (!rows.length) {
     list.innerHTML = `<div class="status" style="padding:18px 8px;text-align:center">${NOTES.length ? 'Tidak ada catatan yang cocok.' : 'Belum ada catatan. Ketik di atas atau tekan Ctrl+K.'}</div>`;
     return;
   }
-  list.innerHTML = rows.map(n => {
+  list.innerHTML = '<table class="notes-table"><thead><tr><th scope="col" colspan="2">Catatan</th><th scope="col" class="note-action-title">Aksi</th></tr></thead><tbody>' + rows.map(n => {
     const att = attSet.has(n.id);
-    return `<div class="noteit${n.done ? ' done' : ''}">
-      <button type="button" class="notechk" onclick="noteToggle('${n.id}')" title="${n.done ? 'Tandai belum selesai' : 'Tandai selesai'}"><span class="ms">${n.done ? 'check_circle' : 'radio_button_unchecked'}</span></button>
-      <div class="notebody">
+    return `<tr class="noteit${n.done ? ' done' : ''}">
+      <td><button type="button" class="notechk" onclick="noteToggle('${n.id}')" title="${n.done ? 'Tandai belum selesai' : 'Tandai selesai'}"><span class="ms">${n.done ? 'check_circle' : 'radio_button_unchecked'}</span></button></td>
+      <td class="notebody">
         <div class="notetxt">${esc(n.text)}</div>
         <div class="notemeta">
           <span>${esc(msDate(n.ts))}</span>
@@ -7091,15 +7180,15 @@ function renderNotes() {
           ${n.opp ? `<span class="notetag" style="--tc:#a78bfa">vs ${esc(msOppNorm(n.opp))}</span>` : ''}
           ${att ? '<span class="notetag" style="--tc:#3dffb0">Match ini</span>' : ''}
         </div>
-      </div>
-      <div class="noteacts">
+      </td>
+      <td><div class="noteacts">
         <button type="button" onclick="noteAttachToggle('${n.id}')" title="${att ? 'Lepas dari deskripsi match ini' : 'Tempel ke deskripsi match ini'}" style="${att ? 'color:var(--ok)' : ''}"><span class="ms">push_pin</span></button>
         <button type="button" onclick="noteEdit('${n.id}')" title="Ubah"><span class="ms">edit</span></button>
         <button type="button" onclick="noteCopy('${n.id}')" title="Salin"><span class="ms">content_copy</span></button>
         <button type="button" class="bad" onclick="noteDel('${n.id}')" title="Hapus"><span class="ms">delete</span></button>
-      </div>
-    </div>`;
-  }).join('');
+      </div></td>
+    </tr>`;
+  }).join('') + '</tbody></table>';
 }
 
 // ================================ Command Palette NLP (Todoist-style, Ctrl+K) ================================
@@ -7941,15 +8030,15 @@ function cmdKey(e) {
 function fixModalHeaders() {
   document.querySelectorAll('[id$="Modal"]').forEach(m => {
     const card = m.firstElementChild, hd = card && card.firstElementChild; if (!card || !hd || card.dataset.hdr) return;
-    if (!hd.querySelector('button[onclick*="lose"], button[title="Tutup"], button[title="Kembali"], button[aria-label="Tutup"], button[aria-label="Kembali"]')) return;
+    if (!hd.matches('.mhead,.mtitle') && !hd.querySelector('button[onclick*="lose"], button[title="Tutup"], button[title="Kembali"], button[aria-label="Tutup"], button[aria-label="Kembali"]')) return;
     card.dataset.hdr = '1';
     const cs = getComputedStyle(card), hs = getComputedStyle(hd), px = v => parseFloat(v) || 0;
     const pt = px(cs.paddingTop), pl = px(cs.paddingLeft), pr = px(cs.paddingRight);
-    const hpl = pl + px(hs.paddingLeft) || 16, hpr = pr + px(hs.paddingRight) || 16;
+    const hpl = pl + px(hs.paddingLeft) || 16;
     hd.classList.add('mhd');
     hd.style.margin = `${-pt}px ${-pr}px 0 ${-pl}px`;
     hd.style.top = `${-pt}px`;      // sticky dihitung dari tepi isi kartu (di luar padding), jadi geser naik setinggi padding atas
-    hd.style.padding = `12px ${hpr}px 12px ${hpl}px`;
+    hd.style.padding = `0 0 0 ${hpl}px`;
   });
 }
 fixModalHeaders();
