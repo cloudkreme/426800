@@ -26,7 +26,7 @@
 </header>
 <div id="setModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeSettings()">
   <div class="modal md" style="overflow-y:auto">
-    <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button><button class="sm hb" id="updRow" style="order:1" onclick="RETSET=true;closeSettings();openDl()"><span class="ms">download</span>Unduh</button></div>
+    <div class="mtitle ic"><span class="ms">more_horiz</span> Lainnya<button class="sm hb" id="gmSet" style="display:none;order:1" onclick="gmMenu(event)"><span id="gmSetT">Normal</span><span class="ms">expand_more</span></button><button class="sm hb" id="updRow" style="order:1" onclick="RETSET=true;closeSettings();openDl()"><span class="ms">download</span><span>Unduh</span></button><button class="sm sq" type="button" style="order:2" onclick="closeSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="mg"><div class="mgh">Alat</div><div class="menu">
       <button class="mrow" onclick="openSettingsHub()"><span class="mi"><span class="ms">settings</span></span>Setting</button>
       <button class="mrow" onclick="RETSET=true;closeSettings();openNotes()"><span class="mi"><span class="ms">sticky_note_2</span></span>Catatan</button>
@@ -39,7 +39,6 @@
       <button class="mrow" onclick="RETSET=true;closeSettings();openBl()"><span class="mi"><span class="ms">block</span></span>Validitas Trap</button>
       <button class="mrow" onclick="closeSettings();setView('disc')"><span class="mi"><span class="ms">science</span></span>Eksplor Trap</button>
     </div></div>
-    <div class="row"><button onclick="closeSettings()" style="margin-left:auto">Tutup</button></div>
   </div>
 </div>
 <div id="settingsHubModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)closeSettingsHub()">
@@ -49,16 +48,16 @@
       <select class="num settings-select" id="settingsSelect" aria-label="Bagian Setting" onchange="openSettingSelection(this.value)"></select>
       <nav class="settings-nav" aria-label="Bagian Setting">
         <button type="button" data-setting="viewModal" onclick="openView()"><span class="ms" aria-hidden="true">sports_esports</span>Game</button>
-        <button type="button" data-setting="kbSettingsModal" onclick="openKbSettings()"><span class="ms" aria-hidden="true">travel_explore</span>Eksplor Kata</button>
         <button type="button" data-setting="brModal" onclick="brClick()"><span class="ms" aria-hidden="true">sensors</span>Bridge</button>
         <button type="button" data-setting="oddsModal" onclick="openOdds()"><span class="ms" aria-hidden="true">tune</span>Spawn &amp; Trap</button>
         <button type="button" data-setting="scModal" onclick="openShortcuts()"><span class="ms" aria-hidden="true">keyboard</span>Pintasan Keyboard</button>
+        <button type="button" data-setting="kbSettingsModal" onclick="openKbSettings()"><span class="ms" aria-hidden="true">travel_explore</span>Eksplor Kata</button>
         <button type="button" data-setting="bkModal" onclick="openBackup()"><span class="ms" aria-hidden="true">backup</span>Impor &amp; Ekspor</button>
         <button type="button" data-setting="acctModal" id="acctRow" style="display:none" onclick="openAcct()"><span class="ms" aria-hidden="true">account_circle</span>Akun &amp; Perangkat</button>
         <button type="button" data-setting="adminModal" id="adminRow" style="display:none" onclick="openAdmin()"><span class="ms" aria-hidden="true">admin_panel_settings</span>Admin<span id="acctBadge" style="display:none">0</span></button>
       </nav>
       <div class="settings-content" id="settingsContent"></div>
-      <div class="settings-footer" id="settingsLogout" hidden><div class="settings-search"><input type="search" id="settingsSearch" placeholder="Cari setting…" aria-label="Cari setting" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
+      <div class="settings-footer" id="settingsLogout" hidden><div class="settings-search dsrch"><input type="search" id="settingsSearch" placeholder="Cari setting…" aria-label="Cari setting" oninput="searchSettings(this.value)"><ul id="settingsSearchResults" hidden></ul></div><button type="button" onclick="WHG.logout()"><span class="ms" aria-hidden="true">logout</span>Keluar</button></div>
     </div>
   </div>
 </div>
@@ -117,6 +116,7 @@
 <div id="dbpage" style="display:none"><div class="dbbox">
     <div class="dhead"><h2 class="dtitle">Database Kata</h2><span class="sp"></span>
       <button onclick="undoDb()" title="Urungkan perubahan terakhir"><span class="ms">undo</span></button>
+      <button class="sq" type="button" onclick="openAdd()" aria-label="Tambah kata"><span class="ms">add</span></button>
       <button id="dbDl" class="splitb" onclick="dbDlMenu(event)"><span class="sb1"><span class="ms">download</span><span>Unduh</span></span><span class="sb2"><span class="ms">expand_more</span></span></button>
     </div>
     <div class="dbgrid">
@@ -137,14 +137,7 @@
         </div>
         <div id="dbList" class="dbgridlist"></div>
       </section>
-      <aside class="panel dbside">
-        <h3>Tambah Kata</h3>
-        <textarea id="dbAddIn" rows="6" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();dbAdd()}"></textarea>
-        <div class="dbbtns"><button onclick="cekOpen('')" class="dbadd" style="border-color:var(--line);color:var(--text)"><span class="ms">fact_check</span> Tempel Bot</button><button onclick="dbAdd()" class="dbadd"><span class="ms">add</span> Tambah</button></div>
-        <small>Pisah spasi, koma, atau baris baru. Enter tambah.</small>
-        <h3 id="dbTipH" style="display:none">Tips Cari</h3>
-        <small id="dbTip" style="display:none"><b>ab*</b> awalan · <b>*an</b> akhiran · <b>a*z</b> awalan dan akhiran · selain itu mencari bagian kata.</small>
-      </aside>
+
     </div>
   </div></div>
 </main>
@@ -354,8 +347,7 @@
     <div class="accp" data-acc="rsh"><div class="adsh2 acch" onclick="accTog('rsh')"><div><b>Info di Kolom Trap</b><small>Pilih hingga dua baris info di kartu trap.</small></div><span class="ms chev">expand_more</span></div><div class="accb" style="gap:10px"><div id="rshBody" class="infol"></div></div></div>
     </div>
     <div id="adsBody" style="display:flex;overflow:visible;flex:none;flex-direction:column;gap:0"></div>
-    <aside id="cardInfoPreview" class="card-info-preview" hidden aria-labelledby="cardInfoPreviewTitle">
-      <div class="card-preview-head"><b id="cardInfoPreviewTitle"></b><button type="button" class="sm sq" onclick="closeCardInfoPreview()" aria-label="Tutup Pratinjau"><span class="ms">close</span></button></div>
+    <aside id="cardInfoPreview" class="card-info-preview" hidden aria-label="Pratinjau kartu">
       <div id="cardInfoPreviewBody" aria-live="polite"></div>
     </aside>
   </div>
@@ -513,16 +505,15 @@
 <div id="notesModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this){closeNotes();if(RETSET)openSettings()}">
   <div class="modal lg" style="overflow:hidden">
     <div class="mhead"><b class="mtitle">Catatan</b><button class="sm sq" onclick="closeNotes();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="noteadd"><input id="noteIn" type="text" placeholder="Tulis catatan baru…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')noteSubmit()"><button type="button" onclick="noteSubmit()" style="border-color:var(--ok);color:var(--ok)"><span class="ms">add</span> Tambah</button></div>
-    <label class="status noteatt"><input type="checkbox" id="noteAttach" checked> Tempel ke deskripsi match saat ini</label>
+    <div class="noteadd"><input id="noteIn" type="text" placeholder="Tulis catatan baru…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')noteSubmit()"><button type="button" onclick="noteSubmit()" aria-label="Kirim Catatan"><span class="ms">send</span></button></div>
     <div class="notefil"><input id="noteQ" type="search" placeholder="Cari catatan…" autocomplete="off" spellcheck="false" oninput="renderNotes()"><div class="seg" id="noteTabs"></div></div>
-    <div class="note-filters">
+    <details class="note-filter-panel"><summary class="azacc"><span class="ms">tune</span>Filter</summary><div class="note-filters">
       <label>Lawan<select class="num" id="noteOpponent" onchange="renderNotes()"><option value="">Semua</option></select></label>
       <label>Mode<select class="num" id="noteMode" onchange="renderNotes()"><option value="">Semua</option></select></label>
       <label>Urutan<select class="num" id="noteOrder" onchange="renderNotes()"><option value="new">Terbaru</option><option value="old">Tertua</option></select></label>
-    </div>
+    </div></details>
     <div id="notesList" class="notelist"></div>
-    <div class="row notefoot"><button type="button" id="notesClearDone" onclick="noteClearDone()" style="display:none;color:#ff5f7e;border-color:#ff5f7e"><span class="ms">delete_sweep</span> Hapus Yang Selesai</button></div>
+    <div class="row notefoot"><button type="button" id="notesPinSelected" onclick="notePinSelected()" style="display:none"><span class="ms">push_pin</span> Pin Terpilih</button><button type="button" id="notesClearDone" onclick="noteClearDone()" style="display:none;color:#ff5f7e;border-color:#ff5f7e"><span class="ms">delete_sweep</span> Hapus Yang Selesai</button></div>
   </div>
 </div>
 <div id="cmdModal" class="scrim cmdscrim" style="display:none;z-index:34" onclick="if(event.target===this)closeCmd()">

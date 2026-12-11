@@ -2309,9 +2309,6 @@ td.tact{height:1px}
 
 .card-info-preview[hidden]{display:none}
 .card-info-preview{position:sticky;bottom:0;z-index:9;width:min(100%,344px);align-self:flex-end;flex:none;border:1px solid var(--line);border-radius:var(--r-m);background:var(--card);box-shadow:0 -6px 22px #0009;overflow:hidden}
-.card-preview-head{display:flex;align-items:stretch;justify-content:space-between;border-bottom:1px solid var(--line);font-size:var(--fs-m)}
-.card-preview-head>b{align-self:center;padding-inline:12px}
-.card-preview-head>button{flex:0 0 32px;width:32px;height:32px;padding:0;border:0;border-left:1px solid var(--line);border-radius:0}
 #cardInfoPreviewBody{padding:8px;background:var(--bg)}
 #cardInfoPreviewBody .w{cursor:default}
 .card-preview-word{font-weight:var(--fw-m)}
@@ -2355,3 +2352,61 @@ td.tact{height:1px}
 .odds-round-table>.kbox{border:0;border-top:1px solid var(--line);border-radius:0}
 .oddsacb>small{padding:6px 10px}
 #btOut:empty{display:none}
+
+.settings-footer .settings-search.dsrch{position:relative;display:block;padding:8px 12px}
+.settings-footer .settings-search input{width:100%;font-size:var(--fs-s)}
+.settings-search ul:not([hidden]){position:absolute;z-index:12;bottom:100%;left:12px;right:12px;margin:0;background:var(--card)}
+.settings-footer>.settings-search+button{padding-inline:12px}
+.settings-content #viewMain [data-acc="strat"].open>.accb{padding-top:0;margin-top:8px}
+#viewModal .card-info-preview{width:100%;bottom:0;align-self:stretch;padding:10px 0 12px;border:0;border-radius:0;overflow:visible;background:linear-gradient(transparent,#000b 32%,#000e);box-shadow:none}
+#cardInfoPreviewBody{padding:0 4px;background:transparent}
+#cardInfoPreviewBody .w{margin:0}
+.card-preview-word{display:flex;align-items:center;justify-content:space-between}
+.card-preview-word button{width:24px;height:24px;padding:0;border:0;background:transparent}
+#viewModal #adsBody>.adsx{padding-inline:0}
+#viewModal #adsBody>.adsx>.choice-row{margin:0;min-height:56px;padding-block:0;padding-right:16px;background:var(--bg)}
+#viewModal #adsBody>.adsx>.accb,#viewModal #adsBody>.adsx>.adsh2:not(.choice-row){margin-inline:16px}
+#kbSettingsBody .kb-settings-panels{gap:0;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+#kbSettingsBody .kb-settings-panels>.panel{padding:12px;border:0;border-radius:0;background:var(--bg)}
+#kbSettingsBody .panel+.panel{border-top:1px solid var(--line)}
+#brAreas .brmap{display:block;margin-bottom:8px}
+#oddsModal .omax>label>span{padding-block:3px}
+#oddsModal .oddsacb>.mst{width:100%;margin:0;border:0;border-radius:0}
+#scModal .shortcut-head{width:100%;box-sizing:border-box}
+#scModal .shortcut-head>.mtitle{flex:1}
+#scModal .shortcut-head>.hb{margin-left:auto}
+#kb .kbl{display:block}
+#kb .kbpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+#kb .kbpair>.kbr{min-width:0;border:0;border-radius:0;margin:0}
+#kb .kbpair>.kbr+.kbr{border-left:1px solid var(--line)}
+#kb .kbr.open>.kbh{background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+#kb .kbl>.kbdet{margin:0;border-top:0;border-bottom:1px solid var(--line);padding-top:12px}
+#kb .kbsh:has(>.kblinks){flex-wrap:wrap!important;gap:4px 12px}
+#kb .kbsh>.kblinks{min-width:0;flex-wrap:wrap}
+@media(max-width:700px){
+  #kb .kbpair{grid-template-columns:minmax(0,1fr)}
+  #kb .kbpair>.kbr+.kbr{border-left:0;border-top:1px solid var(--line)}
+}
+#discModal .disc-modal{width:min(920px,100%)}
+#dbpage .dbgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#setModal>.modal:has(>.mg:last-child){padding-bottom:0}
+#setModal .modal>.mtitle>#updRow{padding:0 12px;gap:6px}
+#notesModal .noteadd{gap:0}
+#notesModal .noteadd input{border-radius:var(--r-s) 0 0 var(--r-s)}
+#notesModal .noteadd button{width:36px;padding:0;justify-content:center;border-left:0;border-radius:0 var(--r-s) var(--r-s) 0;color:var(--ok)}
+#notesModal .noteadd button .ms{margin:0}
+#noteQ{font-size:var(--fs-s)}
+.note-filter-panel{border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+.note-filter-panel .note-filters{padding:8px;border-top:1px solid var(--line)}
+.notes-table td{vertical-align:top}
+.notes-table .note-select{width:32px;text-align:center}
+.notes-table .note-select input{margin:2px 0 0;accent-color:var(--ok)}
+#notesModal .notefoot{margin:0 -16px -16px;gap:0;border-top:1px solid var(--line)}
+#notesModal .notefoot>button{flex:1;border:0!important;border-radius:0;min-height:36px}
+#notesModal .notefoot>button+button{border-left:1px solid var(--line)!important}
+#inboxModal .inbox-tabs{margin-inline:-16px;border:0;border-radius:0;border-block:1px solid var(--line)}
+#inboxModal .inbox-tabs>button{border-radius:0}
+#brAreas .brah:has(button){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#brAreas .brah>button{font-size:var(--fs-s)}
+.settings-content #viewModal #adsBody>.adsx:has(>.choice-row){padding-block:0}
+#viewModal #adsBody>.adsx.open>.accb{padding-bottom:12px}

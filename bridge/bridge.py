@@ -691,6 +691,23 @@ def select_region():
     return result if result.get("width", 0) > 5 and result.get("height", 0) > 5 else None
 
 
+def screen_preview() -> str | None:
+    """Take a small, one-time preview for the requesting client's area map."""
+    try:
+        with mss.mss() as capture:
+            frame = np.asarray(capture.grab(capture.monitors[0]))[:, :, :3]
+        height, width = frame.shape[:2]
+        scale = min(1, 640 / width, 360 / height)
+        thumb = cv2.resize(frame, (max(1, round(width * scale)), max(1, round(height * scale))),
+                           interpolation=cv2.INTER_AREA)
+        ok, jpeg = cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 65])
+        if ok:
+            return "data:image/jpeg;base64," + base64.b64encode(jpeg.tobytes()).decode("ascii")
+    except Exception:
+        return None
+    return None
+
+
 def areas_payload() -> dict:
     """Info area yang dipilih (awalan dan ban), ukuran layar, dan potongan awalan terakhir; ditampilkan di popup status Bridge."""
     scr = None
@@ -3464,6 +3481,9 @@ async def ws_handler(ws):
                 threading.Thread(target=do_scan_ban, daemon=True).start()
             elif msg.get("type") == "set_region":
                 do_set_region(msg)
+            elif msg.get("type") == "area_preview" and DESKTOP:
+                image = await asyncio.to_thread(screen_preview)
+                await ws.send(json.dumps({"type": "area_preview", "image": image}))
             elif msg.get("type") == "get_areas":
                 await ws.send(json.dumps(areas_payload()))
             elif msg.get("type") == "reselect_ban_region":
