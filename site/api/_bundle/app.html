@@ -63,21 +63,22 @@
 <div id="wrap">
 <aside id="side">
   <span id="sideMode" style="display:none">Normal</span>
-  <div class="row pbar" style="gap:6px;flex-wrap:nowrap">
-    <select id="presetSel" class="num" style="flex:1;min-width:0;width:auto;font-size:13px" onchange="setPreset(this.value)" aria-label="Preset"></select>
-    <button class="sm" onclick="presetMenu(event)" aria-label="Kelola Preset"><span class="ms">more_horiz</span></button>
-  </div>
   <div id="sideStk">
-  <div id="banBar" onclick="openBan()" title="Atur Ban Awalan"></div>
-  <div id="banPred" onclick="openBan()"></div>
+  <div id="banBar" role="button" tabindex="0" onclick="openBan()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBan()}" aria-label="Atur Ban Awalan" title="Atur Ban Awalan"></div>
   <div id="sideHead">
-  <div class="row tb">
-    <button id="btnCollapseAll" onclick="collapseAll()" title="Lipat semua grup"><span class="ms">unfold_less</span><span class="lb">Lipat</span></button>
-    <button id="btnResetPins" onclick="restorePins(-1)" title="Kembalikan posisi semula" disabled><span class="ms">restart_alt</span><span class="lb">Reset</span></button>
-    <button id="btnFind" onclick="findOpen()" title="Cari Trap Di Grup"><span class="ms">search</span><span class="lb">Cari</span></button>
-    <button class="gmt" id="viewBtn" onclick="openView()" title="Game"><span class="ms" id="viewIco">sports_esports</span></button>
-    <button onclick="openClean()" title="Filter Trap" style="margin-left:auto"><span class="ms">filter_alt</span><span class="lb">Filter</span></button>
-    <button id="btnNewGrp" onclick="addGroup()" title="Grup Baru"><span class="ms">add</span><span class="lb">Grup</span></button>
+  <div class="tb">
+    <div class="side-actions">
+      <button id="btnCollapseAll" onclick="collapseAll()" title="Lipat semua grup"><span class="ms" aria-hidden="true">unfold_less</span><span class="lb">Lipat</span></button>
+      <button id="btnResetPins" onclick="restorePins(-1)" title="Kembalikan posisi semula" disabled><span class="ms" aria-hidden="true">restart_alt</span><span class="lb">Reset</span></button>
+      <button id="btnFind" onclick="findOpen()" title="Cari trap di grup"><span class="ms" aria-hidden="true">search</span><span class="lb">Cari</span></button>
+      <button class="gmt" id="viewBtn" onclick="openView()" title="Game" aria-label="Game"><span class="ms" aria-hidden="true" id="viewIco">sports_esports</span></button>
+      <button onclick="openClean()" title="Filter Trap"><span class="ms" aria-hidden="true">filter_alt</span><span class="lb">Filter</span></button>
+      <button id="btnNewGrp" onclick="addGroup()" title="Grup Baru"><span class="ms" aria-hidden="true">add</span><span class="lb">Grup</span></button>
+    </div>
+    <div class="side-preset">
+      <select id="presetSel" class="num" onchange="setPreset(this.value)" aria-label="Preset"></select>
+      <button type="button" onclick="presetMenu(event)" title="Kelola Preset" aria-label="Kelola Preset"><span class="ms" aria-hidden="true">more_horiz</span></button>
+    </div>
   </div>
   <div id="findRow"><span class="fwrap"><input id="findIn" class="num" placeholder="Cari akhiran di grup…" autocomplete="off" spellcheck="false" oninput="findGo(0)" onkeydown="if(event.key==='Enter'){event.preventDefault();findGo(1)}else if(event.key==='Escape')findClose()"><span id="findCnt"></span></span><button class="sm sq" onclick="findClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
   </div>

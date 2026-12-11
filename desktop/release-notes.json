@@ -1,5 +1,3 @@
 [
-  "Lainnya lebih ringkas, header Match sejajar, dan tab Inbox serta Ban menempel ke header.",
-  "Match, Eksplor Trap, dan Validitas Trap menampilkan aksi pilihan di footer terpisah dari area scroll.",
-  "Catatan memakai filter overlay dan kolom aksi rata kanan. Header utama memakai satu tombol Pallette."
+  "Ban tampil sebagai tabel selebar sidebar. Pemilih dan menu Preset pindah ke baris tombol trap."
 ]

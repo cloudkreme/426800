@@ -2966,13 +2966,13 @@ function banPredRender() {      // baris Prediksi (awalan lawan, merah) dan Sera
   const el = $('banBar'); if (!el || !el.isConnected || !rk()) return;
   const op = BAN.opp.filter(Boolean);
   let list = []; try { if (op.length) list = oppPredict(BAN.opp, 1); } catch (e) { }
-  const row = (lbl, tip, arr, col) => `<span class="bsep2"></span><div class="bpred"><span class="pl" title="${tip}" style="color:${col}">${lbl}</span><div class="pchips">${arr.map(x => `<span class="pp" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" title="ban ${x.b}: ${x.rem} solve, ${x.e} akhiran">${x.t}<small>${x.rem}</small></span>`).join('')}</div></div>`;
+  const row = (lbl, tip, arr, col) => `<div class="bpred"><span class="pl" title="${tip}" style="color:${col}">${lbl}</span><div class="pchips">${arr.map(x => `<span class="pp" style="color:${col};border-color:color-mix(in srgb,${col} 55%,transparent)" title="ban ${x.b}: ${x.rem} solve, ${x.e} akhiran">${x.t}<small>${x.rem}</small></span>`).join('')}</div></div>`;
   const player = msOppNorm(AD.player);
   const suggestions = player && player !== scannedBanPlayer ? historyBanSuggestions(player) : [];
-  const suggestionRow = suggestions.length ? `<span class="bsep2"></span><div class="bpred"><span class="pl" title="Riwayat match melawan ${esc(player)}">Sugesti</span><div class="pchips">${suggestions.map(suffix => `<span class="pp">${suffix}</span>`).join('')}</div></div>` : '';
+  const suggestionRow = suggestions.length ? `<div class="bpred"><span class="pl" title="Riwayat match melawan ${esc(player)}">Sugesti</span><div class="pchips">${suggestions.map(suffix => `<span class="pp">${suffix}</span>`).join('')}</div></div>` : '';
   const html = (list.length ? row('Prediksi', 'Perkiraan awalan lawan, dari ban lawan', list, PREDC) : '') + suggestionRow;
   if (el.dataset.pred === html) return;      // tidak berubah: jangan render ulang (tanpa kedip)
-  el.dataset.pred = html; el.querySelectorAll('.bsep2,.bpred').forEach(x => x.remove());
+  el.dataset.pred = html; el.querySelectorAll('.bpred').forEach(x => x.remove());
   if (html) { el.insertAdjacentHTML('beforeend', html); el.querySelectorAll('.pchips').forEach(pc => pc.classList.toggle('fade', pc.scrollWidth > pc.clientWidth + 1)); }
 }
 // ---- eksperimen ban: sistem merekomendasikan ban terbaik (ofensif / defensif / campuran) ----
