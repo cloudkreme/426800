@@ -76,6 +76,7 @@ const GSTORE = {
 let GROUPS = GSTORE[GM];
 function setGroups(arr) { GSTORE[GM] = arr; GROUPS = arr; }
 let CFG = Object.assign({ minEnd: 20, trap: 5, maxSolve: 15, strategy: 'def', K: 10, cap2: 6, normal: { minLen: 1, maxLen: 3 }, brutal: { minLen: 1, maxLen: 5 } }, lsGet('wh_cfg_v2', {}));
+let STRB = Math.max(0, Math.round(+lsGet('wh_strongb_v1', 3)) || 0);      // ekor kuat boleh punya paling banyak segini jawaban lawan yang menjebak balik
 
 function buildStats() {
   ENDC = new Map(); STARTC = new Map(); scan_cache = {}; WSET = new Set(WORDS);
@@ -6315,7 +6316,6 @@ function cmpMore(tok) { CMPX.has(tok) ? CMPX.delete(tok) : CMPX.add(tok); search
 function cmpToggle() { CMP.on = !CMP.on; cmpSave(); renderAds(); search(); }
 function cmpDef(v) { CMP.def = Math.max(0, Math.round(+v || 0)); cmpSave(); renderAds(); search(); }
 function cmpLim(t, v) { if (v === '' || v == null) delete CMP.lim[t]; else CMP.lim[t] = Math.max(0, Math.round(+v || 0)); cmpSave(); search(); }
-let STRB = Math.max(0, Math.round(+lsGet('wh_strongb_v1', 3)) || 0);      // ekor kuat boleh punya paling banyak segini jawaban lawan yang menjebak balik
 function setStrB(v) { STRB = Math.max(0, Math.round(+v) || 0); $('cfgStrongBack').value = STRB; lsSet('wh_strongb_v1', STRB); search(); }
 const riskyTail = ts => ts.tails.some(x => x.ok && x.p >= 0.05 && x.back >= 0.5);      // ada ekor valid (termasuk 2 huruf di late game, peluang >= 5%) yang gampang dibalas trap -> tidak boleh dianggap Aman
 const strongLen = ts => { if (riskyTail(ts)) return 0; let pm = 0; for (const x of ts.tails) if (x.ok && x.p > pm) pm = x.p; const cut = Math.max(0.12, pm * 0.3); let m = 0; for (const x of ts.tails) if (x.ok && x.p >= cut && x.rem <= CFG.maxSolve && Math.round((x.back || 0) * CFG.K) <= STRB && (!m || x.L < m)) m = x.L; return m; };      // panjang ekor terpendek yang kuat: solve-nya sedikit dan tidak ada ekor lain yang gampang dibalas trap; 0 = tidak ada
