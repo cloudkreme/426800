@@ -269,17 +269,6 @@ function adSolvesLeft(t) {
 const adGi = t => { const r = adSolvesLeft(t); return r <= 0 || adLast(t) ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };
 // posisi tiap tingkat Adaptif di antara grupmu: nilai k = disisipkan sebelum grup ke-(k+1) (0 = paling atas); bisa diatur di pengaturan Match
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: semua tingkat Adaptif (habis, sisa 1, 2, 3) selalu di atas grup #1, berurutan -4 sampai -1
-// kandidat Adaptif: hanya awalan yang benar-benar pernah muncul (terlihat di scan); trap yang belum pernah spawn tidak ikut
-function adKeys(near) {
-  const k = new Set([...Object.keys(AD.seen), ...AD.manual, ...ADS]);
-  if (near) for (const word of used) {
-    for (let length = 1; length <= Math.min(MAXLEN[GM], word.length - 1); length++) {
-      const tail = word.slice(-length);
-      if (botCount(tail, 'sol') !== undefined) k.add(tail);
-    }
-  }
-  return [...k];
-}
 const adSolveLimit = () => Math.min(3, CFG.maxSolve);
 function adCanSpawn(t) {
   const bot = Object.hasOwn(botStats, t) ? botStats[t] : undefined;
@@ -296,8 +285,9 @@ function adEligible(t, rem, ec, manual = false) {
 }
 function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
   if (!AD.on) return [];
-  const out = [], LS = adLastSet(), keys = new Set(adKeys(true));
-  LS.forEach(t => keys.add(t));
+  const out = [], LS = adLastSet();
+  // Kandidat berasal dari awalan yang tercatat atau ditambahkan manual.
+  const keys = new Set([...Object.keys(AD.seen), ...AD.manual, ...ADS]);
   for (const t of keys) {
     const rem = adSolvesLeft(t);
     if (capHit(t) || adDead(t) || rem > adSolveLimit()) continue;
