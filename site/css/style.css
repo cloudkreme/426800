@@ -741,7 +741,6 @@ select{background-image:var(--chev)!important}
 .bltab td.tn:hover{text-decoration:none}.bltab tr.blr td.sel,.bltab tr.blr td.x{cursor:default}
 /* bar aksi massal: tombol memakai lebar sesuai isi (tidak dipaksa sama), tulisan tidak turun baris */
 .dbp,.dbx{white-space:nowrap}
-body #blBar .dbp{flex:1 1 auto;padding:0 12px}body #blBar .dbx{flex:0 0 auto;min-width:84px;padding:0 12px}
 .adtop{display:flex;gap:8px;align-items:stretch;flex:none}.adtop .seg .dbt{flex:1;justify-content:center;white-space:nowrap}
 .msf{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mute);font-weight:500}
 .msf input,.msf textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r-s);padding:9px 12px;font-size:14px;font-weight:500;outline:none;font-family:inherit;resize:vertical}
@@ -919,7 +918,6 @@ main{padding-top:var(--mpt)}
 .bltab th.sel input:checked,.bltab td.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 .bltab th.sel input:checked::after,.bltab td.sel input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
 #blBar{position:sticky;bottom:0;z-index:7}#blBar:empty{display:none}
-#blBar .dbar{position:static;margin:0 -16px -16px;border-radius:0 0 var(--r-m) var(--r-m)}#blBar .dbb{flex:1 1 100%}#blBar .dbp,#blBar .dbx{flex:1 1 0}
 body.v-disc header .row.top{border-bottom:none;margin-bottom:0}
 .dsticky.stuck{border-radius:0;box-shadow:0 -14px 22px -10px rgba(0,0,0,.85)}
 .dbselbar button,#dbDelSel{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1}.dbselbar button .ms,#dbDelSel .ms{margin:0;font-size:17px}
@@ -1965,9 +1963,6 @@ header .srch>#idelBtn{width:40px;min-width:40px;flex:0 0 40px;padding:0;gap:0}he
 #side #grpList .grp:not(.ad) .sr:hover{background:color-mix(in srgb,var(--gc) 7%,transparent)}
 #banScanBtn,#banAreaBtn{width:34px;height:34px;padding:0!important}
 #dbpage .dhead>button:not(.splitb){width:36px;height:36px;padding:0}
-#blModal .blstk .row>input{height:38px;padding-top:0;padding-bottom:0;box-sizing:border-box}
-#blModal .blstk .row>button{height:38px}
-#blModal .row>button[onclick^="ctOpen"]{width:38px;height:38px;padding:0;flex:none;display:inline-flex;align-items:center;justify-content:center}
 #cleanModal .cfoot>button[onclick="undoUsed()"],#cleanModal .cfoot>#clnApply{width:38px;padding:0;flex:none}
 #cleanModal .cfoot .msplit #clnMove{width:36px;padding:0;flex:none}
 /* sel aksi tabel full-height dengan pemisah vertikal */
@@ -2500,3 +2495,32 @@ td.tact{height:1px}
 #discModal #disc .dtools>.seg>.dbt{min-width:0;justify-content:center;border-radius:0}
 #discModal #disc .dsrch{min-width:0;margin-inline:12px}
 #discModal #disc .dtable{border:0;border-radius:0}
+
+#blModal>.modal{--bl-head:46px;padding:0;gap:0}
+#blModal>.modal>.mhead{position:sticky;top:0;z-index:8;min-height:var(--bl-head);padding-left:16px;border-bottom:1px solid var(--line);background:var(--card)}
+#blModal .blstk{top:var(--bl-head);gap:0;padding:0;margin:0;border:0}
+#blModal .blstk>.dsrch{flex:none;display:flex;border-bottom:1px solid var(--line)}
+#blQ{width:100%;min-height:38px}
+#blModal #blQ{padding-inline:16px;border:0;border-radius:0}
+#blModal #blQ:focus-visible{outline:1px solid var(--ok);outline-offset:-1px}
+#blTabs{display:flex;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#blTabs>.dbt{min-width:0;min-height:38px;border:0;border-radius:0}
+#blTabs>.dbt+.dbt{border-left:1px solid var(--line)}
+#blModal :is(.bl-add,.blt,#blList){padding-inline:16px}
+.bl-add{padding-top:12px}
+#blInLbl{display:block;margin-bottom:6px;font-size:var(--fs-s);color:var(--mute)}
+.bl-add-row{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+.bl-add-row:focus-within{border-color:var(--ok)}
+.bl-add-row>:is(input,button){min-height:38px;margin:0;border:0;border-radius:0}
+.bl-add-row>input{flex:1;min-width:0;padding:0 10px;background:var(--bg);color:var(--text);outline:0}
+.bl-add-row>button{border-left:1px solid var(--line)}
+.bl-add-row>button.sq{width:38px;padding:0}
+.bl-add-row .ms{margin:0}
+#blModal :is(.blt,#blList){margin-block:12px}
+#blBar{background:var(--card)}
+.bl-bulk-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.bl-bulk-row>button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;margin:0;padding:4px;border:0;border-radius:0;color:var(--mute);font-size:var(--fs-s)}
+.bl-bulk-row>button+button{border-left:1px solid var(--line)}
+.bl-bulk-row>button.bt-seen{color:var(--ok)}
+.bl-bulk-row .ms{margin:0}
+.bl-bulk-count{color:var(--mute);font-weight:var(--fw-n);font-variant-numeric:tabular-nums}

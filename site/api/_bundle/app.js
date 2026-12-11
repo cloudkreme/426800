@@ -1224,7 +1224,10 @@ function autoTraps() {                                  // trap yang dianggap si
 }
 let BLT = 'bl', BLQ = '';
 const BLF = { sort: 'def', dir: 1, lmin: '', lmax: '' };      // urutan dan filter panjang awalan di dialog Blacklist Trap
-const blFilt = () => t => (BLF.lmin === '' || t.length >= +BLF.lmin) && (BLF.lmax === '' || t.length <= +BLF.lmax);
+const blFilterQuery = () => BLQ.trim().toLowerCase().replace(/[^a-z]/g, '');
+function blFilt(query = blFilterQuery()) {
+  return t => t.includes(query) && (BLF.lmin === '' || t.length >= +BLF.lmin) && (BLF.lmax === '' || t.length <= +BLF.lmax);
+}
 function blVal(x, k) {
   const t = typeof x === 'string' ? x : x.t, o = typeof x === 'object';
   if (k === 'len') return t.length;
@@ -2713,9 +2716,9 @@ function blBulkOut() { const l = blPicked().filter(t => VALIDM.has(t)); l.forEac
 function blBarRender() {
   const el = $('blBar'); if (!el) return; const sel = blPicked(); if (!sel.length) { el.innerHTML = ''; return; }
   const n = sel.length.toLocaleString('id-ID');
-  const bt = (d, l, i) => `<button class="dbp bt-${d}" onclick="blMoveSel('${d}')"><span class="ms">${i}</span>${l} (${n})</button>`;
+  const bt = (d, l, i) => `<button type="button" class="bl-bulk-action bt-${d}" onclick="blMoveSel('${d}')"><span class="ms">${i}</span>${l}<span class="bl-bulk-count">${n}</span></button>`;
   const acts = BLT === 'bl' ? bt('new', 'Unchecked', 'question_mark') + bt('seen', 'Valid', 'check') : BLT === 'new' ? bt('seen', 'Valid', 'check') + bt('bl', 'Blacklist', 'block') : bt('new', 'Unchecked', 'question_mark') + bt('bl', 'Blacklist', 'block');
-  el.innerHTML = `<div class="dbar"><div class="dbb">${acts}<button class="dbx" onclick="blSelClear()">Batal</button></div></div>`;
+  el.innerHTML = `<div class="bl-bulk-row">${acts}<button type="button" onclick="blSelClear()">Batal</button></div>`;
 }
 function blDel(t) { BL.delete(t); delete BL_HIT[t]; blHitSave(); blRefresh(); }
 const BL_ACT = { new: ['question_mark', 'Pindah ke Unchecked'], seen: ['check', 'Pindah ke Valid'], bl: ['block', 'Pindah ke Blacklist'] };
@@ -2853,7 +2856,7 @@ function blPredictionCell(t, baseline) {
 }
 let BLCAP = 150;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
 function renderBl() {
-  const f = blFilt(); $('blSort').value = BLF.sort === 'def' ? 'def' : BLF.sort === 'len' ? (BLF.dir < 0 ? 'longest' : 'shortest') : BLF.sort === 'az' ? (BLF.dir > 0 ? 'az' : 'za') : ['solve','trigger','r'].includes(BLF.sort) ? BLF.sort : 'col'; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
+  const q = blFilterQuery(), f = blFilt(q); $('blSort').value = BLF.sort === 'def' ? 'def' : BLF.sort === 'len' ? (BLF.dir < 0 ? 'longest' : 'shortest') : BLF.sort === 'az' ? (BLF.dir > 0 ? 'az' : 'za') : ['solve','trigger','r'].includes(BLF.sort) ? BLF.sort : 'col'; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
   const a = BLF.sort === 'def' ? [...BL].filter(f).reverse() : blOrder([...BL].filter(f).sort((x, y) => x.length - y.length || x.localeCompare(y)));
   const cand = autoTraps(), have = new Set(cand.map(x => x.t));
   const man = [...VALIDM].filter(t => !have.has(t) && !BL.has(t)).map(t => { const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), e = endCount(t); return { t, e, tot, rem, r: rem <= 0 ? Infinity : e / rem, n: CONF[t] || 0 }; });
@@ -2864,7 +2867,6 @@ function renderBl() {
   if (BLF.sort === 'def') unseen = unseen.map((x, i) => [x, i]).sort((p, q) => { if (!!p[0].mu !== !!q[0].mu) return p[0].mu ? -1 : 1; if (p[0].mu) return q[0].n - p[0].n || p[1] - q[1]; const u = pvVerdict(p[0].t), w = pvVerdict(q[0].t); return (u.o ? u.lvl : 9) - (w.o ? w.lvl : 9) || w.q - u.q || p[1] - q[1]; }).map(x => x[0]);      // urutan awal: yang hampir pasti tidak muncul di atas
   const tabs = [['bl', 'Blacklist', a.length], ['new', 'Unchecked', unseen.length], ['seen', 'Valid', seen.length]];
   $('blTabs').innerHTML = tabs.map(([k, n, c]) => `<button class="dbt${BLT === k ? ' active' : ''}" onclick="blTab('${k}')">${n} <b>${c.toLocaleString('id-ID')}</b></button>`).join('');
-  $('blQ').style.display = BLT === 'bl' ? 'none' : '';
   $('blInLbl').innerHTML = BLT === 'seen' ? 'Tambah Ke <b style="color:var(--ok)">Valid</b>' : 'Tambah Ke <b style="color:#ff5f7e">Blacklist</b>';
   $('blNote').textContent = BLT === 'bl' ? 'Diabaikan di semua strategi (trap di grupmu tetap aman).'
     : BLT === 'new' ? 'Tebakan belum terlihat di scan & awalan match solve 0–1 (belum pasti ada di game).' : 'Trap yang sudah pasti muncul di game. Ketik awalan di atas untuk tambah.';
@@ -2874,9 +2876,9 @@ function renderBl() {
     $('blList').innerHTML = a.length ? `<table class="bltab"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n')}${blth('n', 'Muncul', 'n')}<th class="n trap-signal">Kekuatan</th><th class="tact"></th></tr></thead><tbody>${a.map(t => {
       const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = CONF[t] || 0;
       return `<tr class="blr${BLOPEN === t ? ' open' : ''}" onclick="blTog('${t}')">${blSelTd(t)}<td class="tn">${t}${trapDateCell(t, 'blacklist')}</td><td class="n" title="Sisa solve dari total kata berawalan ini">${rem === tot ? tot : rem + '/' + tot}</td><td class="n">${endCount(t).toLocaleString('id-ID')}</td><td class="n" title="Berapa kali muncul di scan">${n ? n + '×' : '—'}</td><td class="n trap-signal" title="${esc(stTip(endCount(t), rem, tot))}">${strength(endCount(t), rem, tot)}</td><td class="tact" onclick="event.stopPropagation()"><div class="tacts">${blAct(t, 'new')}${blAct(t, 'seen')}</div></td></tr>${BLOPEN === t ? blDetail(t, 7) : ''}`;
-    }).join('')}</tbody></table>` : '<div class="status">Belum ada trap di blacklist.</div>';
+    }).join('')}</tbody></table>` : `<div class="status">${q ? 'Tidak ada yang cocok.' : 'Belum ada trap di blacklist.'}</div>`;
   } else {
-    const q = BLQ.trim().toLowerCase().replace(/[^a-z]/g, ''), list = (BLT === 'seen' ? seen : unseen).filter(x => !q || x.t.includes(q)), CAPN = BLCAP;
+    const list = BLT === 'seen' ? seen : unseen, CAPN = BLCAP;
     const showN = BLT === 'seen', rows = list.slice(0, CAPN);
     const baseline = showN ? null : blPredictionBaseline(rows);
     BL_VIS = rows.map(x => x.t);
