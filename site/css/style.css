@@ -1903,7 +1903,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 #side #grpList .grp.ad .sr.lc>.rkb{opacity:1;color:color-mix(in srgb,var(--gc) 48%,transparent);border-right-color:color-mix(in srgb,var(--gc) 32%,var(--line))}
 #side #grpList .grp.ad .sr.lc .sv{color:var(--gc)}
 #side #grpList .grp.ad .sr.done{--gc:#e879f9}
-#side #grpList .grp.ad .sr.done>*{opacity:.45}
+#side #grpList .grp .sr.done>*{opacity:.45}
 b,strong{font-weight:500}
 /* modal */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:center;justify-content:center;padding:16px}
@@ -2172,7 +2172,7 @@ td.tact{height:1px}
 .adsub{padding:0;gap:0;overflow:hidden}
 .choice-chevron{border:0;padding:0;background:transparent}
 #side #grpList .grp.ad .sr.zero{--gc:#c8cdd9}
-#side #grpList .grp.ad .sr.zero>.sn,#side #grpList .grp.ad .sr.zero .sv:not(.bot-local){color:#fff;font-weight:600}
+#side #grpList .grp .sr.zero>.sn,#side #grpList .grp .sr.zero .sv:not(.bot-local){color:#fff;font-weight:600}
 #side #grpList .grp.ad .sr .sv.bot-local{color:var(--mute);font-weight:400}
 @media(max-width:690px){
   .scrim:not(.cmdscrim){padding-inline:clamp(28px,8vw,54px)}

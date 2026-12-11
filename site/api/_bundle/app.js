@@ -186,7 +186,7 @@ if (typeof AD.first !== 'string') AD.first = '';
 const ADS = new Set(AD.spent || []);
 // ---- KESEMPATAN TERAKHIR: trap yang sudah memakan korban SEKALI (tercatat 'spent' satu kali) masih bisa dipicu lagi lewat lempar koin
 // (bisa kena trap, atau gagal dan hanya keluar satu huruf). Kena = kadaluarsa (spent kedua). Gagal tidak terbaca scan, jadi tetap tampil (pudar) sampai reset.
-const isBrutal = () => GM === 'brutal' && !RANKED;      // Brutal: tidak ada lempar koin; begitu solve habis (0), trap tidak muncul lagi
+const isBrutal = () => GM === 'brutal' && !RANKED;      // Brutal: Trap dengan nol solve habis setelah satu pemicu terakhir.
 let ADLK = null;
 const adSpentInfo = () => {
   const b = isBrutal();
@@ -312,7 +312,9 @@ let AD_LAST = { v: '', t: 0 };
 const adReal = t => botCount(t, 'sol') !== undefined || startCount(t) >= 2 || VALIDM.has(t) || (CONF[t] || 0) >= 1;      // awalan nyata: kamus punya 2 solve atau lebih, ditandai valid, atau sudah pernah muncul sebelumnya di scan (kamusmu bisa kurang lengkap, mis. nator)
 function adApply(v) {
   if (BL.has(v) || !adCanSpawn(v)) return 'skip';
-  if (solvesLeft(v, true) <= 0 && ((AD.seen[v] || 0) > 0 || ADS.has(v))) {
+  const brutal = isBrutal();
+  const rem = brutal && botCount(v, 'sol') === 0 ? localSolvesLeft(v) : solvesLeft(v, true);
+  if (rem <= 0 && (brutal || (AD.seen[v] || 0) > 0 || ADS.has(v))) {
     ADS.add(v);
     return 'spent';
   }
@@ -3405,20 +3407,21 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
     const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t);
     const bot = botCount(t, 'sol'), local = WORDS.length && bot !== undefined ? localSolvesLeft(t) : undefined;
     const zero = adGi(t) === -1 && !lc;
+    const lastTrigger = isBrutal() && zero;
     const countTip = bot === undefined ? 'Sisa solve' : 'Sisa menurut bot: ' + rem + ' dari ' + bot;
-    return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}${local !== undefined && rem > local ? ' bot-high' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · ${n}×${lc ? ' · Lempar koin' : ''}">
+    return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}${local !== undefined && rem > local ? ' bot-high' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · ${n}×${lc ? ' · Lempar koin' : lastTrigger ? ' · Kesempatan terakhir di Brutal' : ''}">
           <div class="rkb" style="cursor:default">#${i + 1}</div>
           <b class="sn">${t}</b>
-          <span class="rt">${strength(e, rem, tot)}${local !== undefined ? '<small class="sv bot-local" title="Sisa Solve di Kamus">' + local + '</small>' : ''}<small class="sv${bot !== undefined ? ' bot-total' : ''}" title="${countTip}">${lc ? 0 : rem}</small></span>
+          <span class="rt">${strength(e, rem, tot, lastTrigger ? 'trigger' : 'ratio')}${local !== undefined ? '<small class="sv bot-local" title="Sisa Solve di Kamus">' + local + '</small>' : ''}<small class="sv${bot !== undefined ? ' bot-total' : ''}" title="${countTip}">${lc ? 0 : rem}</small></span>
           <button class="sm"${lc ? ' style="visibility:hidden"' : ''} onclick="adDismiss('${t}')" title="Keluarkan dari Adaptif"><span class="ms">close</span></button>
         </div>`;
   };
   const doneRow = (t, i) => {
-    const e = endCount(t), tot = startCount(t), n = AD.seen[t] || 0;
-    return `<div class="sr done" data-si="${i}" title="${stTip(e, 0, tot)} · ${n}× · ${isBrutal() ? 'Sudah terpakai di Brutal' : 'Sudah terpakai'}">
+    const n = AD.seen[t] || 0;
+    return `<div class="sr done" data-si="${i}" title="${n}× · ${isBrutal() ? 'Sudah terpakai di Brutal' : 'Sudah terpakai'}">
           <div class="rkb" style="cursor:default">#${i + 1}</div>
           <b class="sn">${t}</b>
-          <span class="rt">${strength(e, 0, tot)}<small class="sv">–</small></span>
+          <span class="rt"><small class="sv">–</small></span>
           <button class="sm" style="visibility:hidden" tabindex="-1"><span class="ms">close</span></button>
         </div>`;
   };
@@ -3441,13 +3444,15 @@ function renderGroups() {
       <div class="srl">${g.suffixes.length ? g.suffixes.map((s, si) => {
         if (hiddenTrap(s)) return '';
         const e = endCount(s), tot = startCount(s), rem = solvesLeft(s);
-        const flag = Math.max(rem, 0), bad = tot <= 1 || rem <= 0;       // angka solve; merah kalau 0 atau 1 (atau habis)
-        const tip = stTip(e, rem, tot);
-        const pin = g.pin && g.pin[s], strTip = tip;
-        return `<div class="sr${pin ? ' pinned' : ''}${s.length > MAXLEN[GM] ? ' long' : ''}" data-si="${si}" title="${pin ? 'Klik lagi: kembali ke #' + (pin.idx + 1) : strTip}" onclick="pinSuffix(${i},${si})">
+        const done = adDead(s);
+        const lastTrigger = !done && isBrutal() && rem <= 0 && adCanSpawn(s) && !BL.has(s) && !capHit(s);
+        const bad = !lastTrigger && (tot <= 1 || rem <= 0);
+        const tip = done ? 'Sudah terpakai' : stTip(e, rem, tot) + (lastTrigger ? ' · Kesempatan terakhir di Brutal' : '');
+        const pin = g.pin && g.pin[s];
+        return `<div class="sr${pin ? ' pinned' : ''}${s.length > MAXLEN[GM] ? ' long' : ''}${done ? ' done' : lastTrigger ? ' zero' : ''}" data-si="${si}" title="${pin ? 'Klik lagi: kembali ke #' + (pin.idx + 1) : tip}" onclick="pinSuffix(${i},${si})">
           <div class="rkb" draggable="true" data-drag="s:${i}:${si}" onclick="editRank(event,'s',${i},${si})">#${si + 1}</div>
           <b class="sn">${s}</b>
-          <span class="rt">${strength(e, rem, tot, g.sortMetric)}<small class="sv${bad ? ' bad' : ''}">${flag}</small></span>
+          <span class="rt">${done ? '' : strength(e, rem, tot, lastTrigger ? 'trigger' : g.sortMetric)}<small class="sv${!done && bad ? ' bad' : ''}">${done ? '–' : Math.max(rem, 0)}</small></span>
           <button class="sm" onclick="rowMenu(event,${i},${si})" aria-label="Menu"><span class="ms">more_horiz</span></button>
         </div>`;
       }).join('') : '<span class="status">kosong</span>'}</div>
