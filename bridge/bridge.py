@@ -1816,7 +1816,7 @@ def _ui_loop():
         bot.pack_propagate(False)
 
         hints = tk.Frame(bot, bg=C_BG)
-        hints.pack(fill="x", expand=True, padx=16)
+        hints.pack(fill="both", expand=True)
         HINT_ITEMS = [
             ("v", "Tambah Trap Valid", "#3dffb0", "v "),
             ("t", "Tambah Trap ke Grup", "#ffcc44", "t "),
@@ -1859,13 +1859,13 @@ def _ui_loop():
             set_typing(True)
             on_change()
 
-        help_wrap = tk.Frame(hints, bg=C_LINE, padx=1, pady=1, cursor="hand2")
-        help_wrap.pack(side="right", padx=(14, 0))
-        help_btn = tk.Label(help_wrap, text="?", bg=C_CARD, fg=C_MUTE, font=(f_semi, 9), padx=7, pady=2, cursor="hand2")
-        help_btn.pack()
+        help_wrap = tk.Frame(hints, bg=C_LINE, cursor="hand2")
+        help_wrap.pack(side="right", fill="y")
+        help_btn = tk.Label(help_wrap, text="?", bg=C_BG, fg=C_MUTE, font=(f_semi, 9), width=4, cursor="hand2")
+        help_btn.pack(fill="both", expand=True, padx=(1, 0))
 
         hints_row = tk.Frame(hints, bg=C_BG)
-        hints_row.pack(side="left", fill="x", expand=True)
+        hints_row.pack(side="left", fill="x", expand=True, padx=(16, 8))
 
         hint_kbs = []
         hint_txs = []
@@ -1943,10 +1943,10 @@ def _ui_loop():
             if help_open[0]:
                 help_btn.configure(bg=_mix_hex(C_OK, C_CARD, 0.16), fg=C_OK)
             else:
-                help_btn.configure(bg=C_CARD, fg=C_MUTE)
+                help_btn.configure(bg=C_BG, fg=C_MUTE)
 
         def calc_help_height(cols: int, f_sm_c: int) -> int:
-            rows = (len(HELP_ITEMS) + cols - 1) // cols
+            rows = (len(HELP_ITEMS) - 2 + cols) // cols + 1
             row_h = max(48, round(f_sm_c * 4.8 + 12))
             est = rows * row_h + max(0, rows - 1) + 2
             return min(est, max(160, sh - base_h[0] - 24))
@@ -1967,16 +1967,18 @@ def _ui_loop():
                     xl.configure(font=(f_reg, f_xs_c))
             if changed_layout:
                 help_cols[0] = cols
-                rows = (len(HELP_ITEMS) + cols - 1) // cols
+                rows = (len(HELP_ITEMS) - 2 + cols) // cols + 1
                 for c in range(3):
                     help_grid.grid_columnconfigure(c, weight=0, uniform="")
                 for c in range(cols):
                     help_grid.grid_columnconfigure(c, weight=1, uniform="hc")
                 for i, (cell, _kl, _tl, _xl) in enumerate(help_cells):
+                    if i == len(help_cells) - 1:
+                        cell.grid(row=rows - 1, column=0, columnspan=cols, sticky="nsew", padx=0, pady=0)
+                        continue
                     r, c = divmod(i, cols)
                     px = (0, 0) if c == cols - 1 else (0, 1)
-                    py = (0, 0) if r == rows - 1 else (0, 1)
-                    cell.grid(row=r, column=c, sticky="nsew", padx=px, pady=py)
+                    cell.grid(row=r, column=c, columnspan=1, sticky="nsew", padx=px, pady=(0, 1))
             help_h[0] = calc_help_height(cols, f_sm_c)
             return True
 
@@ -2134,7 +2136,7 @@ def _ui_loop():
             preview[0] = None
             prev.pack_forget()
             if not hints.winfo_ismapped():
-                hints.pack(fill="x", expand=True, padx=16)
+                hints.pack(fill="both", expand=True)
             prompt.configure(fg=C_OK)
             bot.configure(bg=C_BG)
             box.configure(bg="#07080b" if help_open[0] else C_BG)

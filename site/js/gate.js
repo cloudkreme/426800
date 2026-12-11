@@ -450,19 +450,54 @@
 
     return release;
   };
+  async function installerParts(bucket, prefix, size, partSize, partName, status) {
+    const token = (await sb.auth.getSession()).data?.session?.access_token;
+    if (!token) throw new Error('Masuk kembali untuk mengunduh.');
+    const root = new URL('/storage/v1/object/authenticated/' + bucket + '/' + prefix + '/', CFG.supabaseUrl);
+    const controller = new AbortController();
+    const parts = new Array(Math.ceil(size / partSize));
+    let next = 0, received = 0;
+    const mib = bytes => (bytes / (1024 * 1024)).toFixed(1);
+    status('Menghubungkan ke penyimpanan installer…');
+    async function downloadParts() {
+      while (next < parts.length) {
+        const index = next++;
+        const expected = Math.min(partSize, size - index * partSize);
+        const response = await fetch(new URL(partName(index), root), {
+          headers: { Authorization: 'Bearer ' + token, apikey: SB_KEY },
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]),
+          redirect: 'error'
+        });
+        if (!response.ok || !response.body) throw new Error('Gagal mengunduh installer (HTTP ' + response.status + ').');
+        const bytes = new Uint8Array(expected);
+        let offset = 0;
+        for await (const chunk of response.body) {
+          if (offset + chunk.length > expected) throw new Error('Ukuran potongan installer tidak sesuai.');
+          bytes.set(chunk, offset);
+          offset += chunk.length;
+          received += chunk.length;
+          status('Mengunduh ' + Math.floor(received * 100 / size) + '% · ' + mib(received) + ' / ' + mib(size) + ' MB');
+        }
+        if (offset !== expected) throw new Error('Potongan installer tidak lengkap. Coba lagi.');
+        parts[index] = bytes;
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(3, parts.length) }, downloadParts));
+      return parts;
+    } catch (error) {
+      controller.abort();
+      if (error.name === 'TimeoutError') throw new Error('Unduhan installer melewati batas waktu. Coba lagi.');
+      throw error;
+    }
+  }
   window.desktopDl = async (setStatus) => {
     const release = await window.desktopReleaseInfo();
     const partSize = 5 * 1024 * 1024;
+    const parts = await installerParts('bridge', 'desktop/' + release.sha256, release.size, partSize,
+      index => String(index).padStart(3, '0'), setStatus);
     const bytes = new Uint8Array(release.size);
-    for (let offset = 0, index = 0; offset < release.size; offset += partSize, index += 1) {
-      setStatus('Mengunduh ' + Math.floor(offset / release.size * 100) + '%…');
-      const part = String(index).padStart(3, '0');
-      const { data, error } = await sb.storage.from('bridge').download('desktop/' + release.sha256 + '/' + part);
-      if (error || data?.size !== Math.min(partSize, release.size - offset)) {
-        throw new Error('Unduhan terputus. Coba lagi.');
-      }
-      bytes.set(new Uint8Array(await data.arrayBuffer()), offset);
-    }
+    parts.forEach((part, index) => bytes.set(part, index * partSize));
 
     setStatus('Memeriksa installer…');
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -624,13 +659,7 @@
       if (!file) return false;
       const { release, size } = JSON.parse(await file.text());
       if (!/^[a-f0-9-]{36}$/.test(release) || !Number.isSafeInteger(size) || size < 2 || size > installerLimit) throw new Error('Info installer tidak valid.');
-      const pieces = [];
-      for (let offset = 0; offset < size; offset += fileChunkSize) {
-        const blob = await getFile('installers/' + release + '/' + pieces.length);
-        if (blob.size !== Math.min(fileChunkSize, size - offset)) throw new Error('Potongan installer tidak lengkap.');
-        pieces.push(blob);
-        status('Mengunduh installer ' + Math.floor(Math.min(1, (offset + blob.size) / size) * 100) + '%');
-      }
+      const pieces = await installerParts('member-files', 'installers/' + release, size, fileChunkSize, String, status);
       saveMemberFile(new Blob(pieces, { type: 'application/octet-stream' }), '426800-Setup.exe');
       return true;
     },

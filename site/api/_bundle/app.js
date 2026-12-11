@@ -2743,9 +2743,9 @@ function closeDl() { $('dlModal').style.display = 'none'; syncDlProgress(); }
 function dlTab(k) { DLT = k; renderDl(); }
 function syncDlProgress() {
   const status = $('desktopDlStatus');
-  if (status) status.textContent = desktopDlStatus;
+  if (status) status.textContent = desktopDlBusy ? '' : desktopDlStatus;
   const pill = $('downloadPill');
-  const visible = desktopDlBusy && ($('dlModal').style.display !== 'flex' || DLT !== 'app');
+  const visible = desktopDlBusy;
   pill.hidden = !visible;
   if (visible) pill.querySelector('.downloadProgress').textContent = desktopDlStatus;
 }
@@ -6992,6 +6992,14 @@ function arSave() {
 function closeBr() { closeSettingsHub(); }
 let bridgeReady = false;
 let bridgeWasReady = false;
+let runningAppVersion = '';
+
+function renderBridgeTooltip() {
+  const bridge = $('bridgeBox');
+  const label = window.BRV ? 'Bridge OCR v' + window.BRV : 'Status Bridge OCR';
+  bridge.setAttribute('data-tip', runningAppVersion ? label + '\nAplikasi v' + runningAppVersion : label);
+  bridge.removeAttribute('title');
+}
 
 function openBridgeSocket() {
   const address = 'ws://127.0.0.1:6789';
@@ -7334,7 +7342,7 @@ function onBridgeMsg(m) {
     if (m.type === 'ocr_result' || m.type === 'ban_result' || m.type === 'toast' || m.type === 'custom_words' || m.type === 'dict_reload') scanPill(null);
     if (m.type === 'version') {
       window.BRV = +m.version || 0;
-      { const bx = $('bridgeBox'); if (bx) { bx.setAttribute('data-tip', 'Status Bridge OCR · v' + BRV); bx.removeAttribute('title'); } }
+      renderBridgeTooltip();
       if (!DESKTOP_WINDOW && BRV < BRIDGE_LATEST && !window.__brOld) { window.__brOld = 1; toast('Jalankan ulang Bridge untuk mendapat pembaruan.'); }
       const need = BRV < BRIDGE_LATEST, why = t => { try { console.warn('[Bridge update]', t); } catch (e) { } if (need) toast('Pembaruan Bridge gagal: ' + t); };      // kalau Bridge usang tapi pembaruan tidak jalan, alasannya ditampilkan (tidak diam-diam)
       if (need && !m.updatable) why('Bridge ini tidak bisa diperbarui (folder berisi index.html, atau versinya terlalu lama). Unduh ulang paketnya.');
@@ -7438,6 +7446,16 @@ function onBridgeMsg(m) {
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); else toast('Bridge belum jalan'); }
 function scan() { send({ type: 'trigger_ocr' }); }
 function reselect() { send({ type: 'reselect_region' }); }
+if (DESKTOP_WINDOW) {
+  fetch('/api/app-release', { cache: 'no-store' })
+    .then(response => response.ok ? response.json() : null)
+    .then(release => {
+      if (!release?.version) return;
+      runningAppVersion = release.version;
+      renderBridgeTooltip();
+    })
+    .catch(() => {});
+}
 connect();
 setTimeout(() => { if (!KB.loaded) kbEnsure(); }, 400);
 function discFade() { document.querySelectorAll('.dfilters,.dtools').forEach(e => { e.onscroll = discFade; e.style.setProperty('--ml', e.scrollLeft > 2 ? '56px' : '0px'); e.style.setProperty('--mr', e.scrollLeft + e.clientWidth < e.scrollWidth - 2 ? '56px' : '0px'); }); }

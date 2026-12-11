@@ -157,7 +157,7 @@ header .usw #usedIn{width:116px;padding-right:28px}
 #cekList .kpill,#cekSum .kpill,#ctList .kpill,#ctSum .kpill{letter-spacing:0}
 #scanPill{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999;display:none;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 16px;border-radius:var(--r-m);background:var(--card);border:1px solid var(--ok);color:var(--text);font-size:12px;font-weight:400;line-height:1.35;pointer-events:none}
 #scanPill.on{display:flex}
-#downloadPill{position:fixed;right:16px;bottom:18px;z-index:998;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:12px;background:var(--card)}
+#downloadPill{position:fixed;right:16px;bottom:18px;z-index:1100;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:12px;background:var(--card)}
 #downloadPill[hidden]{display:none}
 #downloadPill .ms{font-size:16px;color:var(--ok);margin:0}
 #msReview:empty{display:none}
