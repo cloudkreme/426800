@@ -556,6 +556,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .dbrow .dbedit{margin:4px 0}
 .dbbox>.dhead{justify-content:space-between}.dbbox>.dhead .sp{flex:1;margin:0}.dbbox>.dhead h2{margin-right:auto}
 .dbselbar{padding:0 10px 0 11px!important;gap:10px!important;min-height:38px}
+#dbDl{padding-right:6px!important;gap:4px}#dbDl .ms:last-child{margin:0 0 0 -2px}
 .dbselbar .sp{flex:1}
 .dbselbar .count{flex:1;min-width:0;text-align:center;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dbselbar label{align-self:stretch;gap:10px!important}
@@ -2228,8 +2229,7 @@ td.tact{height:1px}
 #clnFilters .azacc{padding-inline:16px}
 #cleanModal #cleanDropEmpty{width:auto;font-size:12px}
 #adModal .modal{--match-cell:42px}
-#adModal .modal>.mhead:first-child{min-height:var(--match-cell);margin-inline:-16px;padding-left:16px}
-#adModal .modal>.mhead>button.sq,#adTop .adic{width:var(--match-cell);min-width:var(--match-cell);padding:0}
+#adModal .modal>.mhd>button.sq,#adTop .adic{width:var(--match-cell);min-width:var(--match-cell);padding:0}
 #adTop .dbt{box-shadow:inset 1px 0 var(--line)}
 #adTop .dbt.active{box-shadow:inset 1px 0 var(--ok),inset -1px 0 var(--ok),inset 0 -2px var(--ok)}
 #msdModal .ms-detail-head{padding-left:0!important;min-height:42px}
@@ -2240,13 +2240,12 @@ td.tact{height:1px}
 #msdTbl .msdrag{width:100%;height:42px;align-items:center;justify-content:center;vertical-align:middle}
 #dbList .dbrow>button.sm{border:0;background:transparent;padding:0}
 #dbList .dbrow>button.sm:hover{color:var(--ok)}
-#dbDl{height:36px;align-items:stretch;padding:0;gap:0}
+#dbDl{height:36px;align-items:stretch}
 #dbDl>.sb2{padding:0;width:34px;flex:0 0 34px;justify-content:center;align-self:stretch}
 .dtable td.disc-group,.dtable th.disc-group{width:132px;min-width:132px;max-width:132px;padding-inline:10px}
 #disc .dtable .disc-group select.gsel{width:112px;max-width:112px;padding-right:19px}
 .dtable th.sel,.dtable td.sel{width:40px;min-width:40px}
-.dtable :is(th,td).sel{height:40px}
-.dtable :is(th,td).sel input{width:40px;height:40px;top:50%;bottom:auto;transform:translateY(-50%)}
+.dtable td.sel input{width:40px;height:40px;top:50%;transform:translateY(-50%)}
 .dtable td.pw{padding-left:10px}
 #side #grpList .grp.ad .sr.lc{--gc:#c8cdd9}
 .w.g.lc{--gc:#c8cdd9!important}

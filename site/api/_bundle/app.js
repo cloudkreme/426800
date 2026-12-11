@@ -3126,8 +3126,7 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
   };
   const zero = l.filter(t => adGi(t) === -1).sort((a, b) => Number(adLast(a)) - Number(adLast(b)));
   const rest = l.filter(t => adGi(t) !== -1);
-  const active = zero.concat(rest);
-  const rows = active.map(activeRow).join('') + done.map((t, i) => doneRow(t, active.length + i)).join('');
+  const rows = zero.map(activeRow).join('') + done.map((t, i) => doneRow(t, zero.length + i)).join('') + rest.map((t, i) => activeRow(t, zero.length + done.length + i)).join('');
   return `<div class="grp ad${onlyZero ? ' zero-card' : ''}${rows ? '' : ' empty'}" style="--gc:${onlyZero ? AD0C : ADC}"><div class="hd"><div class="rkb"><span class="ms">${onlyZero ? 'whatshot' : 'auto_awesome'}</span></div><span class="nm nmt">${onlyZero ? 'Trap Habis' : 'Adaptif'}</span><span class="gn">${l.length}</span><button class="sm" onclick="openView()" aria-label="Strategi"><span class="ms">settings</span></button></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
 }
 function renderGroups() {
