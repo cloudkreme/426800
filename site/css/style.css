@@ -2588,6 +2588,26 @@ td.tact{height:1px}
 #inboxBody .ood-research{padding:12px 16px}
 #inboxBody #researchList{padding:0}
 .inbox-research{border-top:1px solid var(--line)}
+#discordReview{margin:auto;padding:0;width:min(560px,calc(100vw - 32px));max-height:min(90dvh,calc(100dvh - 32px));overflow:hidden;color:var(--text)}
+#discordReview:not([open]){display:none}
+#discordReview[open]{display:flex;gap:0}
+#discordReview::backdrop{background:rgba(0,0,0,.76)}
+#discordReview>.mhead{flex:none;min-height:44px;align-items:stretch;padding-left:16px;border-bottom:1px solid var(--line)}
+#discordReview>.mhead>.mtitle{align-self:center}
+#discordReview>.mhead>.sq{width:44px;height:auto;flex:none;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
+#discordReview .oodSection{margin:0;border:0;border-radius:0}
+#discordReview :is(.oodSection,#discordReviewEmpty)[hidden]{display:none}
+#discordReview .oodSection+.oodSection{border-top:1px solid var(--line)}
+#discordReview .oodSection>summary{padding:12px 16px}
+#discordReview .discord-review-pane{padding:0}
+#discordReview .inbox-table .sel{padding:0}
+#discordReview .inbox-table td:last-child{white-space:normal}
+#discordReview .inbox-table th.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+#discordReview .inbox-table th.sel input:checked::after{content:''}
+#discordReview .bulk-action-row:has(#discordGroup)>label{padding:0}
+#discordReviewStatus{padding:8px 16px;border-top:1px solid var(--line)}
+#discordReviewStatus:empty{display:none}
+#discordGroup{width:100%;height:100%;min-width:0;min-height:44px;border:0;border-radius:0;background-color:transparent}
 #banHint:empty{display:none}
 #banHint:not(:empty){margin-top:10px}
 #banActsBan{grid-template-columns:repeat(3,44px) minmax(0,1fr)}

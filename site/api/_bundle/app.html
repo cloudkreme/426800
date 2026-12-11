@@ -432,6 +432,25 @@
     <div class="bulk-action-row ms-save-actions"><button type="button" id="msSkipSave" onclick="finishMatchReset()" hidden>Reset Saja</button><button type="button" id="msSaveInbox" onclick="msSubmit(true)">Inbox</button><button type="button" onclick="msSubmit()" class="bt-seen"><span class="ms">save</span> Simpan</button></div>
   </div>
 </div>
+<dialog id="discordReview" class="modal lg" aria-labelledby="discordReviewTitle">
+  <div class="mhead"><b class="mtitle" id="discordReviewTitle">Tinjau Hasil Discord</b><button type="button" class="sm sq" onclick="document.getElementById('discordReview').close()" aria-label="Tutup"><span class="ms">close</span></button></div>
+  <div class="ms-save-body">
+    <details class="oodSection" id="discordWordSection" name="discord-review"><summary id="discordWordTitle">Kata</summary>
+      <div class="discord-review-pane"><div id="discordWordList"></div>
+        <div class="bulk-action-row"><button type="button" onclick="discordApplyWords(false)">Hapus Kata Tidak Valid</button><button type="button" class="bt-seen" onclick="discordApplyWords(true)">Tambah Kata Valid</button></div>
+      </div>
+    </details>
+    <details class="oodSection" id="discordTrapSection" name="discord-review"><summary id="discordTrapTitle">Trap</summary>
+      <div class="discord-review-pane"><div id="discordTrapList"></div>
+        <div class="bulk-action-row"><button type="button" onclick="discordApplyTraps('stats')">Catat Solve &amp; Trigger</button><button type="button" class="bt-seen" onclick="discordApplyTraps('seen')">Valid</button><button type="button" class="bulk-danger" onclick="discordApplyTraps('bl')">Blacklist</button></div>
+        <div class="bulk-action-row"><label><select id="discordGroup" class="num" aria-label="Grup tujuan"></select></label><button type="button" class="bt-seen" onclick="discordApplyTraps('group')">Tambah ke Grup</button></div>
+      </div>
+    </details>
+    <div id="discordReviewEmpty" class="inbox-empty status" hidden>Tidak ada hasil baru untuk ditinjau.</div>
+  </div>
+  <div id="discordReviewStatus" class="status" role="status"></div>
+  <div class="bulk-action-row"><button type="button" id="discordQueue" onclick="discordQueueSelected()"><span class="ms">inbox</span> Masukkan ke Inbox</button></div>
+</dialog>
 <div id="inboxModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)inboxClose()">
   <div class="modal md" data-hdr="1">
     <div class="mhead mhd"><b class="mtitle">Inbox</b><button type="button" class="sm sq" onclick="inboxClose()" aria-label="Tutup"><span class="ms">close</span></button></div>

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.7.0
+// @version      2.7.1
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -262,7 +262,7 @@
     let awaiting = 0;
     GM_addValueChangeListener(ACK_KEY, (_key, _old, receipt) => {
       if (receipt?.ts !== awaiting) return;
-      showToast(receipt.words || receipt.traps ? `Inbox Web menerima ${receipt.words} kata dan ${receipt.traps} trap.` : 'Inbox Web sudah mencatat hasil ini atau punya data lebih baru.');
+      showToast(receipt.words || receipt.traps ? `Popup di 426800 Web menampilkan ${receipt.words} kata dan ${receipt.traps} trap.` : '426800 Web membuka popup. Tidak ada hasil baru untuk ditinjau.');
     });
     document.getElementById('wh-tm-send').onclick = () => {
       if (!wordsMap.size && !trapsMap.size && !candidatesMap.size) return showToast('Belum ada data.');
@@ -278,7 +278,7 @@
         const text = serialize(buildPayload());
         if (typeof GM_setClipboard === 'function') GM_setClipboard(text, 'text');
         else await navigator.clipboard.writeText(text);
-        showToast('Disalin. Di aplikasi, pilih Inbox → Tempel Hasil Discord.');
+        showToast('Disalin. Tekan Ctrl+V di jendela 426800 untuk membuka tinjauan.');
       } catch { showToast('Clipboard tidak bisa ditulis.'); }
     };
 

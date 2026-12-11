@@ -2796,7 +2796,7 @@ function renderDl() {
     b.style.display = '';
     b.disabled = desktopDlBusy;
   } else {
-    $('dlBody').innerHTML = releaseHistoryHtml('us', '2.7.0', ['Kirim ke Web menunggu konfirmasi dari Inbox. Salin untuk Aplikasi membawa hasil kata, trap, solve, dan trigger lewat clipboard.']);
+    $('dlBody').innerHTML = releaseHistoryHtml('us', '2.7.1', ['Kirim ke Web dan tempel di aplikasi langsung membuka Tinjau Hasil Discord.']);
     b.innerHTML = '<span class="ms">download</span> Unduh Userscript';
     b.style.display = '';
     b.disabled = false;
@@ -4734,7 +4734,8 @@ function researchRemove(t) { delete SOLVE_INVENTORY[t]; lsSet('wh_solve_inventor
 function researchFind(t) { inboxClose(false); setView('search'); setMode('start'); $('a').value = t; search(); }
 const DISCORD_INBOX_KEY = 'wh_discord_inbox_v1';
 const DISCORD_CLIPBOARD_PREFIX = /^426800 DISCORD\r?\n/;
-function importDiscordInbox(text, show = true) {
+const discordReview = { words:new Map(), traps:new Map() };
+function reviewDiscordPayload(text) {
   if (typeof text !== 'string' || !DISCORD_CLIPBOARD_PREFIX.test(text)) return null;
   if (text.length > 2_000_000) throw new Error('Hasil Discord terlalu besar.');
   const payload = JSON.parse(text.replace(DISCORD_CLIPBOARD_PREFIX, ''));
@@ -4742,62 +4743,159 @@ function importDiscordInbox(text, show = true) {
       !['wordsValid', 'wordsInvalid', 'traps', 'candidates'].some(key => Array.isArray(payload[key]))) {
     throw new Error('Format hasil Discord tidak valid.');
   }
-  const queue = readInbox(), stats = { ...botStats }, records = lsGet('wh_entry_changes_v1', {}) || {};
+  const records = lsGet('wh_entry_changes_v1', {}) || {};
   const list = key => Array.isArray(payload[key]) ? payload[key] : [];
   const stamp = value => Number.isSafeInteger(value) && value > 0 && value <= Date.now() + 300000 ? value : 0;
+  const dialog = $('discordReview');
+  if (!dialog.open) {
+    discordReview.words.clear();
+    discordReview.traps.clear();
+    discordReviewStatus('');
+  }
+  const previousTraps = new Set(discordReview.traps.keys());
   const words = new Set(), traps = new Set();
   for (const [key, ok] of [['wordsValid', true], ['wordsInvalid', false]]) {
     for (const word of list(key)) {
       if (typeof word !== 'string' || !/^[a-z]{2,128}$/.test(word)) continue;
-      const ts = stamp(payload.wordTimes?.[word]);
-      if (!ts || ts <= (records['word:' + word]?.ts || 0) || ts <= (queue.words[word]?.ts || 0)) continue;
-      queue.words[word] = { ok, ts }; words.add(word);
+      const ts = stamp(payload.wordTimes?.[word]), previous = discordReview.words.get(word);
+      if (!ts || ts < (records['word:' + word]?.ts || 0) || ts < (previous?.ts || 0)) continue;
+      discordReview.words.set(word, { ok, ts, selected: previous?.selected ?? (ok && !WSET.has(word)) });
+      words.add(word);
     }
   }
-  let statsChanged = false;
   for (const item of [...list('candidates'), ...list('traps')]) {
     if (!item || typeof item.t !== 'string' || !/^[a-z]{1,7}$/.test(item.t)) continue;
     const t = item.t, ts = stamp(item.ts);
-    if (!ts) continue;
-    const old = stats[t] || {}, next = { ...old };
+    if (!ts || ts < (records['trap:' + t]?.ts || 0)) continue;
+    const previous = discordReview.traps.get(t), row = { ...previous, ts: Math.max(ts, previous?.ts || 0) };
     for (const field of ['sol', 'trig']) {
       const at = stamp(item[field + 'At'] ?? ts);
-      if (!at || !Number.isSafeInteger(item[field]) || item[field] < 0 || at < (old[field + 'At'] || 0)) continue;
-      next[field] = item[field]; next[field + 'At'] = at;
+      if (!at || !Number.isSafeInteger(item[field]) || item[field] < 0 || at < (row[field + 'At'] || 0)) continue;
+      row[field] = item[field]; row[field + 'At'] = at;
     }
-    if (typeof item.ok === 'boolean' && ts >= (old.okAt || 0)) { next.ok = item.ok; next.okAt = ts; }
-    if (Object.keys(next).length) {
-      next.ts = Math.max(ts, old.ts || 0);
-      if (JSON.stringify(next) !== JSON.stringify(old)) { stats[t] = next; statsChanged = true; }
-    }
-    const current = queue.traps[t], ok = typeof item.ok === 'boolean' ? item.ok : current?.ok;
-    if (ts <= (records['trap:' + t]?.ts || 0) || (current && (ts < current.ts || (ts === current.ts && ok === current.ok)))) continue;
-    queue.traps[t] = { ts, ok }; traps.add(t);
+    if (typeof item.ok === 'boolean' && ts >= (row.okAt || 0)) { row.ok = item.ok; row.okAt = ts; }
+    row.selected = previousTraps.has(t) ? previous.selected : row.ok !== false;
+    discordReview.traps.set(t, row);
+    traps.add(t);
   }
-  if (statsChanged) {
+  renderDiscordReview();
+  if (!dialog.open) {
+    $('discordWordSection').open = !!discordReview.words.size;
+    $('discordTrapSection').open = !discordReview.words.size && !!discordReview.traps.size;
+    dialog.showModal();
+  }
+  return { ts: payload.ts, words: words.size, traps: traps.size };
+}
+function renderDiscordReview() {
+  const { words, traps } = discordReview;
+  const renderSection = (kind, rows, headers, cells) => {
+    const word = kind === 'words', section = word ? 'discordWord' : 'discordTrap';
+    $(section + 'Section').hidden = !rows.size;
+    if (!rows.size) $(section + 'Section').open = false;
+    $(section + 'Title').textContent = (word ? 'Kata' : 'Trap') + ' (' + rows.size + ')';
+    $(section + 'List').innerHTML = '<table class="bltab inbox-table"><thead><tr><th class="sel"><input type="checkbox" aria-label="Pilih semua" ' +
+      (rows.size && [...rows.values()].every(row => row.selected) ? 'checked' : '') + ' onchange="discordSelectAll(\'' + kind + '\',this.checked)"></th>' +
+      headers.map(label => '<th>' + label + '</th>').join('') + '</tr></thead><tbody>' +
+      [...rows].map(([key, row]) => '<tr><td class="sel"><input type="checkbox" aria-label="Pilih ' + key + '" ' +
+        (row.selected ? 'checked' : '') + ' onchange="discordSelect(\'' + kind + '\',\'' + key + '\',this.checked)"></td>' +
+        '<td><strong>' + key + '</strong></td>' + cells(key, row) + '</tr>').join('') + '</tbody></table>';
+  };
+  const status = (row, existing = false) => '<td class="' + (row.ok === false ? 'invalid' : row.ok ? 'valid' : '') + '">' +
+    (row.ok === false ? 'Tidak Valid' : existing ? 'Sudah Ada' : row.ok ? 'Valid' : 'Belum Dicek') + '</td>';
+  renderSection('words', words, ['Kata', 'Status'], (word, row) => status(row, row.ok && WSET.has(word)));
+  renderSection('traps', traps, ['Trap', 'Solve', 'Trigger', 'Status'], (_key, row) =>
+    '<td>' + (row.sol ?? '–') + '</td><td>' + (row.trig ?? '–') + '</td>' + status(row));
+  $('discordReviewEmpty').hidden = !!(words.size || traps.size);
+  $('discordQueue').disabled = ![...words.values(), ...traps.values()].some(row => row.selected);
+  if (!$('discordWordSection').open && !$('discordTrapSection').open) {
+    if (words.size) $('discordWordSection').open = true;
+    else if (traps.size) $('discordTrapSection').open = true;
+  }
+  const group = $('discordGroup'), current = group.value;
+  group.innerHTML = '<option value="">Pilih Grup</option>' + GROUPS.map((g, i) =>
+    '<option value="' + i + '">#' + (i + 1) + (g.name ? ' ' + esc(g.name) : '') + '</option>').join('') + '<option value="new">+ Grup Baru</option>';
+  if ([...group.options].some(option => option.value === current)) group.value = current;
+}
+function discordSelect(kind, key, selected) {
+  const rows = discordReview[kind], row = rows?.get(key);
+  if (!row) return;
+  row.selected = selected;
+  const list = $(kind === 'words' ? 'discordWordList' : 'discordTrapList');
+  list.querySelector('thead input').checked = [...rows.values()].every(item => item.selected);
+  $('discordQueue').disabled = ![...discordReview.words.values(), ...discordReview.traps.values()].some(item => item.selected);
+}
+function discordSelectAll(kind, selected) {
+  discordReview[kind]?.forEach(row => { row.selected = selected; });
+  renderDiscordReview();
+}
+function discordSelected(kind) {
+  const records = lsGet('wh_entry_changes_v1', {}) || {}, type = kind === 'words' ? 'word' : 'trap';
+  return [...discordReview[kind]].filter(([key, row]) => row.selected && row.ts >= (records[type + ':' + key]?.ts || 0));
+}
+function discordReviewStatus(message) { $('discordReviewStatus').textContent = message; }
+function discordApplyWords(ok) {
+  const words = discordSelected('words').filter(([, row]) => row.ok === ok).map(([word]) => word);
+  if (!words.length) return discordReviewStatus('Pilih kata dengan status yang sesuai.');
+  if (!CLOUD && ws?.readyState !== 1) return discordReviewStatus('Bridge belum jalan.');
+  if (ok) dbRun([{ tab:'custom', remove:[], add:words.filter(word => !WSET.has(word)) }], 'Kata valid ditambahkan');
+  else dbRun(['base', 'custom'].map(tab => ({ tab, remove:words.filter(word => dbWords(tab).includes(word)), add:[] })), 'Kata tidak valid dihapus');
+  words.forEach(word => discordReview.words.delete(word));
+  renderDiscordReview();
+  discordReviewStatus(ok ? 'Pilihan kata valid diproses.' : 'Pilihan kata tidak valid diproses.');
+}
+function storeDiscordStats(items) {
+  const stats = { ...botStats };
+  for (const [key, row] of items) {
+    const old = stats[key] || {}, next = { ...old, ts:Math.max(row.ts, old.ts || 0) };
+    for (const field of ['sol', 'trig', 'ok']) {
+      if (row[field] === undefined || (row[field + 'At'] || 0) < (old[field + 'At'] || 0)) continue;
+      next[field] = row[field]; next[field + 'At'] = row[field + 'At'];
+    }
+    stats[key] = next;
+  }
+  if (items.length) {
     localStorage.setItem(BOT_STATS_KEY, JSON.stringify(stats));
     window.dispatchEvent(new Event('wh-discord-stats'));
   }
-  if (words.size || traps.size) {
-    localStorage.setItem(DISCORD_INBOX_KEY, JSON.stringify(queue));
-    const editingMatch = $('msModal').style.display === 'flex';
-    const editingTraps = $('inboxModal').style.display === 'flex' && inboxTab === 'traps' && OOD_UI?.actions.size;
-    if (!editingMatch && !editingTraps && (show || $('inboxModal').style.display === 'flex')) {
-      inboxOpen(show ? (words.size ? 'words' : 'traps') : inboxTab);
-    }
-  }
-  toast(words.size || traps.size ? `${words.size} kata dan ${traps.size} trap masuk Inbox` : 'Hasil Discord sudah tercatat atau lebih lama.');
-  return { ts: payload.ts, words: words.size, traps: traps.size };
+}
+function discordApplyTraps(action) {
+  let rows = discordSelected('traps');
+  if (action === 'stats') rows = rows.filter(([, row]) => row.sol !== undefined || row.trig !== undefined);
+  if (!rows.length) return discordReviewStatus('Pilih trap yang ingin diproses.');
+  const keys = rows.map(([key]) => key);
+  if (action === 'group') {
+    const destination = $('discordGroup').value;
+    if (!destination) return discordReviewStatus('Pilih grup tujuan dulu.');
+    if (!placeTrapsInGroup(keys, destination, true)) return discordReviewStatus('Trap sudah berada di grup tujuan.');
+  } else if (action !== 'stats') blMove(keys, action);
+  storeDiscordStats(rows);
+  if (action !== 'stats') keys.forEach(key => discordReview.traps.delete(key));
+  renderDiscordReview();
+  discordReviewStatus(action === 'stats' ? 'Jumlah solve dan trigger dicatat.' :
+    keys.length + ' trap ' + (action === 'group' ? 'masuk grup.' : action === 'bl' ? 'masuk Blacklist.' : 'masuk Valid.'));
+}
+function discordQueueSelected() {
+  const words = discordSelected('words'), traps = discordSelected('traps');
+  if (!words.length && !traps.length) return discordReviewStatus('Pilih hasil yang ingin dimasukkan.');
+  const queue = readInbox();
+  for (const [key, row] of words) if ((queue.words[key]?.ts || 0) <= row.ts) queue.words[key] = { ok:row.ok, ts:row.ts };
+  for (const [key, row] of traps) if ((queue.traps[key]?.ts || 0) <= row.ts) queue.traps[key] = { ok:row.ok, ts:row.ts };
+  storeDiscordStats(traps);
+  localStorage.setItem(DISCORD_INBOX_KEY, JSON.stringify(queue));
+  words.forEach(([key]) => discordReview.words.delete(key));
+  traps.forEach(([key]) => discordReview.traps.delete(key));
+  renderDiscordReview();
+  discordReviewStatus(words.length + ' kata dan ' + traps.length + ' trap masuk Inbox.');
 }
 async function inboxPaste() {
   try {
-    if (!importDiscordInbox(await navigator.clipboard.readText())) toast('Salin hasil dari panel Sinkron Discord dulu.');
+    if (!reviewDiscordPayload(await navigator.clipboard.readText())) toast('Salin hasil dari panel Sinkron Discord dulu.');
   } catch { toast('Clipboard tidak bisa dibaca. Coba Ctrl+V di 426800.'); }
 }
 window.addEventListener('wh-discord-deliver', event => {
   try {
-    const receipt = importDiscordInbox(event.detail, false);
-    if (receipt) window.dispatchEvent(new CustomEvent('wh-discord-received', { detail: JSON.stringify(receipt) }));
+    const receipt = reviewDiscordPayload(event.detail);
+    if (receipt) window.dispatchEvent(new CustomEvent('wh-discord-received', { detail:JSON.stringify(receipt) }));
   } catch { toast('Format hasil Discord tidak valid.'); }
 });
 function readInbox() {
@@ -5687,7 +5785,7 @@ document.addEventListener('paste', event => {
   if (!text) return;
   if (DISCORD_CLIPBOARD_PREFIX.test(text)) {
     event.preventDefault();
-    try { importDiscordInbox(text); } catch { toast('Format hasil Discord tidak valid.'); }
+    try { reviewDiscordPayload(text); } catch { toast('Format hasil Discord tidak valid.'); }
     return;
   }
   const traps = ctParse(text);
