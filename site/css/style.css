@@ -2410,3 +2410,6 @@ td.tact{height:1px}
 #brAreas .brah>button{font-size:var(--fs-s)}
 .settings-content #viewModal #adsBody>.adsx:has(>.choice-row){padding-block:0}
 #viewModal #adsBody>.adsx.open>.accb{padding-bottom:12px}
+.br-area-tabs{display:flex;width:100%;margin-block:8px}
+.br-area-tabs>.dbt{flex:1;justify-content:center}
+#brAreas .brdef+.brdef{margin-top:8px}

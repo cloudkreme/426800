@@ -6569,21 +6569,52 @@ function arReset() {
   ['scan', 'ban'].forEach(k => { const v = arAbs(k, S); if (v && !arSame(A[k], v)) { send({ type: 'set_region', which: k, ...v }); n++; } });
   toast(n ? 'Area dikembalikan ke default' : 'Area sudah sama dengan default');
 }
-let bridgeScreenPreview = '';
+let bridgeAreaTab = 'scan';
+let bridgeScreenPreview = null;
 function clearBridgePreview() {
-  if (!bridgeScreenPreview) return;
-  bridgeScreenPreview = '';
+  bridgeScreenPreview = null;
   $('brAreas')?.querySelector('svg image')?.remove();
 }
-function brAreasRender() {      // peta area baca di layar; info muncul saat kotak di-hover, klik area membuka Scan terakhir; di bawahnya pengaturan dimensi
+function refreshBridgePreview() {
+  if (DESKTOP_WINDOW) send({ type: 'area_preview', kind: bridgeAreaTab });
+}
+function setBridgeAreaTab(kind) {
+  bridgeAreaTab = kind;
+  clearBridgePreview();
+  brAreasRender();
+  refreshBridgePreview();
+}
+function brAreasRender() {
   const el = $('brAreas'); if (!el) return;
-  const A = BRAREAS; if (!A) { el.innerHTML = '<div class="stt sep brah">Area</div><div class="status">Info area belum tersedia — perbarui Bridge ke versi terbaru.</div>'; return; }
-  const S = A.screen || { left: 0, top: 0, width: 1920, height: 1080 }, sw = Math.max(3, Math.round(S.width / 260)), pad = Math.round(S.width / 40);
-  const tip = (nm, r) => `${nm}\n${r.width} × ${r.height} px\nkiri ${r.left}, atas ${r.top}\nrasio ${(r.width / r.height).toFixed(2)} : 1`;
-  const box = (nm, r, col, cls, click) => r ? `<g class="brg ${cls}" data-tip="${esc(tip(nm, r))}" data-tipc="${col}" onclick="${click}"><rect class="vis" x="${r.left - S.left}" y="${r.top - S.top}" width="${r.width}" height="${r.height}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="${sw}"/><rect x="${r.left - S.left - pad}" y="${r.top - S.top - pad}" width="${r.width + pad * 2}" height="${r.height + pad * 2}" fill="transparent"/></g>` : '';
-  const dim = r => r ? `${r.width} × ${r.height}` : 'belum dipilih', D = k => arAbs(k, A.screen) || A[k];
-  el.innerHTML = `<div class="stt sep brah">Area ${DESKTOP_WINDOW ? `<button type="button" class="sm" onclick="send({type:'area_preview'})">Ambil Pratinjau Layar</button>` : ''}</div><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${S.width}" height="${S.height}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="${sw}" data-tip="Layar ${S.width} × ${S.height} px" style="pointer-events:stroke"/>${bridgeScreenPreview ? `<image href="${bridgeScreenPreview}" width="${S.width}" height="${S.height}" preserveAspectRatio="none" opacity=".74"/>` : ''}${box('Ban', A.ban, '#ffb020', 'ban', "lsOpen('ban')")}${box('Awalan', A.scan, '#3dffb0', 'scan', "lsOpen('scan')")}</svg>
-    <div class="brdef"><button type="button" onclick="arEdit('scan')"><span class="bgl">A···</span><span>Edit Default Awalan<small>${dim(D('scan'))}</small></span></button><button type="button" onclick="arEdit('ban')"><span class="ms">block</span><span>Edit Default Ban<small>${dim(D('ban'))}</small></span></button></div><button type="button" class="brreset" onclick="arReset()"><span class="ms">crop_free</span> Kembalikan Ke Default</button>`;
+  const A = BRAREAS;
+  if (!A) {
+    el.innerHTML = '<div class="stt sep brah">Area</div><div class="status">Info area belum tersedia.</div>';
+    return;
+  }
+  const kind = bridgeAreaTab, isBan = kind === 'ban', name = isBan ? 'Ban' : 'Awalan';
+  const preview = bridgeScreenPreview;
+  const S = preview?.screen || A.screen || { left: 0, top: 0, width: 1920, height: 1080 };
+  const region = A[kind];
+  const r = preview?.region || region;
+  const color = isBan ? 'var(--warn)' : 'var(--ok)';
+  const stroke = Math.max(3, Math.round(S.width / 260));
+  const dim = r => r ? `${r.width} × ${r.height}` : 'Belum dipilih';
+  const tabs = [['scan', 'Awalan'], ['ban', 'Ban']].map(([key, label]) =>
+    `<button type="button" class="dbt${key === kind ? ' active' : ''}" aria-pressed="${key === kind}" onclick="setBridgeAreaTab('${key}')">${label}</button>`).join('');
+  el.innerHTML = `<h3 class="stt sep brah">Area</h3><div class="seg br-area-tabs">${tabs}</div>
+    <svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" role="img" aria-label="Pratinjau area ${name}">
+      ${preview ? `<image href="${preview.image}" width="${S.width}" height="${S.height}" preserveAspectRatio="none"/>` : ''}
+      ${r ? `<rect x="${r.left - S.left}" y="${r.top - S.top}" width="${r.width}" height="${r.height}" fill="${color}" fill-opacity=".2" stroke="${color}" stroke-width="${stroke}"/>` : ''}
+    </svg>
+    ${preview ? '' : '<p class="status">Pilih ulang area untuk menyimpan gambar layar di pratinjau.</p>'}
+    <div class="brdef"><button type="button" onclick="arPickBridgeArea('${kind}')"><span class="ms">crop_free</span><span>Pilih Area ${name}<small>${dim(region)}</small></span></button>
+    <button type="button" onclick="arEdit('${kind}')"><span class="ms">edit</span><span>Edit Default ${name}<small>${dim(arAbs(kind, A.screen) || region)}</small></span></button></div>
+    <div class="brdef"><button type="button" onclick="lsOpen('${kind}')"><span class="ms">image</span>Scan Terakhir</button><button type="button" onclick="arReset()"><span class="ms">restart_alt</span>Kembalikan ke Default</button></div>`;
+}
+function arPickBridgeArea(kind) {
+  ARPEND = '';
+  closeBr();
+  send({ type: kind === 'ban' ? 'reselect_ban_region' : 'reselect_region' });
 }
 function lsOpen(kind) { const A = BRAREAS, img = A && (kind === 'ban' ? A.ban_img : A.scan_img); $('lsSub').textContent = kind === 'ban' ? 'Ban' : 'Awalan'; $('lsBody').innerHTML = img ? `<img alt="Scan terakhir" src="${img}" style="width:100%;max-width:100%;image-rendering:pixelated;object-fit:contain;display:block">` : `<div class="status">${kind === 'ban' ? 'Belum ada scan ban. Scan ban sekali supaya gambarnya tersimpan.' : 'Belum ada scan.'}</div>`; $('lsModal').style.display = 'flex'; }
 function lsClose() { $('lsModal').style.display = 'none'; }
@@ -7018,12 +7049,18 @@ function onBridgeMsg(m) {
         setDesktopWindowOption({ hideCapture: BR_HIDE_CAP }).catch(() => toast('Pengaturan share screen gagal diubah'));
       }
     } else if (m.type === 'areas') {
-      arTrack(m); BRAREAS = m; if ($('brModal').style.display === 'flex') brAreasRender();
-    } else if (m.type === 'area_preview') {
-      if ($('brModal').style.display === 'flex' && typeof m.image === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,300000}$/.test(m.image)) {
-        bridgeScreenPreview = m.image;
+      arTrack(m); BRAREAS = m;
+      if ($('brModal').style.display === 'flex') {
         brAreasRender();
-      } else if (!m.image) toast('Pratinjau layar tidak tersedia.');
+        refreshBridgePreview();
+      }
+    } else if (m.type === 'area_preview') {
+      if ($('brModal').style.display !== 'flex' || m.kind !== bridgeAreaTab) return;
+      const preview = m.preview;
+      const isRect = rect => rect && ['left', 'top', 'width', 'height'].every(key => Number.isFinite(rect[key])) && rect.width > 0 && rect.height > 0;
+      bridgeScreenPreview = preview && isRect(preview.screen) && isRect(preview.region) &&
+        typeof preview.image === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,300000}$/.test(preview.image) ? preview : null;
+      brAreasRender();
     } else if (m.type === 'ban_area') {
       BAN_AREA = !!m.set; if ($('banModal').style.display === 'flex') banRender();
     } else if (m.type === 'ban_result') {
