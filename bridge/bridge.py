@@ -200,46 +200,54 @@ _NON_GAME_EXES = {
 
 
 def _foreground_info():
-    """Kembalikan (nama_exe_lowercase, judul_jendela) untuk jendela aktif Windows."""
+    """Kembalikan nama exe, judul, dan PID jendela aktif Windows."""
     if os.name != "nt":
-        return "", ""
+        return "", "", 0
     try:
         import ctypes
         u32 = ctypes.windll.user32
         k32 = ctypes.windll.kernel32
+        from ctypes import wintypes
+        u32.GetForegroundWindow.restype = wintypes.HWND
+        u32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+        u32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        u32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
         hwnd = u32.GetForegroundWindow()
         if not hwnd:
-            return "", ""
+            return "", "", 0
         tlen = u32.GetWindowTextLengthW(hwnd)
         title = ""
         if tlen > 0:
             buf = ctypes.create_unicode_buffer(tlen + 1)
             u32.GetWindowTextW(hwnd, buf, tlen + 1)
             title = buf.value
-        pid = ctypes.c_uint32()
+        pid = wintypes.DWORD()
         u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
         exe = ""
         if pid.value:
             h = k32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
             if h:
                 try:
-                    sz = ctypes.c_uint32(1024)
+                    sz = wintypes.DWORD(1024)
                     pbuf = ctypes.create_unicode_buffer(1024)
                     if k32.QueryFullProcessImageNameW(h, 0, pbuf, ctypes.byref(sz)):
                         exe = Path(pbuf.value).name.lower()
                 finally:
                     k32.CloseHandle(h)
-        return exe, title
+        return exe, title, pid.value
     except Exception:
-        return "", ""
+        return "", "", 0
 
 
 def _is_game_active() -> bool:
     """Lapis 1: cek apakah jendela aktif adalah game Roblox (bukan browser/Discord/app lain yang judulnya menyebut Roblox)."""
     if not ONLY_ROBLOX or os.name != "nt":
         return True
-    exe, title = _foreground_info()
-    if DESKTOP and exe == "426800.exe":
+    exe, title, pid = _foreground_info()
+    if DESKTOP and pid == os.getppid():
         return True
     if "roblox" in exe:
         return True

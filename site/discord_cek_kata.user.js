@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.5.0
+// @version      2.6.0
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -96,19 +96,32 @@
       if (p.ts <= lastTs) return;
 
       const candidates = lsGet('wh_discord_candidates_v1', {}) || {};
-      for (const item of Array.isArray(p.candidates) ? p.candidates : []) {
+      const emptyInbox = { words: {}, traps: Object.fromEntries(Object.entries(candidates)
+        .filter(([t, item]) => /^[a-z]{1,7}$/.test(t) && item.ts)
+        .map(([t, item]) => [t, { ts: item.ts }])) };
+      const saveInbox = inbox => {
+        lsSet('wh_discord_inbox_v1', inbox);
+        window.dispatchEvent(new Event('wh-discord-inbox'));
+      };
+      const observations = [...(p.candidates || []), ...(p.traps || [])];
+      for (const item of observations) {
         const t = clean(item.t || '');
         if (!/^[a-z]{1,7}$/.test(t)) continue;
         const old = candidates[t] || {};
         const next = { ...old, ts: Math.max(Number(item.ts) || 0, old.ts || 0) };
         for (const key of ['sol', 'trig']) {
-          if (Number.isFinite(item[key]) && (item[key + 'At'] || 0) >= (old[key + 'At'] || 0)) {
-            next[key] = item[key]; next[key + 'At'] = item[key + 'At'] || 0;
+          const ts = Number(item[key + 'At'] ?? item.ts) || 0;
+          if (Number.isSafeInteger(item[key]) && item[key] >= 0 && ts >= (old[key + 'At'] || 0)) {
+            next[key] = item[key]; next[key + 'At'] = ts;
           }
         }
         candidates[t] = next;
       }
-      if (p.candidates?.length) lsSet('wh_discord_candidates_v1', candidates);
+      if (observations.length) {
+        if (!lsGet('wh_discord_inbox_v1', null)) saveInbox(emptyInbox);
+        lsSet('wh_discord_candidates_v1', candidates);
+        window.dispatchEvent(new Event('wh-discord-stats'));
+      }
       const timeOfWord = word => Number(p.wordTimes?.[word]) || 0;
       const changes = () => lsGet('wh_entry_changes_v1', {}) || {};
       const isCurrent = (record, time) => !record || time >= record.ts;
@@ -134,7 +147,7 @@
 
       const hasWords = rawValid.length > 0 || rawInvalid.length > 0;
       const hasTraps = traps.length > 0;
-      if (!hasWords && !hasTraps) { GM_setValue(APPLIED_KEY, p.ts); return; }
+      if (!hasWords && !hasTraps && !p.candidates?.length) { GM_setValue(APPLIED_KEY, p.ts); return; }
       let activeTab = hasTraps && !hasWords ? 'trap' : 'kata';
       const trapFilter = { lengths: new Set(), limits: {} };
       const metrics = [['sol', 'Solve'], ['trig', 'Trigger'], ['ratio', 'Rasio']];
@@ -280,6 +293,7 @@
 
         <div class="row" style="gap:8px;border-top:1px solid var(--line,#272c38);padding-top:10px">
           <button id="wh-tm-cancel">Batal</button>
+          <button id="wh-tm-inbox">Simpan ke Inbox</button>
           <button id="wh-tm-apply" style="margin-left:auto;border-color:var(--ok,#22c55e);color:var(--ok,#22c55e)">Simpan</button>
         </div>
       `;
@@ -541,6 +555,24 @@
       document.getElementById('wh-tm-cancel').onclick = closeModal;
       overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
 
+      document.getElementById('wh-tm-inbox').onclick = () => {
+        const inbox = lsGet('wh_discord_inbox_v1', null) || emptyInbox;
+        for (const [ok, selected] of [[true, selValid], [false, selInvalid]]) {
+          for (const w of selected) {
+            const ts = timeOfWord(w) || p.ts;
+            if (ts >= (inbox.words[w]?.ts || 0)) inbox.words[w] = { ok, ts };
+          }
+        }
+        for (const item of observations) {
+          const t = clean(item.t || ''), ts = Number(item.ts) || p.ts;
+          if (!/^[a-z]{1,7}$/.test(t)) continue;
+          const old = inbox.traps[t];
+          if (ts >= (old?.ts || 0)) inbox.traps[t] = { ok: typeof item.ok === 'boolean' ? item.ok : old?.ok, ts };
+        }
+        saveInbox(inbox);
+        closeModal();
+      };
+
       document.getElementById('wh-tm-apply').onclick = () => {
         let addedW = 0, removedW = 0, addedT = 0, removedT = 0;
         const records = changes();
@@ -721,17 +753,18 @@
     }
 
     if (/CEK TRAP/i.test(raw)) {
-      const trapRegex = /Trap\s*:\s*([A-Za-z-]+)(?:[\s\S]*?Trigger\s*:\s*(\d+))?(?:[\s\S]*?Solve\s*:\s*(\d+))?[\s\S]*?Status\s*:\s*([^\n]+)/gi;
-      let m;
-      while ((m = trapRegex.exec(raw)) !== null) {
-        const t = clean(m[1]);
-        const trig = m[2] != null ? Number(m[2]) : null;
-        const sol = m[3] != null ? Number(m[3]) : null;
-        const st = m[4];
+      const blocks = raw.split(/\bTrap\s*:\s*/i).slice(1);
+      for (const block of blocks) {
+        const t = clean(block.match(/^[A-Za-z-]+/)?.[0] || '');
+        const parseCount = label => {
+          const value = block.match(new RegExp(label + '\\s*:\\s*([\\d.,]+)', 'i'))?.[1];
+          return value === undefined ? null : Number(value.replace(/[.,]/g, ''));
+        };
+        const st = block.match(/Status\s*:\s*([^\n]+)/i)?.[1] || '';
         if (!t) continue;
         const inv = /tidak\s+bisa\s+spawn|tidak\s+valid|error/i.test(st);
         const val = !inv && /bisa\s+spawn|\bvalid\b/i.test(st);
-        if (val || inv) setTrapIfNewer(t, val, trig, sol, ts);
+        if (val || inv) setTrapIfNewer(t, val, parseCount('Trigger'), parseCount('Solve'), ts);
       }
     }
 
@@ -743,7 +776,7 @@
         const t = clean(target[1]), at = kind + 'At';
         const existing = candidatesMap.get(t) || { t, ts: 0 };
         const total = raw.match(/(?:Total(?:\s+(?:kata|solve|trigger))?|Jumlah\s+(?:kata|solve|trigger))\s*:\s*([\d.,]+)/i);
-        if (ts >= (existing[at] || 0)) {
+        if (total && ts >= (existing[at] || 0)) {
           candidatesMap.set(t, { ...existing, ts: Math.max(ts, existing.ts), [at]: ts,
             ...(total ? { [kind]: Number(total[1].replace(/[.,]/g, '')) } : {}) });
         }

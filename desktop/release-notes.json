@@ -1,14 +1,7 @@
 [
-  "Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.",
-  "Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.",
-  "Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.",
-  "Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.",
-  "Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.",
-  "Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.",
-  "Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.",
-  "Teks Pilih aksi Bridge dihapus.",
-  "Popup pembaruan dan muat ulang menunggu reset match selesai.",
-  "Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.",
-  "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
-  "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+  "Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.",
+  "Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.",
+  "Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.",
+  "Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.",
+  "Bridge mengenali jendela 426800 berdasarkan proses aplikasi."
 ]
