@@ -225,7 +225,7 @@ function startBridge() {
     const worker = fs.existsSync(updatedWorker) ? updatedWorker : path.join(bundledBridge, 'bridge.py');
     bridge = spawn(python, ['-u', worker], {
       cwd: data,
-      env: { ...process.env, WH_DESKTOP: '1', WH_BRIDGE_TOKEN: BRIDGE_TOKEN, WH_BRIDGE_DATA: data,
+      env: { ...process.env, WH_DESKTOP: '1', WH_DESKTOP_PID: String(process.pid), WH_BRIDGE_TOKEN: BRIDGE_TOKEN, WH_BRIDGE_DATA: data,
         WH_APP_HWND: mainWindow.getNativeWindowHandle().readBigUInt64LE().toString(),
         WH_BRIDGE_MODELS: path.join(bundledBridge, 'models'), WH_SITE_URL: 'https://426800.vercel.app',
         PYTHONNOUSERSITE: '1' },

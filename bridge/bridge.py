@@ -242,17 +242,26 @@ def _foreground_info():
         return "", "", 0
 
 
+_ROBLOX_PLAYER_EXES = {"robloxplayerbeta.exe", "robloxplayer.exe", "windows10universal.exe", "roblox.exe"}
+
+
 def _is_game_active() -> bool:
-    """Lapis 1: cek apakah jendela aktif adalah game Roblox (bukan browser/Discord/app lain yang judulnya menyebut Roblox)."""
     if not ONLY_ROBLOX or os.name != "nt":
         return True
     exe, title, pid = _foreground_info()
-    if DESKTOP and pid == os.getppid():
+    if DESKTOP and pid and str(pid) == os.environ.get("WH_DESKTOP_PID", str(os.getppid())):
         return True
-    if "roblox" in exe:
+    if exe in _ROBLOX_PLAYER_EXES:
         return True
-    if exe not in _NON_GAME_EXES and "roblox" in title.lower():
+    # Microsoft Store builds can be hosted in an Application Frame window.
+    return exe == "applicationframehost.exe" and title.strip().casefold() == "roblox"
+
+
+def _scan_allowed(from_hotkey):
+    if _is_game_active():
         return True
+    if not from_hotkey:
+        broadcast({"type": "toast", "message": "Aktifkan jendela Roblox atau 426800 untuk scan."})
     return False
 
 
@@ -302,7 +311,7 @@ def _action_fn(name):
     return {
         "scan": lambda: do_scan(True),
         "region": do_reselect,
-        "scan_ban": do_scan_ban,
+        "scan_ban": lambda: do_scan_ban(True),
         "region_ban": do_reselect_ban,
         "cmd": do_cmd_overlay,
         "cmd_pin": _cmd_toggle_pin,
@@ -571,9 +580,6 @@ def _fire(fn, name=""):
     if _cmd_open:
         if name not in ("scan", "scan_ban"):
             return
-    elif name in ("scan", "scan_ban") and not _is_game_active():
-        log("i", f"Abaikan shortcut ({name}): bukan di Roblox")
-        return
     threading.Thread(target=fn, daemon=True).start()
 
 
@@ -1006,7 +1012,9 @@ def _grab_ban(sct):
     return shot
 
 
-def do_scan_ban():
+def do_scan_ban(from_hotkey=False):
+    if not _scan_allowed(from_hotkey):
+        return
     broadcast({"type": "scanning", "what": "ban"})
     if not ban_region:
         broadcast({"type": "toast", "message": "Pilih area ban dulu"})
@@ -1410,7 +1418,7 @@ _last_scan = {"text": "", "t": 0.0, "gray": None}
 
 def do_scan(from_hotkey=False):
     global _scan_seq, _last_gray
-    if from_hotkey and not (_cmd_open or _is_game_active()):
+    if not _scan_allowed(from_hotkey):
         return
     with _scan_seq_lock:
         _scan_seq += 1

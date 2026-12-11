@@ -1,6 +1,4 @@
 [
-  "Preset baru, duplikat, ganti nama, dan hapus memakai popup aplikasi. Sidebar menggulir ke grup yang baru dibuat.",
-  "Eksplor Trap dan Validitas Trap bisa menyalin trap pilihan ke bot dalam batch lima.",
-  "Reset Sementara menampilkan kembali kandidat yang diabaikan. Hasil bot dan info kata memakai tampilan yang lebih konsisten.",
-  "Pengaturan, Database Kata, sumber kata dan detail match mendapat perapian tabel serta kontrol."
+  "Bantuan Command Palette mencantumkan perintah tambahan dan contoh.",
+  "Bridge memeriksa jendela aktif untuk scan awalan dan ban, termasuk saat Command Palette terbuka."
 ]
