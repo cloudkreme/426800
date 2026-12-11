@@ -1,1 +1,1 @@
-["Adaptif memakai sisa solve terendah dari kamus dan bot untuk menentukan apakah Trap memenuhi ambang."]
+["Adaptif menyaring awalan tanpa solve sejak awal, awalan yang dinyatakan tidak bisa spawn, dan awalan di Blacklist."]

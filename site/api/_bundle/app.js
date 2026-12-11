@@ -281,8 +281,15 @@ function adKeys(near) {
   return [...k];
 }
 const adSolveLimit = () => Math.min(3, CFG.maxSolve);
+function adCanSpawn(t) {
+  const bot = Object.hasOwn(botStats, t) ? botStats[t] : undefined;
+  if (bot?.ok === false) return false;
+  // Pakai total awal untuk membedakan awalan tanpa solve dan Trap yang solve-nya habis selama match.
+  const total = Math.max(botCount(t, 'sol') ?? 0, localStartCount(t));
+  return total >= 2 || (total === 1 && (bot?.ok === true || VALIDM.has(t)));
+}
 function adEligible(t, rem, ec, manual = false) {
-  if (rem > adSolveLimit() || t.length > MAXLEN[GM] || BL.has(t) || banSet().has(t) || (!manual && !adReal(t))) return false;
+  if (rem > adSolveLimit() || t.length > MAXLEN[GM] || BL.has(t) || banSet().has(t) || !adCanSpawn(t)) return false;
   const mine = GROUPS.some(g => !g.off && g.suffixes.includes(t));
   if (!manual && !mine && (AD.sc === 'mine' || (AD.sc === 'valid' && !trapSeen(t)))) return false;
   return mine || matchesTrapRules(t, ec, rem);
@@ -314,7 +321,7 @@ function adDoneList() {      // trap yang sudah kelempar koinnya (spent >= 2x): 
 let AD_LAST = { v: '', t: 0 };
 const adReal = t => botCount(t, 'sol') !== undefined || startCount(t) >= 2 || VALIDM.has(t) || (CONF[t] || 0) >= 1;      // awalan nyata: kamus punya 2 solve atau lebih, ditandai valid, atau sudah pernah muncul sebelumnya di scan (kamusmu bisa kurang lengkap, mis. nator)
 function adApply(v) {
-  if (!adReal(v)) return 'skip';
+  if (BL.has(v) || !adCanSpawn(v)) return 'skip';
   if (solvesLeft(v, true) <= 0 && ((AD.seen[v] || 0) > 0 || ADS.has(v))) {
     ADS.add(v);
     return 'spent';
@@ -7589,7 +7596,7 @@ function blBypass(m, w) {      // bacaan tajam & jelas untuk awalan di blacklist
   return kbHasPrefix(w) && (m.conf || 0) >= 0.75 && (m.min_conf == null || m.min_conf >= 0.75);
 }
 function blHitSeen(v) {      // hitung kemunculan bersih awalan di blacklist (dedup 15 dtk agar 1 giliran = 1×); muncul > 3× (ke-4) otomatis dilepas ke Valid
-  if (!v || !BL.has(v)) return false;
+  if (!v || !BL.has(v) || !adCanSpawn(v)) return false;
   const now = Date.now();
   if (BL_HIT_LAST.v === v && now - BL_HIT_LAST.t < 15000) return false;
   BL_HIT_LAST = { v, t: now };
