@@ -261,11 +261,7 @@ function confSeen(v) {
 const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, manual: AD.manual, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', player: AD.player || '', off: AD.off || 0, inf: AD.inf !== false, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
 const adMerged = t => t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya)
 function adMergeTog(t) { AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
-function adSidebarSolves(t) {
-  const remaining = solvesLeft(t);
-  return botCount(t, 'sol') === undefined ? remaining : Math.min(remaining, Math.max(0, localStartCount(t) - localUsedSolves(t)));
-}
-const adGi = t => { const r = adSidebarSolves(t); return r <= 0 || adLast(t) ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };
+const adGi = t => { const r = solvesLeft(t); return r <= 0 || adLast(t) ? -1 : r === 1 ? -2 : r === 2 ? -3 : -4; };
 // posisi tiap tingkat Adaptif di antara grupmu: nilai k = disisipkan sebelum grup ke-(k+1) (0 = paling atas); bisa diatur di pengaturan Match
 const rkOf = m => m.rk !== undefined ? m.rk : m.gi;    // peringkat urutan: semua tingkat Adaptif (habis, sisa 1, 2, 3) selalu di atas grup #1, berurutan -4 sampai -1
 // kandidat Adaptif: hanya awalan yang benar-benar pernah muncul (terlihat di scan); trap yang belum pernah spawn tidak ikut
@@ -279,17 +275,22 @@ function adKeys(near) {
   }
   return [...k];
 }
+const adSolveLimit = () => Math.min(3, CFG.maxSolve);
+function adEligible(t, rem, ec, manual = false) {
+  if (rem > adSolveLimit() || t.length > MAXLEN[GM] || BL.has(t) || banSet().has(t) || (!manual && !adReal(t))) return false;
+  const mine = GROUPS.some(g => !g.off && g.suffixes.includes(t));
+  if (!manual && !mine && (AD.sc === 'mine' || (AD.sc === 'valid' && !trapSeen(t)))) return false;
+  return mine || matchesTrapRules(t, ec, rem);
+}
 function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
   if (!AD.on) return [];
-  const M = MAXLEN[GM], out = [], LS = adLastSet(), keys = new Set(adKeys(true)); LS.forEach(t => keys.add(t));      // trap kesempatan terakhir ikut walau belum tentu ada di AD.seen
+  const out = [], LS = adLastSet(), keys = new Set(adKeys(true));
+  LS.forEach(t => keys.add(t));
   for (const t of keys) {
-    const rem = adSidebarSolves(t);
-    const manual = AD.manual.includes(t);
-    if (capHit(t) || adDead(t, rem) || BL.has(t) || banSet().has(t) || t.length > M || (!manual && !adReal(t))) continue;
-    if (!manual && botCount(t, 'sol') === undefined && (AD.sc === 'mine' || AD.sc === 'valid')) { const mine = GROUPS.some(g => g.suffixes.includes(t)); if (!mine && (AD.sc === 'mine' || !(VALIDM.has(t) || CONF[t]))) continue; }
+    const rem = solvesLeft(t);
+    if (capHit(t) || adDead(t) || rem > adSolveLimit()) continue;
     const ec = endCount(t);
-    const observedBot = botCount(t, 'sol') !== undefined;
-    if (!observedBot && (rem > 3 || (rem > 0 && !manual && startCount(t) >= 2 && !endOk(t, ec, rem)))) continue;
+    if (!adEligible(t, rem, ec, AD.manual.includes(t))) continue;
     out.push({ t, rem, ec, last: LS.has(t) });
   }
   out.sort((a, b) => a.rem - b.rem || (a.last ? 1 : 0) - (b.last ? 1 : 0) || b.ec - a.ec || (a.t < b.t ? -1 : 1));      // kesempatan terakhir di bawah trap habis biasa
@@ -297,11 +298,10 @@ function adList() {                                  // daftar awalan adaptif, u
 }
 function adDoneList() {      // trap yang sudah kelempar koinnya (spent >= 2x): tampil pudar di paling bawah kartu Adaptif, tetap nonaktif
   if (!AD.on) return [];
-  const M = MAXLEN[GM], out = [];
+  const out = [];
   adDoneSet().forEach(t => {
-    if (BL.has(t) || banSet().has(t) || t.length > M || !adReal(t)) return;
-    if (AD.sc === 'mine' || AD.sc === 'valid') { const mine = GROUPS.some(g => g.suffixes.includes(t)); if (!mine && (AD.sc === 'mine' || !(VALIDM.has(t) || CONF[t]))) return; }
-    out.push({ t, ec: endCount(t) });
+    const rem = solvesLeft(t), ec = endCount(t);
+    if (adEligible(t, rem, ec)) out.push({ t, ec });
   });
   out.sort((a, b) => b.ec - a.ec || (a.t < b.t ? -1 : 1));
   return out.map(x => x.t);
@@ -595,10 +595,13 @@ function plKey(e) {
 }
 function plPick(n) { plClose(); try { if ($('msdModal').style.display === 'flex') msdClose(); } catch (e) { } msprOpen(n); }
 const msKey = o => (o || '').trim().toLowerCase();
-function isTrapLike(t) {      // sama dengan aturan trap di pengaturan: akhiran minimal, solve maksimal, rasio, dan panjang; trap di grupmu otomatis dihitung
-  if (getSM().has(t)) return true; if (BL.has(t)) return false;
-  const L = t.length, c = CFG[GM] || {}, ec = endCount(t), rem = solvesLeft(t), few = rem <= CFG.maxSolve, ratio = few ? ec / Math.max(rem, 0.5) : 0;
-  return startCount(t) > 1 && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen));
+function matchesTrapRules(t, ec, rem) {
+  const { minLen, maxLen } = CFG[GM] || {};
+  return endOk(t, ec, rem) && (rem <= 0 || (rem <= CFG.maxSolve && ec / Math.max(rem, 0.5) >= CFG.trap && t.length >= minLen && t.length <= maxLen));
+}
+function isTrapLike(t) {
+  if (getSM().has(t)) return true;
+  return !BL.has(t) && startCount(t) > 1 && matchesTrapRules(t, endCount(t), solvesLeft(t));
 }
 function msdSides(m) {      // giliran tiap scan: dari giliran pertama bila diisi; kalau tidak, dari hasil (yang menghadapi awalan terakhir, solve habis, adalah yang kalah)
   if (m.first === 'me' || m.first === 'opp') return m.log.map((_, i) => i % 2 === 0 ? m.first : (m.first === 'opp' ? 'me' : 'opp'));
@@ -3399,7 +3402,7 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
   const activeRow = (t, i) => {
     const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t);
     const bot = botCount(t, 'sol'), local = Math.max(0, localStartCount(t) - localUsedSolves(t));
-    const zero = adSidebarSolves(t) <= 0 && !lc;
+    const zero = rem === 0 && !lc;
     const countTip = bot === undefined ? 'Sisa solve' : 'Sisa menurut bot: ' + rem + ' dari ' + bot;
     return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}${bot !== undefined && rem > local ? ' bot-high' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · ${n}×${lc ? ' · Lempar koin' : ''}">
           <div class="rkb" style="cursor:default">#${i + 1}</div>
@@ -8426,14 +8429,13 @@ function cmdParse(raw) {
     const bodyOffset = lead + trimmed.indexOf(adaptive[2], adaptive[1].length);
     const toks = cmdTokSpans(adaptive[2], bodyOffset, 1, 7);
     const items = [...new Set(toks.map(t => t.w))];
-    const limit = MAXLEN[GM];
-    const invalid = items.find(t => t.length > limit || capHit(t) || adDead(t) || BL.has(t) || banSet().has(t) || solvesLeft(t) > 3);
+    const invalid = items.find(t => capHit(t) || adDead(t) || !adEligible(t, solvesLeft(t), endCount(t), true));
     cmdAddSpans(spans, lead, lead + adaptive[1].length, ADC);
     toks.forEach(t => cmdAddSpans(spans, t.s, t.e, ADC));
     cmdAddSpans(spans, lead + trimmed.length - 'adaptif'.length, lead + trimmed.length, ADC);
     return { kind: 'manualAdaptive', ok: items.length > 0 && !invalid, items, badge: 'Adaptif', color: ADC,
       title: invalid ? `“${invalid}” belum bisa masuk Adaptif` : items.join(', ') + ' → Adaptif',
-      sub: invalid ? 'Cek batas panjang, ban, dan sisa solve (maks. 3).' : 'Match ini', chips: items, spans };
+      sub: invalid ? `Awalan harus memenuhi syarat Trap dan punya maksimal ${adSolveLimit()} sisa solve.` : 'Match ini', chips: items, spans };
   }
 
   // 8) Trap (t / trap / masukin ... ke ... / grup <nama> / #<nama>) — kenali preset & grup milik pengguna secara natural!
