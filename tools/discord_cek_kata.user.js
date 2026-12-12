@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync (Cek Kata, Trap, Solve, Trigger)
 // @namespace    https://github.com/cloudkreme/426800
-// @version      2.7.10
+// @version      2.7.11
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari bot Sierra di panel Search Discord Web lalu kirim langsung ke 426800.
 // @author       426800
 // @match        https://discord.com/*
@@ -453,10 +453,10 @@
         <tbody><tr><th rowspan="2" scope="rowgroup">Trap</th>${result('trap','valid','tv')}</tr><tr>${result('trap','invalid','ti')}</tr></tbody>
       </table>
       <div class="wh-tm-actions">
-        <div class="wh-tm-marker"><button type="button" id="wh-tm-new" aria-label="Pesan terbaru" aria-describedby="wh-tm-new-preview" disabled>⏶</button><div class="wh-tm-preview" id="wh-tm-new-preview" role="tooltip"></div></div>
+        <div class="wh-tm-marker"><button type="button" id="wh-tm-new" aria-label="Pesan terbaru" aria-describedby="wh-tm-new-preview" disabled>←</button><div class="wh-tm-preview" id="wh-tm-new-preview" role="tooltip"></div></div>
         <button type="button" id="wh-tm-send">Kirim ke Web</button>
+        <div class="wh-tm-marker"><button type="button" id="wh-tm-old" aria-label="Pesan terlama" aria-describedby="wh-tm-old-preview" disabled>→</button><div class="wh-tm-preview" id="wh-tm-old-preview" role="tooltip"></div></div>
         <button type="button" id="wh-tm-copy">Salin untuk Aplikasi</button>
-        <div class="wh-tm-marker"><button type="button" id="wh-tm-old" aria-label="Pesan terlama" aria-describedby="wh-tm-old-preview" disabled>⏷</button><div class="wh-tm-preview" id="wh-tm-old-preview" role="tooltip"></div></div>
       </div>
       <div id="wh-tm-toast" role="status" hidden></div>
     `;
