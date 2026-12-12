@@ -30,12 +30,27 @@ function cloudMcpSnapshot(rows, baseWords) {
         if (word.endsWith(prefix)) triggers.push(word);
       }
       const report = Object.hasOwn(bot, prefix) ? bot[prefix] : null;
+      const returnRoutes = [];
+      for (const opponentWord of solves.slice(offset,offset + limit)) {
+        for (let length = Math.min(7,opponentWord.length-1); length >= 1; length--) {
+          const suffix = opponentWord.slice(-length);
+          const replies = triggers.filter(word => word !== opponentWord && word !== suffix && word.startsWith(suffix));
+          if (!replies.length) continue;
+          const checked = Object.hasOwn(bot,suffix) ? bot[suffix] : null;
+          returnRoutes.push({opponentWord,suffix,length,replies:replies.slice(0,20),replyCount:replies.length,
+            status:blacklist.has(suffix) ? 'blacklist' : valid.has(suffix) ? 'valid' : 'unchecked',
+            botValid:checked?.ok ?? null,spawnConfirmedForRound:false});
+        }
+      }
       return {
         prefix, status: blacklist.has(prefix) ? 'blacklist' : valid.has(prefix) ? 'valid' : 'unchecked',
         dictionary: { solve:solves.length, trigger:triggers.length },
         solveWords:solves.slice(offset,offset + limit), triggerWords:triggers.slice(offset,offset + limit),
-        offset, limit, moreSolves:offset + limit < solves.length, moreTriggers:offset + limit < triggers.length,
-        evidence:'Exact matches in the synced dictionary. These are words, not spawnable extensions of the prefix. Counts alone do not establish spawn or current match usage.',
+        returnRoutes, offset, limit,
+        nextSolveOffset:offset + limit < solves.length ? offset + limit : null,
+        nextTriggerOffset:offset + limit < triggers.length ? offset + limit : null,
+        moreSolves:offset + limit < solves.length, moreTriggers:offset + limit < triggers.length,
+        evidence:'Exact matches in the synced dictionary. These are words, not spawnable extensions of the prefix. Return routes search the complete trigger list and include shorter suffixes. Filter routes by supported length and blacklist/bot validity; actual spawn, bans and used words are not known for the live round.',
         bot: { solve: report?.sol ?? null, trigger: report?.trig ?? null, valid: report?.ok ?? null }
       };
     }

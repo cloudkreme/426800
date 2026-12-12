@@ -3,7 +3,7 @@
 const { cloudMcpSnapshot } = require('./_bundle/cloud-mcp-snapshot.cjs');
 const issuer = 'https://ecakcbhjznzpabsdikph.supabase.co/auth/v1';
 const tools = [
-  { name:'trap_inspect', description:'Look up exact answers (words beginning with the prefix) and triggers (words ending with it) in the synced 426800 dictionary. Use this for strategy questions and cite actual words rather than asking for a list or inventing variants.',
+  { name:'trap_inspect', description:'Look up exact answers (words beginning with the prefix) and triggers (words ending with it) in the synced 426800 dictionary. Returns returnRoutes through all suffix lengths 1–7 using the full synced dictionary, even if triggerWords is paginated. Use returnRoutes for combos and only claim a route is blocked after checking every eligible branch.',
     inputSchema:{type:'object',properties:{prefix:{type:'string',pattern:'^[a-z]{1,7}$'},limit:{type:'integer',minimum:1,maximum:100},offset:{type:'integer',minimum:0,maximum:1000000}},required:['prefix'],additionalProperties:false} },
   { name:'presets_list', description:'Read trap presets and groups saved in the account.',
     inputSchema:{type:'object',properties:{},additionalProperties:false} },
@@ -40,7 +40,7 @@ module.exports = async function handler(req,res) {
     if (body.jsonrpc !== '2.0') return res.status(400).json({error:'Invalid JSON-RPC request.'});
     if (id === undefined) return res.status(202).end();
     const reply = result => res.json({jsonrpc:'2.0',id,result});
-    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},instructions:'Untuk strategi trap, panggil trap_inspect dengan awalan persis. Sebutkan kata pemicu dan kemungkinan jawaban dari hasil tool. Jangan simpulkan bahwa potongan yang mirip bisa spawn. Bedakan hasil kamus, status bot, dan data match. Jawab ringkas tanpa nasihat dasar permainan.',serverInfo:{name:'426800',title:'426800',version:'0.1.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
+    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},instructions:'Untuk strategi trap, panggil trap_inspect dengan awalan persis. Gunakan returnRoutes untuk kombo; cek semua panjang akhiran yang relevan, termasuk yang lebih pendek. Ikuti nextSolveOffset untuk semua jawaban lawan dan nextTriggerOffset bila perlu daftar pemicu lengkap. Sebutkan kata konkret yang ditemukan. Jangan simpulkan bahwa potongan yang mirip bisa spawn. Bedakan hasil kamus, status bot, dan data match. Jawab ringkas tanpa nasihat dasar permainan.',serverInfo:{name:'426800',title:'426800',version:'0.1.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
     if (method === 'ping') return reply({});
     if (method === 'tools/list') return reply({tools});
     if (method !== 'tools/call' || !tools.some(tool => tool.name === params?.name)) return res.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown operation'}});
