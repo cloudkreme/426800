@@ -12,3 +12,7 @@
 .chatbot-consent-body summary{cursor:pointer}
 .chatbot-consent-body details p{margin-top:6px}
 #chatbot-consent-error:not(:empty){margin-top:8px;color:#ff6582}
+.chatbot-write-consent{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);color:var(--text);cursor:pointer}
+.chatbot-write-consent input{flex:none;margin:2px 0 0}
+#chatbot-access-options,#chatbot-access-status:not(:empty){margin-top:10px}
+.chatbot-consent>.grow{padding:0 14px 12px}

@@ -400,12 +400,19 @@
         '<header class="mhead"><img src="/favicon-42.svg" width="24" height="24" alt=""><h1 id="chatbot-consent-title">Hubungkan ke 426800</h1></header>' +
         '<div class="chatbot-consent-body"><p><strong>' + name + '</strong> meminta akses baca ke akunmu.</p>' +
         '<ul><li>Statistik trap, solve, dan trigger</li><li>Preset dan grup trap</li><li>Ringkasan match yang tersinkron</li></ul>' +
+        '<label class="chatbot-write-consent"><input type="checkbox" id="chatbot-preset-write"> Izinkan membuat, mengubah, dan menghapus preset, grup, serta trap dalam preset.</label>' +
         '<details><summary>Rincian izin OAuth</summary><p>' + scope + '</p></details><p id="chatbot-consent-error" role="status"></p></div>' +
         '<div class="bulk-action-row"><button type="button" id="chatbot-deny">Tolak</button><button type="button" class="bt-seen" id="chatbot-approve">Izinkan</button></div></section>');
       const approve = g('chatbot-approve'), deny = g('chatbot-deny');
       async function decide(allow) {
         approve.disabled = deny.disabled = true;
         try {
+          if (allow) {
+            const {error:scopeError} = await sb.rpc('chatbot_set_preset_access', {
+              p_client:data.client.id, p_allow:g('chatbot-preset-write').checked
+            });
+            if (scopeError) throw scopeError;
+          }
           const result = allow ? await sb.auth.oauth.approveAuthorization(id, {skipBrowserRedirect:true}) : await sb.auth.oauth.denyAuthorization(id, {skipBrowserRedirect:true});
           if (result.error) throw result.error;
           const redirect = new URL(result.data.redirect_url);
@@ -417,8 +424,44 @@
       deny.onclick = () => decide(false);
     } catch { errorScr('Permintaan izin tidak bisa dibuka. Ulangi koneksi dari aplikasi Chatbot.'); }
   }
+  async function showChatbotPermissions() {
+    loading('Memeriksa izin konektor…');
+    try {
+      const {data,error} = await sb.rpc('chatbot_preset_access_options');
+      if (error) throw error;
+      show('<section class="chatbot-consent" aria-labelledby="chatbot-access-title">' +
+        '<header class="mhead"><img src="/favicon-42.svg" width="24" height="24" alt=""><h1 id="chatbot-access-title">Izin Konektor 426800</h1></header>' +
+        '<div class="chatbot-consent-body"><p>Izinkan konektor membuat, mengubah, dan menghapus preset, grup, serta trap dalam preset.</p>' +
+        '<div id="chatbot-access-options"></div><p id="chatbot-access-status" role="status"></p></div>' +
+        '<div class="grow"><a class="gbtn" href="/">Kembali ke 426800</a></div></section>');
+      const options = g('chatbot-access-options'), status = g('chatbot-access-status');
+      for (const [index, option] of data.entries()) {
+        const label = document.createElement('label'), input = document.createElement('input');
+        label.className = 'chatbot-write-consent';
+        input.type = 'checkbox';
+        input.checked = option.canWrite;
+        label.append(input, data.length === 1 ? 'Izinkan edit preset' : 'Izinkan konektor ' + (index + 1) + ' · ' + option.clientId);
+        options.append(label);
+        input.onchange = async () => {
+          const allow = input.checked;
+          status.textContent = '';
+          input.disabled = true;
+          try {
+            const {error} = await sb.rpc('chatbot_set_preset_access',{p_client:option.clientId,p_allow:allow});
+            if (error) throw error;
+            status.textContent = allow ? 'Izin edit tersimpan.' : 'Izin edit dicabut.';
+          } catch {
+            input.checked = !allow;
+            status.textContent = 'Izin gagal disimpan. Coba lagi.';
+          } finally { input.disabled = false; }
+        };
+      }
+      if (!data.length) options.textContent = 'Belum ada konektor yang tersedia.';
+    } catch { errorScr('Izin konektor tidak bisa dibuka.'); }
+  }
   async function enter() {
     if (location.pathname === '/oauth/consent') return showChatbotConsent();
+    if (location.pathname === '/oauth/permissions') return showChatbotPermissions();
     loading('Menyinkronkan data…');
     try {
       const last = localStorage.getItem('wh_uid');

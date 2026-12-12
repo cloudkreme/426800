@@ -1,15 +1,22 @@
 'use strict';
 
+const { isDeepStrictEqual } = require('node:util');
 const { cloudMcpSnapshot } = require('./_bundle/cloud-mcp-snapshot.cjs');
+const { presetTools, validatePresetTool, editPresets } = require('./_bundle/cloud-mcp-presets.cjs');
 const issuer = 'https://ecakcbhjznzpabsdikph.supabase.co/auth/v1';
-const tools = [
+const readTools = [
   { name:'trap_inspect', description:'Look up exact answers (words beginning with the prefix) and triggers (words ending with it) in the synced 426800 dictionary. Returns returnRoutes through all suffix lengths 1–7 using the full synced dictionary, even if triggerWords is paginated. Use returnRoutes for combos and only claim a route is blocked after checking every eligible branch.',
     inputSchema:{type:'object',properties:{prefix:{type:'string',pattern:'^[a-z]{1,7}$'},limit:{type:'integer',minimum:1,maximum:100},offset:{type:'integer',minimum:0,maximum:1000000}},required:['prefix'],additionalProperties:false} },
-  { name:'presets_list', description:'Read trap presets and groups saved in the account.',
+  { name:'presets_list', description:'Read trap presets and groups saved in the account. Use the returned revision and preset IDs for edits; group positions are one-based.',
     inputSchema:{type:'object',properties:{},additionalProperties:false} },
   { name:'matches_list', description:'Read up to 50 saved matches, optionally by opponent.',
     inputSchema:{type:'object',properties:{player:{type:'string',maxLength:128}},additionalProperties:false} }
 ].map(tool => ({...tool,annotations:{readOnlyHint:true,destructiveHint:false}}));
+const tools = [...readTools, ...presetTools];
+const writeTools = new Map(presetTools.map(tool => [tool.name,tool]));
+const content = (value, isError = false) => ({
+  ...(isError && {isError}),content:[{type:'text',text:JSON.stringify(value)}]
+});
 
 module.exports = async function handler(req,res) {
   res.setHeader('Cache-Control','no-store, private');
@@ -33,6 +40,10 @@ module.exports = async function handler(req,res) {
       if (!result.ok) throw Error('Account data unavailable.');
       return result.json();
     };
+    const callRpc = (name, args) => fetch(new URL('/rest/v1/rpc/' + name,issuer),{
+      method:'POST',headers:{...headers,'Content-Type':'application/json'},
+      body:JSON.stringify(args),redirect:'error',signal:AbortSignal.timeout(10000)
+    });
     // Auth verifies the token signature before any account data is read.
     const user = await fetchJson('/auth/v1/user').catch(() => null);
     if (!user || user.id !== claims.sub) return challenge();
@@ -40,27 +51,50 @@ module.exports = async function handler(req,res) {
     if (body.jsonrpc !== '2.0') return res.status(400).json({error:'Invalid JSON-RPC request.'});
     if (id === undefined) return res.status(202).end();
     const reply = result => res.json({jsonrpc:'2.0',id,result});
-    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},instructions:'Untuk strategi trap, panggil trap_inspect dengan awalan persis. Gunakan returnRoutes untuk kombo; cek semua panjang akhiran yang relevan, termasuk yang lebih pendek. Ikuti nextSolveOffset untuk semua jawaban lawan dan nextTriggerOffset bila perlu daftar pemicu lengkap. Sebutkan kata konkret yang ditemukan. Jangan simpulkan bahwa potongan yang mirip bisa spawn. Bedakan hasil kamus, status bot, dan data match. Jawab ringkas tanpa nasihat dasar permainan.',serverInfo:{name:'426800',title:'426800',version:'0.1.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
+    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},instructions:'Untuk strategi trap, panggil trap_inspect dengan awalan persis. Gunakan returnRoutes untuk kombo; cek semua panjang akhiran yang relevan, termasuk yang lebih pendek. Ikuti nextSolveOffset untuk semua jawaban lawan dan nextTriggerOffset bila perlu daftar pemicu lengkap. Sebutkan kata konkret yang ditemukan. Jangan simpulkan bahwa potongan yang mirip bisa spawn. Bedakan hasil kamus, status bot, dan data match. Jawab ringkas tanpa nasihat dasar permainan.',serverInfo:{name:'426800',title:'426800',version:'0.2.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
     if (method === 'ping') return reply({});
     if (method === 'tools/list') return reply({tools});
     if (method !== 'tools/call' || !tools.some(tool => tool.name === params?.name)) return res.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown operation'}});
-    const args = params.arguments || {};
+    const args = params.arguments ?? {};
+    const write = writeTools.get(params.name);
+    if (write && !validatePresetTool(write,args)) return reply(content({error:'Parameter edit preset tidak valid.'},true));
+    if (write || params.name === 'presets_list') {
+      const response = await callRpc('chatbot_preset_state',{});
+      if (response.status === 401 || response.status === 403) return challenge();
+      if (!response.ok) throw Error('Account data unavailable.');
+      const current = await response.json();
+      if (!write) return reply(content({...current.presets,revision:current.revision,canWrite:current.canWrite}));
+      if (!current.canWrite) return reply(content({error:'Izin edit preset diperlukan. Aktifkan di https://426800.vercel.app/oauth/permissions.'},true));
+      const conflict = () => reply(content({error:'Data berubah. Panggil presets_list lagi dan periksa target sebelum mengulangi perubahan.'},true));
+      if (args.revision !== current.revision) return conflict();
+      let change;
+      try {
+        change = editPresets(current.presets,params.name,args,current.blacklist);
+      } catch (error) {
+        return reply(content({error:error.message},true));
+      }
+      if (isDeepStrictEqual(current.presets,change.presets)) return reply(content({...change.result,revision:current.revision,changed:false}));
+      const saved = await callRpc('chatbot_save_presets',{
+        p_revision:current.revision,p_presets:change.presets,p_blacklisted:change.blacklisted || []
+      });
+      if (saved.status === 401 || saved.status === 403) return reply(content({error:'Izin edit preset tidak tersedia.'},true));
+      if (!saved.ok) return reply(content({error:'Perubahan preset tidak dapat disimpan.'},true));
+      const result = await saved.json();
+      if (result.conflict) return conflict();
+      return reply(content({...change.result,revision:result.revision,changed:true}));
+    }
     if (params.name === 'trap_inspect' && (typeof args.prefix !== 'string' || !/^[a-z]{1,7}$/.test(args.prefix))) return res.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Invalid prefix'}});
     if (params.name === 'trap_inspect' && ((args.limit != null && (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > 100)) || (args.offset != null && (!Number.isInteger(args.offset) || args.offset < 0 || args.offset > 1000000)))) return res.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Invalid pagination'}});
-    const rpc = await fetch(new URL('/rest/v1/rpc/chatbot_snapshot',issuer),{
-      method:'POST', headers:{...headers,'Content-Type':'application/json'},
-      body:JSON.stringify({p_dictionary:params.name === 'trap_inspect'}), redirect:'error', signal:AbortSignal.timeout(10000)
-    });
+    const rpc = await callRpc('chatbot_snapshot',{p_dictionary:params.name === 'trap_inspect'});
     if (rpc.status === 401 || rpc.status === 403) return challenge();
     if (!rpc.ok) throw Error('Account data unavailable.');
     const {rows,dictionary} = await rpc.json();
     const snapshot = cloudMcpSnapshot(rows,dictionary.flatMap(chunk => chunk.split(/\r?\n/)));
     const value = params.name === 'trap_inspect' ? snapshot.trap(args.prefix,{limit:args.limit ?? 30,offset:args.offset ?? 0}) :
-      params.name === 'presets_list' ? snapshot.presets :
       snapshot.matches.filter(match => !args.player || String(match.opp).toLowerCase() === String(args.player).toLowerCase())
         .slice(0,50).map(({id,opp,gm,res,ts}) => ({id,opp,gm,res,ts}));
-    return reply({content:[{type:'text',text:JSON.stringify(value)}]});
+    return reply(content(value));
   } catch {
-    return res.status(502).json({error:'Unable to verify or read the 426800 account.'});
+    return res.status(502).json({error:'Unable to complete the 426800 account request.'});
   }
 };
