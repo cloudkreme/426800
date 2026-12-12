@@ -3213,3 +3213,23 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 .kb-source-options>.kb-source-with-options+.kb-source-with-options{border-top:1px solid var(--line)}
 #oddsCap .kbox>div:first-child{min-width:0}
 #oddsCap .kbox small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.odds-round-table>.obar{margin:0;border-radius:0;background:var(--bg)}
+#oddsModal #rndFull{text-align:right}
+#oddsModal #rndFull::-webkit-inner-spin-button,#oddsModal #rndFull::-webkit-outer-spin-button{appearance:none;margin:0}
+#oddsModal #rndFull{appearance:textfield}
+.selmenu{padding:0;gap:0;border-radius:var(--r-s)}
+.selmenu>button{min-height:36px;border-radius:0}
+.selmenu>button+button{border-top:1px solid var(--line)}
+.clean-group-name{display:none}
+@container (min-width:600px){
+  #cleanModal .chead,#cleanModal .crow{grid-template-columns:34px minmax(80px,1fr) minmax(110px,.72fr) 56px 44px minmax(96px,1fr)}
+  .clean-group-name{display:inline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #cleanModal .clean-group-number{gap:4px;right:22px}
+}
+#appQuestion{padding:0;overflow:hidden}
+#appQuestion form{width:100%;margin:0}
+#appQuestion .mhead{padding-left:14px}
+.app-question-body{padding:14px;color:var(--text)}
+.app-question-body p{margin:0;white-space:pre-line}
+.app-question-body input{width:100%;box-sizing:border-box}

@@ -4,6 +4,40 @@
    Uji lokal mode cloud: http://127.0.0.1:8000/?cloud=1  (tambah &mock=1 untuk klien tiruan saat pengujian). */
 (function () {
   'use strict';
+
+  function askInApp(message, value) {
+    if (document.getElementById('appQuestion')?.open) return Promise.resolve(null);
+    const dialog = document.createElement('dialog');
+    const editing = value !== undefined;
+    dialog.id = 'appQuestion';
+    dialog.className = 'modal md';
+    dialog.setAttribute('aria-labelledby','appQuestionTitle');
+    dialog.innerHTML = '<form method="dialog"><div class="mhead"><b class="mtitle" id="appQuestionTitle"></b><button class="sm sq" value="cancel" aria-label="Tutup"><span class="ms">close</span></button></div><div class="app-question-body"><p></p><input aria-label="Nilai baru" type="text"></div><div class="bulk-action-row"><button value="cancel">Batal</button><button class="bt-seen" value="accept">Lanjutkan</button></div></form>';
+    dialog.querySelector('b').textContent = editing ? message : 'Konfirmasi';
+    dialog.querySelector('p').textContent = editing ? '' : message;
+    dialog.querySelector('p').hidden = editing;
+    const input = dialog.querySelector('input');
+    input.hidden = !editing;
+    input.value = editing ? value : '';
+    dialog.querySelector('[value="accept"]').textContent = editing ? 'Simpan' : 'Lanjutkan';
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' && !(editing && event.target === input && event.key === 'Enter')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dialog.close(event.key === 'Enter' ? 'accept' : 'cancel');
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    if (editing) { input.focus(); input.select(); }
+    else dialog.querySelector('.bulk-action-row [value="cancel"]').focus();
+    return new Promise(resolve => dialog.addEventListener('close', () => {
+      resolve(dialog.returnValue === 'accept' ? editing ? input.value : true : null);
+      dialog.remove();
+    }, { once:true }));
+  }
+  window.whConfirm = async message => (await askInApp(message)) === true;
+  window.whPrompt = (message, value = '') => askInApp(message, value);
+
   const CFG = window.WH_CONFIG || {};
   const QS = new URLSearchParams(location.search);
   const DESKTOP = location.protocol === 'app:' && location.hostname === 'desktop';
@@ -782,7 +816,7 @@
     lastPend = n;
   }
   async function logout() {
-    if (dirty.size && !confirm('Ada perubahan yang belum tersimpan. Tetap keluar?')) return;
+    if (dirty.size && !await window.whConfirm('Ada perubahan yang belum tersimpan. Tetap keluar?')) return;
     try { await flush(); } catch (e) {}
     try { await sb.rpc('device_logout'); } catch (e) {}
     clearInterval(hbT); clearInterval(adT); clearInterval(pollT);
@@ -1045,10 +1079,10 @@
       }
     },
     approve: id => rpcDo('admin_approve_user', { p_uid: id }, 'Pendaftaran disetujui'),
-    reject: id => { if (confirm('Tolak pendaftaran ini?')) rpcDo('admin_reject_user', { p_uid: id }, 'Pendaftaran ditolak'); },
-    delUser: id => { if (confirm('Hapus akun ini beserta semua datanya? Tidak bisa dibatalkan.')) rpcDo('admin_delete_user', { p_uid: id }, 'Akun dihapus'); },
+    reject: async id => { if (await window.whConfirm('Tolak pendaftaran ini?')) rpcDo('admin_reject_user', { p_uid: id }, 'Pendaftaran ditolak'); },
+    delUser: async id => { if (await window.whConfirm('Hapus akun ini beserta semua datanya? Tidak bisa dibatalkan.')) rpcDo('admin_delete_user', { p_uid: id }, 'Akun dihapus'); },
     dev: (id, st) => rpcDo('admin_set_device', { p_id: id, p_status: st }, st === 'approved' ? 'Perangkat diizinkan' : st === 'denied' ? 'Perangkat ditolak' : 'Izin perangkat dicabut'),
-    delDev: id => { if (confirm('Hapus perangkat ini dari daftar?')) rpcDo('admin_delete_device', { p_id: id }, 'Perangkat dihapus'); },
+    delDev: async id => { if (await window.whConfirm('Hapus perangkat ini dari daftar?')) rpcDo('admin_delete_device', { p_id: id }, 'Perangkat dihapus'); },
     pw: async () => {
       const p = val('acctPw');
       if (p.length < 8) return toast('Password minimal 8 karakter');
@@ -1061,11 +1095,11 @@
       if (!f) return toast('Pilih file kamus dulu');
       let words; try { words = extractWords(await f.text(), f.name); } catch (e) { return toast('File tidak valid: ' + e.message); }
       if (!words.length) return toast('Tidak ada kata valid');
-      if (!confirm('Ganti kamus default untuk semua anggota dengan ' + words.length.toLocaleString('id-ID') + ' kata? Kamus lama dicadangkan.')) return;
+      if (!await window.whConfirm('Ganti kamus default untuk semua anggota dengan ' + words.length.toLocaleString('id-ID') + ' kata? Kamus lama dicadangkan.')) return;
       try { const n = await publishDict(words, 'replace', [], (i, t) => toast('Mengunggah ' + i + '/' + t + '…')); toast(n.toLocaleString('id-ID') + ' kata tersimpan sebagai default'); loadBase(); } catch (e) { toast('Gagal: ' + ((e && e.message) || e)); }
     },
     defDictRestore: async () => {
-      if (!confirm('Kembalikan kamus default ke versi sebelumnya?')) return;
+      if (!await window.whConfirm('Kembalikan kamus default ke versi sebelumnya?')) return;
       try { await restoreDict(); toast('Kamus default dipulihkan'); loadBase(); } catch (e) { toast('Gagal: ' + ((e && e.message) || e)); }
     },
   };

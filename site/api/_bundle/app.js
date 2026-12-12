@@ -589,7 +589,7 @@ function msSubmit(toInbox = false) {
   if ($('adModal').style.display === 'flex') { if (!wasEdit && ADMAIN === 'now') ADMAIN = 'store'; renderAd(); }
   if (reset || (!wasEdit && !inbox && matchInProgress())) finishMatchReset();
 }
-function msDel(id) { const m = MATCHES.find(x => x.id === id); if (!m || !confirm(`Hapus match melawan ${msOppNorm(m.opp) || 'Lawan'}? Tidak bisa dikembalikan.`)) return; MATCHES = MATCHES.filter(x => x.id !== id); msPersist(); renderAd(); }
+async function msDel(id) { const m = MATCHES.find(x => x.id === id); if (!m || !await window.whConfirm(`Hapus match melawan ${msOppNorm(m.opp) || 'Lawan'}? Tidak bisa dikembalikan.`)) return; MATCHES = MATCHES.filter(x => x.id !== id); msPersist(); renderAd(); }
 function msTogOpen(id) { msdOpen(id); }
 // ---- detail match: popup tersendiri (Back / tombol Back browser kembali ke daftar), tabel statistik, ban, urutan scan yang bisa diedit ----
 let MSD = '';
@@ -809,7 +809,7 @@ function msdValid(i) { const m = MATCHES.find(x => x.id === MSD), e = m && m.log
 function msdBanGo(side, w) {      // kembali ke daftar match dengan ban itu langsung difilter
   const S = side === 'me' ? MSF.banMe : MSF.banOpp; S.add(w); MSF.banOpenAcc = true; MSF.open = ''; msdClose(); ADMAIN = 'store'; if ($('adModal').style.display !== 'flex') openAd(); renderAd();
 }
-function msdDelMatch() { const m = MATCHES.find(x => x.id === MSD); if (!m || !confirm(`Hapus match melawan ${msOppNorm(m.opp) || 'Lawan'}? Tidak bisa dikembalikan.`)) return; MATCHES = MATCHES.filter(x => x.id !== m.id); msPersist(); msdClose(); renderAd(); }
+async function msdDelMatch() { const m = MATCHES.find(x => x.id === MSD); if (!m || !await window.whConfirm(`Hapus match melawan ${msOppNorm(m.opp) || 'Lawan'}? Tidak bisa dikembalikan.`)) return; MATCHES = MATCHES.filter(x => x.id !== m.id); msPersist(); msdClose(); renderAd(); }
 let MSPOPP = '', MSPTAB = '', MSP_FILTER_OPEN = false;
 const MSPO = new Set(), MSPX = new Set(), MSPS = {};
 function msprSort(k) { MSPS[k] = (MSPS[k] || -1) * -1; msprKeep(); }
@@ -925,9 +925,9 @@ function msSelPred() {      // prediksi giliran pertama untuk match terpilih yan
   if (ok) msPersist(); msStore();
   toast(`${ok} giliran diprediksi` + (keep ? `, ${keep} diisi manual dilewati` : '') + (skip ? `, ${skip} belum bisa (butuh Win atau Lose dan scan)` : ''));
 }
-function msSelDel() {
+async function msSelDel() {
   const ids = [...MSSEL].filter(id => MATCHES.some(m => m.id === id)); if (!ids.length) return;
-  if (!confirm(`Hapus ${ids.length} match? Tidak bisa dikembalikan.`)) return;
+  if (!await window.whConfirm(`Hapus ${ids.length} match? Tidak bisa dikembalikan.`)) return;
   MATCHES = MATCHES.filter(m => !MSSEL.has(m.id)); MSSEL.clear(); msPersist(); msStore();
 }
 function mslTable(list, fromProfile) {
@@ -1044,9 +1044,9 @@ function adInvalidateEditedAnswer(i) {
   answeredScans = null;
 }
 function adLogDel(i) { const e = AD.log[i]; if (!e) return; adInvalidateEditedAnswer(i); adUndoEffect(e); AD.log.splice(i, 1); ADLO.clear(); adSave(); renderAd(); renderGroups(); search(); }
-function adLogEdit(i) {
+async function adLogEdit(i) {
   const e = AD.log[i]; if (!e) return;
-  const v = clean(prompt('Koreksi awalan ronde ' + ((AD.off || 0) + i + 1) + ':', e.t) || '');
+  const v = clean(await window.whPrompt('Koreksi awalan ronde ' + ((AD.off || 0) + i + 1) + ':', e.t) || '');
   if (!v || v === e.t) return;
   adInvalidateEditedAnswer(i); CONF_LAST = { v: '', t: 0 }; confSeen(v); adUndoEffect(e); e.t = v; e.c = AD.on ? adApply(v) : 'off'; adSave(); renderAd(); renderGroups(); search();
 }
@@ -2243,7 +2243,7 @@ function scrollToTrapGroup(index) {
     if (group) side.scrollTop += group.getBoundingClientRect().top - $('sideStk').getBoundingClientRect().bottom - 8;
   });
 }
-function delGroup(i) { if (!confirm(`Hapus grup #${i + 1}?`)) return; GROUPS.splice(i, 1); changed(); }
+async function delGroup(i) { const group = GROUPS[i]; if (!group || !await window.whConfirm(`Hapus grup #${i + 1}?`)) return; const index = GROUPS.indexOf(group); if (index < 0) return; GROUPS.splice(index, 1); changed(); }
 function renameGroup(i) { if (GROUPS[i]) openPresetAction('group', GROUPS[i]); }
 function addSuffixes(i) {
   const inp = $('gi-' + i), all = inp.value.toLowerCase().split(/[\s,;]+/).map(clean).filter(Boolean);
@@ -2567,7 +2567,7 @@ function showMenu(ev, items, o = {}) {
   m.innerHTML = items.map(it => it === '-' ? '<div class="sep"></div>' : it.html ? it.html : `<button${it.cls ? ` class="${it.cls}"` : ''}${it.tip ? ` data-tip="${it.tip.replace(/"/g, '&quot;')}"` : ''}${it.oc ? ` style="--oc:${it.oc}"` : ''} onclick="hideMenu();${it.fn}">${it.t}</button>`).join('');
   const r = ev.currentTarget.getBoundingClientRect();
   m.classList.toggle('compact', !!o.compact);
-  m.classList.toggle('divided', !!o.divided);
+  m.classList.toggle('divided', o.divided ?? !m.querySelector('.ctx-indent,.ctx-heading,.sep,.swatches'));
   m.classList.toggle('match-width', !!o.matchWidth);
   m.style.maxHeight = o.maxH || '';
   m.style.overflowY = o.maxH ? 'auto' : '';
@@ -2612,7 +2612,8 @@ function updPend() {
   const ok = PEND && PEND.mode === GM && PEND.pid === PRE[GM].active;
   if (PEND && !ok) PEND = null;                                    // pindah mode / preset = urutan dianggap disimpan
   const b = $('pendBar'); if (b) b.hidden = !PEND;
-  $('btnTrapUndo').hidden = !PEND && !hasPins(-1);
+  const changedOrder = PEND && GROUPS.some((g, i) => g.suffixes.some((s, j) => s !== PEND.before[i]?.suffixes[j]));
+  $('btnTrapUndo').hidden = !changedOrder && !hasPins(-1);
 }
 function undoTrapPosition() { if (PEND) pendCancel(); else restorePins(-1); }
 function pendSave() { PEND = null; updPend(); toast('Urutan disimpan'); }
@@ -2669,7 +2670,10 @@ function restorePins(gi) {                          // kembalikan semua akhiran 
     delete g.pin;
   }), 'Dikembalikan');
 }
-const hasPins = gi => GROUPS.some((g, i) => (gi < 0 || gi === i) && g.pin && Object.keys(g.pin).length);
+const hasPins = gi => GROUPS.some((g, i) => (gi < 0 || gi === i) && Object.entries(g.pin || {}).some(([s, pin]) => {
+  const index = g.suffixes.indexOf(s);
+  return index >= 0 && index !== pin.idx;
+}));
 function groupMenu(ev, gi) {
   const g = GROUPS[gi];
   showMenu(ev, [
@@ -3719,7 +3723,7 @@ function cleanRender() {
   $('clnStats').textContent = `${vis.length.toLocaleString('id-ID')} trap cocok · ${sel.length.toLocaleString('id-ID')} dipilih`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
-      <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}</span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" aria-label="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw cln-col-r"><span class="rbar">${discSignal(r.r, mlog)}</span><span class="rv">${fmtR(r.r)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
+      <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}<span class="clean-group-name">${GROUPS[r.gi]?.name ? ' ' + esc(GROUPS[r.gi].name) : ''}</span></span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" aria-label="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw cln-col-r"><span class="rbar">${discSignal(r.r, mlog)}</span><span class="rv">${fmtR(r.r)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
   cleanFitDet();
   $('clnList').scrollTop = sc;
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
@@ -3755,10 +3759,10 @@ function cleanDropEmpty() {      // hapus semua grup yang kosong, bisa diurungka
 function cleanMoveOne(s, v) {      // pindahkan satu trap ke grup lain lewat dropdown di barisnya (bisa diurungkan)
   if (placeTrapsInGroup([s], v)) { cleanFiltUi(); cleanRender(); }
 }
-function cleanApply() {
+async function cleanApply() {
   const rm = cleanVis().filter(r => !CLN.off.has(r.s)).map(r => r.s);
   if (!rm.length) return;
-  if (!confirm(`Hapus ${rm.length} akhiran dari preset “${activePreset(GM).name}”?\n(Bisa diurungkan dengan Ctrl+Z)`)) return;
+  if (!await window.whConfirm(`Hapus ${rm.length} akhiran dari preset “${activePreset(GM).name}”?\n(Bisa diurungkan dengan Ctrl+Z)`)) return;
   removeSuffixes(rm, false); CLN.off = new Set(); cleanFiltUi(); cleanRender(); toast(`${rm.length} akhiran dihapus`);
 }
 function cleanMove() {          // pindahkan semua trap yang dipilih ke satu grup (satu akhiran hanya di satu grup)
@@ -3840,8 +3844,8 @@ function discToggle0(s) {
   if (!tr || !d) return renderDisc();
   tr.classList.add('open'); tr.insertAdjacentHTML('afterend', discDetail(d)); discFit();
 }
-function discDel(s) {
-  if (!confirm(`Yakin hapus “${s}” dari grup trap?`)) return;
+async function discDel(s) {
+  if (!await window.whConfirm(`Yakin hapus “${s}” dari grup trap?`)) return;
   GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => x !== s)); changed(); toast(`“${s}” dihapus dari grup`);
 }
 function discFrom(d) {
@@ -3938,10 +3942,10 @@ function discSort(k) { DISC.lsort = ''; if (DISC.key === k) DISC.dir = -DISC.dir
 function discSelTog(s, on) { DISC.sel = DISC.sel || new Set(); on ? DISC.sel.add(s) : DISC.sel.delete(s); renderDisc(); }
 function discSelAll(on) { DISC.sel = DISC.sel || new Set(); (DISC.shownKeys || []).forEach(s => on ? DISC.sel.add(s) : DISC.sel.delete(s)); renderDisc(); }
 function discSelClear() { DISC.sel = new Set(); renderDisc(); }
-function discBulkDel() {      // hapus semua trap terpilih dari grupnya
+async function discBulkDel() {      // hapus semua trap terpilih dari grupnya
   if (!DISC.sel || !DISC.sel.size) return; const set = new Set(DISC.sel), had = [...set].filter(s => GROUPS.some(g => g.suffixes.includes(s))).length;
   if (!had) { toast('Tidak ada yang ada di grup'); return; }
-  if (!confirm(`Yakin hapus ${had} trap dari grupnya?`)) return;
+  if (!await window.whConfirm(`Yakin hapus ${had} trap dari grupnya?`)) return;
   GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => !set.has(x))); DISC.sel = new Set(); changed(); toast(`${had} trap dihapus dari grup`);
 }
 function discBulkAdd() {         // semua trap yang dipilih masuk ke satu grup pilihan (satu akhiran hanya di satu grup)
@@ -4433,7 +4437,7 @@ async function kbUpSave() {
 }
 async function kbSrcDel(id) {
   const x = KB.src.find(y => y.id === id); if (!x) return;
-  if (!confirm(`Hapus sumber “${x.name}” (${x.words.length.toLocaleString('id-ID')} kata)? Kata yang sudah kamu tambahkan ke kamus tetap ada.`)) return;
+  if (!await window.whConfirm(`Hapus sumber “${x.name}” (${x.words.length.toLocaleString('id-ID')} kata)? Kata yang sudah kamu tambahkan ke kamus tetap ada.`)) return;
   await kbDbDel(id); KB.src = KB.src.filter(y => y.id !== id); kbBuildIdx(); toast('Sumber dihapus'); kbRender(true);
 }
 
@@ -4567,10 +4571,10 @@ function kbCopyBot(p) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
 }
 // "Hapus semua": abaikan sekaligus seluruh kandidat (which='ok') atau seluruh yang tidak lolos (which='rej') pada satu awalan
-function kbIgnoreAll(p, which) {
+async function kbIgnoreAll(p, which) {
   const ws = kbCands(p, false, p === solveExplorePrefix ? 'start' : KB.mode).filter(c => which === 'rej' ? c.bad : !c.bad).map(c => c.w);
   if (!ws.length) return;
-  if (ws.length > 30 && !confirm(`Hapus ${ws.length.toLocaleString('id-ID')} kata dari daftar? (bisa dipulihkan lewat panel Diabaikan)`)) return;
+  if (ws.length > 30 && !await window.whConfirm(`Hapus ${ws.length.toLocaleString('id-ID')} kata dari daftar? (bisa dipulihkan lewat panel Diabaikan)`)) return;
   ws.forEach(kbRememberIgnored); kbSaveIgn(); kbMark(p, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true);
   toast(`${ws.length.toLocaleString('id-ID')} kata dihapus (bisa dipulihkan)`);
 }
@@ -5587,9 +5591,9 @@ async function kbFind(p) {
 
 // ---- aksi pada kandidat ----
 function kbAdd(w) { oodDrop([w]); dbRun([{ tab: 'custom', remove: [], add: [w] }], `“${w}” ditambahkan`); }
-function kbAddAll(p) {
+async function kbAddAll(p) {
   const ok = kbCands(p, false, p === solveExplorePrefix ? 'start' : KB.mode).filter(x => !x.bad).map(x => x.w); if (!ok.length) { toast('Tidak ada kandidat yang lolos'); return; }
-  if (!confirm(`Tambahkan ${ok.length.toLocaleString('id-ID')} kata berawalan “${p}” ke kata tambahan?`)) return;
+  if (!await window.whConfirm(`Tambahkan ${ok.length.toLocaleString('id-ID')} kata berawalan “${p}” ke kata tambahan?`)) return;
   dbRun([{ tab: 'custom', remove: [], add: ok }], `${ok.length.toLocaleString('id-ID')} kata ditambahkan`);
 }
 function kbIgnore(w) { kbRememberIgnored(w); kbSaveIgn(); if (solveExplorePrefix || KB.open) kbMark(solveExplorePrefix || KB.open, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true); toast(`“${w}” tidak direkomendasikan lagi`); }
@@ -5629,13 +5633,13 @@ function kbIgnAzToggle() { KBI.open = !KBI.open; lsSet('wh_kbignaz', KBI.open); 
 function kbIgnSel(w) { KBI.sel.has(w) ? KBI.sel.delete(w) : KBI.sel.add(w); kbIgnList(); }
 function kbIgnSelAll() { kbIgnRows().rows.forEach(w => KBI.sel.add(w)); kbIgnList(); }
 function kbIgnSelNone() { KBI.sel.clear(); kbIgnList(); }
-function kbIgnUndo(w) { if (!confirm(`Pulihkan “${w}”?`)) return; KBI.sel.delete(w); kbUnign(w); }
-function kbIgnSelRestore() {
-  const ws = [...KBI.sel].filter(w => KBIGN.has(w)); if (!ws.length || !confirm(`Pulihkan ${ws.length.toLocaleString('id-ID')} kata terpilih?`)) return;
+async function kbIgnUndo(w) { if (!await window.whConfirm(`Pulihkan “${w}”?`)) return; KBI.sel.delete(w); kbUnign(w); }
+async function kbIgnSelRestore() {
+  const ws = [...KBI.sel].filter(w => KBIGN.has(w)); if (!ws.length || !await window.whConfirm(`Pulihkan ${ws.length.toLocaleString('id-ID')} kata terpilih?`)) return;
   ws.forEach(w => KBIGN.delete(w)); KBI.sel.clear(); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true);
 }
 function kbUnign(w) { KBIGN.delete(w); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true); }
-function kbIgnClear() { if (!KBIGN.size || !confirm(`Pulihkan semua ${KBIGN.size.toLocaleString('id-ID')} kata yang diabaikan?`)) return; KBIGN.clear(); KBI.sel.clear(); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true); }
+async function kbIgnClear() { if (!KBIGN.size || !await window.whConfirm(`Pulihkan semua ${KBIGN.size.toLocaleString('id-ID')} kata yang diabaikan?`)) return; KBIGN.clear(); KBI.sel.clear(); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true); }
 
 // ---- pengaturan & tampilan ----
 async function openKbSettings() {
@@ -6491,11 +6495,11 @@ function dictRestore() {
   if (!CLOUD) { send({ type: 'restore_dictionary' }); return; }
   pdDel().then(() => { closeDict(); toast('Kembali ke kamus default'); return loadBase(); });
 }
-function dictApply(m) {
+async function dictApply(m) {
   if (!dictPending) return;
   if (CLOUD) {
     const p = dictPending, words = m === 'merge' ? [...new Set([...BASE_RAW, ...p.words])].sort() : p.words;
-    if (m === 'replace' && !confirm(`Pakai ${p.words.length.toLocaleString('id-ID')} kata dari ${p.name} sebagai kamusmu? Kamus default tidak berubah dan kamu bisa kembali kapan saja.`)) return;
+    if (m === 'replace' && !await window.whConfirm(`Pakai ${p.words.length.toLocaleString('id-ID')} kata dari ${p.name} sebagai kamusmu? Kamus default tidak berubah dan kamu bisa kembali kapan saja.`)) return;
     dictPending = null; closeDict();
     pdSet({ name: m === 'merge' ? (PDICT ? PDICT.name : 'default + ' + p.name) : p.name, words })
       .then(() => { toast(words.length.toLocaleString('id-ID') + ' kata dipakai'); return loadBase(); })
@@ -6503,7 +6507,7 @@ function dictApply(m) {
     return;
   }
   if (!ws || ws.readyState !== 1) { toast('Bridge belum jalan'); return; }
-  if (m === 'replace' && !confirm(`Ganti kamus dengan ${dictPending.words.length.toLocaleString('id-ID')} kata dari ${dictPending.name}? Kamus lama dicadangkan.`)) return;
+  if (m === 'replace' && !await window.whConfirm(`Ganti kamus dengan ${dictPending.words.length.toLocaleString('id-ID')} kata dari ${dictPending.name}? Kamus lama dicadangkan.`)) return;
   ws.send(JSON.stringify({ type: 'set_dictionary', mode: m, words: dictPending.words }));
   dictPending = null; closeDict(); toast('Mengirim…');
 }
@@ -6857,9 +6861,9 @@ function dbDel(words) {
   const ops = DB.tab === 'all' ? [{ tab: 'custom', remove: words.filter(w => CUSTOM.includes(w)), add: [] }, { tab: 'base', remove: words.filter(w => BASE.includes(w)), add: [] }].filter(o => o.remove.length) : [{ tab: DB.tab, remove: words, add: [] }];
   dbRun(ops, `${words.length} kata dihapus`); words.forEach(w => DB.sel.delete(w));
 }
-function dbDelSelected() {
+async function dbDelSelected() {
   const ws_ = [...DB.sel]; if (!ws_.length) return;
-  if (!confirm(`Hapus ${ws_.length} kata dari ${DB.tab === 'custom' ? 'kata tambahan' : DB.tab === 'all' ? 'kata tambahan dan kamus dasar' : 'kamus dasar'}?`)) return;
+  if (!await window.whConfirm(`Hapus ${ws_.length} kata dari ${DB.tab === 'custom' ? 'kata tambahan' : DB.tab === 'all' ? 'kata tambahan dan kamus dasar' : 'kamus dasar'}?`)) return;
   dbDel(ws_);
 }
 function dbRowMenu(ev, w) { showMenu(ev, [{ t: '<span class="ms">edit</span> Edit', fn: `dbEdit('${w}')` }, { t: '<span class="ms">delete</span> Hapus', fn: `dbDel(['${w}'])` }], { key: 'dbrow:' + w, divided: true }); }
@@ -7367,13 +7371,13 @@ function bkExportMatches(fmt) {
 }
 function bkImportMatches(file) {      // gabung ke match yang sudah ada: id yang sama dilewati
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     let j; try { j = JSON.parse(String(r.result)); } catch (e) { toast('File tidak valid: ' + e.message); return; }
     const list = Array.isArray(j) ? j : (j && Array.isArray(j.items) ? j.items : null);
     if (!list) { toast('Bukan file match tersimpan'); return; }
     const have = new Set(MATCHES.map(m => m.id)), ok = list.filter(m => m && typeof m === 'object' && m.id && m.ts && Array.isArray(m.log || []) && !have.has(m.id));
     if (!ok.length) { toast(list.length ? 'Semua match sudah ada' : 'Tidak ada match di file'); return; }
-    if (!confirm(`Gabungkan ${ok.length.toLocaleString('id-ID')} match baru?`)) return;
+    if (!await window.whConfirm(`Gabungkan ${ok.length.toLocaleString('id-ID')} match baru?`)) return;
     MATCHES = MATCHES.concat(ok.map(m => ({ ...m, opp: msOppNorm(m.opp), log: m.log || [], used: m.used || [], bans: m.bans || { me: [], opp: [] } }))).sort((a, b) => new Date(b.ts) - new Date(a.ts));
     msPersist(); renderBackup(); if ($('adModal').style.display === 'flex' && ADMAIN === 'store') msStore(); toast(`${ok.length.toLocaleString('id-ID')} match diimpor`);
   };
@@ -7405,7 +7409,7 @@ function bkImport(file) {
   const k = BK.cur; if (k === 'matches') { bkImportMatches(file); return; }
   const it = BK_ITEMS[k]; if (!it) return;
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     let list;
     try {
       list = listFrom(String(r.result), file.name);
@@ -7414,7 +7418,7 @@ function bkImport(file) {
     if (!items.length) { toast('Tidak ada data valid di file'); return; }
     const have = new Set(it.get()), fresh = items.filter(x => !have.has(x));
     if (!fresh.length) { toast('Semua sudah ada'); return; }
-    if (!confirm(`Gabungkan ${fresh.length.toLocaleString('id-ID')} item baru ke ${it.name}?`)) return;
+    if (!await window.whConfirm(`Gabungkan ${fresh.length.toLocaleString('id-ID')} item baru ke ${it.name}?`)) return;
     if (k === 'custom') {
       if (CLOUD) cloudEditCustom([], fresh);
       else if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'edit_custom', remove: [], add: fresh }));
@@ -8299,9 +8303,9 @@ function noteToggle(id) {
   const n = NOTES.find(x => x.id === id); if (!n) return;
   n.done = !n.done; notesSave(); renderNotes();
 }
-function noteEdit(id) {
+async function noteEdit(id) {
   const n = NOTES.find(x => x.id === id); if (!n) return;
-  const v = prompt('Ubah catatan:', n.text); if (v === null) return;
+  const v = await window.whPrompt('Ubah catatan:', n.text); if (v === null) return;
   const t = v.trim(); if (!t) return;
   const idx = (AD.noteIds || []).indexOf(id);
   if (idx >= 0 && Array.isArray(AD.note) && AD.note[idx] === n.text) { AD.note[idx] = t; adSave(); matchNoteSync(); }
@@ -8327,11 +8331,11 @@ function noteDel(id) {
   if (i >= 0) { AD.noteIds.splice(i, 1); const ti = (AD.note || []).indexOf(n.text); if (ti >= 0) AD.note.splice(ti, 1); adSave(); if (!AD.note.length) NOTE_PIN_ON = false; matchNoteSync(); }
   renderNotes(); toast('Catatan dihapus');
 }
-function noteDeleteBatch() {
+async function noteDeleteBatch() {
   const selected = noteSelected.size > 0;
   const rm = new Set(NOTES.filter(note => selected ? noteSelected.has(note.id) : note.done).map(note => note.id));
   const cnt = rm.size;
-  if (!cnt || !confirm(`Hapus ${cnt.toLocaleString('id-ID')} catatan ${selected ? 'terpilih' : 'yang sudah selesai'}?`)) return;
+  if (!cnt || !await window.whConfirm(`Hapus ${cnt.toLocaleString('id-ID')} catatan ${selected ? 'terpilih' : 'yang sudah selesai'}?`)) return;
   NOTES = NOTES.filter(note => !rm.has(note.id)); notesSave();
   if (Array.isArray(AD.noteIds) && AD.noteIds.some(id => rm.has(id))) {
     const keepN = [], keepI = [];
