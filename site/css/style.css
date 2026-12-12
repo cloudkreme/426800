@@ -1449,7 +1449,7 @@ details.nr .w{margin-top:6px}
 #msdTbl td{padding:12px 8px;vertical-align:middle}#msdTbl th.r,#msdTbl td.r{text-align:right}#msdTbl td.x,#msdTbl th.x{width:46px;border-left:1px solid var(--line);text-align:center;padding:0}
 .mscell.opp{flex-direction:row-reverse}.mscell.opp .msin.wd{text-align:right}.msin.t{background:color-mix(in srgb,var(--text) 8%,transparent)}.msin.wd{flex:1;min-width:60px}
 .msbt2 th.r,.msbt2 td.r{text-align:right}.msbtxt.on,.msbtxt.on:hover{background:color-mix(in srgb,var(--text) 12%,transparent)}
-.mslt td{padding-top:14px;padding-bottom:14px}
+.mslt td{padding-top:11px;padding-bottom:11px}
 #adBody .msfil select.gcol.gcoln{border-color:var(--line);background-color:var(--bg)}
 .wdtw{font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wdts{display:block;font-size:12px;font-weight:500;margin-top:1px}
 .wdbox{border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}.wdbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}.wdt{font-weight:500;font-size:15px}.wdsp{flex:1}
@@ -2540,7 +2540,7 @@ td.tact{height:1px}
   #blList .tacts>button{width:36px;min-width:36px;flex-basis:36px}
 }
 @container (max-width:395px){
-  #blList .bltab-new .bl-trigger{display:none}
+  #blList .bl-trigger{display:none}
 }
 @container (max-width:320px){
   #blList .bltab tr:not(.bldet)>:is(th,td):not(.sel,.tact){padding-inline:5px}
@@ -3053,8 +3053,8 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #disc .dtable .disc-group-number{display:block;position:absolute;left:14px;top:50%;transform:translateY(-50%);width:auto;color:var(--gc);pointer-events:none}
 #disc .dtable .disc-group select.gsel{color:transparent!important}
 #disc .dtable .disc-group select.gsel option{color:var(--text);background:var(--bg)}
-#disc .dtable .rcell{justify-content:flex-start}
-#disc .dtable .rcell .rv{text-align:left}
+#disc .dtable .rcell{justify-content:flex-end}
+#disc .dtable .rcell .rv{text-align:right}
 #disc .dtable .sel>input{top:0!important;left:0!important;transform:none!important;width:100%;height:100%;border:0}
 #discBulk>.disc-bulk-group{padding:0}
 #discBulk>.disc-bulk-group>select{width:100%;height:100%;min-height:42px;border:0;border-radius:0;color:var(--gc);padding-inline:10px 26px}
@@ -3085,7 +3085,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #disc .dtable th.rn:not(.disc-ratio){min-width:62px}
 #discBulk .bulk-danger,#discBulk>button{white-space:normal}
 
-#disc .dtable .disc-ratio,#disc .dtable .disc-ratio button{text-align:left;justify-content:flex-start}
+#disc .dtable .disc-ratio,#disc .dtable .disc-ratio button{text-align:right;justify-content:flex-end}
 #cleanModal .clean-group{position:relative;min-width:0}
 #cleanModal .clean-group select.cgs{color:transparent!important}
 #cleanModal .clean-group select.cgs option{color:var(--text);background:var(--bg)}
@@ -3184,11 +3184,8 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #notesModal .notefil input[type=search]{flex:1;border:0;border-radius:0}
 #notesModal #noteTabs{margin:0;border:0;border-radius:0;border-left:1px solid var(--line)}
 #adBody:has(>.inbox-table){padding:0;gap:0}
-#disc .dtable .disc-group select.gsel{appearance:none;-webkit-appearance:none;background-image:var(--chev)!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:13px!important;padding-right:28px!important}
-@container (min-width:600px){
-  #disc .dtable td.disc-group .gsel{width:100%;color:var(--gc,var(--mute))!important;text-align:left}
-  #disc .dtable .disc-group-number{display:none}
-}
+#disc .dtable .disc-group select.gsel{position:relative;width:100%;min-width:0;max-width:none;appearance:none;-webkit-appearance:none;background-image:none!important;padding:0!important;color:transparent!important}
+
 
 select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:13px!important;padding-right:28px!important;text-overflow:ellipsis;white-space:nowrap}
 #oodTrapActionDock .ooddst label{padding:0;min-width:0}
@@ -3371,9 +3368,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 @container (min-width:760px){
   #disc .dtable{table-layout:fixed}
   #disc .dtable th.rn{width:16%}
-  #disc .dtable th.rn>button,#disc .dtable .rcell{justify-content:flex-end}
-  #disc .dtable td.disc-ratio,#disc .dtable .rcell .rv{text-align:right}
-  #disc .dtable .rcell .disc-signal{order:1}
+  #disc .dtable th.rn>button{justify-content:flex-end}
   #disc .dtable :is(th,td).disc-ratio{padding-inline-start:8px}
 }
 #dbList>.db-list-more{width:100%;margin:0}
@@ -3589,3 +3584,21 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #dbOrderHead .bltab{table-layout:fixed;border-inline:0;border-radius:0}
 #dbOrderHead .bltab th{width:auto;text-align:left;padding-inline:10px}
 @media(max-width:440px){#msModal .solve-inbox-table .inbox-sort-head{white-space:normal} #msModal .solve-inbox-table th:nth-child(2){width:30%}}
+
+.mslt :is(th.mode-right,td.msmd){text-align:right}
+#cmbPick .choice-text{padding-block:9px}
+#comboGroupPicker{display:grid;place-items:center;align-self:stretch;width:38px;padding:0;border:0;border-radius:0;background:transparent;color:var(--mute)}
+#comboGroupPicker:hover{color:var(--text)}
+#comboGroupPicker>.ms{width:18px;overflow:hidden;margin:0}
+#disc .dbox .dbh .dbsb{border:0;background:transparent}
+#disc .dbox .dbh .dbsb:hover{color:var(--ok)}
+@container (max-width:599px){
+  #disc .dtable :is(th,td).disc-solve{padding-inline-end:15px}
+  #disc .dtable :is(th,td).disc-group{padding-inline-start:8px}
+}
+#blList .bltab{table-layout:fixed}
+#blList .bltab th.n{width:14%}
+#blList .bltab th.tact{width:calc(2 * var(--validity-square))}
+#blList .bl-stat-value{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;white-space:nowrap}
+#blList .bl-stat-value svg{flex:none;margin:0!important}
+@container (max-width:530px){#blList .bltab th.n{width:16%}}
