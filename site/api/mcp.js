@@ -1,0 +1,66 @@
+'use strict';
+
+const { cloudMcpSnapshot } = require('./_bundle/cloud-mcp-snapshot.cjs');
+const issuer = 'https://ecakcbhjznzpabsdikph.supabase.co/auth/v1';
+const tools = [
+  { name:'trap_inspect', description:'Read trap and solve counts from the synced 426800 account.',
+    inputSchema:{type:'object',properties:{prefix:{type:'string',pattern:'^[a-z]{1,7}$'}},required:['prefix'],additionalProperties:false} },
+  { name:'presets_list', description:'Read trap presets and groups saved in the account.',
+    inputSchema:{type:'object',properties:{},additionalProperties:false} },
+  { name:'matches_list', description:'Read up to 50 saved matches, optionally by opponent.',
+    inputSchema:{type:'object',properties:{player:{type:'string',maxLength:128}},additionalProperties:false} }
+].map(tool => ({...tool,annotations:{readOnlyHint:true,destructiveHint:false}}));
+
+module.exports = async function handler(req,res) {
+  res.setHeader('Cache-Control','no-store, private');
+  const endpoint = process.env.WH_CHATBOT_MCP_URL;
+  const clients = (process.env.WH_CHATBOT_OAUTH_CLIENTS || '').split(',').filter(Boolean);
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (!endpoint || !clients.length || !key) return res.status(503).json({error:'Chatbot connector has not been configured.'});
+  if (req.method !== 'POST') return res.status(405).end();
+  const challenge = () => {
+    res.setHeader('WWW-Authenticate','Bearer resource_metadata="' + new URL('/api/mcp-resource',endpoint) + '"');
+    return res.status(401).json({error:'Connect your 426800 account first.'});
+  };
+  const token = /^Bearer ([A-Za-z0-9._-]+)$/.exec(req.headers.authorization || '')?.[1];
+  if (!token || token.length > 8192) return challenge();
+  try {
+    const claims = JSON.parse(Buffer.from(token.split('.')[1] || '','base64url').toString());
+    if (claims.iss !== issuer || !clients.includes(claims.client_id) ||
+        ![claims.aud].flat().includes(endpoint) || !/^[a-f0-9-]{36}$/i.test(claims.sub || '')) return challenge();
+    const headers = {Authorization:'Bearer ' + token,apikey:key};
+    const fetchJson = async path => {
+      const result = await fetch(new URL(path,issuer),{headers,redirect:'error',signal:AbortSignal.timeout(10000)});
+      if (!result.ok) throw Error('Account data unavailable.');
+      return result.json();
+    };
+    // Auth verifies the token signature before any account data is read.
+    const user = await fetchJson('/auth/v1/user').catch(() => null);
+    if (!user || user.id !== claims.sub) return challenge();
+    const body = req.body || {}, {id,method,params} = body;
+    if (body.jsonrpc !== '2.0') return res.status(400).json({error:'Invalid JSON-RPC request.'});
+    if (id === undefined) return res.status(202).end();
+    const reply = result => res.json({jsonrpc:'2.0',id,result});
+    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'426800',version:'0.1.0'}});
+    if (method === 'ping') return reply({});
+    if (method === 'tools/list') return reply({tools});
+    if (method !== 'tools/call' || !tools.some(tool => tool.name === params?.name)) return res.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown operation'}});
+    const args = params.arguments || {};
+    if (params.name === 'trap_inspect' && (typeof args.prefix !== 'string' || !/^[a-z]{1,7}$/.test(args.prefix))) return res.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Invalid prefix'}});
+    const rpc = await fetch(new URL('/rest/v1/rpc/chatbot_snapshot',issuer),{
+      method:'POST', headers:{...headers,'Content-Type':'application/json'},
+      body:JSON.stringify({p_dictionary:params.name === 'trap_inspect'}), redirect:'error', signal:AbortSignal.timeout(10000)
+    });
+    if (rpc.status === 401 || rpc.status === 403) return challenge();
+    if (!rpc.ok) throw Error('Account data unavailable.');
+    const {rows,dictionary} = await rpc.json();
+    const snapshot = cloudMcpSnapshot(rows,dictionary.flatMap(chunk => chunk.split(/\r?\n/)));
+    const value = params.name === 'trap_inspect' ? snapshot.trap(args.prefix) :
+      params.name === 'presets_list' ? snapshot.presets :
+      snapshot.matches.filter(match => !args.player || String(match.opp).toLowerCase() === String(args.player).toLowerCase())
+        .slice(0,50).map(({id,opp,gm,res,ts}) => ({id,opp,gm,res,ts}));
+    return reply({content:[{type:'text',text:JSON.stringify(value)}]});
+  } catch {
+    return res.status(502).json({error:'Unable to verify or read the 426800 account.'});
+  }
+};

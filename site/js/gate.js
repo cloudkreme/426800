@@ -384,7 +384,36 @@
   }
 
   // ---------- masuk ke aplikasi ----------
+  async function showChatbotConsent() {
+    const id = new URLSearchParams(location.search).get('authorization_id');
+    if (!id || !/^[a-z0-9_-]{1,256}$/i.test(id)) return errorScr('Permintaan izin tidak valid atau sudah berakhir.');
+    loading('Memeriksa permintaan akses Chatbot…');
+    try {
+      const config = await fetch('/api/mcp-resource?consent=1', {cache:'no-store'});
+      if (!config.ok) return errorScr('Koneksi Chatbot belum tersedia.');
+      const {clients} = await config.json();
+      const {data,error} = await sb.auth.oauth.getAuthorizationDetails(id);
+      if (error || !data?.client || !Array.isArray(clients) || !clients.includes(data.client.id)) return errorScr('Aplikasi yang meminta akses belum diizinkan oleh 426800.');
+      const name = esc(data.client.name || 'Aplikasi terdaftar');
+      const scope = esc(data.scope || '–');
+      show('<div class="gtxt"><h2>Hubungkan Chatbot</h2><p><strong>' + name + '</strong> meminta akses ke akun 426800 kamu.</p><p>Koneksi ini bisa membaca statistik trap, preset, grup, dan ringkasan match yang sudah tersinkron.</p><p>Izin OAuth: ' + scope + '</p><p id="chatbot-consent-error" role="status"></p><div class="bulk-action-row"><button type="button" id="chatbot-deny">Tolak</button><button type="button" id="chatbot-approve">Izinkan</button></div></div>');
+      const approve = g('chatbot-approve'), deny = g('chatbot-deny');
+      async function decide(allow) {
+        approve.disabled = deny.disabled = true;
+        try {
+          const result = allow ? await sb.auth.oauth.approveAuthorization(id, {skipBrowserRedirect:true}) : await sb.auth.oauth.denyAuthorization(id, {skipBrowserRedirect:true});
+          if (result.error) throw result.error;
+          const redirect = new URL(result.data.redirect_url);
+          if (redirect.protocol !== 'https:' && !(redirect.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(redirect.hostname))) throw Error('Invalid redirect');
+          location.replace(redirect.href);
+        } catch { g('chatbot-consent-error').textContent = 'Izin tidak bisa diproses. Ulangi koneksi dari aplikasi Chatbot.'; approve.disabled = deny.disabled = false; }
+      }
+      approve.onclick = () => decide(true);
+      deny.onclick = () => decide(false);
+    } catch { errorScr('Permintaan izin tidak bisa dibuka. Ulangi koneksi dari aplikasi Chatbot.'); }
+  }
   async function enter() {
+    if (location.pathname === '/oauth/consent') return showChatbotConsent();
     loading('Menyinkronkan data…');
     try {
       const last = localStorage.getItem('wh_uid');

@@ -37,6 +37,10 @@
     {
       "source": "/daftar",
       "destination": "/index.html"
+    },
+    {
+      "source": "/oauth/consent",
+      "destination": "/index.html"
     }
   ]
 }
