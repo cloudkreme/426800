@@ -643,9 +643,6 @@ body .dbox .dcols>div:nth-child(2){border-left:1px solid var(--line)}
 .kbstat .kbtabs[data-n="5"] .kbt:nth-child(1),.kbstat .kbtabs[data-n="5"] .kbt:nth-child(4){border-left:0}
 .kbstat .kbtabs[data-n="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 .kbstat .kbtabs[data-n="6"] .kbt:nth-child(3n+1){border-left:0}.kbstat .kbtabs[data-n="6"] .kbt:nth-child(n+4){border-top:1px solid var(--line)}
-/* ikon hapus di tab Tolak: merah, kecil, garis pemisah seperti tab lain */
-.kbt.split .kbtx{padding:0 8px;border-left:1px solid var(--line);color:#ff5f7e;background:none}
-.kbt.split .kbtx:hover{background:color-mix(in srgb,#ff5f7e 18%,transparent)}.kbt.split .kbtx .ms{color:#ff5f7e;font-size:16px}
 .dbsbw{display:inline-flex;gap:6px}
 .dbh .dbsb{width:auto;height:30px;padding:0 10px;gap:5px;font-size:12px;font-weight:500;white-space:nowrap}.dbh .dbsb .ms{font-size:16px;margin:0}
 .dbdhr{display:inline-flex;align-items:center;gap:6px}
@@ -655,11 +652,6 @@ body .dbox .dcols>div:nth-child(2){border-left:1px solid var(--line)}
 .dmore:focus-visible,.dbmore:focus-visible,.blmore:focus-visible,.kbmoreb:focus-visible{outline:2px solid var(--ok);outline-offset:1px}
 :root{--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8094' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
 select{background-image:var(--chev)!important}
-.kbt.split{display:flex;padding:0;align-items:stretch}
-.kbt .kbtm{all:unset;cursor:pointer;flex:1;min-width:0;padding:7px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kbt .kbtm b{margin-left:3px;font-weight:500;color:#ff8da3}
-.kbt .kbtx{all:unset;cursor:pointer;display:inline-flex;align-items:center;padding:0 10px;border-left:1px solid color-mix(in srgb,#ff5f7e 45%,transparent);color:#ff8da3}
-.kbt .kbtx:hover{background:color-mix(in srgb,#ff5f7e 28%,transparent)}.kbt .kbtx .ms{font-size:17px;margin:0}
 .kbt .s{display:none}
 .kbind{margin-left:14px;padding-left:14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:14px}
 .kbc .kba{margin-left:6px;border-left:1px solid var(--line);border-radius:0;padding:2px 6px}.kbc .kbx{margin-left:0}
@@ -3247,7 +3239,6 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #kb .kbh :is(.kb-row-copy,.kb-row-expand){display:flex;flex:none;align-items:center;justify-content:center;gap:5px;padding:0 9px;border-left:1px solid var(--line)}
 #kb .kb-row-expand{width:38px}
 #kb .kbh :is(.kb-summary,.kb-row-copy,.kb-row-expand):hover:not(:disabled){background:color-mix(in srgb,var(--text) 6%,transparent)}
-.kbt.split .kbtx{border-left:0}
 
 .netcol>.net-source-table{grid-column:1/-1;table-layout:fixed}
 .netcol:has(>.net-source-table){gap:0}
@@ -3413,7 +3404,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
   #kb .kb-summary-counts{gap:5px;padding-inline-end:5px}
 }
 
-#kbIgnModal>.modal{gap:0}
+#kbIgnModal>.modal{gap:0;max-width:760px}
 #kbIgnModal .mhead{border-bottom:1px solid var(--line)}
 .kb-ignored-search{display:flex;flex:none;min-height:40px;border-bottom:1px solid var(--line);background:var(--bg)}
 .kb-ignored-search>:is(select,input){border:0;border-radius:0;background-color:transparent;padding-inline:12px;font-size:var(--fs-s)}
@@ -3421,14 +3412,17 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #kbIgnQ{flex:1;min-width:0}
 #kbIgnAZ{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;flex:none}
 #kbIgnAZ>.azacc,#kbIgnAZ>.azbody{border-radius:0}
-#kbIgnList{overflow:auto;min-height:40px;overscroll-behavior:contain}
-.kb-ignored-table{width:100%;border:0;border-radius:0;table-layout:fixed}
+#kbIgnList{overflow:auto;min-height:40px;overscroll-behavior:contain;container-type:inline-size}
+.kb-ignored-table{--ignored-square:36px;--ignored-date-width:clamp(110px,44%,144px);width:100%;border:0;border-radius:0;table-layout:fixed}
+.kb-ignored-square{width:var(--ignored-square)}
+.kb-ignored-word-col{width:calc(100% - 2 * var(--ignored-square) - var(--ignored-date-width))}
+.kb-ignored-date-col{width:var(--ignored-date-width)}
 .kb-ignored-table th{position:sticky;top:0;z-index:1}
-.kb-ignored-table :is(th,td).sel{width:36px;padding:0}
-.kb-ignored-table th:nth-child(3){width:110px}
-.kb-ignored-table :is(th,td):last-child{width:48px;padding:0;text-align:center;border-left:1px solid var(--line)}
+.kb-ignored-table :is(th,td).sel{width:var(--ignored-square);padding:0}
+.kb-ignored-table :is(th,td):last-child{width:var(--ignored-square);padding:0;text-align:center;border-left:1px solid var(--line)}
 .kb-ignored-table td:nth-child(2){overflow-wrap:anywhere}
-.kb-ignored-date{font-size:var(--fs-s);color:var(--mute);white-space:nowrap}
+.kb-ignored-table :is(th:nth-child(3),.kb-ignored-date){padding-inline:8px}
+.kb-ignored-date{font-size:var(--fs-s);color:var(--mute);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
 .kb-ignored-action{display:grid;place-items:center;width:100%;min-height:36px;padding:0;border:0;border-radius:0;background:transparent}
 .kb-ignored-action:hover{color:var(--ok);background:var(--bg)}
 .kb-ignored-action>.ms{width:18px;overflow:hidden;margin:0}
@@ -3535,12 +3529,12 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 .kb-existing-pills .dw{cursor:pointer}
 .kb-candidate-box{container-type:inline-size}
 .kb-candidate-lanes{display:grid;grid-template-columns:minmax(0,1fr)}
-.kb-candidate-table{--candidate-square:32px}
+.kb-candidate-table{--candidate-square:32px;--candidate-word-inset:10px}
 .kb-candidate-square{width:var(--candidate-square)}
 .kb-candidate-table :is(th,td).sel,.kb-candidate-table .kb-candidate-icon{width:var(--candidate-square)}
 .kb-candidate-table .kb-candidate-actions-heading{text-align:center;width:calc(2 * var(--candidate-square))}
 .kb-candidate-table .kb-candidate-group>:is(th,td){border-top:1px solid var(--line);height:32px;box-sizing:border-box}
-.kb-candidate-table .kb-candidate-group th{text-align:left}
+.kb-candidate-table :is(thead th:nth-child(2),.kb-candidate-group th,.kb-candidate-word){padding-inline-start:var(--candidate-word-inset);text-align:left}
 .kb-candidate-table tbody td{height:var(--candidate-square);box-sizing:border-box}
 .kb-candidate-table .kb-candidate-word{display:block;height:calc(var(--candidate-square) - 1px);min-height:0;padding-block:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kb-candidate-table .kb-candidate-action{min-height:0}
@@ -3551,16 +3545,15 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
   .kb-candidate-lanes>table+table{border-left:1px solid var(--line)}
   .kb-candidate-lanes>table+table>thead,.kb-candidate-continued{visibility:visible}
 }
-@container (min-width:900px){
-  #kb .kbdet{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
-}
-#kb .kbh .kb-summary-counts{display:grid;grid-template-columns:38px 38px 51px 47px;gap:0;padding-inline-end:14px}
+#kb .kbh .kb-summary-counts{display:grid;grid-template-columns:32px 32px 44px 40px;gap:0 8px;padding-inline-end:7px}
+#kb .kb-summary-counts>span,#kb .kb-summary-counts>.kb-row-copy{justify-content:flex-start}
+#kb .kb-row-copy bot-copy-label{justify-items:start}
 #kb .kb-summary-counts .ms{width:16px;font-size:16px}
 #kb .kbh :is(.kb-summary,.kb-row-copy,.kb-row-expand):hover:not(:disabled){background-color:transparent}
 #kb .kbr>.kbh:hover{background:color-mix(in srgb,var(--text) 6%,var(--card))}
 #kb .kbr.open>.kbh:hover{background:color-mix(in srgb,var(--text) 6%,color-mix(in srgb,var(--ok) 12%,var(--card)))}
 @container(max-width:420px){
-  #kb .kbh .kb-summary-counts{grid-template-columns:32px 32px 43px 39px;padding-inline-end:9px}
+  #kb .kbh .kb-summary-counts{grid-template-columns:30px 30px 40px 37px;column-gap:6px;padding-inline-end:5px}
 }
 :is(.bulk-action-row,.ms-save-actions,.cfoot,.labtray,.settings-footer,.dbb)>button:disabled{opacity:1!important;color:color-mix(in srgb,var(--mute) 68%,var(--bg));cursor:default}
 :is(.bulk-action-row,.ms-save-actions,.cfoot,.labtray,.settings-footer,.dbb)>button:disabled>.ms{opacity:.55}
