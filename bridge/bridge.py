@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 23
+BRIDGE_VERSION = 24
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -1312,16 +1312,22 @@ def crop_box2(gray, minfrac=0.15):
     return (crop, touch) if crop is not None else (gray, False)
 
 
+def _prompt_ink_at_edge(gray):
+    h, w = gray.shape
+    middle = gray[h // 4:3 * h // 4, :]
+    return w >= 16 and middle.size > 0 and bool(np.any(middle[:, [0, -1]] <= 100))
+
+
 def find_prompt(sct):
     """Baca area terpilih; bila kotak putih terpotong di tepi (huruf awal/akhir hilang), lebarkan area dan ambil kotak utuh."""
     shot = np.array(sct.grab(region))[:, :, :3]
     gray, touch = crop_box2(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
-    valid = _is_prompt_box(gray)
+    valid = _is_prompt_box(gray) and not _prompt_ink_at_edge(gray)
     if not touch and valid:
         return gray
     for ex in (0.6, 1.5):
         g2, t2 = crop_box2(cv2.cvtColor(_grab_expanded(sct, ex), cv2.COLOR_BGR2GRAY), 0.03)
-        if t2 or not _is_prompt_box(g2):
+        if t2 or not _is_prompt_box(g2) or _prompt_ink_at_edge(g2):
             continue
         if not valid or (
             (g2.shape[1] > gray.shape[1] or g2.shape[0] > gray.shape[0])
@@ -1480,7 +1486,7 @@ def do_scan(from_hotkey=False):
             gray = find_prompt(sct)
             if my_id != _scan_seq:
                 return
-            if ONLY_ROBLOX and not _is_prompt_box(gray):
+            if _prompt_ink_at_edge(gray) or (ONLY_ROBLOX and not _is_prompt_box(gray)):
                 # beri 3 kesempatan singkat (3x40ms) jika hotkey ditekan tepat saat kotak baru muncul/fade-in
                 found = False
                 if from_hotkey:
@@ -1489,7 +1495,7 @@ def do_scan(from_hotkey=False):
                         if my_id != _scan_seq:
                             return
                         g_try = find_prompt(sct)
-                        if _is_prompt_box(g_try):
+                        if _is_prompt_box(g_try) and not _prompt_ink_at_edge(g_try):
                             gray = g_try
                             found = True
                             break
@@ -1518,7 +1524,7 @@ def do_scan(from_hotkey=False):
                         if my_id != _scan_seq:
                             return
                         g_new = find_prompt(sct)
-                        if not ONLY_ROBLOX or _is_prompt_box(g_new):
+                        if not _prompt_ink_at_edge(g_new) and (not ONLY_ROBLOX or _is_prompt_box(g_new)):
                             gray = g_new
                             waited_same = False
                             break
@@ -1540,7 +1546,7 @@ def do_scan(from_hotkey=False):
                         if my_id != _scan_seq:
                             return
                         g3 = find_prompt(sct)
-                        if ONLY_ROBLOX and not _is_prompt_box(g3):
+                        if _prompt_ink_at_edge(g3) or (ONLY_ROBLOX and not _is_prompt_box(g3)):
                             continue
                         t2, a2, c2, mc2, ag2 = _ocr_gray(g3)
                         if my_id != _scan_seq:
@@ -1568,7 +1574,7 @@ def do_scan(from_hotkey=False):
                 if my_id != _scan_seq:
                     return
                 g2 = find_prompt(sct)
-                if (not ONLY_ROBLOX or _is_prompt_box(g2)) and _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
+                if _is_prompt_box(g2) and not _prompt_ink_at_edge(g2) and _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
                     t2, a2, c2, mc2, ag2 = _ocr_gray(g2)
                     if my_id == _scan_seq and t2 and t2 != text:
                         _last_gray = g2
