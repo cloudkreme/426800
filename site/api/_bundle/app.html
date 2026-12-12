@@ -532,6 +532,7 @@
       <button class="dbt" data-inbox="words" onclick="inboxOpen('words')">Kata <small></small></button>
       <button class="dbt" data-inbox="match" onclick="inboxOpen('match')">Match <small></small></button>
       <button class="dbt" data-inbox="traps" onclick="inboxOpen('traps')">Trap <small></small></button>
+      <button class="dbt" data-inbox="solve" onclick="inboxOpen('solve')">Solve <small></small></button>
     </div>
     <div id="inboxBody"></div>
     <div class="bulk-action-row inbox-actions"><button type="button" onclick="inboxPaste()"><span class="ms">content_paste</span> Tempel Hasil Discord</button><button id="inboxSave" class="bt-seen" type="button" onclick="inboxSave()" hidden>Simpan Trap</button></div>
@@ -570,10 +571,10 @@
       </div>
     </div>
     </details>
-    <details class="oodSection" id="oodResearchSection" name="match-review"><summary>Inventory Solve</summary><div class="ood-research">
+    <details class="oodSection" id="oodResearchSection" name="match-review"><summary id="oodResearchTitle">Solve</summary><div class="ood-research">
       <div class="status">Awalan dengan maksimal 2 solve saat pertama kali dipindai.</div>
       <table class="bltab ood-research-table"><thead><tr><th class="sel"></th><th scope="col">Awalan</th><th scope="col">Solve Awal</th></tr></thead><tbody id="oodResearchList"></tbody></table>
-    </div></details>
+    </div><div class="bulk-action-row"><button type="button" class="bt-seen" id="oodResearchSave" onclick="oodSaveResearchToInbox()">Simpan Solve ke Inbox</button></div></details>
 </div></div>
 <div id="banModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeBan()">
   <div class="modal md" data-hdr="1">
