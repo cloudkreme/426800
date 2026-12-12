@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.7.1
+// @version      2.7.3
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/channels/*
@@ -206,10 +206,10 @@
   }
 
   function updateUI(wv = 0, wi = 0, tv = 0, ti = 0) {
-    const s1 = document.getElementById('wh-tm-stats-w');
-    const s2 = document.getElementById('wh-tm-stats-t');
-    if (s1) s1.textContent = `Kata: ${wv} valid, ${wi} tidak valid`;
-    if (s2) s2.textContent = `Trap: ${tv} valid, ${ti} tidak valid`;
+    const stats = { wv, wi, tv, ti };
+    for (const [key, value] of Object.entries(stats)) document.getElementById('wh-tm-' + key).textContent = value;
+    document.getElementById('wh-tm-we').textContent = '–';
+    document.getElementById('wh-tm-te').textContent = '–';
   }
 
   function buildPayload() {
@@ -238,18 +238,29 @@
       #wh-tm-box header,#wh-tm-box .wh-tm-actions{display:flex;align-items:stretch;border-bottom:1px solid var(--wh-line)}
       #wh-tm-box header b{flex:1;align-self:center;padding-inline:12px;font-weight:600}
       #wh-tm-box header button{color:#ff6582;border-left:1px solid var(--wh-line)}
-      #wh-tm-box .wh-tm-stat{padding:8px 12px;border-bottom:1px solid var(--wh-line);color:var(--wh-mute)}
+      #wh-tm-box .wh-tm-summary{width:100%;border-collapse:collapse;font:inherit}
+      #wh-tm-box .wh-tm-summary :is(th,td){padding:5px 10px;border-bottom:1px solid var(--wh-line);text-align:left}
+      #wh-tm-box .wh-tm-summary th{border-right:1px solid var(--wh-line);width:30%;vertical-align:top}
+      #wh-tm-box .wh-tm-summary td:last-child{text-align:right}
+      #wh-tm-box .wh-tm-summary tr:first-child td{color:var(--wh-accent)}
+      #wh-tm-box .wh-tm-summary tr:nth-child(2) td{color:var(--wh-mute);white-space:nowrap}
+      #wh-tm-box .wh-tm-summary tr:last-child td{color:#ff6582}
       #wh-tm-box .wh-tm-actions{border-bottom:0}
       #wh-tm-box .wh-tm-actions button{flex:1;min-width:0}
       #wh-tm-box .wh-tm-actions button+button{border-left:1px solid var(--wh-line)}
       #wh-tm-box #wh-tm-send{color:var(--wh-accent)}
-      #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute)}
+      #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute);white-space:nowrap}
     `;
     document.head.appendChild(style);
     box.innerHTML = `
       <header><b>Sinkron Discord</b><button type="button" id="wh-tm-reset">Reset</button></header>
-      <div id="wh-tm-stats-w" class="wh-tm-stat">Kata: 0 valid, 0 tidak valid</div>
-      <div id="wh-tm-stats-t" class="wh-tm-stat">Trap: 0 valid, 0 tidak valid</div>
+      <table class="wh-tm-summary"><tbody>
+        <tr><th rowspan="3" scope="rowgroup">Kata</th><td>Valid</td><td id="wh-tm-wv">0</td></tr>
+        <tr><td>Sudah Ada</td><td id="wh-tm-we">–</td></tr><tr><td>Tidak Valid</td><td id="wh-tm-wi">0</td></tr>
+      </tbody><tbody>
+        <tr><th rowspan="3" scope="rowgroup">Trap</th><td>Valid</td><td id="wh-tm-tv">0</td></tr>
+        <tr><td>Sudah Ada</td><td id="wh-tm-te">–</td></tr><tr><td>Blacklist</td><td id="wh-tm-ti">0</td></tr>
+      </tbody></table>
       <div class="wh-tm-actions">
         <button type="button" id="wh-tm-send">Kirim ke Web</button>
         <button type="button" id="wh-tm-copy">Salin untuk Aplikasi</button>
@@ -259,16 +270,30 @@
 
     document.body.appendChild(box);
 
-    let awaiting = 0;
+    let awaiting = 0, sentSignature = '', sentCounts;
     GM_addValueChangeListener(ACK_KEY, (_key, _old, receipt) => {
       if (receipt?.ts !== awaiting) return;
-      showToast(receipt.words || receipt.traps ? `Popup di 426800 Web menampilkan ${receipt.words} kata dan ${receipt.traps} trap.` : '426800 Web membuka popup. Tidak ada hasil baru untuk ditinjau.');
+      if (lastSig === sentSignature) {
+        document.getElementById('wh-tm-we').textContent = receipt.existingWords ?? '–';
+        const { existingWords, existingValidTraps, existingInvalidTraps } = receipt;
+        if (Number.isInteger(existingWords)) {
+          document.getElementById('wh-tm-wv').textContent = Math.max(0, sentCounts.words - existingWords);
+        }
+        if (Number.isInteger(existingValidTraps) && Number.isInteger(existingInvalidTraps)) {
+          document.getElementById('wh-tm-te').textContent = existingValidTraps + existingInvalidTraps;
+          document.getElementById('wh-tm-tv').textContent = Math.max(0, sentCounts.validTraps - existingValidTraps);
+          document.getElementById('wh-tm-ti').textContent = Math.max(0, sentCounts.invalidTraps - existingInvalidTraps);
+        }
+      }
+      showToast('Diterima di 426800 Web.');
     });
     document.getElementById('wh-tm-send').onclick = () => {
       if (!wordsMap.size && !trapsMap.size && !candidatesMap.size) return showToast('Belum ada data.');
       const payload = buildPayload();
       awaiting = payload.ts;
-      showToast('Menunggu 426800 Web. Buka situs dan masuk untuk menerima.');
+      sentSignature = lastSig;
+      sentCounts = { words:payload.wordsValid.length, validTraps:payload.traps.filter(trap => trap.ok).length, invalidTraps:payload.traps.filter(trap => !trap.ok).length };
+      showToast('Menunggu 426800 Web…');
       GM_setValue(PAYLOAD_KEY, payload);
     };
 
@@ -278,7 +303,7 @@
         const text = serialize(buildPayload());
         if (typeof GM_setClipboard === 'function') GM_setClipboard(text, 'text');
         else await navigator.clipboard.writeText(text);
-        showToast('Disalin. Tekan Ctrl+V di jendela 426800 untuk membuka tinjauan.');
+        showToast('Disalin. Ctrl+V di 426800.');
       } catch { showToast('Clipboard tidak bisa ditulis.'); }
     };
 

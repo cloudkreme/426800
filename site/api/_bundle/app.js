@@ -1984,15 +1984,20 @@ function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awal
   return h;
 }
 function infoLine(html) { return '<div class="tails wr btm"><div class="tin">' + html + '</div></div>'; }
-function situationTable(solve, hit, counter, suffix, target) {
+function situationTable(solve, hit, counter, suffix, target, counterTrap) {
   const opacity = value => (.46 + .54 * Math.max(0, Math.min(1, Number(value) || 0))).toFixed(2);
   const remaining = solve === '–' ? Infinity : Number(solve.split('/')[0]);
   const solveOpacity = opacity(1 - remaining / 6);
+  const wideSolve = /\d{3}/.test(solve);
+  const hitBars = target ? cls4(tier(endCount(target), Math.max(0, solvesLeft(target)))) + 1 : lvl5(hit);
   return `<div class="tails wr btm situation-table" aria-label="Baca Situasi">
-    <span class="situation-cell situation-solve" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · Sisa / total jawaban' : 'Sisa / total jawaban'}"><span>Solve</span><b class="situation-value">${solve}</b></span>
-    <span class="situation-cell situation-hit" title="${target ? 'Target trap: ' + esc(target) + ' · ' + TIER_NAME[tier(endCount(target), Math.max(0, solvesLeft(target)))] : target === null ? 'Tidak ada target trap' : 'Peluang kena trap: ' + pc(hit)}"><span>${target ? esc(target) : target === null ? '–' : 'Kena'}</span>${target ? strength(endCount(target), Math.max(0, solvesLeft(target)), startCount(target)) : target === null ? '' : sigSvg(lvl5(hit))}</span>
-    <span class="situation-cell situation-counter" style="--severity-opacity:${opacity(counter)}" title="Peluang dibalik: ${pc(counter)}"><span>Dibalik</span><span aria-label="${pc(counter)}">${sigSvg(lvl5(counter))}</span></span>
+    <span class="situation-cell situation-solve${wideSolve ? ' wide-solve' : ''}" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · Sisa / total jawaban' : 'Sisa / total jawaban'}"><span class="situation-solve-label">Solve</span><b class="situation-value">${solve}</b></span>
+    <span class="situation-cell situation-hit" style="--severity-opacity:${opacity(hitBars / 4)}" title="${target ? 'Target trap: ' + esc(target) + ' · ' + TIER_NAME[tier(endCount(target), Math.max(0, solvesLeft(target)))] : target === null ? 'Tidak ada target trap' : 'Peluang kena trap: ' + pc(hit)}"><span>${target ? esc(target) : target === null ? '–' : 'Kena'}</span>${target === null ? '' : sigSvg(hitBars)}</span>
+    <span class="situation-cell situation-counter" style="--severity-opacity:${opacity(counter)}" title="${counterTrap ? 'Trap balik: ' + esc(counterTrap) + ' · ' + pc(counter) : 'Tidak ada trap balik terdeteksi'}"><span>${counterTrap ? esc(counterTrap) : '–'}</span>${counterTrap ? sigSvg(lvl5(counter)) : ''}</span>
   </div>`;
+}
+function situationCounter(ts) {
+  return dpList(ts).reduce((best, entry) => !best || entry.p > best.p ? entry : best, null);
 }
 function renderAnswerInfo(ts, key, word) {
   if (key === 'def') return dpills(ts);
@@ -2001,23 +2006,20 @@ function renderAnswerInfo(ts, key, word) {
   const tails = (ts.tails || []).filter(t => t.ok && word.endsWith(t.t)).sort((a, b) => b.p - a.p);
   const target = tails.find(t => t.trap && t.p > 0)?.t ?? null;
   const suffix = target || tails[0]?.t;
-  const solve = suffix ? Math.max(0, solvesLeft(suffix)) + '/' + startCount(suffix) : '–';
-  return situationTable(solve, ts.pAny, ts.pBack, suffix, target);
+  const solve = suffix ? Math.max(0, solvesAfter(suffix, word)) + '/' + startCount(suffix) : '–';
+  const counter = situationCounter(ts);
+  return situationTable(solve, ts.pAny, counter?.p ?? 0, suffix, target, counter?.u);
 }
 function closeCardInfoPreview() { $('cardInfoPreview').hidden = true; }
 function showCardInfoPreview(section) {
   if (section !== 'answerinfo' && section !== 'rsh') return closeCardInfoPreview();
   const isTrap = section === 'rsh';
   const rows = isTrap ? trapInfo : answerInfo;
-  const chips = (items, signal = false) => items.map(([word, color, level]) =>
-    `<i class="tp" style="--gc:${color}">${word}${signal ? sigSvg(level) : ''}</i>`).join('');
-  const sampleRow = (icon, items, isNew = false) => `<div class="tails wr btm dp${isNew ? ' trap-new' : ''}"><span class="ms dpic" aria-hidden="true">${icon}</span><div class="tin">${chips(items, isNew)}</div></div>`;
-  const samples = {
-    sum: situationTable('3/5', .7, .35, 'nya', 'nya'),
-    def: sampleRow('repeat', [['kannya','#ff4769'],['nnya','#ff9f43'],['nya','#ffcc44']]),
-    new: sampleRow('add_circle', [['akannya','#4ade80',4],['annya','#ffcc44',3],['ya','#fb7185',2]], true)
-  };
-  $('cardInfoPreviewBody').innerHTML = `<div class="w ${isTrap ? 'g' : 'lw'}" style="--gc:var(--ok)"><div class="card-preview-head"><div class="card-preview-word">mengguna${isTrap ? '<span class="sfx">kannya</span>' : 'kannya'}</div><button type="button" class="sm sq" onclick="closeCardInfoPreview()" aria-label="Tutup Pratinjau"><span class="ms">close</span></button></div>${rows.map(key => samples[key] || '').join('')}</div>`;
+  const word = 'menggunakannya';
+  const stats = tailScan(word);
+  const target = stats.tails.filter(tail => tail.ok && tail.trap && tail.p > 0).sort((a, b) => b.p - a.p)[0]?.t;
+  const label = isTrap && target ? word.slice(0, -target.length) + '<span class="sfx">' + esc(target) + '</span>' : word;
+  $('cardInfoPreviewBody').innerHTML = `<div class="w ${isTrap ? 'g' : 'lw'}" style="--gc:var(--ok)"><div class="card-preview-head"><div class="card-preview-word">${label}</div><button type="button" class="sm sq" onclick="closeCardInfoPreview()" aria-label="Tutup Pratinjau"><span class="ms">close</span></button></div>${rows.map(key => renderAnswerInfo(stats, key, word)).join('')}</div>`;
   $('cardInfoPreview').hidden = false;
 }
 function sideInfo(ts, word) { return answerInfo.map(key => renderAnswerInfo(ts, key, word)).join(''); }
@@ -2898,7 +2900,7 @@ function trapClipboardState(scope, list) {
 }
 function trapClipboardButton(scope, list) {
   const { index } = trapClipboardState(scope, list);
-  return `<button type="button" onclick="copySelectedTraps('${scope}')"><span class="ms">content_copy</span>Salin Ke Bot (${index + 1}/${Math.ceil(list.length / 5)})</button>`;
+  return `<button type="button" onclick="copySelectedTraps('${scope}')"><span class="ms">content_copy</span>Salin ke Bot (${index + 1}/${Math.ceil(list.length / 5)})</button>`;
 }
 async function copySelectedTraps(scope) {
   const list = scope === 'validity' ? blPicked() : [...DISC.sel];
@@ -3469,11 +3471,10 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
     const bot = botCount(t, 'sol'), local = WORDS.length && bot !== undefined ? localSolvesLeft(t) : undefined;
     const zero = adGi(t) === -1 && !lc;
     const lastTrigger = isBrutal() && zero;
-    const countTip = bot === undefined ? 'Sisa solve' : 'Sisa menurut bot: ' + rem + ' dari ' + bot;
     return `<div class="sr${lc ? ' lc' : zero ? ' zero' : ''}${local !== undefined && rem > local ? ' bot-high' : ''}" data-si="${i}" title="${stTip(e, rem, tot)} · ${n}×${lc ? ' · Lempar koin' : lastTrigger ? ' · Kesempatan terakhir di Brutal' : ''}">
           <div class="rkb" style="cursor:default">#${i + 1}</div>
           <b class="sn">${t}</b>
-          <span class="rt">${strength(e, rem, tot, lastTrigger ? 'trigger' : 'ratio')}${local !== undefined ? '<small class="sv bot-local" title="Sisa Solve di Kamus">' + local + '</small>' : ''}<small class="sv${bot !== undefined ? ' bot-total' : ''}" title="${countTip}">${lc ? 0 : rem}</small></span>
+          <span class="rt">${strength(e, rem, tot, lastTrigger ? 'trigger' : 'ratio')}<span class="adaptive-solve-counts" aria-label="Sisa solve">${local !== undefined ? '<small>Kamus <b>' + local + '</b></small>' : ''}<small>${bot !== undefined ? 'Bot' : 'Kamus'} <b>${lc ? 0 : rem}</b></small></span></span>
           <button class="sm"${lc ? ' style="visibility:hidden"' : ''} onclick="adDismiss('${t}')" title="Keluarkan dari Adaptif"><span class="ms">close</span></button>
         </div>`;
   };
@@ -4055,9 +4056,9 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
     <select id="dbulkG" class="num" aria-label="Grup tujuan" style="--gc:${groupChoice && groupChoice !== 'new' ? gcolor(+groupChoice) : 'var(--mute)'};--chev:${chevOf(groupChoice && groupChoice !== 'new' ? gcolor(+groupChoice) : '#858b98')}" onchange="dbulkCol(this)">
     <option value="">Pilih Grup</option>${GROUPS.map((group, index) => `<option value="${index}" data-c="${gcolor(index)}"${String(index) === groupChoice ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}
     <option value="new"${groupChoice === 'new' ? ' selected' : ''}>+ Grup Baru</option></select></label>
-    <button type="button" id="discBulkAddBtn" class="bt-seen" onclick="discBulkAdd()"${groupChoice ? '' : ' disabled'}><span class="ms">playlist_add</span>Masukkan</button>
+    <button type="button" id="discBulkAddBtn" aria-label="Masukkan" title="Masukkan" class="bt-seen" onclick="discBulkAdd()"${groupChoice ? '' : ' disabled'}><span class="ms">playlist_add</span></button>
     ${trapClipboardButton('explore', [...DISC.sel])}
-    ${hasGrouped ? '<button type="button" class="bulk-danger" onclick="discBulkDel()"><span class="ms">delete</span>Hapus</button>' : ''}` : '';
+    ${hasGrouped ? '<button type="button" class="bulk-danger" aria-label="Hapus" title="Hapus" onclick="discBulkDel()"><span class="ms">delete</span></button>' : ''}` : '';
   const mainEl = el, keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
   el.innerHTML = `
         <div class="dsticky"><div class="dtools">
@@ -4783,7 +4784,7 @@ function matchResearch() {
 }
 function researchRender() {
   $('researchList').innerHTML = Object.entries(SOLVE_INVENTORY).sort((a, b) => b[1].ts - a[1].ts).map(([t, item]) =>
-    `<div class="oodinbox"><div><b>${esc(t)}</b><small>${item.initial} solve saat pertama scan · ${startCount(t)} sekarang</small></div><button type="button" onclick="researchFind('${t}')">Cari Solve</button><button type="button" class="sm sq" aria-label="Hapus dari inventory" onclick="researchRemove('${t}')"><span class="ms">close</span></button></div>`
+    `<div class="inbox-research-row"><div><b>${esc(t)}</b><small>Awal ${item.initial} · Sekarang ${startCount(t)} solve</small></div><button type="button" onclick="researchFind('${t}')">Cari Solve</button><button type="button" class="sm sq" aria-label="Hapus dari inventory" onclick="researchRemove('${t}')"><span class="ms">close</span></button></div>`
   ).join('') || '<div class="status">Belum ada awalan untuk ditinjau.</div>';
 }
 function researchRemove(t) { delete SOLVE_INVENTORY[t]; lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY); researchRender(); }
@@ -4849,7 +4850,11 @@ function reviewDiscordPayload(text) {
     $('discordTrapSection').open = !discordReview.words.size && !!discordReview.traps.size;
     dialog.showModal();
   }
-  return { ts: payload.ts, words: words.size, traps: traps.size };
+  const grouped = new Set(GROUPS.flatMap(group => group.suffixes));
+  return { ts: payload.ts, words: words.size, traps: traps.size,
+    existingWords:[...words].filter(word => discordReview.words.get(word).ok && WSET.has(word)).length,
+    existingValidTraps:[...traps].filter(trap => discordReview.traps.get(trap).ok === true && !BL.has(trap) && (VALIDM.has(trap) || grouped.has(trap))).length,
+    existingInvalidTraps:[...traps].filter(trap => discordReview.traps.get(trap).ok === false && BL.has(trap)).length };
 }
 function discordResultStatus(kind, key, row, grouped) {
   const existing = kind === 'words' ? row.ok && WSET.has(key) :
@@ -5095,6 +5100,7 @@ function inboxOpen(tab = 'words') {
       ({ t, tot: startCount(t), ec: endCount(t), n: 1, botStatus: item.ok, sourceTs: item.ts }));
     if (traps.length) {
       oodPrepare([], traps);
+      review.querySelector("#oodTrapSection").open = true;
       body.append(review);
       $('inboxSave').hidden = false;
     } else body.innerHTML = inboxEmpty('Belum ada trap di Inbox.');
@@ -5171,9 +5177,8 @@ function oodTrapToggle(t) {
 const OOD_TRAP_BATCH = 5;
 const trapFields = [['tot', 'Solve'], ['ec', 'Trigger'], ['ratio', 'Rasio']];
 function trapFilterMarkup(prefix) {
-  return '<details class="oodfilters"><summary>Filter Trap</summary><div class="ood-filter-body"><div class="status">Jumlah Huruf</div><div class="oodfilterlen">' +
-    Array.from({ length: 7 }, (_, i) => i + 1).map(len => `<label><input type="checkbox" onchange="${prefix}FilterLength(${len},this.checked)"><span>${len}</span></label>`).join('') +
-    '</div><div class="oodfilterlimits">' + trapFields.map(([key, label]) => `<div><span>${label}</span><div class="rng"><label class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" oninput="${prefix}FilterValue('${key}Min',this.value)"></label><i aria-hidden="true"></i><label class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" oninput="${prefix}FilterValue('${key}Max',this.value)"></label></div></div>`).join('') + '</div></div></details>';
+  const lengths = Array.from({ length: 7 }, (_, i) => `<option>${i + 1}</option>`).join('');
+  return `<details class="oodfilters"><summary>Filter Trap</summary><div class="ood-filter-body"><label class="ood-length">Jumlah Huruf<select onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label><div class="oodfilterlimits">` + trapFields.map(([key, label]) => `<div><span>${label}</span><div class="rng"><label class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" oninput="${prefix}FilterValue('${key}Min',this.value)"></label><i aria-hidden="true"></i><label class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" oninput="${prefix}FilterValue('${key}Max',this.value)"></label></div></div>`).join('') + '</div></div></details>';
 }
 function trapMatchesFilters(item, filters) {
   if (filters.lengths.size && !filters.lengths.has(item.t.length)) return false;
@@ -5191,7 +5196,7 @@ function oodShownTraps() {
     });
 }
 function oodSort(metric) { OOD_UI.sort = metric; oodRender(); }
-function oodFilterLength(len, on) { if (on) OOD_UI.filters.lengths.add(len); else OOD_UI.filters.lengths.delete(len); oodRender(); }
+function oodFilterLength(len) { OOD_UI.filters.lengths = new Set(len ? [Number(len)] : []); oodRender(); }
 function oodFilterValue(key, value) { OOD_UI.filters[key] = value === '' ? null : Number(value); oodRender(); }
 function oodTrapToggleAll() {
   const shown = oodShownTraps(), all = shown.every(item => OOD_UI.tsel.has(item.t));
@@ -5293,12 +5298,12 @@ function oodRender() {
     copy.innerHTML = '<span class="ms">content_copy</span> Salin ke Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
     $('oodTrapSort').value = OOD_UI.sort;
     $('oodTrapList').innerHTML = ts.map(({ t, tot, ec, botStatus }) => {
-      const gi = p.groups.findIndex(group => group.suffixes.includes(t)), group = p.groups[gi];
-      const remaining = OOD_UI.mode === GM ? solvesLeft(t) : tot;
+      const status = BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked';
+      const bot = botStatus === false ? 'Invalid' : botStatus === true ? 'Valid' : '–';
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
         <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button> ${strength(ec, tot, tot, OOD_UI.sort)}</td><td>${tot}</td><td>${ec}</td><td>${tot ? (ec / tot).toFixed(1) : '∞'}</td>
-        <td title="${esc(entryDateLabel('trap', t))}">${remaining <= 0 ? '<span class="oodst bad">Habis</span> ' : ''}${group ? '<span class="ood-group-label" style="--target-group:' + groupColor(group, gi) + '">' + esc(groupName(group, gi)) + '</span>' : VALIDM.has(t) || botStatus === true ? '' : '<span class="oodst">Unchecked</span>'}${botStatus === false ? ' <span class="oodst bad">Bot: Tidak Valid</span>' : botStatus === true ? ' <span class="oodst">Bot: Valid</span>' : ''}</td></tr>`;
-    }).join('') || '<tr><td colspan="6" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>';
+        <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}">${bot}</td></tr>`;
+    }).join('') || '<tr><td colspan="7" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>';
   }
 }
 function oodResearchToggle(t, checked) { if (checked) OOD_UI.researchSelected.add(t); else OOD_UI.researchSelected.delete(t); }
@@ -5366,19 +5371,26 @@ function renderOnlineRec(a, box, suffix = false) {       // cari online & datase
     if (!total && suffix) { target.replaceChildren(); return; }
     if (!total) { target.innerHTML = `<div class="status netld">${a.length < 2 ? 'Ketik minimal 2 huruf untuk mencari otomatis di internet.' : 'Tidak ada kandidat tambahan di sumber yang bisa diperiksa.'}${kbFailureNote(o)}</div>`; return; }
   }
-  const localRanks = new Map(KB.src.map((source, i) => [source.name, 3 + (i + 1) / (KB.src.length + 1)]));
-  const onlineOrder = lsGet('wh_kbonline_order_v1', []);
-  const onlineRanks = new Map((Array.isArray(onlineOrder) ? onlineOrder : []).map((key, i) => [KB_ONLINE_TAGS[key], i]));
-  const rank = s => s === 'Pernah Terscan' ? -1 : onlineRanks.get(s) ?? NET_RANK[s] ?? localRanks.get(s) ?? 3;
-  const groups = new Map();
-  if (oodHits.length) groups.set('Pernah Terscan', oodHits.map(w => ({ w, src: ['Pernah Terscan'], used: used.has(w) })));
-  all.forEach(c => { const g = c.src.slice().sort((x, y) => rank(x) - rank(y))[0] || 'Lainnya'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });      // satu kata masuk kelompok sumber terprioritas; sumber lainnya jadi pil
-  const order = [...groups.keys()].sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1));
+  const groups = new Map([['Pernah Terscan', []], ['Beberapa Sumber', []], ['Pola Mirip Kamus', []], ['Bukti Terbatas', []]]);
+  groups.set('Pernah Terscan', oodHits.map(w => ({ w, src: ['Pernah Terscan'], used: used.has(w) })));
+  for (const candidate of all) {
+    const { w } = candidate;
+    const sources = new Set(candidate.src.filter(source => source !== 'Imbuhan').map(source => /Wiktionary|Singkatan ID|Leksikon Jawa/i.test(source) ? 'Wiktionary' : source));
+    const prefixMatches = w.length >= 5 ? localStartCount(w.slice(0, 3)) : 0;
+    const suffixMatches = w.length >= 5 ? localEndCount(w.slice(-3)) : 0;
+    const familiarity = Math.log1p(prefixMatches) + Math.log1p(suffixMatches);
+    const label = sources.size >= 2 ? 'Beberapa Sumber' : prefixMatches >= 5 && suffixMatches >= 5 ? 'Pola Mirip Kamus' : 'Bukti Terbatas';
+    groups.get(label).push({ ...candidate, evidence:sources.size, familiarity });
+  }
+  const order = [...groups.keys()].filter(label => groups.get(label).length);
+  for (const label of order.slice(groups.get('Pernah Terscan').length ? 1 : 0)) {
+    groups.get(label).sort((a, b) => b.evidence - a.evidence || b.familiarity - a.familiarity || a.w.localeCompare(b.w));
+  }
   const row = (c, g) => { const other = c.src.filter(s => s !== g); return `<div class="w lw dl net${c.used ? ' oodused' : ''}" onclick="pick('${c.w}')"><span>${suffix ? c.w.slice(0, -a.length) + '<b>' + c.w.slice(-a.length) + '</b>' : '<b>' + c.w.slice(0, a.length) + '</b>' + c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<i class="tp" style="--gc:#38bdf8" title="Juga ditemukan di sumber ini">${other.map(kbShort).join(' · ')}</i>` : ''}<button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
   target.innerHTML = order.map((g, gi) => {
     const l = groups.get(g).slice(0, g === 'Imbuhan' ? 24 : 60);
     return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)}${gi === 0 && ld ? ' <span class="netspin"></span>' : ''}<span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : '');
-  }).join('') + `<div class="status netft">Sumber eksternal (belum tentu diterima game). Klik untuk salin &amp; tandai terpakai.</div>`;
+  }).join('') + `<div class="status netft">Urutan mengikuti jumlah sumber dan kemiripan pola kamus. Cek bot untuk memastikan.</div>`;
 }
 async function kbFind(p) {
   if (!KBCFG.wikt && !KBCFG.wiki && !KBCFG.gbif && !KBCFG.pubchem && !KBCFG.chebi && !KBCFG.glr && !KBCFG.alay && !KBCFG.wilayah && !KBCFG.javlex && !KBCFG.singkatan) { toast('Nyalakan minimal satu sumber online'); return; }
@@ -5678,7 +5690,7 @@ function kbMoveOnlineSource(key, offset) {
   const order = kbOrderSources(Object.keys(KB_ONLINE_TAGS), 'wh_kbonline_order_v1', value => value);
   const index = order.indexOf(key), next = index + offset;
   if (index < 0 || next < 0 || next >= order.length) return;
-  [order[index], order[next]] = [order[next], order[index]];
+  order.splice(next, 0, order.splice(index, 1)[0]);
   lsSet('wh_kbonline_order_v1', order);
   kbRender(true);
   document.querySelector(`#kbSettingsBody [data-online-source="${key}"]:not(:disabled)`)?.focus({ preventScroll:true });
@@ -5691,20 +5703,30 @@ function kbOrderSources(items, storeKey, idOf) {
 }
 function kbMovePrivateSource(index, offset) {
   const next = index + offset;
-  if (index < 0 || next < 0 || index >= KB.src.length || next >= KB.src.length) return;
-  [KB.src[index], KB.src[next]] = [KB.src[next], KB.src[index]];
+  if (index < 0 || next < 0 || index >= KB.src.length || next >= KB.src.length || next === index) return;
+  KB.src.splice(next, 0, KB.src.splice(index, 1)[0]);
   lsSet('wh_kbsrc_order_v1', KB.src.map(source => source.id));
   kbBuildIdx();
   kbRender(true);
   document.querySelector(`#kbSettingsBody [data-source-index="${next}"]`)?.focus({ preventScroll:true });
+}
+function kbDropSource(event, kind, target) {
+  const data = event.dataTransfer.getData('application/x-426800-source');
+  if (!data.startsWith(kind + ':')) return;
+  event.preventDefault();
+  const source = data.slice(kind.length + 1);
+  if (kind === 'file') { kbMovePrivateSource(Number(source), Number(target) - Number(source)); return; }
+  const order = kbOrderSources(Object.keys(KB_ONLINE_TAGS), 'wh_kbonline_order_v1', key => key);
+  kbMoveOnlineSource(source, order.indexOf(target) - order.indexOf(source));
+}
+function kbSourceDrag(kind, id) {
+  return ` draggable="true" ondragstart="event.dataTransfer.setData('application/x-426800-source','${kind}:${id}');event.dataTransfer.effectAllowed='move'" ondragover="if(event.dataTransfer.types.includes('application/x-426800-source'))event.preventDefault()" ondrop="kbDropSource(event,'${kind}','${id}')"`;
 }
 function kbSourceMenu(ev, index) {
   const source = KB.src[index];
   if (!source) return;
   const id = esc(JSON.stringify(source.id));
   showMenu(ev, [
-    ...(index > 0 ? [{ t:'<span class="ms">arrow_upward</span>Pindah ke Atas', fn:`kbMovePrivateSource(${index},-1)` }] : []),
-    ...(index < KB.src.length - 1 ? [{ t:'<span class="ms">arrow_downward</span>Pindah ke Bawah', fn:`kbMovePrivateSource(${index},1)` }] : []),
     { t:'<span class="ms">edit</span>Edit', fn:`kbEditSource(${id})` },
     { t:'<span class="ms">visibility</span>' + (KBHIDE.has(source.id) ? 'Tampilkan' : 'Sembunyikan'), fn:`kbSrcHide(${id})` },
     { t:'<span class="ms">delete</span>Hapus', fn:`kbSrcDel(${id})` }
@@ -5740,9 +5762,9 @@ function renderKbSettings() {
     const details = !expandable || kbSourceOptions !== key ? '' : key === 'gbif' ?
       `<div class="kb-source-detail">${check('gbifIN','Hanya yang tercatat di Indonesia','Batasi hasil pada spesies dengan catatan dari Indonesia.')}${check('gbifSp','Sertakan epitet spesies','Tambahkan kata kedua dari nama ilmiah.')}</div>` : affixOptions();
     const move = (offset, icon, direction, disabled) => `<button type="button" class="kb-source-gear" data-online-source="${key}" aria-label="Pindah ${label} ke ${direction}" title="Pindah ke ${direction}" onclick="kbMoveOnlineSource('${key}',${offset})"${disabled ? ' disabled' : ''}><span class="ms" aria-hidden="true">${icon}</span></button>`;
-    return `<div class="kb-source-with-options">${check(key,label,description)}${expandable ? optionButton(key) : ''}${move(-1,'keyboard_arrow_up','atas',index === 0)}${move(1,'keyboard_arrow_down','bawah',index === sources.length - 1)}</div>${details}`;
+    return `<div class="kb-source-with-options"${kbSourceDrag('online',key)}>${check(key,label,description)}${expandable ? optionButton(key) : ''}${move(-1,'keyboard_arrow_up','atas',index === 0)}${move(1,'keyboard_arrow_down','bawah',index === sources.length - 1)}</div>${details}`;
   }).join('');
-  const files = KB.src.map((x,index) => `<div class="kbsrc"${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" aria-hidden="true">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button type="button" class="sm source-menu" data-source-index="${index}" onclick="kbSourceMenu(event,${index})" aria-label="Opsi sumber"><span class="ms">more_horiz</span></button></div>`).join('') || '<div class="status">Belum ada file.</div>';
+  const files = KB.src.map((x,index) => `<div class="kbsrc"${kbSourceDrag('file',index)}${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" aria-hidden="true">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button type="button" class="sm source-move" aria-label="Pindah ke atas" onclick="kbMovePrivateSource(${index},-1)"${index === 0 ? ' disabled' : ''}><span class="ms">keyboard_arrow_up</span></button><button type="button" class="sm source-move" aria-label="Pindah ke bawah" onclick="kbMovePrivateSource(${index},1)"${index === KB.src.length - 1 ? ' disabled' : ''}><span class="ms">keyboard_arrow_down</span></button><button type="button" class="sm source-menu" data-source-index="${index}" onclick="kbSourceMenu(event,${index})" aria-label="Opsi sumber"><span class="ms">more_horiz</span></button></div>`).join('') || '<div class="status">Belum ada file.</div>';
   $('kbResetChecksBtn').textContent = kbCheckReset ? 'Pulihkan' : 'Reset Sementara';
   $('kbSettingsBody').innerHTML = `<div class="setting-files">
     <section class="setting-file-section"><h3 class="stt">Sumber Kata Pribadi</h3><div class="setting-file-table">
@@ -6732,17 +6754,8 @@ function search() {
   if (SRCH_TMR) { clearTimeout(SRCH_TMR); SRCH_TMR = 0; }
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
-  const hint = $('botStatsHint');
-  const statsKey = wantA || wantB;
-  const sol = statsKey ? botCount(statsKey, 'sol') : undefined;
-  const trigger = statsKey ? botCount(statsKey, 'trig') : undefined;
-  const differences = [];
-  if (sol !== undefined && sol !== localStartCount(statsKey)) differences.push(sol + ' solve menurut bot · ' + localStartCount(statsKey) + ' di kamus');
-  if (trigger !== undefined && trigger !== localEndCount(statsKey)) differences.push(trigger + ' trigger menurut bot · ' + localEndCount(statsKey) + ' di kamus');
-  hint.hidden = !differences.length;
-  hint.textContent = differences.length ? statsKey + ' · ' + differences.join(' / ') : '';
   if (!wantA && !wantB) { clearTimeout(NET_TMR); clearTimeout(window.__netDef); CURA = ''; CUR_END = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
-  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 80 : 220; RSTEP = isOne ? 100 : 400; NRSHOW = false; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
+  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 80 : 220; RSTEP = isOne ? 100 : 400; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
   let res;
   if (wantA) {      // binary search di daftar kata terurut: <0,1 ms daripada memindai 800 ribu kata
     res = [];
@@ -6834,7 +6847,7 @@ function fitTails(fresh) {      // semua pembacaan ukuran dikumpulkan per tahap 
   }
 }
 (function () { let tm, lw = 0; const go = () => { clearTimeout(tm); tm = setTimeout(() => fitTails(false), 60); }; addEventListener('resize', go); if (window.ResizeObserver) new ResizeObserver(es => { const w = Math.round((es[0] && es[0].contentRect && es[0].contentRect.width) || 0); if (w && w !== lw) { lw = w; go(); } }).observe($('out')); })();
-let CAP = 60, LASTQ = '', AOS = null, RBUD = 1500, RSTEP = 1500, NRSHOW = false, CMPF = false, BTOT = {};      // RBUD = berapa kata yang dihitung dulu kalau hasilnya sangat banyak (mis. awalan satu huruf); NRSHOW = daftar Percuma/Dihindari ditampilkan     // AOS = awalan hasil scan terakhir (untuk pencarian online otomatis)
+let CAP = 60, LASTQ = '', AOS = null, RBUD = 1500, RSTEP = 1500, CMPF = false, BTOT = {};      // RBUD = berapa kata yang dihitung dulu kalau hasilnya sangat banyak (mis. awalan satu huruf); NRSHOW = daftar Percuma/Dihindari ditampilkan     // AOS = awalan hasil scan terakhir (untuk pencarian online otomatis)
 const TSM = new Map();
 // ---- peringatan trap balik: jawaban yang bisa dibalas lawan dengan trap sisa solve sedikit ditaruh di bawah daftar tidak direkomendasikan, dua kelompok:
 //      Trap Barusan = awalan yang sedang kamu jawab (esmus -> esmussar -> sardodesmus -> esmus), Trap Lain = trap adaptif lain (sisa 3 atau kurang) yang bisa muncul lewat balasan lawan, tidak langsung.
@@ -7088,10 +7101,8 @@ function render(res, a, b) {
     left += `<div class="w lw dl${c === 3 ? ' mixed' : ''}" onclick="pick('${w}')">${cbWord(wh, ts, hasAnswerInfo('def'))}${sideInfo(ts, w)}</div>`;
   });
   if (safe.length > CAP) left += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(safe.length - CAP).toLocaleString('id-ID')} · tampilkan</div>`;
-  // tidak direkomendasikan: bagian terakhir di kolom kiri, gayanya sama dengan kategori lain; saat hasil dipotong, disembunyikan dulu
-  if (nr.length && cut && !NRSHOW) left += `<div class="more" style="cursor:pointer" onclick="NRSHOW=true;search()">${off ? 'Percuma' : 'Dihindari'} (${nr.length.toLocaleString('id-ID')}) · tampilkan</div>`;
   const subCap = CAP <= 40 ? 24 : CAP;
-  if (nr.length && (!cut || NRSHOW)) {
+  if (nr.length) {
     left += `<div class="gh" style="--gc:#7b8094">${off ? 'Percuma' : 'Dihindari'} <span>(${nr.length.toLocaleString('id-ID')})</span></div>` +
       nr.slice(0, subCap).map(x => `<div class="w lw dl" onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${cbWord(x.w, x.ts, hasAnswerInfo('def'))}${x.ts ? sideInfo(x.ts, x.w) : ''}</div>`).join('') +
       (nr.length > subCap ? `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(nr.length - subCap).toLocaleString('id-ID')} · tampilkan</div>` : '');
@@ -8270,7 +8281,7 @@ const CMD_EXAMPLES = [
   { ico: 'sticky_note_2', col: '#38bdf8', title: 'Note', sh: 'n', ex: 'n lawan ban il', fill: 'n ' },
   { ico: 'person', col: '#60a5fa', title: 'Nama Lawan', sh: 'p / player', ex: 'p nama_player', fill: 'p ' },
   { ico: 'gavel', col: '#ff9f43', title: 'Ban', sh: 'ban', ex: 'ban ii · aku ng · lawan il', fill: 'ban ' },
-  { ico: 'delete_outline', col: '#ff5f7e', title: 'Hapus', sh: 'hapus', ex: 'hapus ban / kata / trap', fill: 'hapus ' },
+  { ico: 'delete_outline', col: '#ff5f7e', title: 'Hapus', sh: 'hapus', ex: 'hs kata / ht trap / hapus ban', fill: 'hapus ' },
   { ico: 'do_not_disturb_on', col: '#ff9f43', title: 'Limit Brutal', sh: 'limit', ex: 'ii limit · unlimit ii', fill: ' limit' },
   { ico: 'tune', col: '#ffcc44', title: 'Ganti Mode', sh: 'mode', ex: 'normal · brutal · ranked 7', fill: 'ranked ' },
   { ico: 'swap_horiz', col: '#3dffb0', title: 'Giliran Pertama', sh: 'pertama', ex: 'aku pertama · lawan pertama', fill: 'aku pertama' },
@@ -8473,7 +8484,7 @@ function cmdParse(raw) {
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
     return { kind: 'delBan', side, ok: items.length > 0, items, badge: 'Hapus Ban', color: '#ff5f7e', title: items.join(', ') || '…', sub: side === 'opp' ? 'dari ban lawan' : side === 'me' ? 'dari ban kamu' : 'dari daftar ban', chips: items, spans };
   }
-  if ((m = trimmed.match(/^((?:hapus|del|rm|buang)\s+(?:kata|word|kamus))\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(hk|hs|(?:hapus|del|rm|buang)\s+(?:kata|word|kamus))\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 2, 40), items = [...new Set(toks.map(x => x.w))];
@@ -8488,7 +8499,7 @@ function cmdParse(raw) {
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
     return { kind: 'delValid', ok: items.length > 0, items, badge: 'Hapus Valid', color: '#ff5f7e', title: items.join(', ') || '…', sub: '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^((?:hapus|del|rm|buang)\s+trap)\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(ht|(?:hapus|del|rm|buang)\s+trap)\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
     const bodyOff = lead + trimmed.indexOf(m[2], m[1].length);
     let work = m[2], presetSpec = '', grpSpec = '';
