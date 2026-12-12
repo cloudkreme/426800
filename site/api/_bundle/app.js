@@ -5214,8 +5214,28 @@ function solveRows(entries, sort, review = false) {
 function researchRows() {
   return solveRows(Object.entries(SOLVE_INVENTORY).filter(([t]) => /^[a-z]{1,7}$/.test(t)),SOLVE_INBOX_UI.sort);
 }
+
+function inboxGroupPicker(t, groups, handler, disabled = false) {
+  const index = groups.findIndex(group => group.suffixes.includes(t));
+  const color = index < 0 ? '#858b98' : groupColor(groups[index],index);
+  const choices = groups.map((group,i) => {
+    const number = '#' + (i + 1), full = number + ' ' + groupName(group,i);
+    return `<option value="${i}" data-c="${esc(groupColor(group,i))}" data-full="${esc(full)}"${i === index ? ' selected' : ''}>${esc(full)}</option>`;
+  }).join('');
+  return `<td class="inbox-trap-group inbox-group-col" style="--gc:${esc(color)};--chev:${chevOf(color)}"><select class="num" aria-label="Grup untuk ${t}" onchange="${handler}('${t}',this.value)"${disabled ? ' disabled' : ''}><option value="" data-full="Pilih Grup">Pilih Grup</option>${choices}<option value="new">+ Grup Baru</option></select><span class="inbox-group-short" aria-hidden="true">${index < 0 ? '–' : '#' + (index + 1)}</span></td>`;
+}
+function solveMoveGroup(t, group) {
+  if (group && placeBotTraps([t],activePreset(GM)?.id,group)) researchRender();
+}
+function reviewMoveGroup(t, group) {
+  if (group) oodTrapAct('preset',[t],group);
+}
+function inboxMoveTrapGroup(t, group) {
+  if (group) inboxTrapRowAction('preset',t,group);
+}
 function solveTableContent(rows, review = false) {
   const scope = review ? 'reviewSolve' : 'solve';
+  const groups = (review ? oodPresetObj() : activePreset(GM))?.groups || [];
   const sort = review ? OOD_UI.researchSort : SOLVE_INBOX_UI.sort;
   const selected = review ? OOD_UI.researchSelected : SOLVE_INBOX_UI.selected;
   const header = (label,key,cls) => sortableInboxHead(label,key,sort,review ? 'oodResearchSort' : 'researchSort',cls);
@@ -5225,7 +5245,7 @@ function solveTableContent(rows, review = false) {
     <td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${selected.has(t) ? 'checked' : ''} onchange="${review ? 'oodResearchToggle' : 'researchToggle'}('${t}',this.checked)"></td>
     <td><button type="button" class="oodtn" onclick="researchFind('${t}')" aria-label="Eksplor kata berawalan ${t}">${t}</button></td>
     <td class="inbox-solve-count">${trapCountLabel(t,'sol',review && Number.isInteger(initial) ? 'Solve awal saat dipindai: ' + initial : '')}</td>
-    <td class="ood-trap-trigger">${trapCountLabel(t,'trig')}</td>${inboxRatioCell(ratioTrigger,ratioSolve)}<td class="inbox-group-col" title="${esc(group)}">${esc(group || '–')}</td>${inboxRowActionCell(scope,t)}</tr>`).join('');
+    <td class="ood-trap-trigger">${trapCountLabel(t,'trig')}</td>${inboxRatioCell(ratioTrigger,ratioSolve)}${inboxGroupPicker(t,groups,review ? 'reviewMoveGroup' : 'solveMoveGroup',t.length > MAXABS[GM])}${inboxRowActionCell(scope,t)}</tr>`).join('');
   return head + '<tbody id="' + (review ? 'oodResearchList' : 'researchRows') + '">' + (body || '<tr><td colspan="7" class="ood-trap-empty">Tidak ada awalan yang cocok.</td></tr>') + '</tbody>';
 }
 function researchRender() {
@@ -6004,14 +6024,10 @@ function oodRender() {
     copy.disabled = !ts.length;
     setBotCopyLabel(copy, kbCopyPageLabel(pages ? OOD_UI.tcp % pages : 0, pages));
     const heading = (label,key,cls) => sortableInboxHead(label,key,OOD_UI.sort,'oodSort',cls);
-    const headers = [['Awalan','t'],['Solve','tot'],['Trigger','ec','ood-trap-trigger'],['Rasio','ratio','ood-trap-ratio'],['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-trap-extra inbox-group-col']];
+    const headers = [['Awalan','t'],['Solve','tot'],['Trigger','ec','ood-trap-trigger'],['Rasio','ratio','ood-trap-ratio'],['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-group-col']];
     const head = $('oodTrapHead');
     while (head.children.length > 1) head.lastElementChild.remove();
     head.insertAdjacentHTML('beforeend', headers.map(([label,key,cls]) => heading(label,key,cls)).join('') + '<th class="inbox-row-action">Aksi</th>');
-    const groupsByTrap = new Map();
-    if (OOD_UI.inbox) p.groups.forEach((group, index) => {
-      group.suffixes.forEach(t => { if (!groupsByTrap.has(t)) groupsByTrap.set(t,index); });
-    });
     const page = ts.slice(0, OOD_UI.trapLimit), remaining = ts.length - page.length;
     const more = $('oodTrapMore');
     more.hidden = !remaining;
@@ -6020,15 +6036,11 @@ function oodRender() {
     $('oodTrapList').innerHTML = page.map(item => {
       const {t, tot, ec} = item;
       const status = oodTrapStatus(item, 'dictionary'), bot = oodTrapStatus(item, 'bot');
-      const groupIndex = groupsByTrap.get(t), group = p.groups[groupIndex];
-      const color = group ? groupColor(group, groupIndex) : '#858b98';
-      const number = group ? '#' + (groupIndex + 1) : '–';
-      const choices = group ? groupOptions.replace('value="' + groupIndex + '"', 'value="' + groupIndex + '" selected') : groupOptions;
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
         <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${trapCountLabel(t,'sol')}</td><td class="ood-trap-trigger">${trapCountLabel(t,'trig')}</td>${inboxRatioCell(ec,tot)}
         ${oodTrapStatusCell(status, entryDateLabel('trap', t))}${oodTrapStatusCell(bot)}
-        ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group inbox-group-col" style="--gc:${color};--chev:${chevOf(color)}"><select class="num" aria-label="Tambah ${t} ke Grup" title="${group ? esc('#' + (groupIndex + 1) + ' ' + groupName(group, groupIndex)) : 'Pilih Grup'}" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Pilih Grup</option>${choices}</select></td>` : ''}${inboxRowActionCell('trap',t)}</tr>`;
-    }).join('') || `<tr><td colspan="${OOD_UI.inbox ? 9 : 8}" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
+        ${inboxGroupPicker(t,p.groups,OOD_UI.inbox ? 'inboxMoveTrapGroup' : 'reviewMoveGroup',t.length > MAXABS[OOD_UI.mode])}${inboxRowActionCell('trap',t)}</tr>`;
+    }).join('') || `<tr><td colspan="9" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
   }
 }
 function oodResearchToggle(t, checked) {

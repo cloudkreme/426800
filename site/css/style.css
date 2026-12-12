@@ -3716,3 +3716,31 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #msModal #oodTrapAddBtn{white-space:nowrap}
 #msReviewActionDock{flex:none;background:var(--card)}
 #msReviewActionDock:empty{display:none}
+
+:is(#inboxBody,#msReview) .ood-trap-table :is(th,td).ood-trap-ratio{text-align:left}
+:is(#inboxBody,#msReview) .ood-ratio-value{justify-content:flex-start}
+:is(#inboxBody,#msReview) .ood-ratio-value .sg{order:-1}
+:is(#inboxBody,#msReview) .ood-trap-table .ood-trap-status{text-align:left}
+:is(#inboxBody,#msReview) .ood-trap-table :is(th,td):is(.inbox-solve-count,.ood-trap-trigger){text-align:left}
+.inbox-group-short{display:none;color:var(--gc)}
+@container (min-width:701px){
+ #inboxBody .ood-trap-table th:nth-child(3),#inboxBody .ood-trap-table th:nth-child(4){width:clamp(82px,11%,122px)}
+ #inboxBody .ood-trap-table th.ood-trap-ratio{width:clamp(92px,12%,130px)}
+ #inboxBody .ood-trap-table th.ood-trap-status{width:clamp(88px,11%,120px)}
+ #inboxBody .ood-trap-table th.inbox-group-col{width:clamp(120px,17%,188px)}
+}
+@container (min-width:420px) and (max-width:700px){
+ #inboxBody :is(.ood-trap-table,#oodTrapPane .ood-trap-table) .inbox-group-col{display:table-cell;width:50px}
+}
+@container (max-width:700px){
+ #inboxBody .ood-trap-table td.ood-trap-status{text-align:center}
+ #inboxBody .inbox-trap-group select{color:transparent}
+ #inboxBody .inbox-group-short{display:block;position:absolute;left:5px;top:50%;translate:0 -50%;pointer-events:none}
+}
+@media(max-width:700px){
+ #msReview .ood-trap-table th.inbox-group-col{width:48px}
+ #msReview .inbox-trap-group select{color:transparent}
+ #msReview .inbox-group-short{display:block;position:absolute;left:5px;top:50%;translate:0 -50%;pointer-events:none}
+}
+@media(min-width:450px) and (max-width:700px){#msModal .solve-inbox-table .inbox-group-col{display:table-cell}}
+@media(max-width:449px){#msReview #oodTrapPane .inbox-group-col{display:none}}
