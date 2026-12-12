@@ -3565,6 +3565,8 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 .inbox-row-action>button>.ms{width:18px;overflow:hidden;margin:0}
 .ood-trap-table :is(th,td).inbox-row-action{width:var(--inbox-square,34px);box-sizing:border-box;text-align:center;padding:0;border-left:1px solid var(--line)}
 #inboxBody .ood-trap-table :is(th,td):nth-child(2),#msModal .ood-trap-table :is(th,td):nth-child(2){padding-inline-start:10px}
+@container (max-width:700px){#inboxBody .ood-trap-table :is(th,td):nth-child(2){padding-inline-start:6px}}
+@container (max-width:360px){#inboxBody #oodTrapPane .ood-trap-table :is(th,td):nth-child(2){padding-inline-start:4px}}
 #inboxBody .solve-inbox-table :is(th,td):nth-child(3){width:58px}
 #inboxBody .solve-inbox-table :is(th,td):nth-child(4){width:54px}
 #inboxBody .solve-inbox-table th:nth-child(5){width:58px}
