@@ -161,7 +161,7 @@
 
 <div id="chatbotModal" class="scrim" style="display:none">
   <div class="modal lg">
-    <div class="mhead"><b class="mtitle ic"><span class="ms">smart_toy</span> Chatbot</b><button type="button" class="gbtn hb" id="chatbotPermissionsBtn" onclick="window.open('https://426800.vercel.app/oauth/permissions','_blank','noopener,noreferrer')">Kelola izin konektor</button></div>
+    <div class="mhead"><b class="mtitle ic"><span class="ms">smart_toy</span> Chatbot</b><button type="button" class="gbtn hb" id="chatbotPermissionsBtn" onclick="window.open('https://426800.vercel.app/oauth/permissions','_blank','noopener,noreferrer')">Kelola Izin Konektor</button></div>
     <div class="seg" id="chatbotTabs" role="tablist" aria-label="Chatbot" onkeydown="chatbotTabKey(event)">
       <button type="button" id="chatbotClaudeTab" class="dbt active" role="tab" aria-selected="true" aria-controls="chatbotClaudePanel" onclick="chatbotTab('Claude')">Claude</button>
       <button type="button" id="chatbotChatGPTTab" class="dbt" role="tab" aria-selected="false" aria-controls="chatbotChatGPTPanel" tabindex="-1" onclick="chatbotTab('ChatGPT')">ChatGPT</button>
@@ -172,7 +172,7 @@
         <table class="setting-file-table chatbot-credentials" aria-label="Detail konektor Claude">
           <tbody>
             <tr><th scope="row">URL konektor MCP<small><code id="chatbotClaudeUrl" data-chatbot-endpoint>https://426800.vercel.app/api/mcp</code></small></th><td><button type="button" onclick="copyChatbotSetup('chatbotClaudeUrl')">Salin URL</button></td></tr>
-            <tr><th scope="row">Client ID Claude<small><code id="chatbotClaude">Memuat…</code></small></th><td><button id="chatbotClaudeCopy" type="button" onclick="copyChatbotSetup('chatbotClaude')" disabled>Salin Client ID</button></td></tr>
+            <tr><th scope="row">Client ID Claude<small><code id="chatbotClaude">Memuat…</code></small></th><td><button id="chatbotClaudeCopy" type="button" onclick="copyChatbotSetup('chatbotClaude')" disabled>Salin ID</button></td></tr>
           </tbody>
         </table>
         <h3 class="stt">Cara memasang</h3>
@@ -187,7 +187,7 @@
         <table class="setting-file-table chatbot-credentials" aria-label="Detail konektor ChatGPT">
           <tbody>
             <tr><th scope="row">URL konektor MCP<small><code id="chatbotChatGPTUrl" data-chatbot-endpoint>https://426800.vercel.app/api/mcp</code></small></th><td><button type="button" onclick="copyChatbotSetup('chatbotChatGPTUrl')">Salin URL</button></td></tr>
-            <tr><th scope="row">Client ID ChatGPT<small><code id="chatbotChatGPT">Memuat…</code></small></th><td><button id="chatbotChatGPTCopy" type="button" onclick="copyChatbotSetup('chatbotChatGPT')" disabled>Salin Client ID</button></td></tr>
+            <tr><th scope="row">Client ID ChatGPT<small><code id="chatbotChatGPT">Memuat…</code></small></th><td><button id="chatbotChatGPTCopy" type="button" onclick="copyChatbotSetup('chatbotChatGPT')" disabled>Salin ID</button></td></tr>
           </tbody>
         </table>
         <h3 class="stt">Cara memasang</h3>

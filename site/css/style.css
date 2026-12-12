@@ -2151,7 +2151,7 @@ td.tact{height:1px}
 :is(#oddsTabs,#chatbotTabs) .dbt:last-child{border-right:0}
 .settings-nav button{border-bottom:1px solid var(--line)}
 .settings-content>.setting-panel>.modal{padding:16px 18px}
-.settings-content>:is(#oddsModal,#chatbotModal)>.modal{padding:0}
+.settings-content>#oddsModal>.modal{padding:0}
 .settings-content .accb{padding-top:12px}
 .choice-table{border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);overflow:hidden}
 .choice-table+.choice-table{margin-top:4px}
@@ -3109,7 +3109,8 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .cmd-other-help small{color:var(--mute);line-height:1.4;white-space:normal}
 .cmd-other-help button:hover{background:var(--card);color:var(--ok)}
 
-#chatbotModal>.modal{gap:0}
+#chatbotModal>.modal{padding:0;gap:0}
+#chatbotPermissionsBtn{flex:none;white-space:nowrap;justify-content:center}
 #chatbotTabs .dbt{min-width:0;margin:0;padding-inline:6px;font-size:var(--fs-m)}
 #connectorQueueCount:empty{display:none}
 .chatbot-settings.osec{border-top:0;font-size:var(--fs-m)}
