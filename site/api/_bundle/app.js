@@ -288,16 +288,18 @@ function adEligible(t, rem, ec, manual = false) {
   if (!manual && !mine && (AD.sc === 'mine' || (AD.sc === 'valid' && !trapSeen(t)))) return false;
   return mine || matchesTrapRules(t, ec, rem);
 }
-function adList() {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
+function adList(includeManualOverride = true) {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
   if (!AD.on) return [];
   const out = [], LS = adLastSet();
   // Kandidat berasal dari awalan yang tercatat atau ditambahkan manual.
   const keys = new Set([...Object.keys(AD.seen), ...AD.manual, ...ADS]);
   for (const t of keys) {
     const rem = adSolvesLeft(t);
-    if (capHit(t) || adDead(t) || rem > adSolveLimit()) continue;
+    const manual = AD.manual.includes(t);
+    const forced = includeManualOverride && manual;
+    if (!forced && (capHit(t) || adDead(t) || rem > adSolveLimit())) continue;
     const ec = endCount(t);
-    if (!adEligible(t, rem, ec, AD.manual.includes(t))) continue;
+    if (!forced && !adEligible(t, rem, ec, manual)) continue;
     out.push({ t, rem, ec, last: LS.has(t) });
   }
   out.sort((a, b) => a.rem - b.rem || (a.last ? 1 : 0) - (b.last ? 1 : 0) || b.ec - a.ec || (a.t < b.t ? -1 : 1));      // kesempatan terakhir di bawah trap habis biasa
@@ -1059,7 +1061,7 @@ function adLogValid(i) {      // awalan yang dianggap tidak valid ditandai valid
   markAddedTraps([e.t]);
   e.c = 'seen'; AD.seen[e.t] = (AD.seen[e.t] || 0) + 1; adSave(); renderAd(); renderGroups(); search(); toast(`“${e.t}” ditandai valid`);
 }
-function adDismiss(t) { ADS.add(t); adSave(); renderGroups(); search(); }
+function adDismiss(t) { AD.manual = AD.manual.filter(prefix => prefix !== t); ADS.add(t); adSave(); renderGroups(); search(); }
 function msInboxRender(host = $('adBody')) {
   host.innerHTML = MATCH_INBOX.length ? `<table class="inbox-table"><thead><tr><th>Match</th><th class="inbox-actions-heading">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap</small></td><td class="inbox-cell-action"><button type="button" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}">Tinjau</button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
 }
@@ -1489,7 +1491,7 @@ function comboTargets() {
     const pri = rem <= 0 ? 3 : src === 'ad' ? 2 : 1;      // 3 = habis (DOR), 2 = adaptif (sisa 1-3), 1 = grup #1
     out.push({ t, src, rem, tot, pri });
   };
-  adList().forEach(t => add(t, 'ad'));
+  adList(false).forEach(t => add(t, 'ad'));
   if (CMB === 'ad1') { const g1 = GROUPS.find(g => !g.off && g.suffixes.length); if (g1) g1.suffixes.forEach(t => add(t, 'g1')); }
   return out;
 }
@@ -1950,14 +1952,8 @@ function setCardInfo(rows, storage, stored, row, key) {
 }
 function setTrapInfo(row, key) { setCardInfo(trapInfo, 'wh_rshow_v1', legacyTrapInfo, row, key); }
 function setInfo(row, key) { setCardInfo(answerInfo, 'wh_info_v2', storedInfo, row, key); }
-function trapCardInfo(word, solve, hit, counter) {
-  let stats;
-  return trapInfo.map(key => {
-    if (key === 'none') return '';
-    if (key === 'sum') return situationTable(solve, hit, counter);
-    stats ??= TSM.get(word) || tailScan(word);
-    return key === 'def' ? dpills(stats) : npills(stats);
-  }).join('');
+function trapCardInfo(word, stats) {
+  return trapInfo.map(key => renderAnswerInfo(stats, key, word)).join('');
 }
 const DOT_TRAP = '#ff5f7e', DOT_CNT = '#3dffb0', C_SOLVE = '#a78bfa', C_RATIO = '#fb923c';   // tiap info punya warna sendiri yang tidak berubah   // warna tetap: trap merah, counter hijau; yang berubah hanya isi bulatannya
 const TRAPC = ['#7b8094', '#c98aa0', '#ec7595', '#fb6483', '#ff3b5f'];
@@ -2046,7 +2042,7 @@ const sufMap = () => {
     else { const c1 = s.charCodeAt(L - 2) - 97; if (c1 >= 0 && c1 < 26) e2[c1 * 26 + c2] |= (1 << L); }
   };
   GROUPS.forEach((g, gi) => { if (g.off) return; g.suffixes.forEach((s, si) => { if (s.length > MAXLEN[GM] || capHit(s) || adDead(s)) return; m.set(s, { gi, si, suf: s }); idx(s); }); });
-  adList().forEach((s, si) => { const g = adGi(s), lc = adLast(s); m.set(s, { gi: g, rk: adRk(g) + (lc ? 0.005 : 0), si, suf: s, last: lc }); idx(s); });
+  adList(false).forEach((s, si) => { const g = adGi(s), lc = adLast(s); m.set(s, { gi: g, rk: adRk(g) + (lc ? 0.005 : 0), si, suf: s, last: lc }); idx(s); });
   m._e1 = e1; m._e2 = e2; m._has1 = has1; m._maxL = maxL;
   return m;
 };      // last = kesempatan terakhir (lempar koin): tetap dihitung trap, tampil pudar, di bawah Trap habis biasa
@@ -5559,7 +5555,7 @@ function renderOnlineRec(a, box, suffix = false) {       // cari online & datase
   for (const label of order.slice(groups.get('Pernah Terscan').length ? 1 : 0)) {
     groups.get(label).sort((a, b) => b.evidence - a.evidence || b.familiarity - a.familiarity || a.w.localeCompare(b.w));
   }
-  const row = (c, g) => { const other = c.src.filter(s => s !== g); return `<div class="w lw dl net${c.used ? ' oodused' : ''}" onclick="pick('${c.w}')"><span>${suffix ? c.w.slice(0, -a.length) + '<b>' + c.w.slice(-a.length) + '</b>' : '<b>' + c.w.slice(0, a.length) + '</b>' + c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<i class="tp" style="--gc:#38bdf8" title="Juga ditemukan di sumber ini">${other.map(kbShort).join(' · ')}</i>` : ''}<button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
+  const row = (c, g) => { const other = [...new Set(c.src.filter(s => s !== g).map(kbShort))]; return `<div class="w lw dl net${c.used ? ' oodused' : ''}" onclick="pick('${c.w}')"><span>${suffix ? c.w.slice(0, -a.length) + '<b>' + c.w.slice(-a.length) + '</b>' : '<b>' + c.w.slice(0, a.length) + '</b>' + c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<span class="net-sources" title="${esc(other.join(', '))}">${other.length > 2 ? '2+ Sumber' : esc(other.join(', '))}</span>` : ''}<button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
   target.innerHTML = order.map((g, gi) => {
     const l = groups.get(g).slice(0, g === 'Imbuhan' ? 24 : 60);
     return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)}${gi === 0 && ld ? ' <span class="netspin"></span>' : ''}<span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : '');
@@ -7080,7 +7076,7 @@ function bncTraps(a, b, adl) {
     out.push({ t, now, rem: Math.max(solvesLeft(t), 0) });
   };
   { const r = Math.max(solvesLeft(a), 0); if (r >= 1 && r <= 3 && endOk(a, endCount(a), r)) add(a, true); }
-  (adl || adList()).forEach(t => { if (t !== a && Math.max(solvesLeft(t), 0) <= BNCS) add(t, false); });
+  (adl || adList(false)).forEach(t => { if (t !== a && Math.max(solvesLeft(t), 0) <= BNCS) add(t, false); });
   if (!out.length) return out;
   out.sort((p, q) => (q.now ? 1 : 0) - (p.now ? 1 : 0) || p.rem - q.rem);      // prioritas: Trap Barusan dulu, lalu sisa solve tersedikit
   const k = WORDS.length + '|' + out.map(x => x.t).join(',');
@@ -7183,7 +7179,7 @@ function render(res, a, b) {
   //  nr    = tidak direkomendasikan: tidak ada awalan yang bisa muncul, atau semua awalan yang bisa muncul berbahaya
   //  (ekor yang di kamus 0/1 solve tidak akan muncul di game, jadi tidak dihitung)
   const _p0 = performance.now(); syncCaches();
-  const off = CFG.strategy === 'off', ADL = adList(), SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = BNC;
+  const off = CFG.strategy === 'off', ADL = adList(false), SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = BNC;
   const BIGN = 400, one = (!a || !b) && (a || b).length === 1 && res.length > 300; let todo = res, cut = 0;
   CMPF = one; if (!one) BTOT = {};
   if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
@@ -7291,7 +7287,7 @@ function render(res, a, b) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
     live.slice(0, Math.min(CAP, 120)).forEach(({ w, t, ec, p, bn }) => {
       const lts = TSM.get(w) || tailScan(w);
-      right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')">${cbWord(`${pre(w, w.length - t.length)}<span class="sfx">${t}</span>`, lts, hasTrapInfo('def'))}${trapCardInfo(w, '0/' + startCount(t), p, lts.pBack)}</div>`;
+      right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')">${cbWord(`${pre(w, w.length - t.length)}<span class="sfx">${t}</span>`, lts, hasTrapInfo('def'))}${trapCardInfo(w, lts)}</div>`;
     });
   }
   const per = {}; trap.forEach(t => per[t.p.gi] = (per[t.p.gi] || 0) + 1);
@@ -7315,8 +7311,7 @@ function render(res, a, b) {
     // akhiran terpanjang (grup lebih penting) diwarnai penuh; akhiran bersarang di grup lain digarisbawahi dengan warna grupnya
     const nest = lo.suf.length > sh.suf.length;   // akhiran bersarang selalu digarisbawahi, walau satu grup (warna sama)
     const sfxHtml = nest ? `<span class="sfx" style="color:${gcolor(lo.gi)}" title="“${lo.suf}” trap · “${sh.suf}” juga trap di ${sh.gi < 0 ? 'grup Adaptif' : 'grup #' + (sh.gi + 1)}">${ext}<span style="color:${gcolor(sh.gi)}">${sh.suf}</span></span>` : `<span class="sfx" style="color:${gcolor(lo.gi)}">${lo.suf}</span>`;
-    const totS = startCount(p.suf);
-    right += `<div class="w g${rem <= 0 ? ' live' : ''}${p.last ? ' lc' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}"${p.last ? ' title="Lempar koin"' : ''} style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')">${cbWord(`${pre(w, n - lo.suf.length)}${sfxHtml}`, ts, hasTrapInfo('def'))}${trapCardInfo(w, Math.max(rem, 0) + '/' + totS, pReg, ts.pBack)}</div>`;
+    right += `<div class="w g${rem <= 0 ? ' live' : ''}${p.last ? ' lc' : ''}${p.gi < -1 ? ' at' + (-p.gi - 1 + 1) : ''}"${p.last ? ' title="Lempar koin"' : ''} style="--gc:${gcolor(p.gi)}" onclick="pick('${w}')">${cbWord(`${pre(w, n - lo.suf.length)}${sfxHtml}`, ts, hasTrapInfo('def'))}${trapCardInfo(w, ts)}</div>`;
   });
   if (lastG !== null) right += cmpBtn(lastG, per[lastG]);
   if (!(CMP.on || CMPF) && trap.length > CAP) right += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${trap.length - CAP} · tampilkan</div>`;
@@ -7442,6 +7437,15 @@ function resetBtnState() {       // redup bila belum ada yang bisa direset; bera
 }
 setInterval(resetBtnState, 500);
 function usedChanged() { ADLK = null; resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size; renderGroups(); search(); refreshDisc(); }
+function alignInstantButton() {
+  if (!matchMedia('(min-width:1100px)').matches) return;
+  const palette = $('btnPalette'), reset = $('btnReset');
+  const width = reset.getBoundingClientRect().left - palette.getBoundingClientRect().left;
+  if (width > 0) $('idelBtn').style.setProperty('--instant-width', width + 'px');
+}
+const instantHeaderObserver = new ResizeObserver(alignInstantButton);
+for (const id of ['btnPalette', 'sideBtn', 'moreBtn', 'btnReset']) instantHeaderObserver.observe($(id));
+window.addEventListener('resize', alignInstantButton);
 let IDEL = !!lsGet('wh_idel_v1', false);      // Instant Delete: kolom cari dikosongkan saat diklik lagi setelah sempat ditinggalkan
 function idelRender() { const b = $('idelBtn'); if (b) { b.classList.toggle('on', IDEL); b.setAttribute('aria-pressed', IDEL ? 'true' : 'false'); } }
 function toggleInstantDelete() { IDEL = !IDEL; lsSet('wh_idel_v1', IDEL); idelRender(); toast(IDEL ? 'Instant Delete aktif' : 'Instant Delete nonaktif'); }
@@ -8801,13 +8805,12 @@ function cmdParseCore(raw) {
     const bodyOffset = lead + trimmed.indexOf(adaptive[2], adaptive[1].length);
     const toks = cmdTokSpans(adaptive[2], bodyOffset, 1, 7);
     const items = [...new Set(toks.map(t => t.w))];
-    const invalid = items.find(t => capHit(t) || adDead(t) || !adEligible(t, adSolvesLeft(t), endCount(t), true));
     cmdAddSpans(spans, lead, lead + adaptive[1].length, ADC);
     toks.forEach(t => cmdAddSpans(spans, t.s, t.e, ADC));
     cmdAddSpans(spans, lead + trimmed.length - 'adaptif'.length, lead + trimmed.length, ADC);
-    return { kind: 'manualAdaptive', ok: items.length > 0 && !invalid, items, badge: 'Adaptif', color: ADC,
-      title: invalid ? `“${invalid}” belum bisa masuk Adaptif` : items.join(', ') + ' → Adaptif',
-      sub: invalid ? `Awalan harus memenuhi syarat Trap dan punya maksimal ${adSolveLimit()} sisa solve.` : 'Match ini', chips: items, spans };
+    return { kind: 'manualAdaptive', ok: items.length > 0, items, badge: 'Adaptif', color: ADC,
+      title: items.join(', ') + ' → Adaptif',
+      sub: 'Match ini', chips: items, spans };
   }
 
   // 8) Trap (t / trap / masukin ... ke ... / grup <nama> / #<nama>) — kenali preset & grup milik pengguna secara natural!
