@@ -4823,7 +4823,7 @@ function researchRows() {
 function researchRender() {
   $('inboxModal').querySelector('[data-inbox="solve"] small').textContent = Object.keys(SOLVE_INVENTORY).length || '';
   const rows = researchRows();
-  $('researchList').innerHTML = rows.length ? `<table class="inbox-table solve-inbox-table"><thead><tr>
+  $('researchList').innerHTML = rows.length ? `<table class="bltab inbox-table solve-inbox-table"><thead><tr>
     <th class="sel"><input type="checkbox" id="researchAll" oninput="researchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat"></th>
     <th>Awalan</th><th>Kamus</th><th>Bot</th><th class="inbox-actions-heading">Aksi</th>
     </tr></thead><tbody>${rows.map(({t, initial, local, bot, different}) => `<tr>
@@ -4868,7 +4868,7 @@ function researchFilter() {
 async function researchCopyToBot() {
   if (!(await copySolveToBot(researchUpdateActions(), SOLVE_INBOX_UI.copy))) return;
   SOLVE_INBOX_UI.copy++;
-  if ($('researchCopy')) researchUpdateActions();
+  if ($('researchList')) researchUpdateActions();
 }
 function researchRemove(t) { delete SOLVE_INVENTORY[t]; SOLVE_INBOX_UI.selected.delete(t); SOLVE_INBOX_UI.copy = 0; lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY); researchRender(); }
 let solveExplorePrefix = '';
@@ -5181,14 +5181,14 @@ function inboxOpen(tab = 'words') {
     button.querySelector('small').textContent = counts[button.dataset.inbox] || '';
   });
   $('inboxSave').hidden = true;
+  $('researchCopy').hidden = tab !== 'solve';
   body.replaceChildren();
   if (tab === 'match') msInboxRender(body);
   if (tab === 'solve') {
-    body.innerHTML = `<div class="solve-inbox-filters">
-      <label>Jumlah Solve di Kamus <select id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
-      <label>Status Bot <select id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
-      </div><div id="researchList"></div>
-      <div class="bulk-action-row"><button type="button" id="researchCopy" onclick="researchCopyToBot()">Salin ke Bot</button></div>`;
+    body.innerHTML = `<details class="oodfilters solve-inbox-filters" open><summary>Filter Solve</summary><div class="ood-filter-body oodfilterlimits">
+      <label class="ood-length">Jumlah Solve di Kamus <select id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
+      <label class="ood-length">Status Bot <select id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
+      </div></details><div id="researchList"></div>`;
     $('researchCount').value = SOLVE_INBOX_UI.count;
     $('researchBot').value = SOLVE_INBOX_UI.bot;
     researchRender();
