@@ -5216,6 +5216,7 @@ function inboxOpen(tab = 'words') {
   if ($('oodTrapActionDock').parentElement === $('inboxTrapActions')) $('oodTrapPane').append($('oodTrapActionDock'));
   if (review.parentElement === body) $('oodReviewHome').append(review);
   inboxTab = tab;
+  $('inboxModal').classList.toggle('inbox-traps', tab === 'traps');
   const queue = readInbox(), counts = { words: Object.keys(queue.words).length, match: MATCH_INBOX.length, traps: Object.keys(queue.traps).length, solve: Object.keys(SOLVE_INVENTORY).length };
   $('inboxModal').querySelectorAll('[data-inbox]').forEach(button => {
     button.classList.toggle('active', button.dataset.inbox === tab);
@@ -5297,7 +5298,7 @@ function oodPrepare(words = [], traps = [], research = [], inbox = false) {
   const cur = activePreset(GM);
   OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0, tcp: 0, researchCopy: 0,
     traps: traps.slice(), tsel: new Set(), pre: cur?.id || PRE[GM].active, grp: '',
-    filters: { lengths: new Set() }, sort: 'ratio', actions: new Map(), addWords: new Set(), research, inbox, researchSelected: new Set(research.filter(([t]) => !solveCounts(t).same).map(([t]) => t)), mode: GM };
+    filters: { lengths: new Set() }, trapLimit: inbox ? INBOX_TRAP_PAGE_SIZE : Infinity, sort: 'ratio', actions: new Map(), addWords: new Set(), research, inbox, researchSelected: new Set(research.filter(([t]) => !solveCounts(t).same).map(([t]) => t)), mode: GM };
   $('oodWordSection').open = !!words.length;
   $('oodTrapSection').open = !words.length && !!traps.length;
   $('oodResearchSection').open = !words.length && !traps.length && !!research.length;
@@ -5325,6 +5326,8 @@ function oodTrapToggle(t) {
   OOD_UI.tcp = 0; oodRender();
 }
 const OOD_TRAP_BATCH = 5;
+const INBOX_TRAP_PAGE_SIZE = 120;
+function oodShowMoreTraps() { OOD_UI.trapLimit += INBOX_TRAP_PAGE_SIZE; oodRender(); }
 const trapFields = [['tot', 'Solve'], ['ec', 'Trigger'], ['ratio', 'Rasio']];
 const oodStatusOrder = {
   dictionary: ['Valid', 'Blacklist', 'Unchecked'],
@@ -5378,10 +5381,14 @@ function oodShownTraps() {
       return b.ec / Math.max(b.tot, .5) - a.ec / Math.max(a.tot, .5) || a.t.localeCompare(b.t);
     });
 }
-function oodSort(metric) { OOD_UI.sort = metric; OOD_UI.tcp = 0; oodRender(); }
-function oodFilterStatus(source, value) { OOD_UI.filters[source] = value; OOD_UI.tcp = 0; oodRender(); }
-function oodFilterLength(len) { OOD_UI.filters.lengths = new Set(len ? [Number(len)] : []); oodRender(); }
-function oodFilterValue(key, value) { OOD_UI.filters[key] = value === '' ? null : Number(value); oodRender(); }
+function oodRefreshTrapPage() {
+  if (OOD_UI.inbox) OOD_UI.trapLimit = INBOX_TRAP_PAGE_SIZE;
+  OOD_UI.tcp = 0; oodRender();
+}
+function oodSort(metric) { OOD_UI.sort = metric; oodRefreshTrapPage(); }
+function oodFilterStatus(source, value) { OOD_UI.filters[source] = value; oodRefreshTrapPage(); }
+function oodFilterLength(len) { OOD_UI.filters.lengths = new Set(len ? [Number(len)] : []); oodRefreshTrapPage(); }
+function oodFilterValue(key, value) { OOD_UI.filters[key] = value === '' ? null : Number(value); oodRefreshTrapPage(); }
 function oodTrapToggleAll() {
   const shown = oodShownTraps(), all = shown.every(item => OOD_UI.tsel.has(item.t));
   shown.forEach(({ t }) => { if (all) OOD_UI.tsel.delete(t); else OOD_UI.tsel.add(t); });
@@ -5497,13 +5504,26 @@ function oodRender() {
     copy.innerHTML = '<span class="ms">content_copy</span> Salin ke Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
     $('oodTrapSort').value = OOD_UI.sort;
     const rowActions = [['valid', 'check', 'Tandai Valid'], ['bl', 'block', 'Masukkan ke Blacklist'], ['dismiss', 'delete', 'Keluarkan dari Inbox']];
-    $('oodTrapList').innerHTML = ts.map(item => {
+    const groupsByTrap = new Map();
+    if (OOD_UI.inbox) p.groups.forEach((group, index) => {
+      group.suffixes.forEach(t => { if (!groupsByTrap.has(t)) groupsByTrap.set(t, index); });
+    });
+    const page = ts.slice(0, OOD_UI.trapLimit);
+    const more = $('oodTrapMore'), remaining = ts.length - page.length;
+    more.hidden = !remaining;
+    more.textContent = remaining ? '+' + remaining.toLocaleString('id-ID') + ' tampilkan' : '';
+    $('oodTrapTogBtn').setAttribute('aria-label', OOD_UI.inbox ? 'Pilih semua trap yang cocok' : 'Pilih semua trap yang terlihat');
+    $('oodTrapList').innerHTML = page.map(item => {
       const {t, tot, ec} = item;
       const status = oodTrapStatus(item, 'dictionary'), bot = oodTrapStatus(item, 'bot');
+      const groupIndex = groupsByTrap.get(t), group = p.groups[groupIndex];
+      const color = group ? groupColor(group, groupIndex) : '#858b98';
+      const number = group ? '#' + (groupIndex + 1) : '–';
+      const choices = group ? groupOptions.replace('value="' + groupIndex + '"', 'value="' + groupIndex + '" selected') : groupOptions;
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
-        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button> ${strength(ec, tot, tot, oodStatusOrder[OOD_UI.sort] ? 'ratio' : OOD_UI.sort)}</td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio">${tot ? (ec / tot).toFixed(1) : '∞'}</td>
+        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button> <span class="ood-trap-signal">${strength(ec, tot, tot, oodStatusOrder[OOD_UI.sort] ? 'ratio' : OOD_UI.sort)}</span></td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio">${tot ? (ec / tot).toFixed(1) : '∞'}</td>
         <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}">${bot}</td>
-        ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group"><select class="num" aria-label="Tambah ${t} ke Grup" title="Tambah ke Grup" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Grup</option>${groupOptions}</select></td>
+        ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group" style="--gc:${color};--chev:${chevOf(color)}"><span class="inbox-trap-group-number" aria-hidden="true">${number}</span><select class="num" aria-label="Tambah ${t} ke Grup" title="${group ? esc(number + ' ' + groupName(group, groupIndex)) : 'Pilih Grup'}" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Pilih Grup</option>${choices}</select></td>
         <td class="inbox-trap-extra inbox-trap-row-actions"><div>${rowActions.map(([act, icon, label]) => `<button type="button" class="${act}" data-tip="${label}" aria-label="${label}: ${t}" onclick="inboxTrapRowAction('${act}','${t}')"><span class="ms" aria-hidden="true">${icon}</span></button>`).join('')}</div></td>` : ''}</tr>`;
     }).join('') || `<tr><td colspan="${OOD_UI.inbox ? 9 : 7}" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
   }
@@ -7715,20 +7735,20 @@ function brAreasRender() {
   const preview = bridgeScreenPreview;
   const S = preview?.screen || A.screen || { left: 0, top: 0, width: 1920, height: 1080 };
   const region = A[kind];
-  const r = preview?.region || region;
+  const r = region || preview?.region;
   const color = isBan ? 'var(--warn)' : 'var(--ok)';
   const stroke = Math.max(3, Math.round(S.width / 260));
   const dim = r => r ? `${r.width} × ${r.height}` : 'Belum dipilih';
   const tabs = [['scan', 'Awalan'], ['ban', 'Ban']].map(([key, label]) =>
     `<button type="button" class="dbt${key === kind ? ' active' : ''}" aria-pressed="${key === kind}" onclick="setBridgeAreaTab('${key}')">${label}</button>`).join('');
   el.innerHTML = `<div class="seg br-area-tabs">${tabs}</div>
-    <svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" role="img" aria-label="Pratinjau area ${name}">
+    <div class="br-area-card"><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" role="img" aria-label="Pratinjau area ${name}">
       ${preview ? `<image href="${preview.image}" width="${S.width}" height="${S.height}" preserveAspectRatio="none"/>` : ''}
       ${r ? `<rect x="${r.left - S.left}" y="${r.top - S.top}" width="${r.width}" height="${r.height}" fill="${color}" fill-opacity=".2" stroke="${color}" stroke-width="${stroke}"/>` : ''}
     </svg>
     <div class="br-area-actions"><button type="button" onclick="arPickBridgeArea('${kind}')"><span class="ms">crop_free</span><span>Pilih Area ${name}</span><small>${dim(region)}</small></button>
     <button type="button" onclick="arEdit('${kind}')"><span class="ms">edit</span><span>Edit Default ${name}</span><small>${dim(arAbs(kind, A.screen) || region)}</small></button>
-    <button type="button" onclick="lsOpen('${kind}')"><span class="ms">image</span><span>Scan Terakhir</span></button><button type="button" onclick="arReset()"><span class="ms">restart_alt</span><span>Kembalikan ke Default</span></button></div>`;
+    <button type="button" onclick="lsOpen('${kind}')"><span class="ms">image</span><span>Scan Terakhir</span></button><button type="button" onclick="arReset()"><span class="ms">restart_alt</span><span>Kembalikan ke Default</span></button></div></div>`;
 }
 function arPickBridgeArea(kind) {
   ARPEND = '';

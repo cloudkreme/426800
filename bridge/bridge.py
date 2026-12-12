@@ -718,6 +718,33 @@ def select_region():
 area_previews = {}
 area_picker_lock = threading.Lock()
 
+def load_area_preview(kind: str) -> dict | None:
+    cached = area_previews.get(kind)
+    if cached is not None:
+        return cached
+    path = DATA_DIR / f"area_preview_{kind}.json"
+    try:
+        if path.stat().st_size > 320000:
+            return None
+        preview = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(preview, dict) or not {"image", "screen", "region"} <= preview.keys():
+            return None
+    except (OSError, ValueError):
+        return None
+    area_previews[kind] = preview
+    return preview
+
+
+def save_area_preview(kind: str, preview: dict) -> None:
+    area_previews[kind] = preview
+    path = DATA_DIR / f"area_preview_{kind}.json"
+    tmp = path.with_suffix(".tmp")
+    try:
+        tmp.write_text(json.dumps(preview, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as error:
+        print(f"[Bridge] Preview area {kind} gagal disimpan: {error}")
+
 
 def screen_preview() -> dict | None:
     """Take a small, one-time preview for the requesting client's area map."""
@@ -796,11 +823,8 @@ def select_area_with_preview(kind):
     try:
         preview = screen_preview() if DESKTOP else None
         selected = select_region()
-        if selected and DESKTOP:
-            if preview:
-                area_previews[kind] = {**preview, "region": dict(selected)}
-            else:
-                area_previews.pop(kind, None)
+        if selected and preview:
+            save_area_preview(kind, {**preview, "region": dict(selected)})
         return selected
     finally:
         area_picker_lock.release()
@@ -3602,7 +3626,7 @@ async def ws_handler(ws):
                 kind = msg.get("kind")
                 if kind in ("scan", "ban"):
                     await ws.send(json.dumps({"type": "area_preview", "kind": kind,
-                                              "preview": area_previews.get(kind)}))
+                                              "preview": load_area_preview(kind)}))
             elif msg.get("type") == "get_areas":
                 await ws.send(json.dumps(areas_payload()))
             elif msg.get("type") == "reselect_ban_region":
