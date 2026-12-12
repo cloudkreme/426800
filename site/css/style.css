@@ -2541,7 +2541,7 @@ td.tact{height:1px}
 }
 @container (max-width:460px){
   #blList :is(.trap-signal,.bl-metric){display:none}
-  #blList .bltab :is(th,td):not(.sel,.tact){padding-inline:8px}
+  #blList .bltab tr:not(.bldet)>:is(th,td):not(.sel,.tact){padding-inline:8px}
   #blList .bltab th.sel,#blList .bltab td.sel{width:32px}
   #blList .tacts>button{width:36px;min-width:36px;flex-basis:36px}
 }
@@ -2549,7 +2549,7 @@ td.tact{height:1px}
   #blList .bltab-new .bl-trigger{display:none}
 }
 @container (max-width:320px){
-  #blList .bltab :is(th,td):not(.sel,.tact){padding-inline:5px}
+  #blList .bltab tr:not(.bldet)>:is(th,td):not(.sel,.tact){padding-inline:5px}
   #blList .bltab th.sel,#blList .bltab td.sel{width:28px}
   #blList .tacts>button{width:32px;min-width:32px;flex-basis:32px}
 }
@@ -3038,7 +3038,6 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .cmd-help-toggle[aria-pressed=true]{color:var(--ok)}
 #dbAll{background:var(--bg);min-height:36px;width:47px}
 #dbAll:is(:checked,:indeterminate){background:color-mix(in srgb,var(--ok) 22%,var(--bg))}
-#dbList .dbdet>.dbdt{border-bottom:1px solid var(--line)}
 #dbList .dbdh .dbdhr b,#dbList .dbdc .dw>b{color:var(--ok)!important}
 #wdModal .word-detail-head{padding-left:0!important;min-height:44px}
 #wdModal .word-detail-head>button.sq{flex:0 0 44px;width:44px;height:44px;padding:0}
@@ -3372,6 +3371,14 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 
 #discPreset:not(:disabled),#discPreset option{color:#fff}
 #disc .dtable :is(th,td).disc-ratio{padding-inline-start:16px}
+@container (min-width:760px){
+  #disc .dtable{table-layout:fixed}
+  #disc .dtable th.rn{width:16%}
+  #disc .dtable th.rn>button,#disc .dtable .rcell{justify-content:flex-end}
+  #disc .dtable td.disc-ratio,#disc .dtable .rcell .rv{text-align:right}
+  #disc .dtable :is(th,td).disc-ratio{padding-inline-start:8px}
+}
+#dbList>.db-list-more{width:100%;margin:0}
 #disc .dtable tbody tr.drt>td{height:46px;box-sizing:border-box;padding-block:5px}
 #disc .dtable tbody tr.drt>td.sel{padding:0}
 @container (max-width:599px){

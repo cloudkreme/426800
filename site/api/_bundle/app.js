@@ -6852,7 +6852,6 @@ function dbAzRender(src) {
   $('dbAZ').innerHTML = `<button class="azacc${DB.azOpen ? ' open' : ''}" onclick="dbAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>${body}`;
 }
 let DBUNDO = [];
-const DB_CAP = 600;
 const QA_TIP = 'Pisahkan kata dengan spasi atau koma.';
 function openAdd() { $('qaLast').textContent = QA_TIP; $('qaModal').style.display = 'flex'; setTimeout(() => $('qaIn').focus(), 30); }   // tombol "Kata" dan shortcut-nya: popup kecil, bukan halaman database
 function closeAdd() { $('qaModal').style.display = 'none'; }
@@ -6935,32 +6934,34 @@ const dbTrHit = (w, L) => {
   const p = w.slice(0, L); return endCount(p) > 0 && startCount(p) >= 2;      // awalan L huruf hasil spawn: ada kata berakhiran itu, dan solve-nya 2 atau lebih
 };      // awalan L huruf: ada kata lain yang berakhiran itu, dan solve-nya 2 atau lebih (1 solve tidak muncul di game)
 const dbTrLevel = w => { let b = 0; for (const L of DB.tr) if (dbTrHit(w, L)) b++; return b; };      // banyaknya pemicu (panjang) yang cocok untuk kata ini      // panjang awalan pemicu terpanjang yang cocok untuk kata ini
-function dbPick(custom, src, pred, none, so) {
-  const cap = DB_CAP, vis = []; let total = 0;
-  if (custom) {                                                   // kata tambahan: sedikit, cara sederhana
-    const m = src.filter(pred); total = m.length;
-    if (so === 'trig' || so === 'trigs') m.sort((x, y) => (so === 'trig' ? dbTrLevel(y) - dbTrLevel(x) : dbTrLevel(x) - dbTrLevel(y)) || (x < y ? -1 : 1));
-    else if (so === 'az') m.sort(); else if (so === 'za') m.sort().reverse();
-    else if (so === 'short' || so === 'long') m.sort((a, b) => (so === 'short' ? a.length - b.length : b.length - a.length) || (a < b ? -1 : 1));
-    return { vis: m.slice(0, cap), total };
+function dbPick(custom, src, pred, none, sort) {
+  if (sort === 'trig' || sort === 'trigs') {
+    const buckets = new Map();
+    const ordered = custom ? src.slice().sort() : dbBaseIdx(src).az;
+    for (const word of ordered) {
+      if (!none && !pred(word)) continue;
+      const level = dbTrLevel(word);
+      if (!buckets.has(level)) buckets.set(level, []);
+      buckets.get(level).push(word);
+    }
+    return [...buckets.keys()].sort((a, b) => sort === 'trig' ? b - a : a - b).flatMap(level => buckets.get(level));
   }
-  const X = dbBaseIdx(src), a = X.az;
-  if (so === 'trig' || so === 'trigs') {
-    const bk = {}; for (let i = 0; i < a.length; i++) { const w = a[i]; if (none || pred(w)) { total++; const lv = dbTrLevel(w); (bk[lv] || (bk[lv] = [])).push(w); } }
-    const ks = Object.keys(bk).map(Number).sort((x, y) => so === 'trig' ? y - x : x - y);
-    outer2: for (const k of ks) for (const w of bk[k]) { vis.push(w); if (vis.length >= cap) break outer2; }
-    return { vis, total };
+  if (custom) {
+    const rows = src.filter(pred);
+    if (sort === 'az' || sort === 'za') rows.sort();
+    if (sort === 'za') rows.reverse();
+    if (sort === 'short' || sort === 'long') rows.sort((a, b) =>
+      (sort === 'short' ? a.length - b.length : b.length - a.length) || (a < b ? -1 : a > b ? 1 : 0));
+    return rows;
   }
-  if (so === 'short' || so === 'long') {
-    if (none) total = a.length; else for (let i = 0; i < a.length; i++) if (pred(a[i])) total++;
-    const ks = []; for (let k = 0; k < X.len.length; k++) if (X.len[k]) ks.push(k); if (so === 'long') ks.reverse();
-    outer: for (const k of ks) for (const w of X.len[k]) if (none || pred(w)) { vis.push(w); if (vis.length >= cap) break outer; }
-    return { vis, total };
+  const {az, len} = dbBaseIdx(src);
+  if (sort === 'short' || sort === 'long') {
+    const lengths = len.filter(Boolean);
+    if (sort === 'long') lengths.reverse();
+    return lengths.flatMap(words => none ? words : words.filter(pred));
   }
-  if (none) { total = a.length; if (so === 'za') for (let i = a.length - 1; i >= 0 && vis.length < cap; i--) vis.push(a[i]); else for (let i = 0; i < a.length && vis.length < cap; i++) vis.push(a[i]); return { vis, total }; }
-  if (so === 'za') { for (let i = a.length - 1; i >= 0; i--) { const w = a[i]; if (pred(w)) { total++; if (vis.length < cap) vis.push(w); } } }
-  else for (let i = 0; i < a.length; i++) { const w = a[i]; if (pred(w)) { total++; if (vis.length < cap) vis.push(w); } }
-  return { vis, total };
+  const rows = none ? az : az.filter(pred);
+  return sort === 'za' ? (rows === az ? rows.slice() : rows).reverse() : rows;
 }
 function dbSortMenu(ev) {
   const cur = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort;
@@ -6992,14 +6993,14 @@ function dbRender() {
   let none = Q.none && !fa.size && !fz.size && !ex, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
   if ((DB.sort === 'most' || DB.sort === 'least') && !(DB.tr.size >= 2 && DB.tm !== 'and')) { DB.sort = custom ? 'new' : 'az'; so = DB.sort === 'new' && !custom ? 'az' : DB.sort; }      // opsi tambahan hanya ada untuk 2+ panjang dengan Salah satu
   else if (DB.sort === 'most') so = 'trig'; else if (DB.sort === 'least') so = 'trigs';
-  const { vis, total } = dbPick(custom, src, pred, none, so);
+  const vis = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
   { const sel = $('dbSrc'), n = a => a.length.toLocaleString('id-ID'); if (sel) { sel.innerHTML = `<option value="custom">Tambahan</option><option value="base">Default</option><option value="all">Semua</option>`; sel.value = DB.tab; } }
-  $('dbCount').textContent = `${total.toLocaleString('id-ID')} kata${total > DB_CAP ? ` · ${DB_CAP} teratas` : ''}`;
+  $('dbCount').textContent = `${vis.length.toLocaleString('id-ID')} kata`;
   const key = [DB.tab, DB.sort, DB.qm, $('dbSearch').value, $('dbSearch2').value, [...fa], [...fz], [...DB.tr], DB.pm, DB.ts, DB.tm, DB.lmin, DB.lmax, DB.umin, DB.umax, src.length].join('|'), sc = $('dbList').scrollTop;
   if (key !== DB.key) { DB.key = key; DB.shown = DB_CHUNK; }                                            // kueri baru: mulai dari bagian pertama; edit/hapus: pertahankan posisi
   DB.Q = Q; DB.custom = custom; DB.shown = Math.min(Math.max(DB.shown, DB_CHUNK), vis.length);
-  $('dbList').innerHTML = vis.length ? vis.slice(0, DB.shown).map(w => dbRowHtml(w)).join('') : `<div class="more">${custom && !CUSTOM.length ? 'Belum ada kata tambahan. Tambahkan lewat panel Tambah kata.' : 'Tidak ada kata yang cocok.'}</div>`;
+  $('dbList').innerHTML = vis.length ? vis.slice(0, DB.shown).map(dbRowHtml).join('') + dbMoreMarkup() : `<div class="more">${custom && !CUSTOM.length ? 'Belum ada kata tambahan. Tambahkan lewat panel Tambah kata.' : 'Tidak ada kata yang cocok.'}</div>`;
   $('dbList').scrollTop = sc;
   if (DB.editing) { const el = $('dbEditIn'); if (el) { el.focus(); el.select(); } }
   dbFitWords(); dbFitDet(); dbSelInfo();
@@ -7029,10 +7030,11 @@ function dbFirstLine(w) {                                                // juml
   while ((n = tw.nextNode())) for (let k = 0; k < n.length; k++, i++) { r.setStart(n, k); r.setEnd(n, k + 1); const b = r.getBoundingClientRect(); if (!b.height) continue; if (top0 === null) top0 = b.top; else if (b.top > top0 + 4) return i; }
   return i;
 }
-function dbFitWords() {                                                 // kata yang harus turun baris dibagi rata (tidak ada satu huruf yatim di baris bawah)
+function dbFitWords(words) {                                                 // kata yang harus turun baris dibagi rata (tidak ada satu huruf yatim di baris bawah)
   const L = $('dbList'); if (!L) return;
-  L.querySelectorAll('br.fb,span.hy').forEach(b => b.remove()); L.querySelectorAll('.dbw').forEach(w => w.normalize());
-  const ws = [...L.querySelectorAll('.dbw')]; if (!ws.length) return;
+  const ws = words || [...L.querySelectorAll('.dbw')];
+  if (!ws.length) return;
+  if (!words) ws.forEach(w => { w.querySelectorAll('br.fb,span.hy').forEach(b => b.remove()); w.normalize(); });
   const lh = parseFloat(getComputedStyle(ws[0]).lineHeight) || 18;
   const need = ws.map(w => Math.round(w.getBoundingClientRect().height / lh));
   ws.forEach((w, i) => {
@@ -7094,24 +7096,40 @@ function dbRowHtml0(w) {
       <button class="sm" aria-label="Opsi" onclick="dbRowMenu(event,'${w}')"><span class="ms">more_vert</span></button>
     </div>`;
 }
-(function () {                                                                                            // muat bagian berikutnya saat daftar di-scroll mendekati bawah
-  const L = $('dbList'); if (!L) return;
-  L.addEventListener('scroll', () => {
-    if (!DB.vis || DB.shown >= DB.vis.length || L.scrollTop + L.clientHeight < L.scrollHeight - 400) return;
-    const next = DB.vis.slice(DB.shown, DB.shown + DB_CHUNK); DB.shown += next.length;
-    L.insertAdjacentHTML('beforeend', next.map(dbRowHtml).join('')); dbFitWords();
-  }, { passive: true });
-})();
+function dbMoreLabel() {
+  return '+' + (DB.vis.length - DB.shown).toLocaleString('id-ID') + ' tampilkan';
+}
+function dbMoreMarkup() {
+  return DB.shown < DB.vis.length
+    ? `<button type="button" class="more db-list-more" onclick="dbShowMore(this)">${dbMoreLabel()}</button>` : '';
+}
+function dbShowMore(button) {
+  const list = $('dbList'), scroll = list.scrollTop;
+  const next = DB.vis.slice(DB.shown, DB.shown + DB_CHUNK);
+  if (!next.length) return;
+  DB.shown += next.length;
+  const added = document.createElement('template');
+  added.innerHTML = next.map(dbRowHtml).join('');
+  const words = [...added.content.querySelectorAll('.dbw')];
+  const focus = added.content.querySelector('input[type=checkbox]');
+  button.before(added.content);
+  if (DB.shown < DB.vis.length) button.textContent = dbMoreLabel();
+  else button.remove();
+  dbFitWords(words); dbFitDet(); dbSelInfo();
+  list.scrollTop = scroll;
+  focus?.focus({preventScroll:true});
+}
 (function () { let tm; const go = () => { clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('v-db')) { dbFitWords(); dbFitDet(); } }, 80); }; addEventListener('resize', go); if (window.ResizeObserver && $('dbList')) new ResizeObserver(go).observe($('dbList')); })();
 function dbSelInfo() {
   sideGuard();
-  const n = DB.vis.filter(w => DB.sel.has(w)).length;
-  $('dbAll').checked = DB.vis.length > 0 && n === DB.vis.length; $('dbAll').indeterminate = n > 0 && n < DB.vis.length;
+  const shown = DB.vis.slice(0, DB.shown);
+  const n = shown.filter(w => DB.sel.has(w)).length;
+  $('dbAll').checked = shown.length > 0 && n === shown.length; $('dbAll').indeterminate = n > 0 && n < shown.length;
   $('dbSelN').textContent = n ? `(${n})` : '';
   { const b = $('dbDelSel'); b.disabled = !n; b.innerHTML = `<span class="ms">delete</span> Hapus${n ? ` (${n})` : ''}`; }
 }
 function dbTick(w, on) { on ? DB.sel.add(w) : DB.sel.delete(w); dbSelInfo(); }
-function dbSelAll(on) { DB.vis.forEach(w => on ? DB.sel.add(w) : DB.sel.delete(w)); dbRender(); }
+function dbSelAll(on) { DB.vis.slice(0, DB.shown).forEach(w => on ? DB.sel.add(w) : DB.sel.delete(w)); dbRender(); }
 // ---- operasi: kirim ke bridge, simpan kebalikannya untuk Urungkan ----
 function dbSend(ops) {
   if (!CLOUD && (!ws || ws.readyState !== 1)) { toast('Bridge belum jalan'); return false; }
@@ -7142,7 +7160,7 @@ function dbDel(words) {
   dbRun(ops, `${words.length} kata dihapus`); words.forEach(w => DB.sel.delete(w));
 }
 async function dbDelSelected() {
-  const ws_ = [...DB.sel]; if (!ws_.length) return;
+  const ws_ = DB.vis.slice(0, DB.shown).filter(word => DB.sel.has(word)); if (!ws_.length) return;
   if (!await window.whConfirm(`Hapus ${ws_.length} kata dari ${DB.tab === 'custom' ? 'kata tambahan' : DB.tab === 'all' ? 'kata tambahan dan kamus dasar' : 'kamus dasar'}?`)) return;
   dbDel(ws_);
 }
