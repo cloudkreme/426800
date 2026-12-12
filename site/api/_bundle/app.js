@@ -5576,8 +5576,8 @@ function oodRender() {
       const choices = group ? groupOptions.replace('value="' + groupIndex + '"', 'value="' + groupIndex + '" selected') : groupOptions;
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
         <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio"><span class="ood-ratio-value">${strength(ec, tot, tot)}<span>${tot ? (ec / tot).toFixed(1) : '∞'}</span></span></td>
-        <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}">${bot}</td>
-        ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group" style="--gc:${color};--chev:${chevOf(color)}"><span class="inbox-trap-group-number" aria-hidden="true">${number}</span><select class="num" aria-label="Tambah ${t} ke Grup" title="${group ? esc(number + ' ' + groupName(group, groupIndex)) : 'Pilih Grup'}" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Pilih Grup</option>${choices}</select></td>
+        <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}" title="${esc(bot)}">${bot}</td>
+        ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group" style="--gc:${color};--chev:${chevOf(color)}"><select class="num" aria-label="Tambah ${t} ke Grup" title="${group ? esc('#' + (groupIndex + 1) + ' ' + groupName(group, groupIndex)) : 'Pilih Grup'}" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Pilih Grup</option>${choices}</select></td>
         <td class="inbox-trap-extra inbox-trap-row-actions"><div>${rowActions.map(([act, icon, label]) => `<button type="button" class="${act}" data-tip="${label}" aria-label="${label}: ${t}" onclick="inboxTrapRowAction('${act}','${t}')"><span class="ms" aria-hidden="true">${icon}</span></button>`).join('')}</div></td>` : ''}</tr>`;
     }).join('') || `<tr><td colspan="${OOD_UI.inbox ? 9 : 7}" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
   }
@@ -5791,7 +5791,7 @@ function kbIgnoredTable(words, {managed = false, prefix = '', more = ''} = {}) {
   const picked = words.filter(word=>selection?.has(word)).length;
   const table = `<table class="bltab kb-ignored-table"><thead><tr><th scope="col" class="sel"><input type="checkbox" ${all} ${picked === words.length ? 'checked' : ''} aria-label="Pilih semua kata yang cocok"></th><th scope="col">Kata</th><th scope="col">Diabaikan</th><th scope="col">Aksi</th></tr></thead>
     <tbody>${words.map(word => {
-      const ts = KBIGN_AT[word], date = Number.isSafeInteger(ts) && ts > 0 && ts <= 8640000000000000 ? msDate(ts) : '–';
+      const ts = KBIGN_AT[word], date = Number.isSafeInteger(ts) && ts > 0 && ts <= 8640000000000000 ? ENTRY_DATE.format(ts) : ENTRY_BASELINE_LABEL;
       const label = esc(word);
       return `<tr><td class="sel"><input type="checkbox" data-word="${label}" aria-label="Pilih ${label}" ${selection?.has(word) ? 'checked' : ''} onchange="${check}"></td><td>${label}</td><td class="kb-ignored-date">${date}</td><td><button type="button" class="kb-ignored-action" data-word="${label}" data-tip="Pulihkan" aria-label="Pulihkan ${label}" onclick="kbIgnUndo(this.dataset.word)"><span class="ms" aria-hidden="true">settings_backup_restore</span></button></td></tr>`;
     }).join('')}</tbody></table>`;
@@ -5903,7 +5903,7 @@ function kbCandidateTable(prefix, mode, groups, highlight) {
   const controls = (w, action, icon, label) => `<button type="button" class="kb-candidate-action ${action}" data-word="${esc(w)}" data-tip="${label}" aria-label="${label} ${esc(w)}" onclick="kbCandidateAct(this,'${action}')"><span class="ms" aria-hidden="true">${icon}</span></button>`;
   const body = ({name,page}) => `<tbody data-group="${esc(name)}">${name ? `<tr class="kb-candidate-group"><td class="sel"><input type="checkbox" data-candidate-group="${esc(name)}" aria-label="Pilih semua kandidat ${esc(name)}" ${groupsByName.get(name).every(word=>selection?.has(word)) ? 'checked' : ''} onchange="kbCandidateCheck(this)"></td><th colspan="3" scope="rowgroup">${esc(name)}</th></tr>` : ''}
     ${page.map(({w,bad}) => `<tr><td class="sel"><input type="checkbox" data-word="${esc(w)}" aria-label="Pilih ${esc(w)}" ${selection?.has(w) ? 'checked' : ''} onchange="kbCandidateCheck(this)"></td>
-      <td><button type="button" class="kb-candidate-word" data-word="${esc(w)}" onclick="kbGoogle(this.dataset.word)" data-tip="${bad ? esc('Tidak lolos: ' + bad) : 'Cari arti di Google'}">${highlight(w)}</button></td>
+      <td><button type="button" class="kb-candidate-word" data-word="${esc(w)}" onclick="kbGoogle(this.dataset.word)" data-tip="${esc(w + (bad ? ' – Tidak lolos: ' + bad : ' – Cari arti di Google'))}">${highlight(w)}</button></td>
       <td class="kb-candidate-icon">${controls(w,'add','add','Tambah')}</td>
       <td class="kb-candidate-icon">${controls(w,'ignore','close','Abaikan')}</td></tr>`).join('')}</tbody>`;
   const table = list => `<table class="bltab kb-candidate-table"><colgroup><col class="kb-candidate-square"><col><col class="kb-candidate-square"><col class="kb-candidate-square"></colgroup>
@@ -5989,12 +5989,21 @@ function kbExploreIgnored(prefix, words) {
   const remaining = words.length - page.length;
   return kbIgnoredTable(page, {prefix, more: remaining ? `<button type="button" class="more kb-table-more" onclick="kbExp('ignored')">+${remaining.toLocaleString('id-ID')} tampilkan</button>` : ''});
 }
+function kbGroupBySource(candidates) {
+  const bySource = new Map();
+  for (const item of candidates) {
+    const source = item.src.find(value => value !== 'GBIF') || 'GBIF';
+    if (!bySource.has(source)) bySource.set(source, []);
+    bySource.get(source).push(item);
+  }
+  return [...bySource].sort((a, b) => b[1].length - a[1].length);
+}
 function kbDetailEnd(r) {
   const n = x => x.toLocaleString('id-ID'), cs = kbCands(r.s, false, 'end');
   const ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad);
   const expanded = KBEXP.has(r.s + '|solve'), words = kbEndWords(r.s, expanded ? 2000 : 150);
   const hl = w => esc(w.slice(0, -r.s.length)) + '<b>' + esc(r.s) + '</b>';
-  const table = kbCandidateTable(r.s, 'end', [['',ok],['Tidak lolos',rej]], hl);
+  const table = kbCandidateTable(r.s, 'end', [...kbGroupBySource(ok),['Tidak lolos',rej]], hl);
   const ignored = [...KBIGN].filter(word=>word.length > r.s.length && word.endsWith(r.s) && kbIgnored(word) && !WSET.has(word)).sort();
   return `<div class="kbdet">
     <section class="kbsec kb-found">
@@ -6088,13 +6097,7 @@ function kbDetail(r) {
   const pre = w => `<span class="kbw"><b>${w.slice(0, r.s.length)}</b>${w.slice(r.s.length)}</span>`;
   const isOpen = k => KBEXP.has(r.s + '|' + k);
   const lst = (arr, f, k) => { const op = isOpen(k), list = op ? arr : arr.slice(0, 150); return `<div class="kbws kbclamp${op ? ' open' : ''}" data-total="${arr.length}" data-key="${esc(k)}">${list.map(f).join('')}${op ? '' : `<button type="button" class="kbmoreb" onclick="kbExp('${esc(k).replace(/'/g, '')}')">+0</button>`}</div>`; };
-  const bySource = new Map();
-  for (const item of ok) {
-    const source = kbShort(item.src.find(value => value !== 'GBIF') || 'GBIF');
-    if (!bySource.has(source)) bySource.set(source, []);
-    bySource.get(source).push(item);
-  }
-  const sourceGroups = [...bySource].sort((a, b) => b[1].length - a[1].length);
+  const sourceGroups = kbGroupBySource(ok);
   const recommendations = groups => kbCandidateTable(r.s, 'start', groups, pre);
   const existing = heading => exWords.length ? (heading ? '<div class="kbgh kb-inline-heading">' + heading + '</div>' : '') +
     kbExistingPills(isOpen('found-existing') ? exWords : exWords.slice(0, 150), exWords.length, !isOpen('found-existing'), 'found-existing') : '';
@@ -6819,7 +6822,7 @@ function doExport() {
 let dictPending = null;
 function openDict() {
   $('dictCurrent').innerHTML = 'Kamus aktif: ' + BASE.length.toLocaleString('id-ID') + ' kata' + (CLOUD ? (PDICT ? ' (milikmu: ' + PDICT.name.replace(/</g, '&lt;') + ')' : ' (default)') + '<br><small style="color:var(--mute)">Hanya berlaku di perangkat ini — kamus default tidak berubah.</small>' : '');
-  if (CLOUD) { const b = $('dictRestoreBtn'); b.innerHTML = '<span class="ms">history</span> Kembali ke Default'; b.style.display = ''; b.disabled = !PDICT; b.style.opacity = PDICT ? '' : '.5'; }
+  if (CLOUD) { const b = $('dictRestoreBtn'); b.innerHTML = '<span class="ms">history</span> Kembali ke Default'; b.style.display = ''; b.disabled = !PDICT; }
   $('dictPreview').style.display = $('dictActions').style.display = 'none';
   dictPending = null; $('dictFile').value = '';
   $('dictModal').style.display = 'flex';
