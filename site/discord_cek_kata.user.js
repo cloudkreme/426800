@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.7.5
+// @version      2.7.6
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/*
@@ -63,6 +63,101 @@
   const candidatesMap = new Map();
   const trapsMap = new Map(); // trap -> { ok, trig, sol, ts }
   let lastSig = '', summaryRevision = 0;
+  const MARKERS_KEY = 'wh_discord_search_markers_v1';
+  const searches = GM_getValue(MARKERS_KEY, {});
+  let activeSearch = '', previousNewest = null, navigation = null;
+  let currentPage = [];
+  const staged = new Map();
+
+  function searchKey() {
+    const editor = document.querySelector('[class*="searchBar_"] [contenteditable="true"], [class*="searchBar_"] input');
+    const query = (editor?.value ?? editor?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const scope = location.pathname.match(/^\/channels\/(@me\/\d+|\d+)/)?.[1];
+    const sort = document.querySelector('[class*="searchHeader_"] [aria-selected="true"]')?.textContent?.trim() || '';
+    return scope && query ? JSON.stringify([scope, query, sort]) : '';
+  }
+
+  function messageRecord(el) {
+    const link = [...el.querySelectorAll('a[href*="/channels/"]')].find(a =>
+      /^\/channels\/(?:@me|\d+)\/\d+\/\d+$/.test(a.pathname));
+    const node = el.matches('[id^="chat-messages-"]') ? el : el.querySelector('[id^="chat-messages-"]');
+    const ids = node?.id.match(/^chat-messages-(?:(\d+)-)?(\d+)$/);
+    const channel = ids?.[1] || node?.closest('[data-channel-id]')?.dataset.channelId;
+    const scope = location.pathname.split('/')[2];
+    const path = ids && channel && scope ? `/channels/${scope}/${channel}/${ids[2]}` : link?.pathname;
+    if (!path) return null;
+    const id = path.split('/').pop();
+    const ts = getMessageTimestamp(el) || Number((BigInt(id) >> 22n) + 1420070400000n);
+    const author = el.querySelector('[id^="message-username-"], [class*="username_"]')?.textContent?.trim() || '';
+    return { id, ts, url: 'https://discord.com' + path, author };
+  }
+
+  function rememberDelivered(entries) {
+    for (const [key, ids] of entries) {
+      const record = searches[key];
+      if (record) record.seen = [...new Set([...(record.seen || []), ...ids])];
+    }
+    if (entries.size) GM_setValue(MARKERS_KEY, searches);
+  }
+
+  function refreshMarkers() {
+    const record = searches[activeSearch];
+    for (const [side, marker, title] of [
+      ['new', previousNewest || record?.newest, 'Pesan terbaru terakhir dipindai'],
+      ['old', record?.oldest, 'Pesan terlama terakhir dipindai'],
+    ]) {
+      const button = document.getElementById('wh-tm-' + side);
+      const preview = document.getElementById('wh-tm-' + side + '-preview');
+      button.disabled = !marker;
+      const meta = marker ? [marker.author, new Date(marker.ts).toLocaleString('id-ID')].filter(Boolean).join(' · ') : '';
+      const lines = [title, meta, marker?.text || 'Belum ada penanda untuk pencarian ini.'].filter(Boolean);
+      if (preview.textContent !== lines.join('\n')) {
+        preview.replaceChildren(...lines.map((line, i) => {
+          const part = document.createElement(i === 0 ? 'strong' : 'span');
+          part.textContent = line;
+          return part;
+        }).flatMap((part, i) => i ? ['\n', part] : [part]));
+      }
+    }
+  }
+
+  function advanceNavigation(panel) {
+    if (!navigation || !currentPage.length) return;
+    const { marker } = navigation;
+    const match = currentPage.find(row => row.id === marker.id);
+    if (match) {
+      match.el.scrollIntoView({ block: 'center' });
+      showToast('Sampai di pesan penanda.');
+      navigation = null;
+      return;
+    }
+    const signature = currentPage.map(row => row.id).join(',');
+    if (signature === navigation.page) return;
+    const times = currentPage.map(row => row.ts);
+    const older = marker.ts < Math.min(...times);
+    const newer = marker.ts > Math.max(...times);
+    const ascending = /oldest|terlama/i.test(JSON.parse(activeSearch)[2]);
+    const forward = ascending ? newer : older;
+    const pagination = panel.querySelector('[class*="pagination" i]') || panel;
+    const label = forward ? /^(next(?: page)?|berikutnya|halaman berikutnya)$/i : /^(previous(?: page)?|sebelumnya|halaman sebelumnya)$/i;
+    const button = [...pagination.querySelectorAll('button')].find(btn =>
+      label.test((btn.getAttribute('aria-label') || btn.textContent).trim()));
+    if ((!older && !newer) || !button || button.disabled || button.getAttribute('aria-disabled') === 'true') {
+      showToast('Halaman penanda tidak ditemukan. Klik panah lagi untuk buka tautan pesan.');
+      navigation.fallback = true;
+      return;
+    }
+    navigation.page = signature;
+    const attempt = navigation;
+    button.click();
+    setTimeout(() => {
+      if (navigation !== attempt || navigation.page !== signature || navigation.fallback) return;
+      navigation.fallback = true;
+      showToast('Paginasi tidak berubah. Klik panah lagi untuk buka tautan pesan.');
+    }, 4500);
+  }
+
+
 
   function setWordIfNewer(key, ok, ts) {
     const prev = wordsMap.get(key);
@@ -171,6 +266,8 @@
     const ui = document.getElementById('wh-tm-box');
     const launcher = document.getElementById('wh-tm-launch');
     if (!panel) {
+      activeSearch = '';
+      navigation = null;
       if (ui && (!onChannels || !ui.dataset.manual)) ui.hidden = true;
       if (launcher) launcher.hidden = !onChannels || !ui?.hidden;
       return;
@@ -178,13 +275,51 @@
     if (ui) ui.hidden = !!ui.dataset.collapsed;
     if (launcher) launcher.hidden = !ui?.hidden;
 
-    let items = panel.querySelectorAll('[class*="searchResult_"], [id^="chat-messages-"]');
+    const key = searchKey();
+    if (activeSearch !== key) {
+      activeSearch = key;
+      previousNewest = searches[key]?.newest || null;
+      navigation = null;
+    }
+    const record = searches[key] || { seen: [] };
+    const delivered = new Set(record.seen);
+    const pending = staged.get(key) || new Set();
+    let changed = false;
+    currentPage = [];
+    let items = panel.querySelectorAll('[class*="searchResult_"]');
+    if (!items.length) items = panel.querySelectorAll('[id^="chat-messages-"]');
     if (!items.length) items = panel.querySelectorAll('article, li');
     items.forEach((el) => {
       const ts = getMessageTimestamp(el);
       const txt = (el.innerText || '').replace(/\r/g, '');
+      const message = key && messageRecord(el);
+      if (message) currentPage.push({ ...message, el });
+      if (message && (delivered.has(message.id) || pending.has(message.id))) return;
       parseEmbedText(txt, ts);
+      if (!message || !/CEK KATA|CEK TRAP|CARI SOLVE|CARI TRIGGER/i.test(txt)) return;
+      const marker = { ...message, text: txt.trim().slice(0, 900) };
+      if (!record.newest || BigInt(marker.id) > BigInt(record.newest.id)) {
+        record.newest = marker;
+        changed = true;
+      }
+      if (!record.oldest || BigInt(marker.id) < BigInt(record.oldest.id)) {
+        record.oldest = marker;
+        changed = true;
+      }
+      pending.add(message.id);
+      staged.set(key, pending);
     });
+    if (changed) {
+      searches[key] = record;
+      GM_setValue(MARKERS_KEY, searches);
+    }
+    refreshMarkers();
+    if (navigation && !navigation.fallback) advanceNavigation(panel);
+    if (previousNewest && currentPage.some(row => row.id === previousNewest.id)) {
+      showToast('Pesan terbaru dari pemindaian sebelumnya ditemukan.');
+      previousNewest = null;
+      refreshMarkers();
+    }
 
     let wv = 0, wi = 0, tv = 0, ti = 0;
     wordsMap.forEach((v) => { if (v.ok) wv++; else wi++; });
@@ -240,7 +375,7 @@
     box.id = 'wh-tm-box';
     const style = document.createElement('style');
     style.textContent = `
-      #wh-tm-box{--wh-line:#242630;--wh-mute:#959aac;--wh-accent:#3dffb0;position:fixed;right:16px;bottom:68px;z-index:99999;display:flex;flex-direction:column;width:min(336px,calc(100vw - 32px));box-sizing:border-box;background:#101116;color:#f1f2f6;border:1px solid var(--wh-line);border-radius:6px;overflow:hidden;box-shadow:0 8px 24px #0008;font:13px/1.4 Inter,system-ui,sans-serif}
+      #wh-tm-box{--wh-line:#242630;--wh-mute:#959aac;--wh-accent:#3dffb0;position:fixed;right:16px;bottom:68px;z-index:99999;display:flex;flex-direction:column;width:min(336px,calc(100vw - 32px));box-sizing:border-box;background:#101116;color:#f1f2f6;border:1px solid var(--wh-line);border-radius:6px;box-shadow:0 8px 24px #0008;font:13px/1.4 Inter,system-ui,sans-serif}
       #wh-tm-box[hidden],#wh-tm-launch[hidden]{display:none}
       #wh-tm-launch{position:fixed;right:16px;bottom:68px;z-index:99999;padding:8px 12px;background:#101116;color:#f1f2f6;border:1px solid #242630;border-radius:6px;cursor:pointer;font:13px/1.4 system-ui,sans-serif}
       #wh-tm-box button{appearance:none;background:transparent;border:0;color:inherit;border-radius:0;font:inherit;cursor:pointer;min-height:39px;padding:7px 10px}
@@ -267,6 +402,13 @@
       #wh-tm-box .wh-tm-actions button{flex:1;min-width:0;white-space:nowrap;padding-inline:5px;font-size:12px}
       #wh-tm-box .wh-tm-actions button+button{border-left:1px solid var(--wh-line)}
       #wh-tm-box #wh-tm-send{color:var(--wh-accent)}
+      #wh-tm-box .wh-tm-marker{display:flex;flex:0 0 36px;align-items:stretch}
+      #wh-tm-box .wh-tm-marker+button,#wh-tm-box button+.wh-tm-marker{border-left:1px solid var(--wh-line)}
+      #wh-tm-box .wh-tm-marker button{font-size:16px}
+      #wh-tm-box .wh-tm-marker button:disabled{opacity:.35;cursor:default}
+      #wh-tm-box .wh-tm-preview{display:none;position:absolute;inset:auto 0 calc(100% + 6px);padding:10px 12px;background:#101116;border:1px solid var(--wh-line);border-radius:6px;box-shadow:0 8px 24px #0008;white-space:pre-line;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
+      #wh-tm-box .wh-tm-marker:is(:hover,:focus-within) .wh-tm-preview{display:block}
+      #wh-tm-box .wh-tm-preview span:first-of-type{color:var(--wh-mute);font-size:12px}
       #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     `;
     document.head.appendChild(style);
@@ -282,7 +424,9 @@
         <tbody><tr><th rowspan="2" scope="rowgroup">Trap</th>${result('trap','valid','tv')}</tr><tr>${result('trap','invalid','ti')}</tr></tbody>
       </table>
       <div class="wh-tm-actions">
+        <div class="wh-tm-marker"><button type="button" id="wh-tm-new" aria-label="Pesan terbaru" aria-describedby="wh-tm-new-preview" disabled>←</button><div class="wh-tm-preview" id="wh-tm-new-preview" role="tooltip"></div></div>
         <button type="button" id="wh-tm-send">Kirim ke Web</button>
+        <div class="wh-tm-marker"><button type="button" id="wh-tm-old" aria-label="Pesan terlama" aria-describedby="wh-tm-old-preview" disabled>→</button><div class="wh-tm-preview" id="wh-tm-old-preview" role="tooltip"></div></div>
         <button type="button" id="wh-tm-copy">Salin untuk Aplikasi</button>
       </div>
       <div id="wh-tm-toast" role="status" hidden></div>
@@ -309,9 +453,37 @@
     };
     document.body.append(box, launcher);
 
-    let awaiting = 0, sentSignature = '';
+    for (const side of ['new', 'old']) {
+      box.querySelector('#wh-tm-' + side).onclick = () => {
+        const record = searches[activeSearch];
+        const marker = navigation?.side === side ? navigation.marker :
+          (side === 'new' ? previousNewest || record?.newest : record?.oldest);
+        if (!marker) return;
+        if (navigation?.fallback && navigation.marker.id === marker.id) {
+          window.open(marker.url, '_blank', 'noopener,noreferrer');
+          navigation = null;
+          return;
+        }
+        if (navigation?.marker.id === marker.id) {
+          navigation = null;
+          showToast('Pencarian penanda dihentikan.');
+          return;
+        }
+        navigation = { marker, side };
+        showToast('Mencari halaman pesan…');
+        const panel = getSearchContainer();
+        if (panel && currentPage.length) advanceNavigation(panel);
+        else {
+          navigation.fallback = true;
+          showToast('Hasil pencarian tidak terlihat. Klik panah lagi untuk buka tautan pesan.');
+        }
+      };
+    }
+
+    let awaiting = 0, sentSignature = '', sentEntries;
     GM_addValueChangeListener(ACK_KEY, (_key, _old, receipt) => {
       if (receipt?.ts !== awaiting) return;
+      if (sentEntries) rememberDelivered(sentEntries);
       if (lastSig === sentSignature) updateDictionaryCounts(receipt);
       showToast('Diterima di 426800 Web.');
     });
@@ -320,6 +492,7 @@
       const payload = buildPayload();
       awaiting = payload.ts;
       sentSignature = lastSig;
+      sentEntries = new Map([...staged].map(([key, ids]) => [key, [...ids]]));
       showToast('Menunggu 426800 Web…');
       GM_setValue(PAYLOAD_KEY, payload);
     };
@@ -330,12 +503,14 @@
         const text = serialize(buildPayload());
         if (typeof GM_setClipboard === 'function') GM_setClipboard(text, 'text');
         else await navigator.clipboard.writeText(text);
+        rememberDelivered(staged);
         showToast('Disalin. Ctrl+V di 426800.');
       } catch { showToast('Clipboard tidak bisa ditulis.'); }
     };
 
     document.getElementById('wh-tm-reset').onclick = () => {
       wordsMap.clear();
+      staged.clear();
       trapsMap.clear(); candidatesMap.clear();
       lastSig = '';
       updateUI(0, 0, 0, 0);

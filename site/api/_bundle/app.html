@@ -232,9 +232,10 @@
   <form method="dialog" class="release-form">
     <div class="mhead"><b class="mtitle ic"><span class="ms" aria-hidden="true">update</span><span id="desktopUpdateTitle"></span></b><button class="sm sq" value="dismiss" aria-label="Tutup"><span class="ms" aria-hidden="true">close</span></button></div>
     <div class="release-body" id="desktopUpdateBody">
-      <div class="dlg"><div class="dlh"><b id="desktopUpdateHeading"></b></div><ul id="desktopUpdateNotes"></ul></div>
+      <div class="dlg" id="desktopUpdateApp"><div class="dlh"><b id="desktopUpdateHeading"></b></div><ul id="desktopUpdateNotes"></ul></div>
+      <div class="dlg" id="userscriptUpdate" hidden><div class="dlh"><b id="userscriptUpdateHeading"></b></div><ul id="userscriptUpdateNotes"></ul></div>
     </div>
-    <div class="bulk-action-row"><button id="desktopUpdatePatch" value="patch" hidden>Unduh Patch</button><button id="desktopUpdateAction" class="bt-seen" value="apply"></button></div>
+    <div class="bulk-action-row"><button type="button" id="userscriptUpdateInstall" onclick="usDl()" hidden>Pasang Update Userscript</button><button id="desktopUpdatePatch" value="patch" hidden>Unduh Patch</button><button id="desktopUpdateAction" class="bt-seen" value="apply"></button></div>
   </form>
 </dialog>
 <div id="lsModal" class="scrim" style="display:none;z-index:30" onclick="if(event.target===this)lsClose()">

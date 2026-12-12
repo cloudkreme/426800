@@ -2812,10 +2812,75 @@ function renderView() {
   if ($('viewModal').style.display === 'flex') irowFit();
 }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
+let userscriptRelease = null;
+let userscriptOnlyDialog = false;
+let seenUserscriptRelease = '';
+try { seenUserscriptRelease = localStorage.getItem('wh-userscript-release-seen') || ''; } catch {}
+
+function renderUserscriptUpdate() {
+  const visible = Boolean(userscriptRelease && userscriptRelease.version !== seenUserscriptRelease);
+  $('userscriptUpdate').hidden = !visible;
+  $('userscriptUpdateInstall').hidden = !visible;
+  if (!visible) return false;
+  $('userscriptUpdateHeading').textContent = 'Discord Userscript v' + userscriptRelease.version;
+  $('userscriptUpdateNotes').replaceChildren(...userscriptRelease.notes.map(note => {
+    const item = document.createElement('li');
+    item.textContent = note;
+    return item;
+  }));
+  const modal = $('desktopUpdateModal');
+  if (!modal.dataset.userscriptVersion) {
+    modal.addEventListener('close', () => {
+      seenUserscriptRelease = modal.dataset.userscriptVersion;
+      delete modal.dataset.userscriptVersion;
+      try { localStorage.setItem('wh-userscript-release-seen', seenUserscriptRelease); } catch {}
+    }, { once: true });
+  }
+  modal.dataset.userscriptVersion = userscriptRelease.version;
+  return true;
+}
+
+function showUserscriptUpdateWhenIdle() {
+  if (!userscriptRelease || userscriptRelease.version === seenUserscriptRelease ||
+      $('btnReset').classList.contains('on') || document.hidden) return;
+  const modal = $('desktopUpdateModal');
+  if (modal.open) {
+    if (renderUserscriptUpdate()) $('desktopUpdateBody').hidden = false;
+    return;
+  }
+  if (document.querySelector('dialog[open]')) return;
+  const popup = window.showDesktopUpdateDialog({ title: 'Yang Baru di 426800', action: 'Tutup' });
+  userscriptOnlyDialog = modal.open;
+  popup.then(() => { userscriptOnlyDialog = false; });
+}
+
+fetch(
+  DESKTOP_WINDOW ? 'https://426800.vercel.app/userscript-release.json' : '/userscript-release.json',
+  { cache: 'no-store', credentials: 'omit' }
+).then(response => response.ok ? response.json() : null).then(release => {
+  if (!release || !/^\d+\.\d+\.\d+$/.test(release.version) ||
+      !Array.isArray(release.notes) || !release.notes.every(note => typeof note === 'string')) return;
+  userscriptRelease = release;
+  if (DLT === 'us' && $('dlModal').style.display === 'flex') renderDl();
+  setTimeout(showUserscriptUpdateWhenIdle, 5000);
+}).catch(() => {});
+
+document.addEventListener('visibilitychange', showUserscriptUpdateWhenIdle);
+document.addEventListener('close', event => {
+  if (event.target.id !== 'desktopUpdateModal') setTimeout(showUserscriptUpdateWhenIdle, 0);
+}, true);
+
 window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action, offerPatch = false }) => {
   const modal = $('desktopUpdateModal');
   if ($('btnReset').classList.contains('on')) return Promise.resolve('defer');
-  if (modal.open) return Promise.resolve('dismiss');
+  if (modal.open) {
+    if (!userscriptOnlyDialog) return Promise.resolve('dismiss');
+    return new Promise(resolve => {
+      modal.addEventListener('close', () => {
+        setTimeout(() => resolve(window.showDesktopUpdateDialog({ title, heading, notes, action, offerPatch })), 0);
+      }, { once: true });
+    });
+  }
   $('desktopUpdateTitle').textContent = title;
   $('desktopUpdateHeading').textContent = heading;
   $('desktopUpdateNotes').replaceChildren(...notes.map(note => {
@@ -2825,7 +2890,9 @@ window.showDesktopUpdateDialog = ({ title, heading = '', notes = [], action, off
   }));
   $('desktopUpdateAction').textContent = action;
   $('desktopUpdatePatch').hidden = !offerPatch;
-  $('desktopUpdateBody').hidden = !heading && !notes.length;
+  $('desktopUpdateApp').hidden = !heading && !notes.length;
+  const hasUserscriptUpdate = renderUserscriptUpdate();
+  $('desktopUpdateBody').hidden = !heading && !notes.length && !hasUserscriptUpdate;
   modal.returnValue = 'dismiss';
   modal.showModal();
   $('desktopUpdateBody').scrollTop = 0;
@@ -2909,7 +2976,7 @@ function renderDl() {
     b.style.display = '';
     b.disabled = desktopDlBusy;
   } else {
-    $('dlBody').innerHTML = releaseHistoryHtml('us', '2.7.1', ['Kirim ke Web dan tempel di aplikasi langsung membuka Tinjau Hasil Discord.']);
+    $('dlBody').innerHTML = releaseHistoryHtml('us', userscriptRelease?.version, userscriptRelease?.notes || []);
     b.innerHTML = '<span class="ms">open_in_new</span> Pasang Userscript';
     b.style.display = '';
     b.disabled = false;
@@ -8115,7 +8182,7 @@ function bkImport(file) {
 function resetBtnState() {       // redup bila belum ada yang bisa direset; beraksen bila sudah ada (pengingat untuk reset)
   try {
     const can = !!(used.size || Object.keys(AD.seen).length || AD.manual.length || ADS.size || RND.n || BAN.opp.some(Boolean));
-    const b = $('btnReset'); if (b) { const wasActive = b.classList.contains('on'); b.classList.toggle('on', can); b.classList.toggle('off', !can); if (wasActive && !can) window.checkDesktopUpdateWhenIdle?.(); }
+    const b = $('btnReset'); if (b) { const wasActive = b.classList.contains('on'); b.classList.toggle('on', can); b.classList.toggle('off', !can); if (wasActive && !can) { window.checkDesktopUpdateWhenIdle?.(); setTimeout(showUserscriptUpdateWhenIdle, 1500); } }
   } catch (e) {}
 }
 setInterval(resetBtnState, 500);
