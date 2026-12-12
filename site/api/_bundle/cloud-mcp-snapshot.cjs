@@ -21,18 +21,21 @@ function cloudMcpSnapshot(rows, baseWords) {
     matches: list('wh_matches_v1'),
     matchInbox: list('wh_match_inbox_v1'),
     notes: list('wh_notes_v1'),
-    trap(prefix) {
+    trap(prefix, {limit = 30, offset = 0} = {}) {
       if (!/^[a-z]{1,7}$/.test(prefix)) throw Error('Invalid trap prefix');
-      let solve = 0, trigger = 0;
+      const solves = [], triggers = [];
       for (const word of words) {
         if (word === prefix) continue;
-        if (word.startsWith(prefix)) solve++;
-        if (word.endsWith(prefix)) trigger++;
+        if (word.startsWith(prefix)) solves.push(word);
+        if (word.endsWith(prefix)) triggers.push(word);
       }
       const report = Object.hasOwn(bot, prefix) ? bot[prefix] : null;
       return {
         prefix, status: blacklist.has(prefix) ? 'blacklist' : valid.has(prefix) ? 'valid' : 'unchecked',
-        dictionary: { solve, trigger },
+        dictionary: { solve:solves.length, trigger:triggers.length },
+        solveWords:solves.slice(offset,offset + limit), triggerWords:triggers.slice(offset,offset + limit),
+        offset, limit, moreSolves:offset + limit < solves.length, moreTriggers:offset + limit < triggers.length,
+        evidence:'Exact matches in the synced dictionary. These are words, not spawnable extensions of the prefix. Counts alone do not establish spawn or current match usage.',
         bot: { solve: report?.sol ?? null, trigger: report?.trig ?? null, valid: report?.ok ?? null }
       };
     }
