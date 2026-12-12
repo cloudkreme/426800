@@ -3688,3 +3688,9 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
  #discordReview .discord-trap-table .ood-trap-status:nth-child(6),#ctList .ood-trap-status:nth-child(6){display:none}
  #discordReview .discord-trap-table .discord-metric{width:60px}
 }
+
+#dlBody>.dlg{flex:none;margin-top:0}
+#dlBody>.dlg+.dlg{margin-top:0}
+#dlBody>.release-latest .dlh b{color:var(--text);font-weight:600}
+#dlBody .release-empty{padding:8px 0}
+#dlBtn .dl-asset-version{color:var(--mute);font-weight:400}
