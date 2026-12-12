@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 24
+BRIDGE_VERSION = 25
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -1359,10 +1359,12 @@ def _detect_pure_i(gray) -> str:
     comps = []
     for i in range(1, n):
         x, y, cw, ch, area = (int(v) for v in st[i])
-        if x <= 1 or y <= 1 or x + cw >= w - 1 or y + ch >= h - 1:
-            continue
         if area < 15:
             continue
+        # Huruf lebar bisa hampir menyentuh tepi crop. Jangan abaikan huruf itu
+        # lalu membaca batang di sebelahnya sebagai seluruh awalan (IA -> I).
+        if x <= 1 or y <= 1 or x + cw >= w - 1 or y + ch >= h - 1:
+            return ""
         comps.append((x, y, cw, ch, area))
     if not (1 <= len(comps) <= 7):
         return ""
