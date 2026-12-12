@@ -2,7 +2,7 @@
 
 const topics = {
   bot: [
-    'Salin untuk Bot, Salin ke Bot, dan ikon salin kandidat menyiapkan teks perintah untuk ditempel ke Discord. Saat diminta menyalin di chat, berikan perintah dalam blok kode yang bisa disalin.',
+    'Salin untuk Bot, Salin ke Bot, dan ikon salin kandidat menyiapkan teks perintah untuk ditempel ke Discord. Jalankan word_explore_for_bot untuk kandidat kata, preset_traps_for_bot untuk trap dari preset, atau bot_commands_prepare untuk pilihan yang sudah diketahui. Berikan hasil dalam blok kode yang bisa disalin.',
     'Eksplor Kata dan tinjauan kandidat kata: sk cek kata1 kata2 … (maksimal 15 kata per perintah). Di Eksplor Kata, kandidat lolos filter didahulukan, lalu kandidat ditolak. Tentukan apakah pengguna ingin semua kandidat atau hanya yang lolos.',
     'Validitas Trap, Eksplor Trap, dan Inbox Solve: sk trap potongan1 potongan2 … (maksimal 5 potongan per perintah). Inbox Solve mendahulukan potongan yang belum punya hitungan solve dari bot. Pecah daftar panjang menjadi beberapa perintah sesuai batas.',
     'Hasil dari sumber eksplorasi adalah kandidat. Pengguna bisa menempel balasan CEK KATA, CEK TRAP, CARI SOLVE, atau CARI TRIGGER ke Tinjau Hasil Discord untuk meninjau hasil sebelum mencatat atau menerapkannya. Total solve/trigger bot bisa mencakup halaman di luar daftar kata yang terlihat. Konektor hanya menyiapkan teks untuk Discord dan membaca data yang tersedia lewat tool.'

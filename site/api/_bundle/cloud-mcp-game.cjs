@@ -11,7 +11,7 @@ const resultLimit = number(1,100);
 const sourceNames = ['wikt','wiki','gbif','pubchem','chebi','javlex','glr','alay','wilayah','singkatan','affix'];
 function tool(name, description, properties = {}, required = [], access = 'read') {
   return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
-    annotations:{readOnlyHint:access==='read',destructiveHint:access==='delete',openWorldHint:name==='word_explore'}};
+    annotations:{readOnlyHint:access==='read',destructiveHint:access==='delete',openWorldHint:['word_explore','word_explore_for_bot'].includes(name)}};
 }
 
 const gameTools = [
@@ -21,6 +21,10 @@ const gameTools = [
   tool('words_search','Search synced 426800 dictionary by exact word, start, end, or both. Return pagination.',{exact:word,startsWith:fragment,endsWith:fragment,limit:resultLimit,offset:number(0,1000000)}),
   tool('word_sources_list','List published shared word sources and their IDs for word_explore.'),
   tool('word_explore','Find new candidate words outside the synced dictionary from the online sources used by 426800. Results are candidates; game validity remains unverified.',{
+    startsWith:prefix,sources:items(choices(...sourceNames),0,sourceNames.length),
+    sharedSourceIds:items({type:'string',pattern:'^[a-z0-9-]{1,80}$'},1,3),limit:resultLimit
+  },['startsWith']),
+  tool('word_explore_for_bot','Jalankan Eksplor Kata lalu Salin untuk Bot dari kandidat yang ditemukan. Mengembalikan sumber kandidat dan perintah Discord sk cek siap salin.',{
     startsWith:prefix,sources:items(choices(...sourceNames),0,sourceNames.length),
     sharedSourceIds:items({type:'string',pattern:'^[a-z0-9-]{1,80}$'},1,3),limit:resultLimit
   },['startsWith']),

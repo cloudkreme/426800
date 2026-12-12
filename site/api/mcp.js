@@ -7,6 +7,7 @@ const { gameTools, byName:gameToolByName, gameWrites, gameRead } = require('./_b
 const { exploreWords } = require('./_bundle/cloud-mcp-explore.cjs');
 const { listSharedSources, searchSharedSources } = require('./_bundle/cloud-mcp-shared-sources.cjs');
 const { guideTool, topics } = require('./_bundle/cloud-mcp-guide.cjs');
+const { botTools, itemSchemas, botCommands } = require('./_bundle/cloud-mcp-bot.cjs');
 const issuer = 'https://ecakcbhjznzpabsdikph.supabase.co/auth/v1';
 const readTools = [
   { name:'trap_inspect', description:'Look up exact answers (words beginning with the prefix) and triggers (words ending with it) in the synced 426800 dictionary. Returns returnRoutes through all suffix lengths 1–7 using the full synced dictionary, even if triggerWords is paginated. Use returnRoutes for combos and only claim a route is blocked after checking every eligible branch.',
@@ -16,7 +17,7 @@ const readTools = [
   { name:'matches_list', description:'Read up to 50 saved matches, optionally by opponent.',
     inputSchema:{type:'object',properties:{player:{type:'string',maxLength:128}},additionalProperties:false} }
 ].map(tool => ({...tool,annotations:{readOnlyHint:true,destructiveHint:false}}));
-const tools = [guideTool, ...readTools, ...presetTools, ...gameTools];
+const tools = [guideTool, ...botTools, ...readTools, ...presetTools, ...gameTools];
 const writeTools = new Map(presetTools.map(tool => [tool.name,tool]));
 const content = (value, isError = false) => ({
   ...(isError && {isError}),content:[{type:'text',text:JSON.stringify(value)}]
@@ -55,22 +56,43 @@ module.exports = async function handler(req,res) {
     if (body.jsonrpc !== '2.0') return res.status(400).json({error:'Invalid JSON-RPC request.'});
     if (id === undefined) return res.status(202).end();
     const reply = result => res.json({jsonrpc:'2.0',id,result});
-    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},instructions:'Gunakan app_guide untuk memahami fitur dan istilah 426800, termasuk Salin untuk Bot. Jika pengguna meminta perintah Discord, berikan teks siap salin mengikuti batas batch dari panduan. Gunakan tool akun untuk data aktual. Untuk menjawab trap lawan, utamakan trap_strategy dengan awalan persis dan mode. Minta kata terpakai jika belum diberikan. Gunakan word_explore jika perlu kandidat baru, lalu verifikasi sebelum menyebutnya bisa dimainkan. Gunakan trap_inspect untuk rincian trap. Gunakan returnRoutes untuk kombo; cek semua panjang akhiran yang relevan, termasuk yang lebih pendek. Ikuti nextSolveOffset untuk semua jawaban lawan dan nextTriggerOffset bila perlu daftar pemicu lengkap. Sebutkan kata konkret yang ditemukan. Jangan simpulkan bahwa potongan yang mirip bisa spawn. Bedakan hasil kamus, status bot, dan data match. Jawab ringkas tanpa nasihat dasar permainan.',serverInfo:{name:'426800',title:'426800',version:'0.3.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
+    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},instructions:'Gunakan app_guide untuk memahami fitur dan istilah 426800, termasuk Salin untuk Bot. Untuk Salin untuk Bot, panggil word_explore_for_bot untuk calon kata baru, preset_traps_for_bot untuk trap dari preset, atau bot_commands_prepare untuk daftar yang sudah diketahui. Kembalikan perintah yang dihasilkan dalam blok kode. Gunakan tool akun untuk data aktual. Untuk menjawab trap lawan, utamakan trap_strategy dengan awalan persis dan mode. Minta kata terpakai jika belum diberikan. Gunakan word_explore jika perlu kandidat baru, lalu verifikasi sebelum menyebutnya bisa dimainkan. Gunakan trap_inspect untuk rincian trap. Gunakan returnRoutes untuk kombo; cek semua panjang akhiran yang relevan, termasuk yang lebih pendek. Ikuti nextSolveOffset untuk semua jawaban lawan dan nextTriggerOffset bila perlu daftar pemicu lengkap. Sebutkan kata konkret yang ditemukan. Jangan simpulkan bahwa potongan yang mirip bisa spawn. Bedakan hasil kamus, status bot, dan data match. Jawab ringkas tanpa nasihat dasar permainan.',serverInfo:{name:'426800',title:'426800',version:'0.3.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
     if (method === 'ping') return reply({});
     if (method === 'tools/list') return reply({tools});
     if (method !== 'tools/call' || !tools.some(tool => tool.name === params?.name)) return res.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown operation'}});
     const args = params.arguments ?? {};
+    if (params.name === 'bot_commands_prepare') {
+      const [tool] = botTools;
+      if (!validatePresetTool(tool,args) ||
+          !validatePresetTool({inputSchema:itemSchemas[args.kind]},args.items)) {
+        return reply(content({error:'Daftar tidak valid untuk jenis perintah bot yang dipilih.'},true));
+      }
+      return reply(content(botCommands(args.kind,args.items)));
+    }
     if (params.name === guideTool.name) {
       if (!validatePresetTool(guideTool,args)) return reply(content({error:'Topik panduan tidak valid.'},true));
       return reply(content(args.topic ? {[args.topic]:topics[args.topic]} : topics));
     }
+    const copyPreset = params.name === 'preset_traps_for_bot';
+    if (copyPreset && !validatePresetTool(botTools.find(tool=>tool.name===params.name),args)) {
+      return reply(content({error:'Mode, preset, atau grup untuk Salin ke Bot tidak valid.'},true));
+    }
     const write = writeTools.get(params.name);
     if (write && !validatePresetTool(write,args)) return reply(content({error:'Parameter edit preset tidak valid.'},true));
-    if (write || params.name === 'presets_list') {
+    if (write || copyPreset || params.name === 'presets_list') {
       const response = await callRpc('chatbot_preset_state',{});
       if (response.status === 401 || response.status === 403) return challenge();
       if (!response.ok) throw Error('Account data unavailable.');
       const current = await response.json();
+      if (copyPreset) {
+        const set = current.presets[args.mode==='normal' ? 'normal' : 'brutal'];
+        const preset = set?.list.find(item=>item.id===(args.presetId ?? set.active));
+        if (!preset) return reply(content({error:'Preset tidak ditemukan. Periksa lewat presets_list.'},true));
+        const group = args.group === undefined ? null : preset.groups[args.group-1];
+        if (args.group !== undefined && !group) return reply(content({error:'Grup tidak ditemukan.'},true));
+        const selected = (group ? [group] : preset.groups).flatMap(item=>item.suffixes);
+        return reply(content({preset:preset.name,group:group?.name ?? null,...botCommands('traps',selected)}));
+      }
       if (!write) return reply(content({...current.presets,revision:current.revision,canWrite:current.canWrite}));
       if (!current.canWrite) return reply(content({error:'Izin edit preset diperlukan. Aktifkan di https://426800.vercel.app/oauth/permissions.'},true));
       const conflict = () => reply(content({error:'Data berubah. Panggil presets_list lagi dan periksa target sebelum mengulangi perubahan.'},true));
@@ -110,7 +132,7 @@ module.exports = async function handler(req,res) {
         try { return reply(content((await listSharedSources(issuer,headers)).map(({id,kind,name})=>({id,kind,name})))); }
         catch (error) { return reply(content({error:error.message},true)); }
       }
-      const needsDictionary = ['words_search','word_explore','trap_strategy'].includes(params.name);
+      const needsDictionary = ['words_search','word_explore','word_explore_for_bot','trap_strategy'].includes(params.name);
       const calls = [callRpc(params.name==='device_commands_list'?'chatbot_device_status':'chatbot_game_state',{})];
       if (needsDictionary) calls.push(callRpc('chatbot_snapshot',{p_dictionary:true}));
       const [gameResponse,dictionaryResponse] = await Promise.all(calls);
@@ -127,10 +149,14 @@ module.exports = async function handler(req,res) {
         snapshot = cloudMcpSnapshot(rows,dictionary.flatMap(chunk=>chunk.split(/\r?\n/)));
       }
       try {
-        if (params.name==='word_explore') {
+        if (params.name==='word_explore' || params.name==='word_explore_for_bot') {
           const shared = args.sharedSourceIds ? searchSharedSources(issuer,headers,args.sharedSourceIds,args.startsWith)
             .catch(()=>({matches:[],unavailable:args.sharedSourceIds})) : null;
-          return reply(content(await exploreWords(snapshot,account.data,args,fetch,shared)));
+          const result = await exploreWords(snapshot,account.data,args,fetch,shared);
+          if (params.name==='word_explore_for_bot') {
+            result.bot = botCommands('words',result.candidates.map(candidate=>candidate.word));
+          }
+          return reply(content(result));
         }
         return reply(content(gameRead(params.name,args,account.data,snapshot)));
       } catch (error) {
