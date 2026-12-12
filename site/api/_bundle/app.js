@@ -924,12 +924,12 @@ function msprRender() {
   $('msprTitle').textContent = opp === '*' ? 'Semua Lawan' : (msOppNorm(opp) || 'Lawan');
   $('msprBody').innerHTML = ms.length ? `<section class="mspr-summary"><table class="bltab mst"><tbody><tr><td>Total match</td><td class="r">${n(ms.length)}</td></tr>${dec ? `<tr><td>Win / Lose</td><td class="r"><span style="color:var(--ok)">${w}</span>/<span style="color:#ff5f7e">${l}</span></td></tr><tr><td>Win Rate</td><td class="r">${Math.round(w / dec * 100)}%</td></tr>` : ''}${ms.length > dec ? `<tr><td>Unknown</td><td class="r">${n(ms.length - dec)}</td></tr>` : ''}</tbody></table></section>
     ${trapPanel}
-    <section class="msps mspm"><div class="msbt">Riwayat Match <small id="msprCnt"></small></div>
+    <section class="msps mspm"><div class="msbt">Riwayat Match <small id="msprCnt"></small></div><div class="mspr-history-card">
       <div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div>
       <details class="profile-filter"${MSP_FILTER_OPEN ? ' open' : ''} ontoggle="MSP_FILTER_OPEN=this.open">
         <summary class="azacc"><span class="ms">tune</span>Filter<span class="azsum">${MSPF.res || MSPF.mode ? 'Aktif' : 'Default'}</span><span class="ms ch">expand_more</span></summary>
         <div class="msfil3">${msDD('res','mspr')}${msDD('mode','mspr')}<button type="button" onclick="MSPF.res='';MSPF.mode='';msprKeep()">Reset Filter</button></div>
-      </details><div id="msprList"></div></section>` : '';
+      </details><div id="msprList"></div></div></section>` : '';
   msprListRender();
   blFitDet();
 }
@@ -3233,7 +3233,7 @@ function banLabHtml() {
   const sg = v => { const i = v <= 0 ? -1 : v < 0.25 ? 0 : v < 0.5 ? 1 : v < 0.75 ? 2 : 3; return `<span class="sg" style="color:${i < 0 ? 'var(--mute)' : SIG4[i]}" title="${Math.round(v * 100)}%">${sigSvg(i + 1)}</span>`; };
   const th = (c, t, cl) => `<th class="${cl || ''}"><button type="button" class="msth${k === c ? ' on' : ''}" onclick="banLabSort('${c}')">${k === c ? `<span class="ms">${dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}${t}</button></th>`;
   const rows = S.map(x => { const on = BLP.includes(x.t); return `<tr class="blr${BLO.has(x.t) ? ' open' : ''}" onclick="banLabTog('${x.t}')"><td class="tn">${x.t}</td><td class="c">${sg(x.o)}</td><td class="c">${sg(x.d)}</td><td class="c">${sg(x.m)}</td><td class="x" onclick="event.stopPropagation()"><button type="button" class="msx2 pick${on ? ' on' : ''}" onclick="banLabPick('${x.t}')" title="${on ? 'Batal pilih' : 'Pilih'}"><span class="ms">${on ? 'check' : 'add'}</span></button></td></tr>${BLO.has(x.t) ? blDetail(x.t, 5) : ''}`; }).join('');
-  return `<div class="lab"><table class="bltab mst labt"><colgroup><col style="width:30%"><col><col><col><col style="width:46px"></colgroup><thead><tr>${th('t', 'Awalan')}${th('o', 'Off', 'c')}${th('d', 'Def', 'c')}${th('m', 'Mix', 'c')}<th class="x"></th></tr></thead><tbody>${rows || '<tr><td colspan="5"><em>Tidak ada rekomendasi</em></td></tr>'}</tbody></table></div>`;
+  return `<div class="lab"><table class="bltab mst labt"><colgroup><col style="width:30%"><col><col><col><col class="ban-lab-action-col"></colgroup><thead><tr>${th('t', 'Awalan')}${th('o', 'Off', 'c')}${th('d', 'Def', 'c')}${th('m', 'Mix', 'c')}<th class="x"></th></tr></thead><tbody>${rows || '<tr><td colspan="5"><em>Tidak ada rekomendasi</em></td></tr>'}</tbody></table></div>`;
 }
 function banLabSort(c) { if ((BANLAB.k || 'm') === c) BANLAB.d = -(BANLAB.d || -1); else { BANLAB.k = c; BANLAB.d = c === 't' ? 1 : -1; } lsSet('wh_banlab_v1', BANLAB); banRender(); }
 function banLabPick(t) { const i = BLP.indexOf(t); if (i < 0 && BLP.length >= BAN_SLOTS) { toast(`Maksimal ${BAN_SLOTS} ban`); return; } if (i >= 0) BLP.splice(i, 1); else BLP.push(t); const b = $('banBody').parentElement, y = b ? b.scrollTop : 0; banRender(); if (b) b.scrollTop = y; }
@@ -4629,8 +4629,20 @@ function kbCopyBot(p) {
   const SZ = KB_COPY_BATCH, total = Math.ceil(all.length / SZ); let i = (KBCP[p] || 0) % total;
   const batch = all.slice(i * SZ, i * SZ + SZ), text = 'sk cek ' + batch.join(' ');
   const done = () => { KBCP[p] = (i + 1) % total; toast(`Disalin ${batch.length} kata` + (total > 1 ? ` (${i + 1}/${total})` : '')); kbRender(true); };
-  const fallback = () => { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); done(); };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  kbWriteClipboard(text, done);
+}
+function kbWriteClipboard(text, done) {
+  const fallback = () => {
+    const input = document.createElement('textarea');
+    input.value = text; input.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(input); input.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    input.remove();
+    if (copied) done(); else toast('Clipboard tidak bisa ditulis.');
+  };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
 }
 // "Hapus semua": abaikan sekaligus seluruh kandidat (which='ok') atau seluruh yang tidak lolos (which='rej') pada satu awalan
 async function kbIgnoreAll(p, which) {
@@ -5563,7 +5575,7 @@ function oodRender() {
       const number = group ? '#' + (groupIndex + 1) : '–';
       const choices = group ? groupOptions.replace('value="' + groupIndex + '"', 'value="' + groupIndex + '" selected') : groupOptions;
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
-        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button> <span class="ood-trap-signal">${strength(ec, tot, tot, oodStatusOrder[OOD_UI.sort] ? 'ratio' : OOD_UI.sort)}</span></td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio">${tot ? (ec / tot).toFixed(1) : '∞'}</td>
+        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio"><span class="ood-ratio-value">${strength(ec, tot, tot)}<span>${tot ? (ec / tot).toFixed(1) : '∞'}</span></span></td>
         <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}">${bot}</td>
         ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group" style="--gc:${color};--chev:${chevOf(color)}"><span class="inbox-trap-group-number" aria-hidden="true">${number}</span><select class="num" aria-label="Tambah ${t} ke Grup" title="${group ? esc(number + ' ' + groupName(group, groupIndex)) : 'Pilih Grup'}" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Pilih Grup</option>${choices}</select></td>
         <td class="inbox-trap-extra inbox-trap-row-actions"><div>${rowActions.map(([act, icon, label]) => `<button type="button" class="${act}" data-tip="${label}" aria-label="${label}: ${t}" onclick="inboxTrapRowAction('${act}','${t}')"><span class="ms" aria-hidden="true">${icon}</span></button>`).join('')}</div></td>` : ''}</tr>`;
@@ -5741,10 +5753,10 @@ async function kbAddAll(p) {
   dbRun([{ tab: 'custom', remove: [], add: ok }], `${ok.length.toLocaleString('id-ID')} kata ditambahkan`);
 }
 function kbIgnore(w) { kbRememberIgnored(w); kbSaveIgn(); if (solveExplorePrefix || KB.open) kbMark(solveExplorePrefix || KB.open, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true); toast(`“${w}” tidak direkomendasikan lagi`); }
-function kbIgnOpen() { KBI.q = ''; KBI.limit = KB_IGN_PAGE; KBI.sel = new Set(); $('kbIgnQ').value = ''; $('kbIgnModal').style.display = 'flex'; kbIgnRender(); $('kbIgnList').scrollTop = 0; }
+function kbIgnOpen() { KBI.q = ''; KBI.limit = KB_IGN_PAGE; KBI.sel = new Set(); KBI.copy = 0; $('kbIgnQ').value = ''; $('kbIgnModal').style.display = 'flex'; kbIgnRender(); $('kbIgnList').scrollTop = 0; }
 function kbIgnClose() { $('kbIgnModal').style.display = 'none'; }
 const KB_IGN_PAGE = 120;
-const KBI = { q: '', fa: new Set(), fz: new Set(), open: !!lsGet('wh_kbignaz', false), limit: KB_IGN_PAGE, sel: new Set(), sort: 'az' };
+const KBI = { q: '', fa: new Set(), fz: new Set(), open: !!lsGet('wh_kbignaz', false), limit: KB_IGN_PAGE, sel: new Set(), copy: 0, sort: 'az' };
 function kbIgnRender() { const so = $('kbIgnSort'); if (so) so.value = KBI.sort; kbIgnAz(); kbIgnList(); }
 function kbIgnAz() {                              // filter huruf awalan/akhiran, desain sama dengan Database kata
   const all = [...KBIGN], L = 'abcdefghijklmnopqrstuvwxyz'.split(''), A = {}, Z = {};
@@ -5766,15 +5778,24 @@ function kbIgnList() {
   const {all, rows} = kbIgnRows(), n = x => x.toLocaleString('id-ID');
   $('kbIgnN').textContent = all.length ? (rows.length === all.length ? `(${n(all.length)})` : `(${n(rows.length)} dari ${n(all.length)})`) : '';
   const page = rows.slice(0, KBI.limit);
-  $('kbIgnList').innerHTML = rows.length ? `<table class="bltab kb-ignored-table">
-    <thead><tr><th scope="col" class="sel"><input type="checkbox" id="kbIgnAll" onchange="kbIgnSelAll(this.checked)" aria-label="Pilih semua kata yang cocok"></th><th scope="col">Kata</th><th scope="col">Diabaikan</th><th scope="col">Aksi</th></tr></thead>
-    <tbody>${page.map(word => {
-      const ts = KBIGN_AT[word], date = Number.isSafeInteger(ts) && ts > 0 && ts <= 8640000000000000 ? msShort(ts) : '–';
-      const label = esc(word);
-      return `<tr><td class="sel"><input type="checkbox" data-word="${label}" aria-label="Pilih ${label}" ${KBI.sel.has(word) ? 'checked' : ''} onchange="kbIgnSel(this.dataset.word,this.checked)"></td><td>${label}</td><td class="kb-ignored-date">${date}</td><td><button type="button" class="kb-ignored-action" data-word="${label}" data-tip="Pulihkan" aria-label="Pulihkan ${label}" onclick="kbIgnUndo(this.dataset.word)"><span class="ms" aria-hidden="true">settings_backup_restore</span></button></td></tr>`;
-    }).join('')}</tbody></table>${rows.length > KBI.limit ? `<button type="button" class="more kb-ignored-more" onclick="KBI.limit+=KB_IGN_PAGE;kbIgnList()">+${n(rows.length - KBI.limit)} tampilkan</button>` : ''}`
+  $('kbIgnList').innerHTML = rows.length
+    ? kbIgnoredTable(page, {managed:true}) + (rows.length > KBI.limit ? `<button type="button" class="more kb-ignored-more" onclick="KBI.limit+=KB_IGN_PAGE;kbIgnList()">+${n(rows.length - KBI.limit)} tampilkan</button>` : '')
     : `<div class="inbox-empty status">${all.length ? 'Tidak ada kata yang cocok.' : 'Belum ada kata yang diabaikan.'}</div>`;
   kbIgnSelection(rows);
+}
+function kbIgnoredTable(words, {managed = false, prefix = '', more = ''} = {}) {
+  if (!words.length) return '';
+  const scope = 'ignored:' + prefix, selection = managed ? KBI.sel : kbCandidateSelections.get(scope);
+  const all = managed ? 'id="kbIgnAll" onchange="kbIgnSelAll(this.checked)"' : 'class="kb-candidate-all" onchange="kbCandidateCheck(this)"';
+  const check = managed ? 'kbIgnSel(this.dataset.word,this.checked)' : 'kbCandidateCheck(this)';
+  const picked = words.filter(word=>selection?.has(word)).length;
+  const table = `<table class="bltab kb-ignored-table"><thead><tr><th scope="col" class="sel"><input type="checkbox" ${all} ${picked === words.length ? 'checked' : ''} aria-label="Pilih semua kata yang cocok"></th><th scope="col">Kata</th><th scope="col">Diabaikan</th><th scope="col">Aksi</th></tr></thead>
+    <tbody>${words.map(word => {
+      const ts = KBIGN_AT[word], date = Number.isSafeInteger(ts) && ts > 0 && ts <= 8640000000000000 ? msDate(ts) : '–';
+      const label = esc(word);
+      return `<tr><td class="sel"><input type="checkbox" data-word="${label}" aria-label="Pilih ${label}" ${selection?.has(word) ? 'checked' : ''} onchange="${check}"></td><td>${label}</td><td class="kb-ignored-date">${date}</td><td><button type="button" class="kb-ignored-action" data-word="${label}" data-tip="Pulihkan" aria-label="Pulihkan ${label}" onclick="kbIgnUndo(this.dataset.word)"><span class="ms" aria-hidden="true">settings_backup_restore</span></button></td></tr>`;
+    }).join('')}</tbody></table>`;
+  return managed ? table : `<div class="kb-candidate-box" data-candidate-scope="${esc(scope)}">${table}${more}<div class="bulk-action-row kb-candidate-bulk" ${picked ? '' : 'hidden'}><button type="button" class="bt-seen" data-restore-selected onclick="kbRestoreWords(kbSelectedCandidates(this))">Pulihkan (${picked.toLocaleString('id-ID')})</button></div></div>`;
 }
 function kbIgnSelection(rows = kbIgnRows().rows) {
   const checked = rows.filter(word => KBI.sel.has(word)).length;
@@ -5784,22 +5805,38 @@ function kbIgnSelection(rows = kbIgnRows().rows) {
     header.indeterminate = checked > 0 && checked < rows.length;
   }
   const count = KBI.sel.size, restore = $('kbIgnRestoreSelection');
-  $('kbIgnUnselect').hidden = restore.hidden = !count;
-  restore.textContent = 'Pulihkan Terpilih (' + count.toLocaleString('id-ID') + ')';
+  restore.hidden = !count;
+  restore.textContent = 'Pulihkan (' + count.toLocaleString('id-ID') + ')';
+  const pages = Math.ceil(count / KB_COPY_BATCH), copy = $('kbIgnCopy');
+  copy.disabled = !pages;
+  copy.textContent = 'Salin ke Bot (' + kbCopyPageLabel(pages ? KBI.copy % pages : 0, pages) + ')';
   $('kbIgnRestoreAll').disabled = !KBIGN.size;
 }
 function kbIgnLetter(k, c) { const S = k === 'a' ? KBI.fa : KBI.fz; S.has(c) ? S.delete(c) : S.add(c); KBI.limit = KB_IGN_PAGE; kbIgnRender(); }
 function kbIgnLetterClear(k) { (k === 'a' ? KBI.fa : KBI.fz).clear(); KBI.limit = KB_IGN_PAGE; kbIgnRender(); }
 function kbIgnAzReset() { KBI.fa.clear(); KBI.fz.clear(); KBI.limit = KB_IGN_PAGE; kbIgnRender(); }
 function kbIgnAzToggle() { KBI.open = !KBI.open; lsSet('wh_kbignaz', KBI.open); kbIgnAz(); }
-function kbIgnSel(word, checked) { checked ? KBI.sel.add(word) : KBI.sel.delete(word); kbIgnSelection(); }
-function kbIgnSelAll(checked) { kbIgnRows().rows.forEach(word => checked ? KBI.sel.add(word) : KBI.sel.delete(word)); kbIgnList(); $('kbIgnAll')?.focus({preventScroll:true}); }
-function kbIgnSelNone() { KBI.sel.clear(); kbIgnList(); }
-async function kbIgnUndo(w) { if (!await window.whConfirm(`Pulihkan “${w}”?`)) return; KBI.sel.delete(w); kbUnign(w); }
-async function kbIgnSelRestore() {
-  const ws = [...KBI.sel].filter(w => KBIGN.has(w)); if (!ws.length || !await window.whConfirm(`Pulihkan ${ws.length.toLocaleString('id-ID')} kata terpilih?`)) return;
-  ws.forEach(w => KBIGN.delete(w)); KBI.sel.clear(); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true);
+function kbIgnSel(word, checked) { checked ? KBI.sel.add(word) : KBI.sel.delete(word); KBI.copy = 0; kbIgnSelection(); }
+function kbIgnSelAll(checked) { KBI.copy = 0; kbIgnRows().rows.forEach(word => checked ? KBI.sel.add(word) : KBI.sel.delete(word)); kbIgnList(); $('kbIgnAll')?.focus({preventScroll:true}); }
+function kbIgnCopy() {
+  const words = [...KBI.sel].filter(word => KBIGN.has(word));
+  const pages = Math.ceil(words.length / KB_COPY_BATCH);
+  if (!pages) return;
+  const page = KBI.copy % pages, batch = words.slice(page * KB_COPY_BATCH, (page + 1) * KB_COPY_BATCH);
+  kbWriteClipboard('sk cek ' + batch.join(' '), () => {
+    KBI.copy = (page + 1) % pages;
+    kbIgnSelection();
+    toast('Disalin.');
+  });
 }
+async function kbIgnUndo(w) { if (!await window.whConfirm(`Pulihkan “${w}”?`)) return; KBI.sel.delete(w); kbUnign(w); }
+async function kbRestoreWords(words) {
+  const active = words.filter(word => KBIGN.has(word));
+  if (!active.length || !await window.whConfirm(`Pulihkan ${active.length.toLocaleString('id-ID')} kata?`)) return;
+  active.forEach(word => { KBIGN.delete(word); KBI.sel.delete(word); });
+  KBI.copy = 0; kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true);
+}
+function kbIgnSelRestore() { return kbRestoreWords([...KBI.sel]); }
 function kbUnign(w) { KBIGN.delete(w); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true); }
 async function kbIgnClear() { if (!KBIGN.size || !await window.whConfirm(`Pulihkan semua ${KBIGN.size.toLocaleString('id-ID')} kata yang diabaikan?`)) return; KBIGN.clear(); KBI.sel.clear(); kbSaveIgn(); KB.cc = new Map(); kbIgnRender(); kbRender(true); }
 
@@ -5843,12 +5880,18 @@ function kbEndChips(r) {
   const ws = kbEndWords(r.s, 8), rest = r.e - ws.length;
   return ws.map(w => `<span class="dw">${w.slice(0, w.length - r.s.length)}<b>${r.s}</b></span>`).join('') + (rest > 0 ? `<span class="kbmore">+${rest.toLocaleString('id-ID')}</span>` : '');
 }
-const kbCandidateSelections = new Map();
+const kbCandidateSelections = new Map(), kbCandidateGroups = new Map();
 function kbCandidateTable(prefix, mode, groups, highlight) {
   const scope = mode + ':' + prefix;
   const selection = kbCandidateSelections.get(scope);
   const total = groups.reduce((sum, [,words]) => sum + words.length, 0);
   if (!total) return '';
+  const groupsByName = new Map();
+  for (const [name, words] of groups) {
+    if (!groupsByName.has(name)) groupsByName.set(name, []);
+    groupsByName.get(name).push(...words.map(({w}) => w));
+  }
+  kbCandidateGroups.set(scope, groupsByName);
   let remaining = KBEXP.has(prefix + '|table-' + mode) ? total : 150;
   const rendered = groups.map(([name, words]) => {
     const page = words.slice(0, Math.max(0, remaining)); remaining -= page.length;
@@ -5856,17 +5899,26 @@ function kbCandidateTable(prefix, mode, groups, highlight) {
   }).filter(({page}) => page.length);
   const visible = rendered.flatMap(({page}) => page);
   const picked = visible.filter(({w}) => selection?.has(w)).length;
+  const hasSelection = [...groupsByName.values()].some(words => words.some(word => selection?.has(word)));
   const controls = (w, action, icon, label) => `<button type="button" class="kb-candidate-action ${action}" data-word="${esc(w)}" data-tip="${label}" aria-label="${label} ${esc(w)}" onclick="kbCandidateAct(this,'${action}')"><span class="ms" aria-hidden="true">${icon}</span></button>`;
-  const body = ({name,page}) => `<tbody>${name ? `<tr class="kb-candidate-group"><th colspan="4" scope="rowgroup">${esc(name)}</th></tr>` : ''}
+  const body = ({name,page}) => `<tbody data-group="${esc(name)}">${name ? `<tr class="kb-candidate-group"><td class="sel"><input type="checkbox" data-candidate-group="${esc(name)}" aria-label="Pilih semua kandidat ${esc(name)}" ${groupsByName.get(name).every(word=>selection?.has(word)) ? 'checked' : ''} onchange="kbCandidateCheck(this)"></td><th colspan="3" scope="rowgroup">${esc(name)}</th></tr>` : ''}
     ${page.map(({w,bad}) => `<tr><td class="sel"><input type="checkbox" data-word="${esc(w)}" aria-label="Pilih ${esc(w)}" ${selection?.has(w) ? 'checked' : ''} onchange="kbCandidateCheck(this)"></td>
       <td><button type="button" class="kb-candidate-word" data-word="${esc(w)}" onclick="kbGoogle(this.dataset.word)" data-tip="${bad ? esc('Tidak lolos: ' + bad) : 'Cari arti di Google'}">${highlight(w)}</button></td>
       <td class="kb-candidate-icon">${controls(w,'add','add','Tambah')}</td>
       <td class="kb-candidate-icon">${controls(w,'ignore','close','Abaikan')}</td></tr>`).join('')}</tbody>`;
-  return `<div class="kb-candidate-box" data-candidate-scope="${esc(scope)}" data-prefix="${esc(prefix)}"><table class="bltab kb-candidate-table">
-    <thead><tr><th class="sel"><input type="checkbox" class="kb-candidate-all" aria-label="Pilih semua kandidat yang ditampilkan" onchange="kbCandidateCheck(this)" ${picked === visible.length ? 'checked' : ''}></th><th scope="col">Kata</th><th scope="col" colspan="2">Aksi</th></tr></thead>
-    ${rendered.map(body).join('')}</table>
+  const table = list => `<table class="bltab kb-candidate-table"><colgroup><col class="kb-candidate-square"><col><col class="kb-candidate-square"><col class="kb-candidate-square"></colgroup>
+    <thead><tr><th class="sel"><input type="checkbox" class="kb-candidate-all" aria-label="Pilih semua kandidat yang ditampilkan" onchange="kbCandidateCheck(this)" ${picked === visible.length ? 'checked' : ''}></th><th scope="col">Kata</th><th scope="col" class="kb-candidate-actions-heading" colspan="2">Aksi</th></tr></thead>
+    ${list.map(body).join('')}</table>`;
+  let left = Math.ceil(visible.length / 2);
+  const lanes = [[],[]];
+  for (const {name,page} of rendered) {
+    if (left > 0) lanes[0].push({name,page:page.slice(0,left)});
+    if (page.length > left) lanes[1].push({name,page:page.slice(left)});
+    left = Math.max(0,left - page.length);
+  }
+  return `<div class="kb-candidate-box" data-candidate-scope="${esc(scope)}" data-prefix="${esc(prefix)}"><div class="kb-candidate-lanes">${lanes.filter(lane=>lane.length).map(table).join('')}</div>
     ${visible.length < total ? `<button type="button" class="more kb-table-more" onclick="kbExp('table-${mode}')">+${(total - visible.length).toLocaleString('id-ID')} tampilkan</button>` : ''}
-    <div class="bulk-action-row kb-candidate-bulk" ${picked ? '' : 'hidden'}>
+    <div class="bulk-action-row kb-candidate-bulk" ${hasSelection ? '' : 'hidden'}>
       <button type="button" class="bt-seen" onclick="kbCandidateAct(this,'add')"><span class="ms" aria-hidden="true">add</span> Tambah Terpilih</button>
       <button type="button" class="bulk-danger" onclick="kbCandidateAct(this,'ignore')"><span class="ms" aria-hidden="true">close</span> Abaikan Terpilih</button>
     </div></div>`;
@@ -5875,22 +5927,45 @@ function kbCandidateCheck(input) {
   const box = input.closest('.kb-candidate-box');
   const scope = box.dataset.candidateScope;
   const selection = kbCandidateSelections.get(scope) || new Set();
-  const rows = [...box.querySelectorAll('input[data-word]')], all = box.querySelector('.kb-candidate-all');
-  if (input === all) rows.forEach(item => { item.checked = all.checked; });
+  const rows = [...box.querySelectorAll('input[data-word]')];
+  const groupRows = key => rows.filter(item=>item.closest('tbody').dataset.group === key);
+  if (input.classList.contains('kb-candidate-all')) rows.forEach(item => { item.checked = input.checked; });
+  const groupLists = kbCandidateGroups.get(scope);
+  if (Object.hasOwn(input.dataset,'candidateGroup')) {
+    const group = input.dataset.candidateGroup;
+    groupRows(group).forEach(item => { item.checked = input.checked; });
+    groupLists.get(group).forEach(word => { if (input.checked) selection.add(word); else selection.delete(word); });
+  }
   for (const item of rows) {
     if (item.checked) selection.add(item.dataset.word);
     else selection.delete(item.dataset.word);
   }
   if (selection.size) kbCandidateSelections.set(scope, selection);
   else kbCandidateSelections.delete(scope);
-  const count = rows.filter(item => item.checked).length;
-  all.checked = count === rows.length;
-  all.indeterminate = count > 0 && count < rows.length;
+  const update = (control, words) => {
+    const checked = words.filter(item=>item.checked).length;
+    control.checked = checked === words.length;
+    control.indeterminate = checked > 0 && checked < words.length;
+  };
+  box.querySelectorAll('.kb-candidate-all').forEach(control => update(control, rows));
+  box.querySelectorAll('[data-candidate-group]').forEach(control => {
+    const words = groupLists.get(control.dataset.candidateGroup);
+    update(control, words.map(word=>({checked:selection.has(word)})));
+  });
+  const count = kbSelectedCandidates(input).length;
   box.querySelector('.kb-candidate-bulk').hidden = !count;
+  const restore = box.querySelector('[data-restore-selected]');
+  if (restore) restore.textContent = 'Pulihkan (' + count.toLocaleString('id-ID') + ')';
+}
+function kbSelectedCandidates(button) {
+  const box = button.closest('.kb-candidate-box'), scope = box.dataset.candidateScope;
+  const groups = kbCandidateGroups.get(scope), selection = kbCandidateSelections.get(scope);
+  return groups ? [...groups.values()].flat().filter(word=>selection?.has(word))
+    : [...box.querySelectorAll('input[data-word]:checked')].map(item=>item.dataset.word);
 }
 async function kbCandidateAct(button, action) {
   const box = button.closest('.kb-candidate-box'), scope = box.dataset.candidateScope;
-  const words = button.dataset.word ? [button.dataset.word] : [...box.querySelectorAll('input[data-word]:checked')].map(item => item.dataset.word);
+  const words = button.dataset.word ? [button.dataset.word] : kbSelectedCandidates(button);
   if (!words.length) return;
   const selection = kbCandidateSelections.get(scope);
   if (action === 'ignore') {
@@ -5904,12 +5979,15 @@ async function kbCandidateAct(button, action) {
   words.forEach(word => selection?.delete(word));
   if (!selection?.size) kbCandidateSelections.delete(scope);
 }
-function kbExistingTable(words, total = words.length, more = false, key = 'solve') {
+function kbExistingPills(words, total = words.length, more = false, key = 'solve') {
   if (!words.length) return '<div class="kbno kb-existing-empty"><span class="ms" aria-hidden="true">search_off</span><div><b>Belum ada kata di kamus</b><span>Tambahkan kata dari hasil di Kata Ditemukan.</span></div></div>';
-  const cell = word => word ? `<td><button type="button" class="kb-candidate-word" data-word="${esc(word)}" onclick="wdOpen(this.dataset.word)">${esc(word)}</button></td>` : '<td></td>';
-  const rows = [];
-  for (let i = 0; i < words.length; i += 2) rows.push('<tr>' + cell(words[i]) + cell(words[i + 1]) + '</tr>');
-  return `<table class="bltab kb-existing-table" aria-label="Sudah ada di kamus"><tbody>${rows.join('')}</tbody></table>${more && total > words.length ? `<button type="button" class="more kb-table-more" onclick="kbExp('${key}')">+${(total - words.length).toLocaleString('id-ID')} tampilkan</button>` : ''}`;
+  return `<div class="kbws kb-existing-pills">${words.map(word => `<button type="button" class="dw kbpick" data-word="${esc(word)}" onclick="wdOpen(this.dataset.word)">${esc(word)}</button>`).join('')}
+    ${more && total > words.length ? `<button type="button" class="more kb-table-more" onclick="kbExp('${key}')">+${(total - words.length).toLocaleString('id-ID')} tampilkan</button>` : ''}</div>`;
+}
+function kbExploreIgnored(prefix, words) {
+  const expanded = KBEXP.has(prefix + '|ignored'), page = expanded ? words : words.slice(0, KB_IGN_PAGE);
+  const remaining = words.length - page.length;
+  return kbIgnoredTable(page, {prefix, more: remaining ? `<button type="button" class="more kb-table-more" onclick="kbExp('ignored')">+${remaining.toLocaleString('id-ID')} tampilkan</button>` : ''});
 }
 function kbDetailEnd(r) {
   const n = x => x.toLocaleString('id-ID'), cs = kbCands(r.s, false, 'end');
@@ -5917,14 +5995,15 @@ function kbDetailEnd(r) {
   const expanded = KBEXP.has(r.s + '|solve'), words = kbEndWords(r.s, expanded ? 2000 : 150);
   const hl = w => esc(w.slice(0, -r.s.length)) + '<b>' + esc(r.s) + '</b>';
   const table = kbCandidateTable(r.s, 'end', [['',ok],['Tidak lolos',rej]], hl);
+  const ignored = [...KBIGN].filter(word=>word.length > r.s.length && word.endsWith(r.s) && kbIgnored(word) && !WSET.has(word)).sort();
   return `<div class="kbdet">
     <section class="kbsec kb-found">
       <div class="kbsh"><h4>Kata Ditemukan</h4><div class="kbacts"><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah Semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
-      <div class="kbbox">${table || '<div class="kbmute">Belum ada kandidat dari file unggahan.</div>'}<div class="kbmute">Untuk mencari akhiran baru, unggah daftar kata dari panel Sumber Kata.</div></div>
+      <div class="kbbox">${table || '<div class="kbmute">Belum ada kandidat dari file unggahan.</div>'}${ignored.length ? '<div class="kbgh kb-inline-heading">Diabaikan</div>' + kbExploreIgnored(r.s, ignored) : ''}<div class="kbmute">Untuk mencari akhiran baru, unggah daftar kata dari panel Sumber Kata.</div></div>
     </section>
     <section class="kbsec kb-existing">
       <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${n(r.e)})</span></h4><div class="kblinks"><button class="kblink" aria-label="Pencarian" onclick="discOpenEnd('${r.s}')"><span class="ms">search</span><span class="kblink-label"> Pencarian</span></button></div></div>
-      ${kbExistingTable(words, r.e, !expanded)}
+      ${kbExistingPills(words, r.e, !expanded)}
     </section>
   </div>`;
 }
@@ -6007,7 +6086,6 @@ function kbDetail(r) {
   const exWords = [...found].filter(w => WSET.has(w)).sort(), ignWords = [...found].filter(w => !WSET.has(w) && kbIgnored(w)).sort();
   const tab = ['all', 'ex', 'new', 'rej', 'ign', 'drop'].includes(KB.tab) ? KB.tab : 'all';
   const pre = w => `<span class="kbw"><b>${w.slice(0, r.s.length)}</b>${w.slice(r.s.length)}</span>`;
-  const ignChip = w => `<span class="kbc rej" style="cursor:pointer" onclick="kbUnign('${w}')" title="Diabaikan. Klik untuk memulihkan"><span class="kbw">${pre(w).replace(/^<span class="kbw">|<\/span>$/g, '')}</span><button class="kba" data-tip="Pulihkan"><span class="ms">undo</span></button></span>`;
   const isOpen = k => KBEXP.has(r.s + '|' + k);
   const lst = (arr, f, k) => { const op = isOpen(k), list = op ? arr : arr.slice(0, 150); return `<div class="kbws kbclamp${op ? ' open' : ''}" data-total="${arr.length}" data-key="${esc(k)}">${list.map(f).join('')}${op ? '' : `<button type="button" class="kbmoreb" onclick="kbExp('${esc(k).replace(/'/g, '')}')">+0</button>`}</div>`; };
   const bySource = new Map();
@@ -6019,16 +6097,16 @@ function kbDetail(r) {
   const sourceGroups = [...bySource].sort((a, b) => b[1].length - a[1].length);
   const recommendations = groups => kbCandidateTable(r.s, 'start', groups, pre);
   const existing = heading => exWords.length ? (heading ? '<div class="kbgh kb-inline-heading">' + heading + '</div>' : '') +
-    kbExistingTable(isOpen('found-existing') ? exWords : exWords.slice(0, 150), exWords.length, !isOpen('found-existing'), 'found-existing') : '';
+    kbExistingPills(isOpen('found-existing') ? exWords : exWords.slice(0, 150), exWords.length, !isOpen('found-existing'), 'found-existing') : '';
   const lone = (arr, f, k, head) => arr.length ? `<div class="kbg">${head ? `<div class="kbgh">${head} <span>(${n(arr.length)})</span></div>` : ''}${lst(arr, f, k)}</div>` : '';
   const dropWords = (o && o.droppedList ? o.droppedList : []).filter(w => w.startsWith(r.s));
   const dropChip = w => `<span class="kbc rej" title="Entri bahasa lain di Wiktionary (dibuang)">${pre(w)}</span>`;
   const views = {
-    all: () => recommendations([...sourceGroups, ['Tidak lolos',rej]]) + existing('Sudah Ada') + lone(ignWords, ignChip, 'ign', 'Diabaikan'),
+    all: () => recommendations([...sourceGroups, ['Tidak lolos',rej]]) + existing('Sudah Ada') + (ignWords.length ? '<div class="kbgh kb-inline-heading">Diabaikan</div>' + kbExploreIgnored(r.s, ignWords) : ''),
     new: () => recommendations(sourceGroups),
     rej: () => recommendations([['',rej]]),
     ex: () => existing(''),
-    ign: () => lone(ignWords, ignChip, 'ign'),
+    ign: () => kbExploreIgnored(r.s, ignWords),
     drop: () => lone(dropWords, dropChip, 'drop')
   };
   const counts = { all: new Set([...found, ...cs.map(c => c.w)]).size, ex: exWords.length, new: ok.length, rej: rej.length, ign: ignWords.length, drop: dropWords.length };
@@ -6048,7 +6126,7 @@ function kbDetail(r) {
   const empty = `<div class="kbno"><span class="ms">${have || solveExplorePrefix ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have || solveExplorePrefix ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
   const cp = ok.concat(rej).map(c => c.w), cpT = Math.ceil(cp.length / KB_COPY_BATCH), cpI = cpT ? (KBCP[r.s] || 0) % cpT : 0;   // "Salin untuk bot": maks 15 kata per salinan
   const solvesExpanded = isOpen('solve');
-  const solves = kbExistingTable(solveWords.slice(0, solvesExpanded ? 2000 : 150), solveWords.length, !solvesExpanded);
+  const solves = kbExistingPills(solveWords.slice(0, solvesExpanded ? 2000 : 150), solveWords.length, !solvesExpanded);
   const view = views[tab]();
   const content = view ? `<div class="kbgl">${view}</div>` : (counts.all ? '<div class="kbmute">Tidak ada.</div>' : empty);
   return `<div class="kbdet" style="--rc:${rc}">
@@ -6273,7 +6351,7 @@ function kbRender(keep, focusId) {
           return `<div class="kbr${open ? ' open' : ''}${KBCHK.has(r.s) ? ' chk' : ''}" data-prefix="${r.s}"><div class="kbh">
             <div class="kb-row-main">
               <button type="button" class="kb-summary" aria-label="Buka detail ${r.s}" aria-expanded="${open}" onclick="kbToggle('${r.s}')">
-                <span class="kbp"><span class="kb-prefix-label">${r.s}</span><span class="ms vfy${r.seen ? '' : ' nv'}" title="${r.seen ? 'Pernah muncul di game' : 'Belum pernah terlihat'}">${r.seen ? 'check_circle' : 'visibility_off'}</span>${KBCHK.has(r.s) ? '<span class="ms kbchkic">done_all</span>' : ''}</span>
+                <span class="kbp"><span class="kb-prefix-label">${r.s}</span><span class="ms vfy${r.seen ? '' : ' nv'}" title="${r.seen ? 'Pernah muncul di game' : 'Belum pernah terlihat'}">${r.seen ? 'check_circle' : 'visibility_off'}</span></span>
               </button>
               <div class="kb-summary-counts">
                 <span title="Kandidat baru"><span class="ms" aria-hidden="true">add_circle</span>${r.c.toLocaleString('id-ID')}</span>
