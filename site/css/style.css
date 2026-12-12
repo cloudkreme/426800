@@ -3205,8 +3205,8 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 }
 
 select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:13px!important;padding-right:28px!important;text-overflow:ellipsis;white-space:nowrap}
-#inboxTrapActions .ooddst label{padding:0}
-#inboxTrapActions .ooddst select{width:100%;min-height:40px;border:0;border-radius:0;background-color:transparent}
+#oodTrapActionDock .ooddst label{padding:0;min-width:0}
+#oodTrapActionDock .ooddst select{width:100%;min-height:40px;border:0;border-radius:0;background-color:transparent}
 #inboxModal .inbox-actions:not(:has(>button:not([hidden]))){display:none}
 
 .settings-content :is(.atw,.setting-file-table,.br-area-actions){background:var(--bg)}
@@ -3276,3 +3276,49 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
   #oodTrapPane .ood-trap-table .ood-trap-ratio{display:none}
   #oodTrapPane .ood-trap-table :is(th,td):not(.sel){padding-inline:4px}
 }
+
+#solveFilterOverlay{grid-template-columns:repeat(2,minmax(0,1fr))}
+#solveFilterOverlay>label:last-child{grid-column:1/-1}
+#oodTrapPane .inbox-trap-extra,#oodTrapPane #oodTrapDismiss{display:none}
+#inboxBody #oodTrapPane .inbox-trap-extra{display:table-cell}
+#inboxBody .ood-trap-table{table-layout:fixed}
+#inboxBody .ood-trap-table :is(th,td):not(.sel){overflow:hidden;text-overflow:ellipsis}
+#inboxBody .ood-trap-table th:nth-child(2){width:22%}
+#inboxBody .ood-trap-table th.inbox-trap-extra:nth-last-child(2){width:18%}
+#inboxBody .ood-trap-table th:last-child{width:84px}
+#inboxBody .ood-trap-table .inbox-trap-row-actions{padding:0}
+.inbox-trap-group select{width:100%;min-width:0;padding:5px 22px 5px 5px!important;background-position:right 5px center!important}
+.inbox-trap-row-actions>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.inbox-trap-row-actions button{display:grid;place-items:center;min-width:0;min-height:34px;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
+.inbox-trap-row-actions button .ms{font-size:16px;width:16px;overflow:hidden}
+.inbox-trap-row-actions button.valid{color:var(--ok)}
+.inbox-trap-row-actions button.bl{color:#ff6582}
+#inboxTrapActions .ood-trap-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#oodTrapActionDock .ooddst{grid-template-columns:repeat(3,minmax(0,1fr))}
+#oodTrapActionDock .ood-trap-actions>*{min-width:0}
+#oodTrapActionDock .ood-trap-actions>button{border-color:var(--line);padding-inline:4px}
+#oodTrapActionDock .ooddst>label+label,#oodTrapActionDock #oodTrapAddBtn{border-left:1px solid var(--line)}
+#inboxTrapActions #oodTrapAddBtn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:520px){
+  #inboxBody .ood-trap-table .ood-trap-trigger{display:none}
+  #inboxBody .ood-trap-table th:nth-child(2){width:17%}
+  #inboxBody .ood-trap-table th:last-child{width:72px}
+  #inboxBody .ood-trap-table .sel{width:24px}
+  #inboxTrapActions .ood-trap-actions>button{font-size:11px}
+  #inboxTrapActions .ood-trap-actions>button .ms{display:none}
+  #inboxBody .ood-trap-table{min-width:345px}
+  #inboxBody .ood-trap-table .oodtn+.sg{display:none}
+  #inboxBody .ood-trap-table th.inbox-trap-extra:nth-last-child(2){width:17%}
+}
+
+.ms-save-dialog>.mhead{padding-left:16px!important}
+.ms-save-dialog>.mhead>.mtitle{padding-inline-start:0}
+#msSaveBody .oodSection>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding-block:0}
+#msSaveBody .oodSection>summary::-webkit-details-marker{display:none}
+#msSaveBody .oodSection>summary .ch{width:18px;margin:0;overflow:hidden;transition:transform .15s}
+#msSaveBody .oodSection[open]>summary .ch{transform:rotate(180deg)}
+#oodTrapActionDock .ooddst>label{min-height:36px}
+#oodTrapActionDock .ooddst select,#oodTrapActionDock .ood-trap-actions>button{min-height:36px;padding-block:0}
+#msModal :is(.oodSection .bulk-action-row,.ms-save-actions)>button{min-height:36px;padding-block:0}
+#oodResearchSection>.bulk-action-row>button[hidden]{display:none}
+.ood-research-table :is(th,td):nth-last-child(-n+2){text-align:right;white-space:nowrap}

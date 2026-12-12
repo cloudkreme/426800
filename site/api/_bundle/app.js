@@ -576,6 +576,7 @@ function msSubmit(toInbox = false) {
     Object.assign(match, { opp, res: MSRES, desc, replay, first: MSFIRST, gm: MSMODE.startsWith('ranked') ? 'ranked' : MSMODE, rl: +MSMODE.slice(6) || undefined });
     if (toInbox) {
       MATCH_INBOX.unshift({ id: match.id, match, words: OOD_UI.words, traps: OOD_UI.traps, research: OOD_UI.research });
+      queueMatchReview();
       storeInbox(); msClose(); toast('Match masuk Inbox');
       if (reset || matchInProgress()) finishMatchReset();
       if ($('adModal').style.display === 'flex') { ADMAIN = 'inbox'; renderAd(); }
@@ -4827,12 +4828,12 @@ function researchRender() {
   $('researchList').innerHTML = rows.length ? `<table class="bltab inbox-table solve-inbox-table"><thead><tr>
     <th class="sel"><input type="checkbox" id="researchAll" oninput="researchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat"></th>
     <th>Awalan</th><th>Kamus</th><th>Bot</th><th class="inbox-actions-heading">Aksi</th>
-    </tr></thead><tbody>${rows.map(({t, initial, local, bot, different}) => `<tr>
+    </tr></thead><tbody>${rows.map(({t, local, bot, different}) => `<tr>
     <td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${SOLVE_INBOX_UI.selected.has(t) ? 'checked' : ''} onchange="researchToggle('${t}',this.checked)"></td>
-    <td><button type="button" class="oodtn" onclick="researchFind('${t}')" aria-label="Eksplor kata berawalan ${t}">${t}</button><small>Awal ${esc(String(initial))} solve</small></td><td>${local}</td>
+    <td><button type="button" class="oodtn" onclick="researchFind('${t}')" aria-label="Eksplor kata berawalan ${t}">${t}</button></td><td>${local}</td>
     <td>${bot ?? '–'}${different ? ' <span class="ms solve-mismatch" title="Jumlah solve berbeda" aria-label="Jumlah solve berbeda">flag</span>' : ''}</td>
 
-    <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${t} dari Inbox" onclick="researchRemove('${t}')"><span class="ms">close</span></button></td>
+    <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${t} dari Inbox" data-tip="Keluarkan dari Inbox" onclick="researchRemove('${t}')"><span class="ms">close</span></button></td>
     </tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada awalan yang cocok.');
   researchUpdateActions(rows);
 }
@@ -5163,6 +5164,16 @@ window.addEventListener('wh-discord-deliver', event => {
     if (receipt) window.dispatchEvent(new CustomEvent('wh-discord-received', { detail:JSON.stringify(receipt) }));
   } catch { toast('Format hasil Discord tidak valid.'); }
 });
+function queueMatchReview() {
+  const queue = readInbox(), ts = Date.now();
+  for (const word of OOD_UI.words) queue.words[word] ??= {ts};
+  for (const {t, botStatus} of OOD_UI.traps) {
+    const ok = typeof botStatus === 'boolean' ? botStatus : botStats[t]?.ok;
+    queue.traps[t] ??= typeof ok === 'boolean' ? {ok, ts} : {ts};
+  }
+  lsSet(DISCORD_INBOX_KEY, queue);
+  oodStoreResearch(true);
+}
 function readInbox() {
   const saved = lsGet(DISCORD_INBOX_KEY, null);
   if (saved) return { words: saved.words || {}, traps: saved.traps || {} };
@@ -5201,15 +5212,15 @@ function inboxOpen(tab = 'words') {
   if (tab === 'words') {
     const words = Object.entries(queue.words).filter(([w]) => /^[a-z]{2,}$/.test(w)).sort((a, b) => b[1].ts - a[1].ts || a[0].localeCompare(b[0]));
     body.innerHTML = words.length ? `<table class="inbox-table"><thead><tr><th>Kata</th><th>Status</th><th colspan="2" class="inbox-actions-heading">Aksi</th></tr></thead><tbody>${words.map(([w, item]) => `<tr>
-      <td><strong>${esc(w)}</strong><small>${msDate(item.ts)}</small></td><td class="${item.ok ? 'valid' : 'invalid'}">${item.ok ? 'Valid' : 'Tidak Valid'}</td>
-      <td class="inbox-cell-action"><button type="button" onclick="inboxWord(this.dataset.word,true)" data-word="${w}">${item.ok ? 'Tambah' : 'Hapus dari Kamus'}</button></td>
+      <td><strong>${esc(w)}</strong><small>${msDate(item.ts)}</small></td><td class="${item.ok === false ? 'invalid' : item.ok === true ? 'valid' : 'muted'}">${item.ok === false ? 'Tidak Valid' : item.ok === true ? 'Valid' : 'Unchecked'}</td>
+      <td class="inbox-cell-action"><button type="button" onclick="inboxWord(this.dataset.word,true)" data-word="${w}">${item.ok === false ? 'Hapus dari Kamus' : 'Tambah'}</button></td>
       <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${w} dari Inbox" onclick="inboxWord(this.dataset.word,false)" data-word="${w}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada kata di Inbox.');
   }
   if (tab === 'traps') {
     const traps = Object.entries(queue.traps).filter(([t]) => /^[a-z]{1,7}$/.test(t)).map(([t, item]) =>
       ({ t, tot: startCount(t), ec: endCount(t), n: 1, botStatus: item.ok, sourceTs: item.ts }));
     if (traps.length) {
-      oodPrepare([], traps);
+      oodPrepare([], traps, [], true);
       review.querySelector("#oodTrapSection").open = true;
       body.append(review);
       $('inboxTrapActions').append($('oodTrapActionDock'));
@@ -5230,8 +5241,8 @@ function inboxWord(w, apply) {
   if (!item) return;
   if (apply && !CLOUD && ws?.readyState !== 1) { toast('Bridge belum jalan'); return; }
   if (apply && (lsGet('wh_entry_changes_v1', {})['word:' + w]?.ts || 0) <= item.ts) {
-    if (item.ok && !WSET.has(w)) dbRun([{ tab: 'custom', remove: [], add: [w] }], 'Kata ditambahkan');
-    if (!item.ok && WSET.has(w)) {
+    if (item.ok !== false && !WSET.has(w)) dbRun([{ tab: 'custom', remove: [], add: [w] }], 'Kata ditambahkan');
+    if (item.ok === false && WSET.has(w)) {
       const ops = ['base','custom'].filter(tab => dbWords(tab).includes(w)).map(tab => ({ tab, remove: [w], add: [] }));
       dbRun(ops, 'Kata dihapus');
     }
@@ -5246,7 +5257,7 @@ function inboxSave() {
   for (const t of OOD_UI.actions.keys()) {
     const queued = queue.traps[t], reviewed = OOD_UI.traps.find(item => item.t === t);
     if (!queued || queued.ts !== reviewed?.sourceTs) { OOD_UI.actions.delete(t); continue; }
-    if ((records['trap:' + t]?.ts || 0) > queued.ts) {
+    if (OOD_UI.actions.get(t).act === 'dismiss' || (records['trap:' + t]?.ts || 0) > queued.ts) {
       OOD_UI.actions.delete(t);
       delete queue.traps[t];
     }
@@ -5256,11 +5267,11 @@ function inboxSave() {
   inboxOpen('traps');
 }
 let OOD_UI;
-function oodPrepare(words = [], traps = [], research = []) {
+function oodPrepare(words = [], traps = [], research = [], inbox = false) {
   const cur = activePreset(GM);
   OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0, tcp: 0, researchCopy: 0,
     traps: traps.slice(), tsel: new Set(), pre: cur?.id || PRE[GM].active, grp: '',
-    filters: { lengths: new Set() }, sort: 'ratio', actions: new Map(), addWords: new Set(), research, researchSelected: new Set(research.filter(([t]) => !Object.hasOwn(SOLVE_INVENTORY, t) && !solveCounts(t).same).map(([t]) => t)), mode: GM };
+    filters: { lengths: new Set() }, sort: 'ratio', actions: new Map(), addWords: new Set(), research, inbox, researchSelected: new Set(research.filter(([t]) => !solveCounts(t).same).map(([t]) => t)), mode: GM };
   $('oodWordSection').open = !!words.length;
   $('oodTrapSection').open = !words.length && !!traps.length;
   $('oodResearchSection').open = !words.length && !traps.length && !!research.length;
@@ -5350,17 +5361,22 @@ function oodTrapToggleAll() {
   shown.forEach(({ t }) => { if (all) OOD_UI.tsel.delete(t); else OOD_UI.tsel.add(t); });
   OOD_UI.tcp = 0; oodRender();
 }
-function oodTrapAct(act, list) {
-  if (act === 'preset' && !OOD_UI.grp) { toast('Pilih grup dulu'); return; }
+function oodTrapAct(act, list, group = OOD_UI.grp) {
+  if (act === 'preset' && !group) { toast('Pilih grup dulu'); return; }
   for (const t of list) {
-    OOD_UI.actions.set(t, { act, pre: OOD_UI.pre, group: OOD_UI.grp });
+    OOD_UI.actions.set(t, { act, pre: OOD_UI.pre, group });
     OOD_UI.tsel.delete(t);
   }
-  oodRender();
+  if (!OOD_UI.inbox) oodRender();
 }
 function oodTrapBulk(act) {
   oodTrapAct(act, oodShownTraps().filter(x => OOD_UI.tsel.has(x.t)).map(x => x.t));
-  if ($('oodTrapActionDock').parentElement === $('inboxTrapActions') && OOD_UI.actions.size) inboxSave();
+  if (OOD_UI.inbox && OOD_UI.actions.size) inboxSave();
+}
+function inboxTrapRowAction(act, t, group) {
+  if (!OOD_UI.inbox || (act === 'preset' && group === '')) return;
+  oodTrapAct(act, [t], group);
+  inboxSave();
 }
 function oodCommit() {
   const mode = OOD_UI.mode, pre = PRE[mode], created = new Map(), applied = new Set();
@@ -5397,14 +5413,14 @@ function oodRender() {
   $('oodWordSection').hidden = !OOD_UI.words.length;
   $('oodTrapSection').hidden = !OOD_UI.traps.length;
   $('oodResearchSection').hidden = !OOD_UI.research.length;
-  $('oodResearchTitle').textContent = 'Solve (' + OOD_UI.research.length + ')';
+  $('oodResearchTitle').querySelector('.ood-summary-label').textContent = 'Solve (' + OOD_UI.research.length + ')';
   $('oodResearchList').innerHTML = OOD_UI.research.map(([t, count]) => {
-    const saved = Object.hasOwn(SOLVE_INVENTORY, t);
-    return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${esc(t)}" ${saved ? 'checked disabled' : OOD_UI.researchSelected.has(t) ? 'checked' : ''} onchange="oodResearchToggle('${esc(t)}',this.checked)"></td><td>${esc(t)}${saved ? ' <small class="status">Di Inbox</small>' : ''}</td><td>${count}</td></tr>`;
+    const bot = solveCounts(t).bot;
+    return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${esc(t)}" ${OOD_UI.researchSelected.has(t) ? 'checked' : ''} onchange="oodResearchToggle('${esc(t)}',this.checked)"></td><td>${esc(t)}</td><td>${count}</td><td>${bot ?? '–'}</td></tr>`;
   }).join('');
   oodResearchActions();
-  $('oodWordTitle').textContent = 'Kata Baru (' + ws.length + ')';
-  $('oodTrapTitle').textContent = 'Trap Baru (' + ts.length + ')';
+  $('oodWordTitle').querySelector('.ood-summary-label').textContent = 'Kata Baru (' + ws.length + ')';
+  $('oodTrapTitle').querySelector('.ood-summary-label').textContent = 'Trap Baru (' + ts.length + ')';
   if (!ws.length) {
     $('oodSelInfo').textContent = OOD_UI.addWords.size ? OOD_UI.addWords.size + ' kata akan ditambah saat disimpan.' : '';
     $('oodList').replaceChildren();
@@ -5430,7 +5446,8 @@ function oodRender() {
     ps.innerHTML = P.list.map(x => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
     const groupName = (g, i) => g.name || 'Grup #' + (i + 1);
     const groupColor = (g, i) => palFix(g.color || PALETTE[i % PALETTE.length]);
-    gs.innerHTML = '<option value="">Pilih Grup</option>' + p.groups.map((g, i) => `<option value="${i}" data-c="${groupColor(g, i)}">#${i + 1}${g.name ? ' ' + esc(g.name) : ''}</option>`).join('') + '<option value="new">+ Grup Baru</option>';
+    const groupOptions = p.groups.map((g, i) => `<option value="${i}" data-c="${groupColor(g, i)}">#${i + 1}${g.name ? ' ' + esc(g.name) : ''}</option>`).join('') + '<option value="new">+ Grup Baru</option>';
+    gs.innerHTML = '<option value="">Pilih Grup</option>' + groupOptions;
     gs.value = OOD_UI.grp; gcolSync(gs);
     const chosen = OOD_UI.grp === '' || OOD_UI.grp === 'new' ? null : p.groups[Number(OOD_UI.grp)];
     const n = ts.filter(x => OOD_UI.tsel.has(x.t)).length;
@@ -5442,21 +5459,27 @@ function oodRender() {
     const add = $('oodTrapAddBtn');
     add.disabled = !n || !OOD_UI.grp;
     add.style.setProperty('--target-group', chosen ? groupColor(chosen, Number(OOD_UI.grp)) : 'var(--ok)');
-    add.textContent = OOD_UI.grp ? 'Tambah ' + n + ' ke Grup ' + (chosen ? groupName(chosen, Number(OOD_UI.grp)) : 'Baru') : 'Tambah ke Grup';
+    const addLabel = OOD_UI.grp ? 'Tambah ' + n + ' ke Grup ' + (chosen ? groupName(chosen, Number(OOD_UI.grp)) : 'Baru') : 'Tambah ke Grup';
+    add.textContent = OOD_UI.inbox ? 'Tambah ke Grup' : addLabel;
+    add.title = addLabel;
     if ($('oodTrapActionDock').parentElement === $('inboxTrapActions')) $('inboxTrapActions').hidden = !n;
     $('oodTrapValBtn').disabled = !n;
     $('oodTrapBlBtn').disabled = !n;
+    $('oodTrapDismiss').disabled = !n;
     const copy = $('oodTrapCopyBtn'), pages = Math.ceil((n || ts.length) / OOD_TRAP_BATCH);
     copy.disabled = !ts.length;
     copy.innerHTML = '<span class="ms">content_copy</span> Salin ke Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
     $('oodTrapSort').value = OOD_UI.sort;
+    const rowActions = [['valid', 'check', 'Tandai Valid'], ['bl', 'block', 'Masukkan ke Blacklist'], ['dismiss', 'delete', 'Keluarkan dari Inbox']];
     $('oodTrapList').innerHTML = ts.map(item => {
       const {t, tot, ec} = item;
       const status = oodTrapStatus(item, 'dictionary'), bot = oodTrapStatus(item, 'bot');
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
-        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button> ${strength(ec, tot, tot, oodStatusOrder[OOD_UI.sort] ? 'ratio' : OOD_UI.sort)}</td><td>${tot}</td><td>${ec}</td><td class="ood-trap-ratio">${tot ? (ec / tot).toFixed(1) : '∞'}</td>
-        <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}">${bot}</td></tr>`;
-    }).join('') || '<tr><td colspan="7" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>';
+        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button> ${strength(ec, tot, tot, oodStatusOrder[OOD_UI.sort] ? 'ratio' : OOD_UI.sort)}</td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio">${tot ? (ec / tot).toFixed(1) : '∞'}</td>
+        <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}">${bot}</td>
+        ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group"><select class="num" aria-label="Tambah ${t} ke Grup" title="Tambah ke Grup" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Grup</option>${groupOptions}</select></td>
+        <td class="inbox-trap-extra inbox-trap-row-actions"><div>${rowActions.map(([act, icon, label]) => `<button type="button" class="${act}" data-tip="${label}" aria-label="${label}: ${t}" onclick="inboxTrapRowAction('${act}','${t}')"><span class="ms" aria-hidden="true">${icon}</span></button>`).join('')}</div></td>` : ''}</tr>`;
+    }).join('') || `<tr><td colspan="${OOD_UI.inbox ? 9 : 7}" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
   }
 }
 function oodResearchToggle(t, checked) {
@@ -5467,7 +5490,10 @@ function oodResearchToggle(t, checked) {
 function oodResearchActions() {
   const prefixes = OOD_UI.research.filter(([t]) => OOD_UI.researchSelected.has(t) && !solveCounts(t).same).map(([t]) => t);
   const copy = $('oodResearchCopy');
-  copy.disabled = $('oodResearchSave').disabled = !prefixes.length;
+  copy.disabled = !prefixes.length;
+  const save = $('oodResearchSave');
+  save.hidden = !!MS_INBOX_ID;
+  save.disabled = !prefixes.some(t => !Object.hasOwn(SOLVE_INVENTORY, t));
   copy.textContent = solveCopyLabel(prefixes, OOD_UI.researchCopy);
   return prefixes;
 }
@@ -5478,11 +5504,11 @@ async function oodCopyResearchToBot() {
     oodResearchActions();
   }
 }
-function oodStoreResearch() {
+function oodStoreResearch(all = false) {
   let added = 0;
   const ts = Date.now();
   for (const [t, initial] of OOD_UI.research) {
-    if (!OOD_UI.researchSelected.has(t) || Object.hasOwn(SOLVE_INVENTORY, t) || solveCounts(t).same) continue;
+    if (Object.hasOwn(SOLVE_INVENTORY, t) || (!all && (!OOD_UI.researchSelected.has(t) || solveCounts(t).same))) continue;
     SOLVE_INVENTORY[t] = { initial, ts };
     added++;
   }
