@@ -3307,6 +3307,27 @@ function showSettingPanel(id) {
   activeSetting = id;
   syncSettingsHeading(panel);
 }
+async function openChatbotSettings() {
+  showSettingPanel('chatbotModal');
+  const rows = [['claude','chatbotClaude'],['chatgpt','chatbotChatGPT']];
+  for (const [,id] of rows) { $(id).textContent = 'Memuat…'; $(id + 'Copy').disabled = true; }
+  try {
+    const response = await fetch('https://426800.vercel.app/api/mcp-resource?setup=1', { cache:'no-store' });
+    if (!response.ok) throw Error('Setup unavailable');
+    const { endpoint,clients } = await response.json();
+    $('chatbotEndpoint').textContent = endpoint;
+    for (const [platform,id] of rows) {
+      $(id).textContent = clients[platform] || 'Belum tersedia';
+      $(id + 'Copy').disabled = !clients[platform];
+    }
+  } catch {
+    for (const [,id] of rows) $(id).textContent = 'Gagal memuat';
+  }
+}
+async function copyChatbotSetup(id) {
+  try { await navigator.clipboard.writeText($(id).textContent); toast('Disalin'); }
+  catch { toast('Clipboard tidak tersedia. Pilih teks untuk menyalin.'); }
+}
 function toggleSettingsNav(open) {
   const button = $('settingsSelect');
   const expanded = open ?? (button.getAttribute('aria-expanded') !== 'true');
