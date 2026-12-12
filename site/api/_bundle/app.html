@@ -37,9 +37,14 @@
       <button class="mrow" onclick="RETSET=true;closeSettings();openNotes()"><span class="mi"><span class="ms">sticky_note_2</span></span>Catatan</button>
       <button class="mrow" onclick="closeSettings();openAd()"><span class="mi"><span class="ms">storage</span></span>Match</button>
       <button class="mrow" onclick="inboxOpen()"><span class="mi"><span class="ms">inbox</span></span>Inbox</button>
+      <button class="mrow" id="connectorQueueButton" type="button"><span class="mi"><span class="ms">schedule</span></span>Antrean Konektor<small id="connectorQueueCount"></small></button>
     </div></div>
   </div>
 </div>
+<dialog id="connectorQueueDialog" class="modal md" aria-labelledby="connectorQueueTitle">
+  <div class="mhead"><b class="mtitle" id="connectorQueueTitle">Antrean Konektor</b><button id="connectorQueueClose" type="button" class="sm sq" aria-label="Tutup"><span class="ms">close</span></button></div>
+  <div class="ms-save-body status" id="connectorQueueList"></div>
+</dialog>
 <div id="presetActionModal" class="scrim" style="display:none;z-index:35" onclick="if(event.target===this)closePresetAction()" onkeydown="if(event.key==='Escape'){event.stopPropagation();closePresetAction()}">
   <form class="modal sm" role="dialog" aria-modal="true" aria-labelledby="presetActionTitle" onsubmit="event.preventDefault();submitPresetAction()">
     <div class="mhead"><b class="mtitle" id="presetActionTitle">Preset</b><button type="button" class="sm sq" id="presetActionClose" onclick="closePresetAction()" aria-label="Tutup"><span class="ms">close</span></button></div>
