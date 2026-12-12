@@ -3646,3 +3646,45 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 
 #discordReview .bot-row-action{text-align:right;width:62px;white-space:nowrap;padding:0 4px}
 #discordReview .bot-row-action .sm{padding:4px;margin:0}
+
+#tip[popover]{margin:0;inset:auto;pointer-events:none}
+#discordReview{width:min(900px,calc(100vw - 24px));max-width:none}
+#discordReview #discordQueue{flex:0 0 84px;padding:0;justify-content:center}
+#discordReview .inbox-table{width:100%;min-width:0}
+#discordReview .discord-trap-table .discord-metric{width:68px;white-space:nowrap}
+#discordReview .discord-trap-table :is(.ood-trap-status,.inbox-group-col){width:80px;white-space:nowrap}
+#discordReview .discord-trap-table .ood-trap-ratio{width:76px}
+#discordReview .discord-trap-table .bot-row-action{width:72px}
+#discordReview .discord-trap-table .discord-row-group{width:100%;min-width:0;padding-inline:3px;border:0;border-radius:0;background-color:transparent;font-size:var(--fs-s);text-overflow:ellipsis}
+#discordGroupMenu #discordPreset{width:100%;min-width:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+:is(#discordReview,#ctModal) .bot-destination{grid-template-columns:repeat(2,minmax(0,1fr))}
+#discordReview .discord-status-filter label:has([value="valid"]),:is(#cekSum,#ctSum) .dbt:nth-last-child(3){color:var(--ok)}
+#discordReview .discord-status-filter label:has([value="invalid"]),:is(#cekSum,#ctSum) .dbt:nth-last-child(2){color:#ff6582}
+#discordReview .discord-status-filter label:has([value="unchecked"],[value="existing"]),:is(#cekSum,#ctSum) .dbt:last-child{color:var(--mute)}
+#discordReview .discord-status-filter label:has(input:checked){box-shadow:inset 0 -2px currentColor}
+:is(#discordReview,#ctModal,#cekModal) .bulk-action-row>button:disabled{color:var(--mute);opacity:.48!important}
+:is(#discordReview,#ctModal,#cekModal) .bulk-action-row>button:disabled>*{color:inherit}
+:is(#discordReview,#ctList,#cekList) .bot-row-action{padding:0;border-left:1px solid var(--line);text-align:center}
+:is(#discordReview,#ctList,#cekList) td.bot-row-action{height:1px}
+:is(#discordReview,#ctList,#cekList) .bot-row-action .sm{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:50%;height:100%;min-height:34px;padding:0;margin:0;border:0;border-radius:0}
+:is(#discordReview,#ctList,#cekList) .bot-row-action .sm:only-child{width:100%}
+:is(#discordReview,#ctList,#cekList) .bot-row-action .sm+.sm{border-left:1px solid var(--line)}
+:is(#discordReview,#ctList,#cekList) :is(.bot-row-action .valid,.bot-result-status.valid,.ood-trap-status.valid){color:var(--ok)}
+:is(#discordReview,#ctList,#cekList) :is(.bot-row-action .invalid,.bot-result-status.invalid,.ood-trap-status.invalid){color:#ff6582}
+#cekList th.bot-result-status{text-align:right}
+#cekList .discord-word-link{border:0;margin:0;padding:0;background:transparent;color:inherit;text-align:left;overflow-wrap:anywhere;font:inherit}
+#cekList .discord-word-detail>td{padding:0}
+#ctList .bot-result-table td{font-size:var(--fs-m)}
+#ctList .inbox-group-col{width:36px}
+:is(#ctIn,#cekIn){width:calc(100% - 24px);margin:10px 12px 8px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-s)}
+@media(max-width:700px){
+ #discordReview .discord-trap-table :is(.ood-trap-ratio,.ood-trap-trigger){display:none}
+ #discordReview .discord-trap-table .ood-trap-status{width:66px}
+ #discordReview .discord-trap-table .inbox-group-col{width:62px}
+ #discordTrapFilterOverlay:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #discordTrapFilterOverlay>label:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(max-width:570px){
+ #discordReview .discord-trap-table .ood-trap-status:nth-child(6),#ctList .ood-trap-status:nth-child(6){display:none}
+ #discordReview .discord-trap-table .discord-metric{width:60px}
+}

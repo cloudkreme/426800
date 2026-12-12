@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.7.9
+// @version      2.7.10
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/*
@@ -114,8 +114,8 @@
   function refreshMarkers() {
     const record = searches[activeSearch];
     for (const [side, marker, title] of [
-      ['new', previousNewest || record?.newest, 'Pesan terbaru terakhir dipindai'],
-      ['old', record?.oldest, 'Pesan terlama terakhir dipindai'],
+      ['new', previousNewest || record?.newest, 'Pesan terbaru yang sudah dipindai'],
+      ['old', record?.oldest, 'Pesan terlama yang sudah dipindai'],
     ]) {
       const button = document.getElementById('wh-tm-' + side);
       const preview = document.getElementById('wh-tm-' + side + '-preview');
@@ -123,7 +123,7 @@
 
       const body = marker ? markerBody(marker.text || '') : '';
       const author = marker?.author?.replace(/(?:\s*(?:Verified App|APP))+$/gi, '').trim() || '';
-      const key = JSON.stringify([marker?.id, body, author]);
+      const key = JSON.stringify([marker?.id,marker?.ts,body,author]);
       if (preview.dataset.content === key) continue;
       preview.dataset.content = key;
       const label = document.createElement('strong');
@@ -141,7 +141,10 @@
         if (/^Sisa kuota/i.test(line)) row.classList.add('wh-tm-embed-muted');
         embed.append(row);
       });
-      preview.replaceChildren(label, ...(author ? [name] : []), embed);
+      const time = document.createElement('time');
+      time.className = 'wh-tm-message-time';
+      if (marker?.ts) time.textContent = new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short'}).format(marker.ts);
+      preview.replaceChildren(label, ...(author ? [name] : []), ...(time.textContent ? [time] : []), embed);
     }
   }
 
@@ -340,7 +343,7 @@
     refreshMarkers();
     if (navigation && !navigation.fallback) advanceNavigation(panel);
     if (previousNewest && currentPage.some(row => row.id === previousNewest.id)) {
-      showToast('Pesan terbaru dari pemindaian sebelumnya ditemukan.');
+      showToast('Penanda pemindaian sebelumnya ditemukan.');
       previousNewest = null;
       refreshMarkers();
     }
@@ -422,19 +425,20 @@
       #wh-tm-box .wh-tm-icon{width:13px;flex:none;text-align:center;font-size:14px}
       #wh-tm-box .wh-tm-actions{border-bottom:0}
       #wh-tm-box .wh-tm-actions button{flex:1;min-width:0;white-space:nowrap;padding-inline:5px;font-size:12px}
-      #wh-tm-box #wh-tm-send{color:var(--wh-accent)}
+      #wh-tm-box #wh-tm-copy{color:var(--wh-accent)}
       #wh-tm-box .wh-tm-marker{display:flex;flex:0 0 36px;align-items:stretch}
       #wh-tm-box .wh-tm-actions > * + *{border-left:1px solid var(--wh-line)}
       #wh-tm-box .wh-tm-marker button{font-size:16px}
       #wh-tm-box .wh-tm-marker button:disabled{opacity:.35;cursor:default}
       #wh-tm-box .wh-tm-preview{display:none;position:absolute;inset:auto 0 calc(100% + 6px);padding:10px 12px;background:#101116;border:1px solid var(--wh-line);border-radius:6px;box-shadow:0 8px 24px #0008;white-space:pre-line;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
       #wh-tm-box .wh-tm-marker:is(:hover,:focus-within) .wh-tm-preview{display:block}
-      #wh-tm-box .wh-tm-preview>strong{display:block;font-size:11px;font-weight:500;color:var(--wh-mute);margin-bottom:8px}
-      #wh-tm-box .wh-tm-message-author{color:var(--wh-accent);font-size:12px;margin-bottom:4px}
+      #wh-tm-box .wh-tm-preview>strong{display:block;font-size:11px;font-weight:500;color:var(--wh-mute);padding-bottom:6px;border-bottom:1px solid var(--wh-line);margin-bottom:6px}
+      #wh-tm-box .wh-tm-message-author{color:var(--wh-accent);font-size:12px;margin-bottom:1px}
+      #wh-tm-box .wh-tm-message-time{display:block;color:var(--wh-mute);font-size:11px;margin-bottom:5px}
       #wh-tm-box .wh-tm-embed{background:#1b1d25;border:1px solid var(--wh-line);border-left:2px solid var(--wh-accent);border-radius:5px;padding:9px 10px;font-size:12px;line-height:1.4}
       #wh-tm-box .wh-tm-embed-section{border-top:1px solid var(--wh-line);margin-top:6px;padding-top:6px}
       #wh-tm-box .wh-tm-embed-muted{color:var(--wh-mute);font-size:11px}
-      #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute);white-space:normal;overflow-wrap:anywhere}
     `;
     document.head.appendChild(style);
     const stat = (label,id,value = '–') => `<span class="wh-tm-stat">${label}<b id="${id}">${value}</b></span>`;

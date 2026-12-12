@@ -1,6 +1,7 @@
 {
-  "version": "2.7.9",
+  "version": "2.7.10",
   "notes": [
+    "Pratinjau penanda menampilkan tanggal dan waktu di bawah nama pengirim. Tombol Salin untuk Aplikasi diberi aksen hijau.",
     "Pratinjau penanda Discord menampilkan isi embed bot. Tombol terbaru dan terlama tetap terpisah saat menunjuk pesan yang sama.",
     "Angka Sinkron Discord dipudarkan. Penanda pesan bisa memakai ID dari isi hasil pencarian saat tautan pesan tidak ditampilkan.",
     "Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid. Panah pesan terlama berada di kanan Salin untuk Aplikasi.",

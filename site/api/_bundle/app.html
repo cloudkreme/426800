@@ -300,13 +300,13 @@
     <div id="ctDone" class="bot-summary"></div>
     <div id="ctList" class="bot-results"></div>
     <div class="bulk-action-row"><button type="button" id="ctStats" onclick="ctApply('stats')" disabled><span class="ms" aria-hidden="true">analytics</span><span>Catat Statistik</span></button><button type="button" id="ctValid" class="bt-seen" onclick="ctApply('seen')" disabled><span class="ms" aria-hidden="true">check</span><span>Validasi</span></button><button type="button" id="ctBlacklist" class="bulk-danger" onclick="ctApply('bl')" disabled><span class="ms" aria-hidden="true">block</span><span>Blacklist</span></button></div>
-    <div class="bulk-action-row bot-destination"><select class="num" id="ctPreset" aria-label="Preset" onchange="ctChoosePreset(this.value)"></select><select class="num" id="ctGroup" aria-label="Grup" onchange="CT.group=this.value;ctRender()"></select><button type="button" id="ctGroupAdd" onclick="ctApply('group')" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah ke Grup</span></button></div>
+    <div class="bulk-action-row bot-destination"><select class="num" id="ctGroup" aria-label="Grup" onchange="ctChooseDestination(this.value)"></select><button type="button" id="ctGroupAdd" onclick="ctApply('group')" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah ke Grup</span></button></div>
   </div>
 </div>
 <div id="cekModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)cekClose()">
   <div class="modal lg bot-modal">
     <div class="mhead"><b class="mtitle ic"><span class="ms">fact_check</span> Hasil Cek Bot</b><button class="sm sq" onclick="cekClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="status bot-hint">Kata valid yang belum ada akan ditambahkan ke kamus.</div>
+    <div class="status bot-hint">Pilih kata untuk ditambah atau dihapus dari kamus.</div>
     <textarea id="cekIn" rows="3" placeholder="Tempel balasan bot “CEK KATA”…" autocomplete="off" spellcheck="false" oninput="cekParseInput()"></textarea>
     <div id="cekSum" class="bot-summary"></div>
     <div id="cekDone" class="bot-summary"></div>
