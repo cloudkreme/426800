@@ -13,17 +13,16 @@ const tools = [
 
 module.exports = async function handler(req,res) {
   res.setHeader('Cache-Control','no-store, private');
-  const endpoint = process.env.WH_CHATBOT_MCP_URL;
+  const endpoint = process.env.WH_CHATBOT_MCP_URL || 'https://426800.vercel.app/api/mcp';
   const clients = (process.env.WH_CHATBOT_OAUTH_CLIENTS || '').split(',').filter(Boolean);
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!endpoint || !clients.length || !key) return res.status(503).json({error:'Chatbot connector has not been configured.'});
   if (req.method !== 'POST') return res.status(405).end();
   const challenge = () => {
     res.setHeader('WWW-Authenticate','Bearer resource_metadata="' + new URL('/api/mcp-resource',endpoint) + '"');
     return res.status(401).json({error:'Connect your 426800 account first.'});
   };
   const token = /^Bearer ([A-Za-z0-9._-]+)$/.exec(req.headers.authorization || '')?.[1];
-  if (!token || token.length > 8192) return challenge();
+  if (!token || token.length > 8192 || !clients.length || !key) return challenge();
   try {
     const claims = JSON.parse(Buffer.from(token.split('.')[1] || '','base64url').toString());
     if (claims.iss !== issuer || !clients.includes(claims.client_id) ||

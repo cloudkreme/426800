@@ -1,8 +1,7 @@
 'use strict';
 module.exports = function (req,res) {
-  const endpoint = process.env.WH_CHATBOT_MCP_URL;
+  const endpoint = process.env.WH_CHATBOT_MCP_URL || 'https://426800.vercel.app/api/mcp';
   res.setHeader('Cache-Control','no-store');
-  if (!endpoint) return res.status(503).json({error:'Chatbot connector has not been configured.'});
   if (req.method !== 'GET') return res.status(405).end();
   if (req.query?.consent === '1') {
     const clients = (process.env.WH_CHATBOT_OAUTH_CLIENTS || '').split(',').filter(Boolean);
