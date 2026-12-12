@@ -127,6 +127,7 @@ window.addEventListener('wh-discord-stats', () => {
   syncCaches();
   renderGroups();
   search();
+  if ($('researchList')) researchRender();
 });
 // ---- solve yang MASIH TERSISA: kata yang sudah terpakai di match mengurangi jumlah solve sebuah prefix.
 // Kalau semua solve sebuah prefix habis, prefix itu jadi trap (lawan tidak bisa menjawab).
@@ -4774,21 +4775,93 @@ function oodMatchTraps() {
 }
 function trapPending() { return oodMatchTraps(); }
 const SOLVE_INVENTORY = lsGet('wh_solve_inventory_v1', {}) || {};
+const SOLVE_INBOX_UI = { selected: new Set(), count: '', different: false, copy: 0 };
+function solveCounts(t) {
+  const local = localStartCount(t), bot = botCount(t, 'sol');
+  return { local, bot, same: bot !== undefined && bot === local, different: bot !== undefined && bot !== local };
+}
+function solveCopyLabel(prefixes, index) {
+  return prefixes.length > 1 ? `Salin ke Bot (${index % prefixes.length + 1}/${prefixes.length})` : 'Salin ke Bot';
+}
+async function copySolveToBot(prefixes, index) {
+  if (!prefixes.length) return false;
+  const command = 'sk kata ' + prefixes[index % prefixes.length];
+  try {
+    await navigator.clipboard.writeText(command);
+    toast('Disalin: ' + command);
+    return true;
+  } catch (_) {
+    toast('Clipboard tidak bisa ditulis.');
+    return false;
+  }
+}
 function matchResearch() {
   const found = new Map();
   for (const entry of AD.log || []) {
     const t = clean(entry.t || '');
     if (t && !found.has(t)) found.set(t, entry.initialSolve ?? startCount(t));
   }
-  return [...found].filter(([, count]) => count <= 2);
+  return [...found].filter(([t, count]) => count <= 2 && !solveCounts(t).same);
+}
+function researchRows() {
+  return Object.entries(SOLVE_INVENTORY)
+    .filter(([t]) => /^[a-z]{1,7}$/.test(t))
+    .map(([t, item]) => ({ t, ...item, ...solveCounts(t) }))
+    .filter(row => (!SOLVE_INBOX_UI.count || row.local === Number(SOLVE_INBOX_UI.count)) &&
+      (!SOLVE_INBOX_UI.different || row.different))
+    .sort((a, b) => b.ts - a.ts || a.t.localeCompare(b.t));
 }
 function researchRender() {
   $('inboxModal').querySelector('[data-inbox="solve"] small').textContent = Object.keys(SOLVE_INVENTORY).length || '';
-  $('researchList').innerHTML = Object.entries(SOLVE_INVENTORY).sort((a, b) => b[1].ts - a[1].ts).map(([t, item]) =>
-    `<div class="inbox-research-row"><div><b>${esc(t)}</b><small>Awal ${item.initial} · Sekarang ${startCount(t)} solve</small></div><button type="button" onclick="researchFind('${t}')">Cari Solve</button><button type="button" class="sm sq" aria-label="Hapus dari inventory" onclick="researchRemove('${t}')"><span class="ms">close</span></button></div>`
-  ).join('') || inboxEmpty('Belum ada awalan untuk ditinjau.');
+  const rows = researchRows();
+  $('researchList').innerHTML = rows.length ? `<table class="inbox-table solve-inbox-table"><thead><tr>
+    <th class="sel"><input type="checkbox" id="researchAll" oninput="researchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat"></th>
+    <th>Awalan</th><th>Kamus</th><th>Bot</th><th colspan="2" class="inbox-actions-heading">Aksi</th>
+    </tr></thead><tbody>${rows.map(({t, initial, local, bot, different}) => `<tr>
+    <td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${SOLVE_INBOX_UI.selected.has(t) ? 'checked' : ''} onchange="researchToggle('${t}',this.checked)"></td>
+    <td><strong>${t}</strong><small>Awal ${esc(String(initial))} solve</small></td><td>${local}</td>
+    <td>${bot ?? '–'}${different ? ' <span class="ms solve-mismatch" title="Jumlah solve berbeda" aria-label="Jumlah solve berbeda">flag</span>' : ''}</td>
+    <td class="inbox-cell-action"><button type="button" onclick="researchFind('${t}')">Cari Solve</button></td>
+    <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${t} dari Inbox" onclick="researchRemove('${t}')"><span class="ms">close</span></button></td>
+    </tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada awalan yang cocok.');
+  researchUpdateActions(rows);
 }
-function researchRemove(t) { delete SOLVE_INVENTORY[t]; lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY); researchRender(); }
+function researchUpdateActions(rows = researchRows()) {
+  const selected = rows.filter(({t}) => SOLVE_INBOX_UI.selected.has(t)).map(({t}) => t);
+  const all = $('researchAll');
+  if (all) {
+    all.checked = rows.length > 0 && selected.length === rows.length;
+    all.indeterminate = selected.length > 0 && selected.length !== rows.length;
+  }
+  $('researchCopy').disabled = !selected.length;
+  $('researchCopy').textContent = solveCopyLabel(selected, SOLVE_INBOX_UI.copy);
+  return selected;
+}
+function researchToggle(t, checked) {
+  if (checked) SOLVE_INBOX_UI.selected.add(t); else SOLVE_INBOX_UI.selected.delete(t);
+  SOLVE_INBOX_UI.copy = 0;
+  researchUpdateActions();
+}
+function researchToggleAll(checked) {
+  for (const { t } of researchRows()) {
+    if (checked) SOLVE_INBOX_UI.selected.add(t); else SOLVE_INBOX_UI.selected.delete(t);
+  }
+  SOLVE_INBOX_UI.copy = 0;
+  researchRender();
+  $('researchAll')?.focus();
+}
+function researchFilter() {
+  SOLVE_INBOX_UI.count = $('researchCount').value;
+  SOLVE_INBOX_UI.different = $('researchDifferent').checked;
+  SOLVE_INBOX_UI.copy = 0;
+  researchRender();
+}
+async function researchCopyToBot() {
+  if (!(await copySolveToBot(researchUpdateActions(), SOLVE_INBOX_UI.copy))) return;
+  SOLVE_INBOX_UI.copy++;
+  if ($('researchCopy')) researchUpdateActions();
+}
+function researchRemove(t) { delete SOLVE_INVENTORY[t]; SOLVE_INBOX_UI.selected.delete(t); SOLVE_INBOX_UI.copy = 0; lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY); researchRender(); }
 function researchFind(t) { inboxClose(false); setView('search'); setMode('start'); $('a').value = t; search(); }
 const DISCORD_INBOX_KEY = 'wh_discord_inbox_v1';
 const DISCORD_CLIPBOARD_PREFIX = /^426800 DISCORD\r?\n/;
@@ -5083,7 +5156,13 @@ function inboxOpen(tab = 'words') {
   body.replaceChildren();
   if (tab === 'match') msInboxRender(body);
   if (tab === 'solve') {
-    body.innerHTML = '<div id="researchList"></div>';
+    body.innerHTML = `<div class="solve-inbox-filters">
+      <label>Jumlah Solve di Kamus <select id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
+      <label><input type="checkbox" id="researchDifferent" onchange="researchFilter()"> Berbeda dari Bot</label>
+      </div><div id="researchList"></div>
+      <div class="bulk-action-row"><button type="button" id="researchCopy" onclick="researchCopyToBot()">Salin ke Bot</button></div>`;
+    $('researchCount').value = SOLVE_INBOX_UI.count;
+    $('researchDifferent').checked = SOLVE_INBOX_UI.different;
     researchRender();
   }
   if (tab === 'words') {
@@ -5143,9 +5222,9 @@ function inboxSave() {
 let OOD_UI;
 function oodPrepare(words = [], traps = [], research = []) {
   const cur = activePreset(GM);
-  OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0, tcp: 0,
+  OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0, tcp: 0, researchCopy: 0,
     traps: traps.slice(), tsel: new Set(), pre: cur?.id || PRE[GM].active, grp: '',
-    filters: { lengths: new Set() }, sort: 'ratio', actions: new Map(), addWords: new Set(), research, researchSelected: new Set(research.filter(([t]) => !Object.hasOwn(SOLVE_INVENTORY, t)).map(([t]) => t)), mode: GM };
+    filters: { lengths: new Set() }, sort: 'ratio', actions: new Map(), addWords: new Set(), research, researchSelected: new Set(research.filter(([t]) => !Object.hasOwn(SOLVE_INVENTORY, t) && !solveCounts(t).same).map(([t]) => t)), mode: GM };
   $('oodWordSection').open = !!words.length;
   $('oodTrapSection').open = !words.length && !!traps.length;
   $('oodResearchSection').open = !words.length && !traps.length && !!research.length;
@@ -5250,7 +5329,7 @@ function oodRender() {
     const saved = Object.hasOwn(SOLVE_INVENTORY, t);
     return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${esc(t)}" ${saved ? 'checked disabled' : OOD_UI.researchSelected.has(t) ? 'checked' : ''} onchange="oodResearchToggle('${esc(t)}',this.checked)"></td><td>${esc(t)}${saved ? ' <small class="status">Di Inbox</small>' : ''}</td><td>${count}</td></tr>`;
   }).join('');
-  $('oodResearchSave').disabled = !OOD_UI.researchSelected.size;
+  oodResearchActions();
   $('oodWordTitle').textContent = 'Kata Baru (' + ws.length + ')';
   $('oodTrapTitle').textContent = 'Trap Baru (' + ts.length + ')';
   if (!ws.length) {
@@ -5308,13 +5387,28 @@ function oodRender() {
 }
 function oodResearchToggle(t, checked) {
   if (checked) OOD_UI.researchSelected.add(t); else OOD_UI.researchSelected.delete(t);
-  $('oodResearchSave').disabled = !OOD_UI.researchSelected.size;
+  OOD_UI.researchCopy = 0;
+  oodResearchActions();
+}
+function oodResearchActions() {
+  const prefixes = OOD_UI.research.filter(([t]) => OOD_UI.researchSelected.has(t) && !solveCounts(t).same).map(([t]) => t);
+  const copy = $('oodResearchCopy');
+  copy.disabled = $('oodResearchSave').disabled = !prefixes.length;
+  copy.textContent = solveCopyLabel(prefixes, OOD_UI.researchCopy);
+  return prefixes;
+}
+async function oodCopyResearchToBot() {
+  const review = OOD_UI;
+  if (await copySolveToBot(oodResearchActions(), review.researchCopy) && review === OOD_UI) {
+    review.researchCopy++;
+    oodResearchActions();
+  }
 }
 function oodStoreResearch() {
   let added = 0;
   const ts = Date.now();
   for (const [t, initial] of OOD_UI.research) {
-    if (!OOD_UI.researchSelected.has(t) || Object.hasOwn(SOLVE_INVENTORY, t)) continue;
+    if (!OOD_UI.researchSelected.has(t) || Object.hasOwn(SOLVE_INVENTORY, t) || solveCounts(t).same) continue;
     SOLVE_INVENTORY[t] = { initial, ts };
     added++;
   }

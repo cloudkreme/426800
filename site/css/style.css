@@ -3170,3 +3170,10 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .setting-file-table>.kbsrc>.source-move:first-of-type{margin-left:auto}
 .setting-file-table>.kbsrc>.source-menu{margin-left:0}
 @container (max-width:360px){.situation-solve.wide-solve{justify-content:center}.situation-solve.wide-solve .situation-solve-label{display:none}}
+
+.solve-inbox-filters{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.solve-inbox-filters label:first-child{display:grid;gap:4px;color:var(--mute)}
+.solve-inbox-filters label:last-child{display:flex;align-items:center;gap:6px;min-height:32px}
+.solve-inbox-table :is(th,td):is(:nth-child(3),:nth-child(4)){text-align:right;white-space:nowrap}
+.solve-inbox-table .sel{width:36px;padding:0;text-align:center}
+.solve-inbox-table .solve-mismatch{color:#fbbf24;font-size:inherit;vertical-align:middle}
