@@ -299,7 +299,8 @@
     <div id="ctSum" class="bot-summary"></div>
     <div id="ctDone" class="bot-summary"></div>
     <div id="ctList" class="bot-results"></div>
-    <div class="bulk-action-row"><button type="button" onclick="ctAll(true)">Pilih Semua</button><button type="button" onclick="ctAll(false)">Kosongkan</button><button type="button" class="bt-seen" id="ctAddBtn" onclick="ctAdd()" disabled>Tambah</button></div>
+    <div class="bulk-action-row"><button type="button" id="ctStats" onclick="ctApply('stats')" disabled><span class="ms" aria-hidden="true">analytics</span><span>Catat Solve &amp; Trigger</span></button><button type="button" id="ctValid" onclick="ctApply('seen')" disabled><span class="ms" aria-hidden="true">check</span><span>Validasi</span></button><button type="button" id="ctBlacklist" onclick="ctApply('bl')" disabled><span class="ms" aria-hidden="true">block</span><span>Blacklist</span></button></div>
+    <div class="bulk-action-row"><select class="num" id="ctPreset" aria-label="Preset" onchange="ctChoosePreset(this.value)"></select><select class="num" id="ctGroup" aria-label="Grup" onchange="CT.group=this.value;ctRender()"></select><button type="button" id="ctGroupAdd" onclick="ctApply('group')" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah ke Grup</span></button></div>
   </div>
 </div>
 <div id="cekModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)cekClose()">
@@ -310,7 +311,7 @@
     <div id="cekSum" class="bot-summary"></div>
     <div id="cekDone" class="bot-summary"></div>
     <div id="cekList" class="bot-results"></div>
-    <div class="bulk-action-row"><button type="button" onclick="cekAll(true)">Pilih Semua</button><button type="button" onclick="cekAll(false)">Kosongkan</button><button type="button" class="bt-seen" id="cekAddBtn" onclick="cekAdd()" disabled>Tambah</button></div>
+    <div class="bulk-action-row"><button type="button" id="cekAddBtn" onclick="cekAdd()" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah</span></button></div>
   </div>
 </div>
 <div id="dictModal" class="scrim" style="display:none;z-index:30" onclick="if(event.target===this)closeDict()">
@@ -482,52 +483,32 @@
   </div>
 </div>
 <dialog id="discordReview" class="modal lg" aria-labelledby="discordReviewTitle">
-  <div class="mhead"><b class="mtitle" id="discordReviewTitle">Tinjau Hasil Discord</b><button type="button" class="sm sq" onclick="document.getElementById('discordReview').close()" aria-label="Tutup"><span class="ms">close</span></button></div>
+  <div class="mhead"><b class="mtitle" id="discordReviewTitle">Tinjau Hasil Discord</b><button type="button" id="discordQueue" class="sm" onclick="discordQueueSelected()" disabled><span class="ms" aria-hidden="true">inbox</span><span>Inbox</span></button><button type="button" class="sm sq" onclick="document.getElementById('discordReview').close()" aria-label="Tutup"><span class="ms">close</span></button></div>
   <div class="ms-save-body">
-    <details class="oodSection" id="discordWordSection" name="discord-review"><summary id="discordWordTitle">Kata</summary>
+    <details class="oodSection" id="discordWordSection" name="discord-review"><summary id="discordWordTitle"><span class="ood-summary-label">Kata</span><span class="ms ch" aria-hidden="true">expand_more</span></summary>
       <div class="discord-review-pane">
         <form id="discordWordFilter" class="discord-filter" onsubmit="event.preventDefault()" oninput="discordFilterChanged('words')">
-          <fieldset class="discord-status-filter" aria-label="Filter status">
-            <label><input type="radio" name="status" value="" checked>Semua</label>
-            <label><input type="radio" name="status" value="valid">Valid</label>
-            <label><input type="radio" name="status" value="invalid">Tidak Valid</label>
-            <label><input type="radio" name="status" value="existing">Sudah Ada</label>
-          </fieldset>
-          <div class="discord-filter-summary"><span id="discordWordCount" aria-live="polite"></span><button type="button" class="sm" onclick="discordResetFilter('words')">Reset Filter</button></div>
+          <fieldset class="mspr-tabs discord-status-filter" aria-label="Status hasil"><label class="dbt"><input type="radio" name="status" value="" checked>Semua</label><label class="dbt"><input type="radio" name="status" value="valid">Valid</label><label class="dbt"><input type="radio" name="status" value="invalid">Invalid</label><label class="dbt"><input type="radio" name="status" value="existing">Sesuai Kamus</label></fieldset>
         </form>
         <div id="discordWordList"></div>
-        <nav class="discord-pager" id="discordWordPager" aria-label="Halaman hasil" hidden></nav>
-        <div class="bulk-action-row"><button type="button" onclick="discordApplyWords(false)">Hapus Kata Tidak Valid</button><button type="button" class="bt-seen" onclick="discordApplyWords(true)">Tambah Kata Valid</button></div>
+        <div class="bulk-action-row"><button type="button" id="discordRemoveWords" class="bulk-danger" onclick="discordApplyWords(false)" disabled><span class="ms" aria-hidden="true">delete</span><span>Hapus</span></button><button type="button" id="discordAddWords" class="bt-seen" onclick="discordApplyWords(true)" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah</span></button></div>
       </div>
     </details>
-    <details class="oodSection" id="discordTrapSection" name="discord-review"><summary id="discordTrapTitle">Trap</summary>
+    <details class="oodSection" id="discordTrapSection" name="discord-review"><summary id="discordTrapTitle"><span class="ood-summary-label">Trap</span><span class="ms ch" aria-hidden="true">expand_more</span></summary>
       <div class="discord-review-pane">
         <form id="discordTrapFilter" class="discord-filter" onsubmit="event.preventDefault()" oninput="discordFilterChanged('traps')">
-          <fieldset class="discord-status-filter" aria-label="Filter status">
-            <label><input type="radio" name="status" value="" checked>Semua</label>
-            <label><input type="radio" name="status" value="valid">Valid</label>
-            <label><input type="radio" name="status" value="invalid">Tidak Valid</label>
-            <label><input type="radio" name="status" value="unchecked">Belum Dicek</label>
-            <label><input type="radio" name="status" value="existing">Sudah Ada</label>
-          </fieldset>
-          <div class="discord-filter-numbers">
-            <label>Huruf<input name="length" type="number" min="1" max="7" step="1" placeholder="Semua"></label>
-            <fieldset><legend>Solve</legend><input name="solveMin" type="number" min="0" step="1" placeholder="Min" aria-label="Solve minimum"><input name="solveMax" type="number" min="0" step="1" placeholder="Maks" aria-label="Solve maksimum"></fieldset>
-            <fieldset><legend>Trigger</legend><input name="triggerMin" type="number" min="0" step="1" placeholder="Min" aria-label="Trigger minimum"><input name="triggerMax" type="number" min="0" step="1" placeholder="Maks" aria-label="Trigger maksimum"></fieldset>
-          </div>
-          <div class="discord-filter-summary"><span id="discordTrapCount" aria-live="polite"></span><button type="button" class="sm" onclick="discordResetFilter('traps')">Reset Filter</button></div>
+          <fieldset class="mspr-tabs discord-status-filter" aria-label="Status hasil"><label class="dbt"><input type="radio" name="status" value="" checked>Semua</label><label class="dbt"><input type="radio" name="status" value="valid">Valid</label><label class="dbt"><input type="radio" name="status" value="invalid">Invalid</label><label class="dbt"><input type="radio" name="status" value="unchecked">Unchecked</label><label class="dbt"><input type="radio" name="status" value="existing">Sesuai Kamus</label></fieldset>
+          <div id="discordTrapRanges"></div>
         </form>
         <div id="discordTrapList"></div>
-        <nav class="discord-pager" id="discordTrapPager" aria-label="Halaman hasil" hidden></nav>
-        <div class="bulk-action-row"><button type="button" onclick="discordApplyTraps('stats')">Catat Solve &amp; Trigger</button><button type="button" class="bt-seen" onclick="discordApplyTraps('seen')">Valid</button><button type="button" class="bulk-danger" onclick="discordApplyTraps('bl')">Blacklist</button></div>
-        <div class="bulk-action-row"><button id="discordGroup" type="button" popovertarget="discordGroupMenu" aria-label="Grup tujuan"><span>Pilih Grup</span><span class="ms" aria-hidden="true">expand_more</span></button><button type="button" class="bt-seen" onclick="discordApplyTraps('group')">Tambah ke Grup</button></div>
+        <div class="bulk-action-row"><button type="button" id="discordStats" onclick="discordApplyTraps('stats')" disabled><span class="ms" aria-hidden="true">analytics</span><span>Catat Solve &amp; Trigger</span></button><button type="button" id="discordValidate" class="bt-seen" onclick="discordApplyTraps('seen')" disabled><span class="ms" aria-hidden="true">check</span><span>Validasi</span></button><button type="button" id="discordBlacklist" class="bulk-danger" onclick="discordApplyTraps('bl')" disabled><span class="ms" aria-hidden="true">block</span><span>Blacklist</span></button></div>
+        <div class="bulk-action-row"><select id="discordPreset" class="num" aria-label="Preset" onchange="discordChoosePreset(this.value)"></select><button id="discordGroup" type="button" popovertarget="discordGroupMenu" aria-label="Grup tujuan"><span>Pilih Grup</span><span class="ms" aria-hidden="true">expand_more</span></button><button type="button" id="discordAddTrapGroup" class="bt-seen" onclick="discordApplyTraps('group')" disabled>Tambah ke Grup</button></div>
         <div id="discordGroupMenu" class="ctx divided" popover ontoggle="discordGroupPosition()" aria-label="Grup tujuan"></div>
       </div>
     </details>
     <div id="discordReviewEmpty" class="inbox-empty status" hidden>Tidak ada hasil baru untuk ditinjau.</div>
   </div>
   <div id="discordReviewStatus" class="status" role="status"></div>
-  <div class="bulk-action-row"><button type="button" id="discordQueue" onclick="discordQueueSelected()"><span class="ms">inbox</span> Masukkan ke Inbox</button></div>
 </dialog>
 <div id="inboxModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)inboxClose()">
   <div class="modal md" data-hdr="1">

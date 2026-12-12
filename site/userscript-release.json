@@ -1,6 +1,7 @@
 {
-  "version": "2.7.7",
+  "version": "2.7.8",
   "notes": [
+    "Angka Sinkron Discord dipudarkan. Penanda pesan bisa memakai ID dari isi hasil pencarian saat tautan pesan tidak ditampilkan.",
     "Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid. Panah pesan terlama berada di kanan Salin untuk Aplikasi.",
     "Sinkron Discord menyimpan penanda pesan terbaru dan terlama per pencarian. Arahkan kursor ke panah untuk melihat pesan, atau klik untuk mencari halamannya."
   ]

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.7.7
+// @version      2.7.8
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/*
@@ -70,8 +70,8 @@
   const staged = new Map();
 
   function searchKey() {
-    const editor = document.querySelector('[class*="searchBar_"] [contenteditable="true"], [class*="searchBar_"] input');
-    const query = (editor?.value ?? editor?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const editor = document.querySelector('[class*="searchBar_"][contenteditable="true"], [class*="searchBar_"] [contenteditable="true"], [class*="searchBar_"] input, [role="search"] [contenteditable="true"], [role="search"] input');
+    const query = (editor?.value || editor?.textContent || new URLSearchParams(location.search).get('query') || '').replace(/\s+/g, ' ').trim();
     const scope = location.pathname.match(/^\/channels\/(@me\/\d+|\d+)/)?.[1];
     const sort = document.querySelector('[class*="searchHeader_"] [aria-selected="true"]')?.textContent?.trim() || '';
     return scope && query ? JSON.stringify([scope, query, sort]) : '';
@@ -80,16 +80,20 @@
   function messageRecord(el) {
     const link = [...el.querySelectorAll('a[href*="/channels/"]')].find(a =>
       /^\/channels\/(?:@me|\d+)\/\d+\/\d+$/.test(a.pathname));
-    const node = el.matches('[id^="chat-messages-"]') ? el : el.querySelector('[id^="chat-messages-"]');
-    const ids = node?.id.match(/^chat-messages-(?:(\d+)-)?(\d+)$/);
-    const channel = ids?.[1] || node?.closest('[data-channel-id]')?.dataset.channelId;
+    const selector = '[id^="chat-messages-"], [data-list-item-id*="chat-messages-"]';
+    const node = el.matches(selector) ? el : el.querySelector(selector);
+    const ids = (node?.dataset.listItemId || node?.id)?.match(/chat-messages-(?:(\d+)-)?(\d+)$/);
+    const content = el.querySelector('[id^="message-content-"], [id^="message-accessories-"], [id^="message-timestamp-"]');
+    const id = ids?.[2] || content?.id.match(/-(\d+)$/)?.[1] || link?.pathname.split('/').pop();
+    if (!id) return null;
     const scope = location.pathname.split('/')[2];
-    const path = ids && channel && scope ? `/channels/${scope}/${channel}/${ids[2]}` : link?.pathname;
-    if (!path) return null;
-    const id = path.split('/').pop();
+    const channel = ids?.[1] || el.closest('[data-channel-id]')?.dataset.channelId ||
+      el.querySelector('[data-channel-id]')?.dataset.channelId || (scope === '@me' ? location.pathname.split('/')[3] : '');
+    const path = channel ? '/channels/' + scope + '/' + channel + '/' + id :
+      link?.pathname.endsWith('/' + id) ? link.pathname : '';
     const ts = getMessageTimestamp(el) || Number((BigInt(id) >> 22n) + 1420070400000n);
     const author = el.querySelector('[id^="message-username-"], [class*="username_"]')?.textContent?.trim() || '';
-    return { id, ts, url: 'https://discord.com' + path, author };
+    return { id, ts, url: path ? 'https://discord.com' + path : '', author };
   }
 
   function rememberDelivered(entries) {
@@ -394,7 +398,7 @@
       #wh-tm-box .wh-tm-summary tbody+tbody tr:first-child>*{border-top:1px solid var(--wh-line)}
       #wh-tm-box .wh-tm-summary td+td{border-left:1px solid var(--wh-line)}
       #wh-tm-box .wh-tm-stat{display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;font-size:11px;line-height:18px}
-      #wh-tm-box .wh-tm-stat b{font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+      #wh-tm-box .wh-tm-stat b{font-weight:400;color:var(--wh-mute);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
       #wh-tm-box .wh-tm-icon{width:13px;flex:none;text-align:center;font-size:14px}
       #wh-tm-box .wh-tm-actions{border-bottom:0}
       #wh-tm-box .wh-tm-actions button{flex:1;min-width:0;white-space:nowrap;padding-inline:5px;font-size:12px}
@@ -411,7 +415,7 @@
     document.head.appendChild(style);
     const stat = (label,id,value = '–') => `<span class="wh-tm-stat">${label}<b id="${id}">${value}</b></span>`;
     const result = (kind,row,id) => `<td>${stat(row === 'valid' ? 'Valid' : 'Invalid','wh-tm-' + id,0)}</td>` +
-      (kind === 'word' ? `<td colspan="3">${stat('Ada di Kamus','wh-tm-word-' + row)}</td>` :
+      (kind === 'word' ? `<td colspan="3">${stat('Sesuai Kamus','wh-tm-word-' + row)}</td>` :
         dictionaryStatuses.map(([status,icon,title]) => `<td>${stat(`<span class="wh-tm-icon" title="${title}" aria-label="${title}" role="img">${icon}</span>`,'wh-tm-trap-' + row + '-' + status)}</td>`).join(''));
     box.innerHTML = `
       <header><b>Sinkron Discord</b><button type="button" id="wh-tm-reset">Reset</button><button type="button" id="wh-tm-collapse" aria-label="Tutup ringkasan">×</button></header>
@@ -457,7 +461,8 @@
           (side === 'new' ? previousNewest || record?.newest : record?.oldest);
         if (!marker) return;
         if (navigation?.fallback && navigation.marker.id === marker.id) {
-          window.open(marker.url, '_blank', 'noopener,noreferrer');
+          if (marker.url) window.open(marker.url, '_blank', 'noopener,noreferrer');
+          else showToast('Discord tidak menampilkan tautan untuk pesan ini.');
           navigation = null;
           return;
         }

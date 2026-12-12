@@ -5261,9 +5261,10 @@ const DISCORD_INBOX_KEY = 'wh_discord_inbox_v1';
 const DISCORD_CLIPBOARD_PREFIX = /^426800 DISCORD\r?\n/;
 const discordReview = { words:new Map(), traps:new Map(), group:'' };
 const discordReviewSections = { words:'discordWord', traps:'discordTrap' };
-const discordReviewViews = { words:{ page:0, rows:[], count:0 }, traps:{ page:0, rows:[], count:0 } };
-const discordReviewPageSize = 100;
-const discordResultLabels = { valid:'Valid', invalid:'Tidak Valid', unchecked:'Belum Dicek', existing:'Sudah Ada' };
+const discordReviewChunk = 100;
+const discordReviewViews = { words:{ shown:discordReviewChunk, sort:{key:'category',dir:1}, rows:[], count:0 }, traps:{ shown:discordReviewChunk, sort:{key:'category',dir:1}, rows:[], count:0 } };
+let discordOpenWord = '';
+const discordResultLabels = { valid:'Valid', invalid:'Invalid', unchecked:'Unchecked', existing:'Sesuai Kamus' };
 function reviewDiscordPayload(text) {
   if (typeof text !== 'string' || !DISCORD_CLIPBOARD_PREFIX.test(text)) return null;
   if (text.length > 2_000_000) throw new Error('Hasil Discord terlalu besar.');
@@ -5280,9 +5281,14 @@ function reviewDiscordPayload(text) {
     discordReview.words.clear();
     discordReview.traps.clear();
     discordReview.group = '';
+    discordReview.preset = activePreset(GM)?.id || '';
+    discordOpenWord = '';
+    discordRenderRanges();
+    const filterButton = $('discordTrapFilterOverlay').previousElementSibling;
+    if (filterButton.getAttribute('aria-expanded') === 'true') toggleInboxFilter(filterButton);
     for (const [kind, section] of Object.entries(discordReviewSections)) {
       $(section + 'Filter').reset();
-      discordReviewViews[kind].page = 0;
+      discordReviewViews[kind].shown = discordReviewChunk;
     }
     discordReviewStatus('');
   }
@@ -5342,12 +5348,16 @@ function discordResultStatus(kind, key, row, grouped) {
     row.ok === false ? BL.has(key) : !BL.has(key) && (VALIDM.has(key) || grouped.has(key));
   return existing ? 'existing' : row.ok === true ? 'valid' : row.ok === false ? 'invalid' : 'unchecked';
 }
-function discordResetFilter(kind) {
-  $(discordReviewSections[kind] + 'Filter').reset();
-  discordFilterChanged(kind);
+function discordRenderRanges() {
+  const container = $('discordTrapRanges');
+  if (container.firstElementChild) return;
+  const lengths = Array.from({ length:7 }, (_, i) => '<option>' + (i + 1) + '</option>').join('');
+  const range = (key, label) => trapRangeMarkup(key, label, name => 'name="' + name + '"');
+  container.innerHTML = inboxFilterMarkup('discordTrap', '<label>Jumlah Huruf<select name="length" class="num"><option value="">Semua</option>' +
+    lengths + '</select></label>' + range('solve', 'Solve') + range('trigger', 'Trigger'));
 }
 function discordFilterChanged(kind) {
-  discordReviewViews[kind].page = 0;
+  discordReviewViews[kind].shown = discordReviewChunk;
   discordRenderSection(kind);
   $(discordReviewSections[kind] + 'List').scrollTop = 0;
   discordUpdateQueue();
@@ -5357,11 +5367,11 @@ function discordRenderSection(kind) {
   const section = $(prefix + 'Section'), filter = $(prefix + 'Filter').elements;
   section.hidden = !source.size;
   if (!source.size) section.open = false;
-  $(prefix + 'Title').textContent = (kind === 'words' ? 'Kata' : 'Trap') + ' (' + source.size.toLocaleString('id-ID') + ')';
+  $(prefix + 'Title').firstElementChild.textContent = (kind === 'words' ? 'Kata' : 'Trap') + ' (' + source.size.toLocaleString('id-ID') + ')';
   const grouped = kind === 'traps' ? new Set(GROUPS.flatMap(group => group.suffixes)) : null;
   const buckets = { valid:[], invalid:[], unchecked:[], existing:[] };
   const status = filter.status.value;
-  const length = filter.namedItem('length')?.valueAsNumber;
+  const length = Number(filter.namedItem('length')?.value || 0);
   const ranges = kind === 'traps' ? [
     ['sol', filter.solveMin.valueAsNumber, filter.solveMax.valueAsNumber],
     ['trig', filter.triggerMin.valueAsNumber, filter.triggerMax.valueAsNumber]
@@ -5369,41 +5379,55 @@ function discordRenderSection(kind) {
   for (const [key, row] of source) {
     const type = discordResultStatus(kind, key, row, grouped);
     if (status && status !== type) continue;
-    if (Number.isFinite(length) && key.length !== length) continue;
+    if (length && key.length !== length) continue;
     if (ranges.some(([field, min, max]) =>
       (Number.isFinite(min) && !(row[field] >= min)) || (Number.isFinite(max) && !(row[field] <= max)))) continue;
     buckets[type].push({ key, row, type });
   }
-  view.rows = buckets.valid.concat(buckets.invalid, buckets.unchecked, buckets.existing);
+  view.rows = Object.values(buckets).flatMap((rows, category) => rows.map(entry => ({
+    ...entry, category, t:entry.key, status:discordResultLabels[entry.type], solve:entry.row.sol, trigger:entry.row.trig
+  })));
+  inboxSortRows(view.rows, view.sort);
   view.count = view.rows.reduce((count, entry) => count + Number(entry.row.selected), 0);
-  discordRenderPage(kind);
+  discordRenderRows(kind);
 }
-function discordRenderPage(kind) {
+function discordRenderRows(kind) {
   const prefix = discordReviewSections[kind], view = discordReviewViews[kind];
-  const list = $(prefix + 'List'), pager = $(prefix + 'Pager'), word = kind === 'words';
-  const pages = Math.max(1, Math.ceil(view.rows.length / discordReviewPageSize));
-  view.page = Math.max(0, Math.min(view.page, pages - 1));
-  const start = view.page * discordReviewPageSize;
-  const rows = view.rows.slice(start, start + discordReviewPageSize);
+  const list = $(prefix + 'List'), word = kind === 'words';
+  const handler = word ? 'discordSortWords' : 'discordSortTraps';
+  const rows = view.rows.slice(0, view.shown);
+  const scroll = list.scrollTop;
   list.innerHTML = !rows.length ? '<div class="inbox-empty status">Tidak ada hasil yang cocok.</div>' :
     `<table class="bltab inbox-table"><thead><tr><th class="sel"><input type="checkbox" aria-label="Pilih semua hasil yang cocok" onchange="discordSelectAll('${kind}',this.checked)"></th>
-    <th>${word ? 'Kata' : 'Trap'}</th>${word ? '' : '<th class="discord-metric">Solve</th><th class="discord-metric">Trigger</th>'}<th class="discord-result-status">Status</th></tr></thead><tbody>` +
+    ${sortableInboxHead(word ? 'Kata' : 'Trap', 't', view.sort, handler)}${word ? '' : sortableInboxHead('Solve', 'solve', view.sort, handler, 'discord-metric') + sortableInboxHead('Trigger', 'trigger', view.sort, handler, 'discord-metric')}${sortableInboxHead('Status', 'status', view.sort, handler, 'discord-result-status')}</tr></thead><tbody>` +
     rows.map(({ key, row, type }) => `<tr class="${type}"><td class="sel"><input type="checkbox" aria-label="Pilih ${key}" ${row.selected ? 'checked' : ''} onchange="discordSelect('${kind}','${key}',this.checked)"></td>
-      <td><strong>${key}</strong></td>${word ? '' : `<td class="discord-metric">${row.sol ?? '–'}</td><td class="discord-metric">${row.trig ?? '–'}</td>`}
-      <td class="discord-result-status ${type}">${discordResultLabels[type]}</td></tr>`).join('') + '</tbody></table>';
-  pager.hidden = pages <= 1;
-  pager.innerHTML = pages > 1 ? `<button type="button" class="sm" aria-label="Halaman sebelumnya" onclick="discordPage('${kind}',-1)" ${view.page === 0 ? 'disabled' : ''}><span class="ms">chevron_left</span></button>
-    <span>${view.page + 1} / ${pages}</span><button type="button" class="sm" aria-label="Halaman berikutnya" onclick="discordPage('${kind}',1)" ${view.page + 1 === pages ? 'disabled' : ''}><span class="ms">chevron_right</span></button>` : '';
+      <td>${word ? `<button type="button" class="discord-word-link" aria-expanded="${discordOpenWord === key}" onclick="discordToggleWord('${key}')"><strong>${key}</strong></button>` : `<strong>${key}</strong>`}</td>${word ? '' : `<td class="discord-metric">${row.sol ?? '–'}</td><td class="discord-metric">${row.trig ?? '–'}</td>`}
+      <td class="discord-result-status ${type}">${discordResultLabels[type]}</td></tr>` + (word && discordOpenWord === key ? `<tr class="discord-word-detail"><td colspan="3">${dbDetailHtml(key, { review:true })}</td></tr>` : '')).join('') + '</tbody></table>';
+  if (view.rows.length > rows.length) {
+    list.insertAdjacentHTML('beforeend', `<button type="button" class="more db-list-more" onclick="discordShowMore('${kind}')">+${(view.rows.length - rows.length).toLocaleString('id-ID')} tampilkan</button>`);
+  }
+  list.scrollTop = scroll;
   discordUpdateSelection(kind);
 }
-function discordPage(kind, step) {
-  discordReviewViews[kind].page += step;
-  discordRenderPage(kind);
-  $(discordReviewSections[kind] + 'List').scrollTop = 0;
+function discordSortWords(key) { discordSort('words', key); }
+function discordSortTraps(key) { discordSort('traps', key); }
+function discordSort(kind, key) { setInboxSort(discordReviewViews[kind].sort, key); discordRenderSection(kind); }
+function discordShowMore(kind) {
+  discordReviewViews[kind].shown += discordReviewChunk;
+  discordRenderRows(kind);
+}
+function discordToggleWord(key) {
+  discordOpenWord = discordOpenWord === key ? '' : key;
+  discordRenderRows('words');
+  $('discordWordList').querySelector(`button[onclick="discordToggleWord('${key}')"]`)?.focus({preventScroll:true});
+}
+function discordWordExpand(word, length, on) {
+  const key = 'discord:' + word + '|' + length;
+  on ? DBEXP.add(key) : DBEXP.delete(key);
+  discordRenderRows('words');
 }
 function discordUpdateSelection(kind) {
   const prefix = discordReviewSections[kind], view = discordReviewViews[kind];
-  $(prefix + 'Count').textContent = `${view.rows.length.toLocaleString('id-ID')} hasil · ${view.count.toLocaleString('id-ID')} dipilih`;
   const header = $(prefix + 'List').querySelector('thead input');
   if (header) {
     header.checked = view.count === view.rows.length;
@@ -5411,32 +5435,48 @@ function discordUpdateSelection(kind) {
   }
 }
 function discordUpdateQueue() {
-  $('discordQueue').disabled = !Object.values(discordReviewViews).some(view => view.count > 0);
+  const words = discordSelected('words'), traps = discordSelected('traps');
+  const update = (id, label, count) => {
+    const button = $(id);
+    button.lastElementChild.textContent = label + ' (' + count.toLocaleString('id-ID') + ')';
+    button.disabled = count === 0;
+  };
+  update('discordRemoveWords', 'Hapus', words.filter(([, row]) => row.ok === false).length);
+  update('discordAddWords', 'Tambah', words.filter(([, row]) => row.ok === true).length);
+  update('discordStats', 'Catat Solve & Trigger', traps.filter(([, row]) => row.sol !== undefined || row.trig !== undefined).length);
+  update('discordValidate', 'Validasi', traps.length);
+  update('discordBlacklist', 'Blacklist', traps.length);
+  $('discordAddTrapGroup').disabled = !discordReview.group || !traps.length;
+  $('discordQueue').disabled = !words.length && !traps.length;
 }
 function renderDiscordReview() {
   discordRenderSection('words');
   discordRenderSection('traps');
   const { words, traps } = discordReview;
   $('discordReviewEmpty').hidden = !!(words.size || traps.size);
-  discordUpdateQueue();
   if (!$('discordWordSection').open && !$('discordTrapSection').open) {
     if (words.size) $('discordWordSection').open = true;
     else if (traps.size) $('discordTrapSection').open = true;
   }
   discordRenderGroups();
+  discordUpdateQueue();
 }
 function discordRenderGroups() {
   const menu = $('discordGroupMenu');
   if (menu.matches(':popover-open')) menu.hidePopover();
-  const groups = GROUPS.map((g, i) => [String(i), '#' + (i + 1) + (g.name ? ' ' + g.name : '')]);
+  const preset = fillBotPreset('discordPreset', discordReview.preset);
+  discordReview.preset = preset?.id || '';
+  const groups = (preset?.groups || []).map((g, i) => [String(i), '#' + (i + 1) + (g.name ? ' ' + g.name : '')]);
   groups.push(['new', '+ Grup Baru']);
   if (!groups.some(([id]) => id === discordReview.group)) discordReview.group = '';
   $('discordGroup').firstElementChild.textContent = groups.find(([id]) => id === discordReview.group)?.[1] || 'Pilih Grup';
   menu.innerHTML = groups.map(([id, name]) => `<button type="button"${id === discordReview.group ? ' class="on"' : ''} onclick="discordChooseGroup('${id}')">${esc(name)}</button>`).join('');
 }
+function discordChoosePreset(id) { discordReview.preset = id; discordChooseGroup(''); }
 function discordChooseGroup(group) {
   discordReview.group = group;
   discordRenderGroups();
+  discordUpdateQueue();
   $('discordGroup').focus();
 }
 function discordGroupPosition() {
@@ -5507,7 +5547,7 @@ function discordApplyTraps(action) {
   if (action === 'group') {
     const destination = discordReview.group;
     if (!destination) return discordReviewStatus('Pilih grup tujuan dulu.');
-    if (!placeTrapsInGroup(keys, destination, true)) return discordReviewStatus('Trap sudah berada di grup tujuan.');
+    if (!placeBotTraps(keys, discordReview.preset, destination)) return discordReviewStatus('Trap sudah berada di grup tujuan.');
   } else if (action !== 'stats') blMove(keys, action);
   storeDiscordStats(rows);
   if (action !== 'stats') keys.forEach(key => discordReview.traps.delete(key));
@@ -5710,9 +5750,10 @@ document.addEventListener('click', event => {
     if (!panel.parentElement.contains(event.target)) toggleInboxFilter(panel.previousElementSibling);
   }
 });
+function trapRangeMarkup(key, label, attrs) { return `<label>${label}<span class="rng"><span class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" ${attrs(key + 'Min')}></span><i aria-hidden="true"></i><span class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" ${attrs(key + 'Max')}></span></span></label>`; }
 function trapFilterMarkup(prefix) {
   const lengths = Array.from({ length: 7 }, (_, i) => `<option>${i + 1}</option>`).join('');
-  const range = ([key, label]) => `<label>${label}<span class="rng"><span class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" oninput="${prefix}FilterValue('${key}Min',this.value)"></span><i aria-hidden="true"></i><span class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" oninput="${prefix}FilterValue('${key}Max',this.value)"></span></span></label>`;
+  const range = ([key,label]) => trapRangeMarkup(key, label, name => `oninput="${prefix}FilterValue('${name}',this.value)"`);
   const status = (key, label) => `<label>${label}<select class="num" aria-label="${label}" onchange="oodFilterStatus('${key}',this.value)"><option value="">Semua</option>${oodStatusOrder[key].map(value => `<option>${value}</option>`).join('')}</select></label>`;
   return inboxFilterMarkup(prefix, `<label>Jumlah Huruf<select class="num" onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label>${trapFields.map(range).join('')}${status('dictionary', 'Status di Kamus')}${status('bot', 'Status di Bot')}`);
 
@@ -6740,64 +6781,148 @@ function kbRender(keep, focusId) {
 }
 
 // ---------- tempel hasil cek bot ("CEK KATA"): saring yang Valid, pilih, lalu tambahkan ----------
-const CEK = { items: [], sel: new Set() };
-const CT = { items: [], sel: new Set(), done: null };
+
+const CEK = { items:[], sel:new Set(), tab:'valid', sort:{key:'t',dir:1} };
+const CT = { items:[], sel:new Set(), tab:'valid', sort:{key:'t',dir:1}, preset:'', group:'' };
+function fillBotPreset(id, selected) {
+  const list = PRE[GM].list;
+  const preset = list.find(p => p.id === selected) || activePreset(GM);
+  const select = $(id);
+  select.replaceChildren(...list.map(p => new Option(p.name || 'Preset', p.id)));
+  select.value = preset?.id || '';
+  return preset;
+}
+function placeBotTraps(keys, presetId, group) {
+  const preset = PRE[GM].list.find(p => p.id === presetId);
+  if (!preset || group === '') return false;
+  if (preset === activePreset(GM)) return placeTrapsInGroup(keys, group, true);
+  const selected = new Set(keys.filter(t => t.length <= MAXABS[GM]));
+  if (!selected.size) return false;
+  let target = preset.groups[Number(group)];
+  if (group === 'new') {
+    target = {name:'',color:PALETTE[preset.groups.length % PALETTE.length],suffixes:[]};
+    preset.groups.push(target);
+  }
+  if (!target) return false;
+  for (const row of preset.groups) {
+    row.suffixes = row.suffixes.filter(t => !selected.has(t));
+    if (row.pin) selected.forEach(t => delete row.pin[t]);
+  }
+  target.suffixes.push(...selected);
+  selected.forEach(t => applyTrapValidity(t,'valid'));
+  persistTrapValidity();
+  return true;
+}
+function botCheckRows(trap) {
+  const state = trap ? CT : CEK;
+  const groups = trap ? (PRE[GM].list.find(p => p.id === CT.preset)?.groups || GROUPS) : [];
+  return state.items.map(item => {
+    const t = item.w;
+    const valid = trap ? item.spawn : item.ok;
+    const dictionary = trap ? BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked' : '';
+    const existing = trap ? dictionary === (valid ? 'Valid' : 'Blacklist') : valid && WSET.has(t);
+    const category = existing ? 'existing' : valid ? 'valid' : 'invalid';
+    const available = trap || category === 'valid';
+    const tot = trap ? localStartCount(t) : 0, ec = trap ? localEndCount(t) : 0;
+    const groupIndex = groups.findIndex(group => group.suffixes.includes(t));
+    return {...item,t,category,available,dictionary,bot:valid ? 'Valid' : 'Invalid',tot,ec,ratio:inboxRatio(ec,tot),
+      group:inboxGroup(t,groups),groupIndex};
+  });
+}
+function botCheckAction(id, label, count) {
+  const button = $(id);
+  button.lastElementChild.textContent = label + ' (' + count.toLocaleString('id-ID') + ')';
+  button.disabled = count === 0;
+}
+function botCheckTab(trap, tab) {
+  (trap ? CT : CEK).tab = tab;
+  trap ? ctRender() : cekRender();
+}
+function botCheckSort(trap, key) {
+  setInboxSort((trap ? CT : CEK).sort,key);
+  trap ? ctRender() : cekRender();
+}
+function ctSort(key) { botCheckSort(true,key); }
+function cekSort(key) { botCheckSort(false,key); }
+function botCheckToggle(trap, key, checked) {
+  const state = trap ? CT : CEK;
+  const rows = botCheckRows(trap).filter(row => row.category === state.tab && row.available);
+  for (const {t} of rows) if (!key || key === t) checked ? state.sel.add(t) : state.sel.delete(t);
+  trap ? ctRender() : cekRender();
+}
+function botCheckTable(trap, allRows) {
+  const state = trap ? CT : CEK, prefix = trap ? 'ct' : 'cek';
+  $(prefix + 'Sum').innerHTML = allRows.length ? [['valid','Valid'],['invalid','Invalid'],['existing','Sesuai Kamus']].map(([tab,label]) =>
+    `<button type="button" class="dbt${tab === state.tab ? ' active' : ''}" aria-pressed="${tab === state.tab}" onclick="botCheckTab(${trap},'${tab}')">${label} <span>${allRows.filter(row=>row.category === tab).length}</span></button>`).join('') : '';
+  const rows = inboxSortRows(allRows.filter(row=>row.category === state.tab),state.sort);
+  const selectable = rows.filter(row=>row.available), selected = selectable.filter(row=>state.sel.has(row.t));
+  const columns = trap ? [['Trap','t'],['Solve','tot'],['Trigger','ec','ood-trap-trigger'],['Rasio','ratio','ood-trap-ratio'],
+    ['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-group-col']] : [['Kata','t'],['Status','bot']];
+  const count = (row, metric, local) => {
+    const bot = row[metric] ?? botCount(row.t,metric);
+    return `<span class="trap-count" title="Kamus: ${local} · Bot: ${bot ?? 'belum ada data'}">${local}${bot === undefined ? '' : ` <small>(${bot})</small>`}</span>`;
+  };
+  $(prefix + 'List').innerHTML = !rows.length ? (!state.done ? '<div class="status bot-hint">Belum ada hasil.</div>' : '') :
+    `<table class="bltab bot-result-table${trap ? ' ood-trap-table' : ''}"><thead><tr><th class="sel bot-select"><input type="checkbox" aria-label="Pilih semua di tab ini" ${!selectable.length ? 'disabled' : ''} ${selected.length && selected.length === selectable.length ? 'checked' : ''} onchange="botCheckToggle(${trap},'',this.checked)"></th>${columns.map(([label,key,cls])=>sortableInboxHead(label,key,state.sort,prefix+'Sort',cls)).join('')}</tr></thead><tbody>` +
+    rows.map(row => `<tr class="${row.category === 'existing' ? 'bot-unavailable' : ''}"><td class="sel bot-select"><input type="checkbox" aria-label="Pilih ${row.t}" ${row.available ? '' : 'disabled'} ${state.sel.has(row.t) ? 'checked' : ''} onchange="botCheckToggle(${trap},'${row.t}',this.checked)"></td><td>${trap ? `<button class="bot-trap-detail" type="button" aria-expanded="${CT.open === row.t}" onclick="ctToggleDetail('${row.t}')">${row.t}</button>` : `<b>${row.t}</b>`}</td>${trap ?
+      `<td>${count(row,'sol',row.tot)}</td><td class="ood-trap-trigger">${count(row,'trig',row.ec)}</td>${inboxRatioCell(row.ec,row.tot)}<td class="ood-trap-status">${row.dictionary}</td><td class="ood-trap-status">${row.bot}</td><td class="inbox-group-col"><span>${esc(row.group.split(' ')[0] || '–')}</span><span class="bot-group-name">${esc(row.group.split(' ').slice(1).join(' '))}</span></td>` :
+      `<td class="bot-result-status">${row.category === 'existing' ? 'Sesuai Kamus' : row.bot}</td>`}</tr>`).join('') + '</tbody></table>';
+  const head = $(prefix + 'List').querySelector('thead input');
+  if (head) head.indeterminate = selected.length > 0 && selected.length < selectable.length;
+  return selected;
+}
+function ctToggleDetail(t) { CT.open = CT.open === t ? '' : t; ctRender(); }
+function ctChoosePreset(preset) { CT.preset = preset; CT.group = ''; ctRender(); }
+function ctParseInput() {
+  CT.open = '';
+  CT.items = ctParse($('ctIn').value);
+  CT.done = '';
+  CT.sel = new Set(CT.items.filter(x => x.spawn ? !VALIDM.has(x.w) || BL.has(x.w) : !BL.has(x.w)).map(x => x.w));
+  CT.tab = botCheckRows(true).some(x=>x.category === 'valid') ? 'valid' : botCheckRows(true).some(x=>x.category === 'invalid') ? 'invalid' : 'existing';
+  ctRender();
+}
+function ctRender() {
+  const preset = fillBotPreset('ctPreset',CT.preset);
+  CT.preset = preset?.id || '';
+  $('ctGroup').replaceChildren(new Option('Pilih Grup',''), ...(preset?.groups || []).map((g,i)=>new Option('#'+(i+1)+' '+g.name,String(i))),new Option('+ Grup Baru','new'));
+  $('ctGroup').value = CT.group;
+  const selected = botCheckTable(true,botCheckRows(true));
+  botCheckAction('ctStats','Catat Solve & Trigger',selected.filter(x=>x.sol !== undefined || x.trig !== undefined).length);
+  botCheckAction('ctValid','Validasi',selected.filter(x=>x.dictionary !== 'Valid').length);
+  botCheckAction('ctBlacklist','Blacklist',selected.filter(x=>x.dictionary !== 'Blacklist').length);
+  $('ctGroupAdd').disabled = !CT.group || !selected.length;
+  $('ctDone').textContent = CT.done || '';
+}
+function ctApply(action) {
+  let selected = botCheckRows(true).filter(x=>x.category === CT.tab && CT.sel.has(x.t));
+  if (action === 'stats') selected = selected.filter(x=>x.sol !== undefined || x.trig !== undefined);
+  if (action === 'seen') selected = selected.filter(x=>x.dictionary !== 'Valid');
+  if (action === 'bl') selected = selected.filter(x=>x.dictionary !== 'Blacklist');
+  if (!selected.length) return;
+  const keys = selected.map(x=>x.t);
+  if (action === 'group') { if (!placeBotTraps(keys,CT.preset,CT.group)) return; }
+  else if (action !== 'stats') blMove(keys,action);
+  const ts = Date.now();
+  storeDiscordStats(selected.map(x=>[x.t,{sol:x.sol,trig:x.trig,solAt:ts,trigAt:ts,ts}]));
+  keys.forEach(t=>CT.sel.delete(t));
+  CT.done = action === 'stats' ? 'Solve & Trigger dicatat.' : 'Pilihan trap diproses.';
+  ctRender();
+}
 function ctParse(text) {
   const traps = new Map();
   for (const block of String(text).split(/\bTrap\s*:\s*/i).slice(1)) {
     const w = block.match(/^[a-z]{1,8}\b/i)?.[0].toLowerCase();
     const status = block.match(/\bStatus\s*:\s*([^\n]+)/i)?.[1];
     if (!w || !status || traps.has(w)) continue;
-    if (/tidak\s*(?:bisa\s*spawn|valid)|\binvalid\b/i.test(status)) traps.set(w, false);
-    else if (/bisa\s*spawn|\bvalid\b/i.test(status)) traps.set(w, true);
+    const number = field => { const value = block.match(new RegExp(field + '\\s*:\\s*([\\d.,]+)', 'i'))?.[1]; return value === undefined ? undefined : Number(value.replace(/[.,]/g,'')); };
+    const sol = number('Solve'), trig = number('Trigger');
+    if (/tidak\s*(?:bisa\s*spawn|valid)|\binvalid\b/i.test(status)) traps.set(w, {w,spawn:false,sol,trig});
+    else if (/bisa\s*spawn|\bvalid\b/i.test(status)) traps.set(w, {w,spawn:true,sol,trig});
   }
-  return [...traps].map(([w, spawn]) => ({ w, spawn }));
+  return [...traps.values()];
 }
 function ctOpen(text) { $('ctIn').value = text || ''; ctParseInput(); $('ctModal').style.display = 'flex'; if (!text) setTimeout(() => $('ctIn').focus(), 30); }
 function ctClose() { $('ctModal').style.display = 'none'; }
-function botResultsTable(rows, selected, handler) {
-  if (!rows.length) return '<div class="status bot-hint">Belum ada hasil.</div>';
-  return `<table class="bot-result-table"><tbody>${rows.map(({w, status, available, valid}) => `<tr class="${!available ? 'bot-unavailable' : selected.has(w) ? 'bot-selected' : 'bot-unselected'}">
-    <td class="bot-select"><input type="checkbox" aria-label="Pilih ${w}"${available ? '' : ' disabled'}${selected.has(w) ? ' checked' : ''} onchange="${handler}('${w}',this.checked)"></td>
-    <td><b>${w}</b></td><td class="bot-result-status ${available ? (valid ? 'valid' : 'invalid') : ''}">${status}</td>
-  </tr>`).join('')}</tbody></table>`;
-}
-const ctAvailable = x => x.spawn ? !VALIDM.has(x.w) || BL.has(x.w) : !BL.has(x.w);
-function ctParseInput() {
-  CT.items = ctParse($('ctIn').value);
-  if ($('ctIn').value.trim()) CT.done = null;
-  CT.sel = new Set(CT.items.filter(ctAvailable).map(x => x.w));
-  ctRender();
-}
-function ctRender() {
-  const rows = CT.items.map(x => ({ ...x, available:ctAvailable(x), valid:x.spawn,
-    status:ctAvailable(x) ? (x.spawn ? 'Valid' : 'Invalid') : (x.spawn ? 'Sudah Valid' : 'Sudah di Blacklist') }));
-  $('ctSum').innerHTML = rows.length ? [[true,'Valid'],[false,'Invalid']].map(([valid,label]) => `<button type="button" class="${valid?'valid':'invalid'}" aria-pressed="${rows.some(row => row.valid === valid && CT.sel.has(row.w))}" onclick="ctCategory(${valid})">${label} <span>${rows.filter(row=>row.valid===valid).length}</span></button>`).join('') : '';
-  $('ctList').innerHTML = botResultsTable(rows, CT.sel, 'ctToggle');
-  const selected = CT.items.filter(x => CT.sel.has(x.w) && ctAvailable(x));
-  const valid = selected.some(x => x.spawn), invalid = selected.some(x => !x.spawn);
-  $('ctAddBtn').textContent = valid && invalid ? 'Blacklist & Valid' : valid ? 'Valid' : invalid ? 'Blacklist' : 'Tambah';
-  $('ctAddBtn').disabled = !selected.length;
-  $('ctDone').textContent = !rows.length && CT.done ? CT.done : '';
-}
-function ctToggle(w, on) { on ? CT.sel.add(w) : CT.sel.delete(w); ctRender(); }
-function ctCategory(spawn) {
-  const words = CT.items.filter(x => x.spawn === spawn && ctAvailable(x)).map(x => x.w);
-  const clear = words.every(w => CT.sel.has(w));
-  for (const w of words) clear ? CT.sel.delete(w) : CT.sel.add(w);
-  ctRender();
-}
-function ctAll(on) { CT.sel = new Set(on ? CT.items.filter(ctAvailable).map(x => x.w) : []); ctRender(); }
-function ctAdd() {
-  const list = CT.items.filter(x => CT.sel.has(x.w) && ctAvailable(x));
-  if (!list.length) return;
-  const valid = list.filter(x => x.spawn).map(x => x.w), invalid = list.filter(x => !x.spawn).map(x => x.w);
-  if (invalid.length) blMove(invalid, 'bl');
-  if (valid.length) blMove(valid, 'seen');
-  CT.done = [invalid.length && `${invalid.length} masuk Blacklist`, valid.length && `${valid.length} masuk Valid`].filter(Boolean).join(' · ');
-  CT.items = []; CT.sel.clear(); $('ctIn').value = '';
-  ctRender(); $('ctIn').focus();
-}
 function cekParse(text) {
   const out = new Map(), add = (w, bad) => { w = w.toLowerCase(); if (/^[a-z]{2,}$/.test(w) && !out.has(w)) out.set(w, !bad); };
   String(text).split(/\r?\n/).forEach(line => {                      // "🔹1 | Amsyong | :checkmark: Valid"
@@ -6819,21 +6944,17 @@ function cekClose() { $('cekModal').style.display = 'none'; }
 function cekParseInput() {
   CEK.items = cekParse($('cekIn').value); if ($('cekIn').value.trim()) CEK.done = null;
   CEK.sel = new Set(CEK.items.filter(x => x.ok && !WSET.has(x.w)).map(x => x.w));
+  CEK.tab = CEK.sel.size ? 'valid' : CEK.items.some(x => !x.ok) ? 'invalid' : 'existing';
   cekRender();
 }
+
 function cekRender() {
-  const it = CEK.items, ok = it.filter(x => x.ok), bad = it.filter(x => !x.ok), have = ok.filter(x => WSET.has(x.w)), fresh = ok.filter(x => !WSET.has(x.w));
-  $('cekSum').innerHTML = it.length ? `<button type="button" class="valid" aria-pressed="${CEK.sel.size > 0}" onclick="cekAll(!CEK.sel.size)">Valid baru <span>${fresh.length}</span></button>` + (have.length ? `<span>Sudah ada ${have.length}</span>` : '') + (bad.length ? `<span class="invalid">Invalid ${bad.length}</span>` : '') : '';
-  $('cekList').innerHTML = CEK.done && !it.length ? '' : botResultsTable([...fresh, ...have, ...bad].map(x => ({
-    ...x, available:x.ok && !WSET.has(x.w), valid:x.ok,
-    status:!x.ok ? 'Invalid' : WSET.has(x.w) ? 'Sudah ada' : 'Valid'
-  })), CEK.sel, 'cekToggle');
-  const n = CEK.sel.size, b = $('cekAddBtn'); b.textContent = n ? `Tambah ${n} kata` : 'Tambah'; b.disabled = !n;
-  const dn = CEK.done && !it.length ? CEK.done : null;                      // ringkasan setelah menambah, sampai balasan berikutnya ditempel
-  $('cekDone').innerHTML = dn ? `<span class="kpill g">✓ ${dn.length} kata ditambahkan</span><span>${dn.slice(0, 8).join(', ')}${dn.length > 8 ? ` +${dn.length - 8}` : ''}</span>` : '';
+  const rows = botCheckRows(false);
+  const selected = botCheckTable(false,rows);
+  botCheckAction('cekAddBtn','Tambah',selected.length);
+  const done = CEK.done && !rows.length ? CEK.done : null;
+  $('cekDone').textContent = done ? done.length + ' kata ditambahkan' : '';
 }
-function cekToggle(w, on) { on ? CEK.sel.add(w) : CEK.sel.delete(w); cekRender(); }
-function cekAll(on) { CEK.sel = new Set(on ? CEK.items.filter(x => x.ok && !WSET.has(x.w)).map(x => x.w) : []); cekRender(); }
 function cekAdd() {
   const list = [...CEK.sel].filter(w => !WSET.has(w)); if (!list.length) return;
   if (!CLOUD && (!ws || ws.readyState !== 1)) { toast('Bridge belum jalan'); return; }
@@ -7492,18 +7613,19 @@ function dbToggle(ev, w) {
   keepAnchor(() => document.querySelector(`#dbList .dbrow[onclick="dbToggle(event,'${w}')"]`), () => { DB.open = DB.open === w ? '' : w; dbRender(); });
 }
 function dbGoSearch(v, m) { DB.open = ''; DB.fa.clear(); DB.fz.clear(); DB.tr.clear(); DB.ts = ''; DB.tm = 'or'; DB.lmin = DB.lmax = DB.umin = DB.umax = ''; DB.sel = new Set(); $('dbSearch2').value = ''; $('dbSearch').value = v; dbSetMode(m); const l = $('dbList'); if (l) l.scrollTop = 0; }
-function dbDetailHtml(w) {
+function dbDetailHtml(w, { review = false } = {}) {
   const changeLabel = ENTRY_CHANGES['word:' + w]?.ts ? entryDateLabel('word', w) : '';
-  const ak = DB.pm === 'akhiran', Ls = [7, 6, 5, 4, 3, 2].filter(L => L <= w.length), az = dbBaseIdx().az, secs = [];
+  const expand = review ? 'discordWordExpand' : 'dbExp';
+  const ak = !review && DB.pm === 'akhiran', Ls = [7, 6, 5, 4, 3, 2].filter(L => L <= w.length), az = dbBaseIdx().az, secs = [];
   for (const L of Ls) {
     // mode Awalan: kata yang BERAKHIRAN awalan w (L huruf pertama); mode Akhiran: kata yang BERAWALAN akhiran w (L huruf terakhir)
     const p = ak ? w.slice(w.length - L) : w.slice(0, L), list = []; let total = 0;
-    const op = DBEXP.has(w + '|' + L); for (let i = 0; i < az.length; i++) { const x = az[i]; if (x === w) continue; if (ak ? x.startsWith(p) : x.endsWith(p)) { total++; if (list.length < (op ? 1500 : 40)) list.push(x); } }
-    const col = 'var(--ok)', chip = x => ak ? `<span class="dw" onclick="wdOpen('${x}')"><b style="color:${col}">${p}</b>${x.slice(L)}</span>` : `<span class="dw" onclick="wdOpen('${x}')">${x.slice(0, x.length - L)}<b style="color:${col}">${p}</b></span>`;
+    const op = DBEXP.has((review ? 'discord:' : '') + w + '|' + L); for (let i = 0; i < az.length; i++) { const x = az[i]; if (x === w) continue; if (ak ? x.startsWith(p) : x.endsWith(p)) { total++; if (list.length < (op ? 1500 : 40)) list.push(x); } }
+    const col = 'var(--ok)', chip = x => ak ? `<span class="dw"${review ? '' : ` onclick="wdOpen('${x}')"`}><b style="color:${col}">${p}</b>${x.slice(L)}</span>` : `<span class="dw"${review ? '' : ` onclick="wdOpen('${x}')"`}>${x.slice(0, x.length - L)}<b style="color:${col}">${p}</b></span>`;
     const lab = ak ? `${total.toLocaleString('id-ID')} solve${total < 2 ? ' · tidak muncul di game' : ''}` : `${total.toLocaleString('id-ID')} kata berakhiran`;
-    secs.push(`<div class="dbds${DB.tr.size && !DB.tr.has(L) ? ' dim' : ''}${ak && total < 2 ? ' lo' : ''}"><div class="dbdh"><span class="dbdhr"><b style="color:${col}">${p}</b><button type="button" class="blsrch" onclick="${ak ? `discOpen('${p}')` : `discOpenEnd('${p}')`}" data-tip="Cari di pencarian"><span class="ms">search</span></button></span><span>${lab}</span></div><div class="dbdc"${op ? '' : ` data-total="${total}"`}>${list.map(chip).join('')}${total ? (op ? `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},false)">Sembunyikan</button>` : `<button type="button" class="kbmore dbmore" onclick="dbExp('${w}',${L},true)">+${(total - list.length).toLocaleString('id-ID')}</button>`) : '<span class="kbmore">Tidak ada</span>'}</div></div>`);
+    secs.push(`<div class="dbds${!review && DB.tr.size && !DB.tr.has(L) ? ' dim' : ''}${ak && total < 2 ? ' lo' : ''}"><div class="dbdh"><span class="dbdhr"><b style="color:${col}">${p}</b>${review ? '' : `<button type="button" class="blsrch" onclick="${ak ? `discOpen('${p}')` : `discOpenEnd('${p}')`}" data-tip="Cari di pencarian"><span class="ms">search</span></button>`}</span><span>${lab}</span></div><div class="dbdc"${op ? '' : ` data-total="${total}"`}>${list.map(chip).join('')}${total > 0 ? (op ? `<button type="button" class="kbmore dbmore" onclick="${expand}('${w}',${L},false)">Sembunyikan</button>` : (!review || total > list.length) ? `<button type="button" class="kbmore dbmore" onclick="${expand}('${w}',${L},true)">+${(total - list.length).toLocaleString('id-ID')}</button>` : '') : '<span class="kbmore">Tidak ada</span>'}</div></div>`);
   }
-  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">${ak ? 'Solve dari akhiran' : 'Kata yang spawn awalan'} <button type="button" class="dbwd" onclick="discOpen('${w}')" title="Cari di pencarian"><span>${w}</span><span class="ms">search</span></button>${bladdBtn(w, 'dbadd')}</div>${changeLabel ? '<div class="status">' + esc(changeLabel) + '</div>' : ''}${secs.length ? `<div class="dbdg" style="--n:${Math.min(secs.length, 7)}">${secs.join('')}</div>` : '<div class="dbdc"><span class="kbmore">Kata terlalu pendek untuk panjang terpilih</span></div>'}</div>`;
+  return `<div class="dbdet" onclick="event.stopPropagation()"><div class="dbdt">${ak ? 'Solve dari akhiran' : 'Kata yang spawn awalan'} ${review ? `<b>${w}</b>` : `<button type="button" class="dbwd" onclick="discOpen('${w}')" title="Cari di pencarian"><span>${w}</span><span class="ms">search</span></button>${bladdBtn(w, 'dbadd')}`}</div>${changeLabel ? '<div class="status">' + esc(changeLabel) + '</div>' : ''}${secs.length ? `<div class="dbdg" style="--n:${Math.min(secs.length, 7)}">${secs.join('')}</div>` : '<div class="dbdc"><span class="kbmore">Kata terlalu pendek untuk panjang terpilih</span></div>'}</div>`;
 }
 function dbPlaceDet() {      // kotak solve ditaruh setelah kata terakhir di baris yang sama, supaya kata di sebelahnya tidak ikut turun
   const d = document.querySelector('#dbList .dbdet'), r = document.querySelector('#dbList .dbrow.open'); if (!d || !r) return;
