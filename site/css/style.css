@@ -3177,3 +3177,12 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .solve-inbox-table :is(th,td):is(:nth-child(3),:nth-child(4)){text-align:right;white-space:nowrap}
 .solve-inbox-table .sel{width:36px;padding:0;text-align:center}
 .solve-inbox-table .solve-mismatch{color:#fbbf24;font-size:inherit;vertical-align:middle}
+
+#solveExploreModal>.modal{overflow:hidden;gap:0;padding:0}
+#solveExploreModal .mhead{padding-left:14px}
+#solveExploreBody{min-height:0;overflow:auto;container-type:inline-size}
+#solveExploreBody .kbdet{grid-template-columns:minmax(0,1fr);grid-template-areas:"found" "existing";border-top:0}
+#solveExploreBody .kb-existing{border-right:0;border-top:1px solid var(--line)}
+#solveExploreBody .kblink[aria-label="Pencarian"]{display:none}
+.solve-inbox-filters label{display:grid;align-items:initial;gap:4px;color:var(--mute)}
+.solve-inbox-filters label:last-child{display:grid;align-items:initial}

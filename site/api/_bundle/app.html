@@ -538,6 +538,12 @@
     <div class="bulk-action-row inbox-actions"><button type="button" onclick="inboxPaste()"><span class="ms">content_paste</span> Tempel Hasil Discord</button><button id="inboxSave" class="bt-seen" type="button" onclick="inboxSave()" hidden>Simpan Trap</button></div>
   </div>
 </div>
+<div id="solveExploreModal" class="scrim" style="display:none;z-index:28" onclick="if(event.target===this)closeSolveExplore()">
+  <div class="modal lg" data-hdr="1">
+    <div class="mhead mhd"><b class="mtitle" id="solveExploreTitle">Eksplor Kata Baru</b><button type="button" class="sm sq" onclick="closeSolveExplore()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div id="solveExploreBody"></div>
+  </div>
+</div>
 <div id="oodReviewHome" hidden><div id="oodReview">
     <details class="oodSection" id="oodWordSection" name="match-review"><summary id="oodWordTitle">Kata Baru</summary>
     <div id="oodWordPane">

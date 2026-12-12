@@ -16,6 +16,8 @@ function rebuild() {
   $('count').textContent = WORDS.length.toLocaleString('id-ID') + ' kata';
   $('customN').textContent = CUSTOM.length;
   buildStats(); rebuildUsed(); syncCaches(); if (typeof oodSeed === "function") oodSeed(); renderCustom(); renderGroups(); search(); refreshDisc();
+  if ($('solveExploreModal')?.style.display === 'flex') renderSolveExplore();
+  if ($('researchList')) researchRender();
 }
 
 // ---------- statistik trap (akhir ÷ awal) ----------
@@ -4555,7 +4557,7 @@ async function kbGbifCheck(o) {
 }
 // salin "sk cek kata1 kata2 …" (maks 15 kata, sesuai batas bot) ke clipboard; klik lagi untuk batch berikutnya
 const KBCP = {};
-function kbCopyList(p) { const cs = kbCands(p, false, KB.mode), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
+function kbCopyList(p) { const cs = kbCands(p, false, p === solveExplorePrefix ? 'start' : KB.mode), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
 function kbCopyBot(p) {
   const all = kbCopyList(p); if (!all.length) { toast('Tidak ada kata untuk disalin'); return; }
   const SZ = 15, total = Math.ceil(all.length / SZ); let i = (KBCP[p] || 0) % total;
@@ -4566,7 +4568,7 @@ function kbCopyBot(p) {
 }
 // "Hapus semua": abaikan sekaligus seluruh kandidat (which='ok') atau seluruh yang tidak lolos (which='rej') pada satu awalan
 function kbIgnoreAll(p, which) {
-  const ws = kbCands(p, false, KB.mode).filter(c => which === 'rej' ? c.bad : !c.bad).map(c => c.w);
+  const ws = kbCands(p, false, p === solveExplorePrefix ? 'start' : KB.mode).filter(c => which === 'rej' ? c.bad : !c.bad).map(c => c.w);
   if (!ws.length) return;
   if (ws.length > 30 && !confirm(`Hapus ${ws.length.toLocaleString('id-ID')} kata dari daftar? (bisa dipulihkan lewat panel Diabaikan)`)) return;
   ws.forEach(kbRememberIgnored); kbSaveIgn(); kbMark(p, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true);
@@ -4775,17 +4777,24 @@ function oodMatchTraps() {
 }
 function trapPending() { return oodMatchTraps(); }
 const SOLVE_INVENTORY = lsGet('wh_solve_inventory_v1', {}) || {};
-const SOLVE_INBOX_UI = { selected: new Set(), count: '', different: false, copy: 0 };
+const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', copy: 0 };
 function solveCounts(t) {
   const local = localStartCount(t), bot = botCount(t, 'sol');
   return { local, bot, same: bot !== undefined && bot === local, different: bot !== undefined && bot !== local };
 }
+function solveBotBatch(prefixes, index) {
+  const sorted = prefixes.slice().sort((a, b) => Number(botCount(a, 'sol') !== undefined) - Number(botCount(b, 'sol') !== undefined));
+  const pages = Math.ceil(sorted.length / 5);
+  const page = pages ? index % pages : 0;
+  return { batch: sorted.slice(page * 5, page * 5 + 5), page, pages };
+}
 function solveCopyLabel(prefixes, index) {
-  return prefixes.length > 1 ? `Salin ke Bot (${index % prefixes.length + 1}/${prefixes.length})` : 'Salin ke Bot';
+  const { page, pages } = solveBotBatch(prefixes, index);
+  return pages > 1 ? `Salin ke Bot (${page + 1}/${pages})` : 'Salin ke Bot';
 }
 async function copySolveToBot(prefixes, index) {
   if (!prefixes.length) return false;
-  const command = 'sk kata ' + prefixes[index % prefixes.length];
+  const command = 'sk trap ' + solveBotBatch(prefixes, index).batch.join(' ');
   try {
     await navigator.clipboard.writeText(command);
     toast('Disalin: ' + command);
@@ -4808,20 +4817,20 @@ function researchRows() {
     .filter(([t]) => /^[a-z]{1,7}$/.test(t))
     .map(([t, item]) => ({ t, ...item, ...solveCounts(t) }))
     .filter(row => (!SOLVE_INBOX_UI.count || row.local === Number(SOLVE_INBOX_UI.count)) &&
-      (!SOLVE_INBOX_UI.different || row.different))
-    .sort((a, b) => b.ts - a.ts || a.t.localeCompare(b.t));
+      (!SOLVE_INBOX_UI.bot || (SOLVE_INBOX_UI.bot === 'unknown' ? row.bot === undefined : row.different)))
+    .sort((a, b) => Number(a.bot !== undefined) - Number(b.bot !== undefined) || b.ts - a.ts || a.t.localeCompare(b.t));
 }
 function researchRender() {
   $('inboxModal').querySelector('[data-inbox="solve"] small').textContent = Object.keys(SOLVE_INVENTORY).length || '';
   const rows = researchRows();
   $('researchList').innerHTML = rows.length ? `<table class="inbox-table solve-inbox-table"><thead><tr>
     <th class="sel"><input type="checkbox" id="researchAll" oninput="researchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat"></th>
-    <th>Awalan</th><th>Kamus</th><th>Bot</th><th colspan="2" class="inbox-actions-heading">Aksi</th>
+    <th>Awalan</th><th>Kamus</th><th>Bot</th><th class="inbox-actions-heading">Aksi</th>
     </tr></thead><tbody>${rows.map(({t, initial, local, bot, different}) => `<tr>
     <td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${SOLVE_INBOX_UI.selected.has(t) ? 'checked' : ''} onchange="researchToggle('${t}',this.checked)"></td>
-    <td><strong>${t}</strong><small>Awal ${esc(String(initial))} solve</small></td><td>${local}</td>
+    <td><button type="button" class="oodtn" onclick="researchFind('${t}')" aria-label="Eksplor kata berawalan ${t}">${t}</button><small>Awal ${esc(String(initial))} solve</small></td><td>${local}</td>
     <td>${bot ?? '–'}${different ? ' <span class="ms solve-mismatch" title="Jumlah solve berbeda" aria-label="Jumlah solve berbeda">flag</span>' : ''}</td>
-    <td class="inbox-cell-action"><button type="button" onclick="researchFind('${t}')">Cari Solve</button></td>
+
     <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${t} dari Inbox" onclick="researchRemove('${t}')"><span class="ms">close</span></button></td>
     </tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada awalan yang cocok.');
   researchUpdateActions(rows);
@@ -4852,7 +4861,7 @@ function researchToggleAll(checked) {
 }
 function researchFilter() {
   SOLVE_INBOX_UI.count = $('researchCount').value;
-  SOLVE_INBOX_UI.different = $('researchDifferent').checked;
+  SOLVE_INBOX_UI.bot = $('researchBot').value;
   SOLVE_INBOX_UI.copy = 0;
   researchRender();
 }
@@ -4862,7 +4871,26 @@ async function researchCopyToBot() {
   if ($('researchCopy')) researchUpdateActions();
 }
 function researchRemove(t) { delete SOLVE_INVENTORY[t]; SOLVE_INBOX_UI.selected.delete(t); SOLVE_INBOX_UI.copy = 0; lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY); researchRender(); }
-function researchFind(t) { inboxClose(false); setView('search'); setMode('start'); $('a').value = t; search(); }
+let solveExplorePrefix = '';
+function researchFind(t) {
+  if (!/^[a-z]{1,7}$/.test(t)) return;
+  solveExplorePrefix = t;
+  $('solveExploreTitle').textContent = 'Eksplor Kata Baru · ' + t;
+  $('solveExploreModal').style.display = 'flex';
+  renderSolveExplore();
+  $('solveExploreBody').scrollTop = 0;
+  kbEnsure().then(renderSolveExplore);
+}
+function closeSolveExplore() {
+  solveExplorePrefix = '';
+  $('solveExploreModal').style.display = 'none';
+}
+function renderSolveExplore() {
+  const s = solveExplorePrefix;
+  if (!s) return;
+  $('solveExploreBody').innerHTML = kbDetail({ s, tot: localStartCount(s) });
+  kbFitLines();
+}
 const DISCORD_INBOX_KEY = 'wh_discord_inbox_v1';
 const DISCORD_CLIPBOARD_PREFIX = /^426800 DISCORD\r?\n/;
 const discordReview = { words:new Map(), traps:new Map(), group:'' };
@@ -5158,11 +5186,11 @@ function inboxOpen(tab = 'words') {
   if (tab === 'solve') {
     body.innerHTML = `<div class="solve-inbox-filters">
       <label>Jumlah Solve di Kamus <select id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
-      <label><input type="checkbox" id="researchDifferent" onchange="researchFilter()"> Berbeda dari Bot</label>
+      <label>Status Bot <select id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
       </div><div id="researchList"></div>
       <div class="bulk-action-row"><button type="button" id="researchCopy" onclick="researchCopyToBot()">Salin ke Bot</button></div>`;
     $('researchCount').value = SOLVE_INBOX_UI.count;
-    $('researchDifferent').checked = SOLVE_INBOX_UI.different;
+    $('researchBot').value = SOLVE_INBOX_UI.bot;
     researchRender();
   }
   if (tab === 'words') {
@@ -5533,11 +5561,11 @@ async function kbFind(p) {
 // ---- aksi pada kandidat ----
 function kbAdd(w) { oodDrop([w]); dbRun([{ tab: 'custom', remove: [], add: [w] }], `“${w}” ditambahkan`); }
 function kbAddAll(p) {
-  const ok = kbCands(p, false, KB.mode).filter(x => !x.bad).map(x => x.w); if (!ok.length) { toast('Tidak ada kandidat yang lolos'); return; }
+  const ok = kbCands(p, false, p === solveExplorePrefix ? 'start' : KB.mode).filter(x => !x.bad).map(x => x.w); if (!ok.length) { toast('Tidak ada kandidat yang lolos'); return; }
   if (!confirm(`Tambahkan ${ok.length.toLocaleString('id-ID')} kata berawalan “${p}” ke kata tambahan?`)) return;
   dbRun([{ tab: 'custom', remove: [], add: ok }], `${ok.length.toLocaleString('id-ID')} kata ditambahkan`);
 }
-function kbIgnore(w) { kbRememberIgnored(w); kbSaveIgn(); if (KB.open) kbMark(KB.open, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true); toast(`“${w}” tidak direkomendasikan lagi`); }
+function kbIgnore(w) { kbRememberIgnored(w); kbSaveIgn(); if (solveExplorePrefix || KB.open) kbMark(solveExplorePrefix || KB.open, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true); toast(`“${w}” tidak direkomendasikan lagi`); }
 function kbIgnOpen() { KBI.q = ''; KBI.all = false; KBI.sel = new Set(); $('kbIgnQ').value = ''; kbIgnRender(); $('kbIgnModal').style.display = 'flex'; }
 function kbIgnClose() { $('kbIgnModal').style.display = 'none'; }
 const KBI = { q: '', fa: new Set(), fz: new Set(), open: !!lsGet('wh_kbignaz', false), all: false, sel: new Set(), sort: 'az' };
@@ -5707,7 +5735,7 @@ function kbEmptyWhy() {          // daftar kosong: tunjukkan filter mana yang ke
 function kbDetail(r) {
   const n = x => x.toLocaleString('id-ID'), rc = SIG4[cls4(tier(endCount(r.s), Math.max(solvesLeft(r.s), 0)))], rtip = stTip(endCount(r.s), Math.max(solvesLeft(r.s), 0), r.tot);
   const cs = kbCands(r.s), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad), o = KBO[r.s], loading = !!(o && (o.state === 'load' || o.more));
-  const solveWords = []; for (const w of WORDS) { if (w !== r.s && w.startsWith(r.s)) solveWords.push(w); }
+  const solveWords = []; for (let i = bsearchStart(r.s); i < WORDS.length && WORDS[i].startsWith(r.s); i++) { if (WORDS[i] !== r.s) solveWords.push(WORDS[i]); }
   const SMk = getSM(), mcw = new Map(solveWords.map(w => [w, used.has(w) ? 0 : allMatches(w, SMk).length]));
   solveWords.sort((a, b) => (mcw.get(b) - mcw.get(a)) || (a < b ? -1 : 1));      // yang bisa menjebak balik dulu, baru yang lain
   // semua nama yang ditemukan (unggahan + online), dipilah menurut statusnya
@@ -5744,7 +5772,7 @@ function kbDetail(r) {
     + kbFailureNote(o);
   { const nT = (pills.match(/class="kbt(?: |")/g) || []).length; pills = pills.replace('<div class="kbtabs">', `<div class="kbtabs" data-n="${nT}">`); }
   const have = KB.src.length || o;
-  const empty = `<div class="kbno"><span class="ms">${have ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
+  const empty = `<div class="kbno"><span class="ms">${have || solveExplorePrefix ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have || solveExplorePrefix ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
   const cp = ok.concat(rej).map(c => c.w), cpT = Math.ceil(cp.length / 15), cpI = cpT ? (KBCP[r.s] || 0) % cpT : 0;   // "Salin untuk bot": maks 15 kata per salinan
   const solves = solveWords.length ? solveWords.slice(0, KBEXP.has(r.s + '|solve') ? 2000 : 150).map(w => solveChip(w, SMk, r.s, rtip, rc)).join('') : '<div class="kbno kb-existing-empty"><span class="ms" aria-hidden="true">search_off</span><div><b>Belum ada kata di kamus</b><span>Tambahkan kata dari hasil di Kata Ditemukan.</span></div></div>';
   const rejBar = '';
@@ -5780,9 +5808,9 @@ function solveChip(w, SM, pre, rt, rcol) {      // solve: huruf awalan hijau, si
 function kbGoogle(w) { window.open('https://www.google.com/search?q=' + encodeURIComponent('"' + w + '"'), '_blank', 'noopener'); }
 function kbTab(t) { KB.tab = t; KB.expand = ''; kbRender(true); }
 const KBEXP = new Set();
-function kbExp(k) { KBEXP.add(KB.open + '|' + k); kbRender(true); }
+function kbExp(k) { KBEXP.add((solveExplorePrefix || KB.open) + '|' + k); kbRender(true); }
 function kbFitLines() {      // maksimal 2 baris per daftar; sisanya ringkas jadi "+N lagi"
-  document.querySelectorAll('#kb .kbclamp:not(.open)').forEach(c => {
+  document.querySelectorAll('#kb .kbclamp:not(.open), #solveExploreBody .kbclamp:not(.open)').forEach(c => {
     const more = c.querySelector('.kbmoreb'); if (!more) return;
     const chips = [...c.children].filter(e => e !== more), total = +c.dataset.total; if (!chips.length) return;
     chips.forEach(x => x.style.display = ''); more.style.display = 'none';
@@ -5895,6 +5923,7 @@ function renderKbSettings() {
   kbSharedRender();
 }
 function kbRender(keep, focusId) {
+  renderSolveExplore();
   const el = $('kb');
   if (!ENDC.size) { el.innerHTML = '<div class="empty">Belum ada kata di kamus.</div>'; renderKbSettings(); return; }
   const M = MAXLEN[GM], mainEl = document.querySelector('main'), keepTop = keep ? mainEl.scrollTop : 0;
@@ -8105,6 +8134,7 @@ const hashView = () => { const v = location.hash.split('+')[0]; return v === '#'
         flag = true;
       }
     }
+    else if (top === $('solveExploreModal')) closeSolveExplore();
     else if (top === $('inboxModal')) inboxClose();
     else top.style.display = 'none';
     if (back) openSettings();
