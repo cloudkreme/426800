@@ -2072,7 +2072,7 @@ td.tact{height:1px}
 #blList .blr>td{padding-block:6px}
 #blList .trap-signal{text-align:center}
 #blList .trap-signal .sg{margin:0}
-#oddsModal .mhead{padding:12px 16px}
+:is(#oddsModal,#chatbotModal) .mhead{padding:12px 16px}
 #rndFull{width:70px}
 
 /* Dialog actions share the header's border and height. */
@@ -2146,12 +2146,12 @@ td.tact{height:1px}
 .notefoot:not(:has(>button:not([style*="none"]))){display:none}
 
 #adminInviteBtn{padding-inline:20px!important}
-#oddsTabs{display:flex;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;gap:0}
-#oddsTabs .dbt{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;min-height:40px}
-#oddsTabs .dbt:last-child{border-right:0}
+:is(#oddsTabs,#chatbotTabs){display:flex;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;gap:0}
+:is(#oddsTabs,#chatbotTabs) .dbt{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;min-height:40px}
+:is(#oddsTabs,#chatbotTabs) .dbt:last-child{border-right:0}
 .settings-nav button{border-bottom:1px solid var(--line)}
 .settings-content>.setting-panel>.modal{padding:16px 18px}
-.settings-content>#oddsModal>.modal{padding:0}
+.settings-content>:is(#oddsModal,#chatbotModal)>.modal{padding:0}
 .settings-content .accb{padding-top:12px}
 .choice-table{border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);overflow:hidden}
 .choice-table+.choice-table{margin-top:4px}
@@ -3109,22 +3109,16 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .cmd-other-help small{color:var(--mute);line-height:1.4;white-space:normal}
 .cmd-other-help button:hover{background:var(--card);color:var(--ok)}
 
-#connectorQueueDialog{width:min(440px,calc(100vw - 32px));max-height:80dvh;margin:auto;padding:0;overflow:hidden;gap:0;color:var(--text)}
-#connectorQueueDialog:not([open]){display:none}
-#connectorQueueDialog[open]{display:flex}
-#connectorQueueDialog::backdrop{background:#000b}
-#connectorQueueDialog>.mhead{padding-left:14px;border-bottom:1px solid var(--line)}
-#connectorQueueList{padding:10px 14px}
-#connectorQueueList:has(.bulk-action-row){padding:0}
-#connectorQueueList .bulk-action-row:first-child{border-top:0}
-
-.chatbot-setup-row{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--line)}
-.chatbot-setup-row:last-child{border-bottom:0}
-.chatbot-setup-row>div{min-width:0;padding:10px 12px}
-.chatbot-setup-row code{display:block;margin-top:4px;color:var(--mute);overflow-wrap:anywhere;user-select:text}
-.chatbot-setup-row button{margin:0;padding-inline:12px;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;color:var(--text)}
-.chatbot-setup-row button:disabled{color:var(--mute);opacity:.6}
-
-.chatbot-settings [role=tabpanel]:not([hidden]){margin-top:12px}
-.chatbot-settings .chatbot-instructions{margin:6px 0 12px;padding-left:24px;font-size:var(--fs-s);line-height:1.55}
+#chatbotModal>.modal{gap:0}
+#chatbotTabs .dbt{min-width:0;margin:0;padding-inline:6px;font-size:var(--fs-m)}
+#connectorQueueCount:empty{display:none}
+.chatbot-settings.osec{border-top:0;font-size:var(--fs-m)}
+.chatbot-settings [role=tabpanel]:not([hidden]){display:grid;gap:8px;min-width:0}
+.chatbot-settings .setting-file-name code{overflow-wrap:anywhere;user-select:text}
+.chatbot-settings .setting-file-name[href]{color:var(--text);text-decoration:none}
+.chatbot-settings .setting-file-name[href]:hover{background:var(--card);color:var(--ok)}
+.chatbot-settings .setting-file-row>button{flex:none;padding-inline:10px;font-size:var(--fs-s)}
+.chatbot-settings .stt,.chatbot-settings .status{margin:0}
+.chatbot-settings .chatbot-instructions{margin:0;padding-left:18px;font-size:var(--fs-s);line-height:1.55}
+.chatbot-instructions b{font-weight:var(--fw-m)}
 .chatbot-instructions li+li{margin-top:4px}

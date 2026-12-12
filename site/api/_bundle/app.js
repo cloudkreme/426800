@@ -3307,19 +3307,28 @@ function showSettingPanel(id) {
   activeSetting = id;
   syncSettingsHeading(panel);
 }
+const chatbotTabs = ['Claude','ChatGPT','Queue'];
 function chatbotTab(platform) {
-  for (const name of ['Claude','ChatGPT']) {
+  for (const name of chatbotTabs) {
     const active = name === platform, tab = $('chatbot' + name + 'Tab');
-    tab.classList.toggle('on',active);
+    tab.classList.toggle('active',active);
     tab.setAttribute('aria-selected',String(active));
     tab.tabIndex = active ? 0 : -1;
     $('chatbot' + name + 'Panel').hidden = !active;
   }
+  const showingQueue = platform === 'Queue';
+  $('chatbotUrlRow').hidden = showingQueue;
+  $('chatbotPermissionsRow').hidden = showingQueue;
+  if (showingQueue) window.WH_CLOUD?.refreshConnectorQueue?.();
 }
 function chatbotTabKey(event) {
   if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
   event.preventDefault();
-  const platform = event.key === 'Home' || (event.key !== 'End' && event.target.id === 'chatbotChatGPTTab') ? 'Claude' : 'ChatGPT';
+  const index = chatbotTabs.findIndex(platform => $('chatbot' + platform + 'Tab') === event.target);
+  const offset = event.key === 'ArrowLeft' ? -1 : 1;
+  const target = event.key === 'Home' ? 0 : event.key === 'End' ? chatbotTabs.length - 1 :
+    (index + offset + chatbotTabs.length) % chatbotTabs.length;
+  const platform = chatbotTabs[target];
   chatbotTab(platform);
   $('chatbot' + platform + 'Tab').focus();
 }

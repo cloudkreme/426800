@@ -392,16 +392,21 @@
       const config = await fetch('/api/mcp-resource?consent=1', {cache:'no-store'});
       if (!config.ok) return errorScr('Koneksi Chatbot belum tersedia.');
       const {clients} = await config.json();
-      const {data,error} = await sb.auth.oauth.getAuthorizationDetails(id);
+      const [{data,error},access] = await Promise.all([
+        sb.auth.oauth.getAuthorizationDetails(id), sb.rpc('chatbot_preset_access_options')
+      ]);
+      if (access.error) throw access.error;
       if (error || !data?.client || !Array.isArray(clients) || !clients.includes(data.client.id)) return errorScr('Aplikasi yang meminta akses belum diizinkan oleh 426800.');
       const name = esc(data.client.name || 'Aplikasi terdaftar');
       const scope = esc(data.scope || '–');
+      const saved = access.data?.find(option => option.clientId === data.client.id);
       show('<section class="chatbot-consent" aria-labelledby="chatbot-consent-title">' +
         '<header class="mhead"><img src="/favicon-42.svg" width="24" height="24" alt=""><h1 id="chatbot-consent-title">Hubungkan ke 426800</h1></header>' +
         '<div class="chatbot-consent-body"><p><strong>' + name + '</strong> meminta akses baca ke akunmu.</p>' +
         '<ul><li>Statistik trap, solve, dan trigger</li><li>Preset dan grup trap</li><li>Ringkasan match yang tersinkron</li></ul>' +
-        '<label class="chatbot-write-consent"><input type="checkbox" id="chatbot-preset-write"> Izinkan membuat, mengubah, dan menghapus preset, grup, serta trap dalam preset.</label>' +
-        '<label class="chatbot-write-consent"><input type="checkbox" id="chatbot-game-write"> Izinkan akses catatan dan perubahan data permainan, termasuk kata, Valid, Blacklist, dan ban.</label>' +
+        '<div class="choice-table chatbot-consent-options">' +
+        '<label class="choice-row"><input type="checkbox" id="chatbot-preset-write"' + (saved?.canWrite ? ' checked' : '') + '><span>Izinkan membuat, mengubah, dan menghapus preset, grup, serta trap dalam preset.</span></label>' +
+        '<label class="choice-row"><input type="checkbox" id="chatbot-game-write"' + (saved?.canEditGame ? ' checked' : '') + '><span>Izinkan akses catatan dan perubahan data permainan, termasuk kata, Valid, Blacklist, dan ban.</span></label></div>' +
         '<details><summary>Rincian izin OAuth</summary><p>' + scope + '</p></details><p id="chatbot-consent-error" role="status"></p></div>' +
         '<div class="bulk-action-row"><button type="button" id="chatbot-deny">Tolak</button><button type="button" class="bt-seen" id="chatbot-approve">Izinkan</button></div></section>');
       const approve = g('chatbot-approve'), deny = g('chatbot-deny');
@@ -432,40 +437,62 @@
   async function showChatbotPermissions() {
     loading('Memeriksa izin konektor…');
     try {
-      const {data,error} = await sb.rpc('chatbot_preset_access_options');
+      const [{data,error},setup] = await Promise.all([
+        sb.rpc('chatbot_preset_access_options'),
+        fetch('/api/mcp-resource?setup=1', {cache:'no-store'})
+          .then(response => response.ok ? response.json() : {}).catch(() => ({}))
+      ]);
       if (error) throw error;
-      show('<section class="chatbot-consent" aria-labelledby="chatbot-access-title">' +
-        '<header class="mhead"><img src="/favicon-42.svg" width="24" height="24" alt=""><h1 id="chatbot-access-title">Izin Konektor 426800</h1></header>' +
-        '<div class="chatbot-consent-body"><p>Kelola izin konektor untuk preset serta data permainan akun ini.</p>' +
-        '<div id="chatbot-access-options"></div><p id="chatbot-access-status" role="status"></p></div>' +
-        '<div class="grow"><a class="gbtn" href="/">Kembali ke 426800</a></div></section>');
+      show('<section class="chatbot-consent" aria-label="Izin konektor">' +
+        '<div id="chatbot-access-options" class="choice-table"></div>' +
+        '<p id="chatbot-access-status" class="status" role="status"></p>' +
+        '<div class="bulk-action-row"><a class="chatbot-return" href="/">Kembali ke 426800</a></div></section>');
       const options = g('chatbot-access-options'), status = g('chatbot-access-status');
+      const platforms = [setup.clients?.claude, setup.clients?.chatgpt];
+      const rank = id => platforms.includes(id) ? platforms.indexOf(id) : platforms.length;
+      const unique = [...new Map((data || []).map(option => [option.clientId,option])).values()];
+      unique.sort((a,b) => rank(a.clientId) - rank(b.clientId));
       const scopes = [
-        ['canWrite','chatbot_set_preset_access','Izinkan edit preset'],
-        ['canEditGame','chatbot_set_game_access','Izinkan akses catatan dan edit data permainan']
+        ['canWrite','chatbot_set_preset_access','Edit preset'],
+        ['canEditGame','chatbot_set_game_access','Akses catatan dan edit data permainan']
       ];
-      for (const [index, option] of data.entries()) for (const [field,rpc,labelText] of scopes) {
-        const label = document.createElement('label'), input = document.createElement('input');
-        label.className = 'chatbot-write-consent';
-        input.type = 'checkbox';
-        input.checked = option[field];
-        label.append(input, labelText + (data.length === 1 ? '' : ' · Konektor ' + (index + 1) + ' (' + option.clientId + ')'));
-        options.append(label);
-        input.onchange = async () => {
-          const allow = input.checked;
-          status.textContent = '';
-          input.disabled = true;
-          try {
-            const {error} = await sb.rpc(rpc,{p_client:option.clientId,p_allow:allow});
-            if (error) throw error;
-            status.textContent = allow ? 'Izin edit tersimpan.' : 'Izin edit dicabut.';
-          } catch {
-            input.checked = !allow;
-            status.textContent = 'Izin gagal disimpan. Coba lagi.';
-          } finally { input.disabled = false; }
-        };
+      for (const [index,option] of unique.entries()) {
+        const title = document.createElement('div');
+        title.className = 'choice-heading';
+        title.textContent = ['Claude','ChatGPT'][rank(option.clientId)] || (unique.length === 1 ? 'Konektor' : 'Konektor ' + (index + 1));
+        options.append(title);
+        for (const [field,rpc,labelText] of scopes) {
+          const label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
+          label.className = 'choice-row';
+          input.type = 'checkbox';
+          input.checked = option[field];
+          text.textContent = labelText;
+          input.setAttribute('aria-label',title.textContent + ' · ' + labelText);
+          label.append(input,text);
+          options.append(label);
+          input.onchange = async () => {
+            const allow = input.checked;
+            status.textContent = '';
+            status.classList.remove('bad');
+            input.disabled = true;
+            try {
+              const {error} = await sb.rpc(rpc,{p_client:option.clientId,p_allow:allow});
+              if (error) throw error;
+              status.textContent = allow ? 'Izin edit tersimpan.' : 'Izin edit dicabut.';
+            } catch {
+              input.checked = !allow;
+              status.classList.add('bad');
+              status.textContent = 'Izin gagal disimpan. Coba lagi.';
+            } finally { input.disabled = false; }
+          };
+        }
       }
-      if (!data.length) options.textContent = 'Belum ada konektor yang tersedia.';
+      if (!unique.length) {
+        const empty = document.createElement('p');
+        empty.className = 'status';
+        empty.textContent = 'Belum ada konektor yang tersedia.';
+        options.append(empty);
+      }
     } catch { errorScr('Izin konektor tidak bisa dibuka.'); }
   }
   async function enter() {
@@ -483,7 +510,7 @@
     const saveDefault = async (k, v) => { const { error } = await sb.from('app_defaults').upsert({ k, v, updated_at: new Date().toISOString() }, { onConflict: 'k' }); if (error) throw error; };
     window.WH_CLOUD = {
       on: true, isAdmin: !!PROFILE.is_admin, email: PROFILE.email, username: PROFILE.roblox_username, bridgeOk: false,
-      loadDict, publishDict, restoreDict, state, saveDefault,
+      loadDict, publishDict, restoreDict, state, saveDefault, refreshConnectorQueue:syncConnectorQueue,
       emptyDictMsg: () => PROFILE.is_admin ? 'Kamus default belum diunggah. Buka Lainnya → Admin → Kamus.' : 'Kamus default belum disiapkan. Kamu bisa memakai kamus sendiri lewat Lainnya → Impor & Ekspor → Kamus.'
     };
     try { window.WH_DEF = await loadDefaults(); } catch (e) { window.WH_DEF = null; }        // default dari admin (tabel belum ada = abaikan)
@@ -495,30 +522,28 @@
     try { await startApp(SESSION && SESSION.access_token); } catch (e) { return errorScr('Gagal memuat aplikasi: ' + ((e && e.message) || e)); }
     hide();
     postStart();
-    const queue = g('connectorQueueButton');
-    if (!queue) return;
-    queue.onclick = async () => {
-      window.closeSettings?.();
-      g('connectorQueueDialog').showModal();
-      await syncConnectorQueue();
-    };
-    g('connectorQueueClose').onclick = () => g('connectorQueueDialog').close();
     void syncConnectorQueue();
   }
   async function syncConnectorQueue() {
     const summary = g('connectorQueueCount'), list = g('connectorQueueList');
     if (!list) return;
     const {data,error} = await sb.rpc('chatbot_device_queue');
-    if (error) { list.textContent = 'Antrean tidak bisa dimuat.'; return; }
     const jobs = Array.isArray(data) ? data : [];
     summary.textContent = jobs.length ? String(jobs.length) : '';
     list.replaceChildren();
-    if (!jobs.length) { list.textContent = 'Belum ada perintah dalam antrean.'; return; }
+    if (error || !jobs.length) {
+      const status = document.createElement('p');
+      status.className = 'status';
+      status.setAttribute('role','status');
+      status.textContent = error ? 'Antrean tidak bisa dimuat.' : 'Belum ada perintah dalam antrean.';
+      list.append(status);
+      return;
+    }
     for (const job of jobs) {
-      const row = document.createElement('div'), label = document.createElement('b');
+      const row = document.createElement('div'), label = document.createElement('span');
       const run = document.createElement('button'), cancel = document.createElement('button');
-      row.className = 'bulk-action-row';
-      label.className = 'bulk-selection-count';
+      row.className = 'setting-file-row';
+      label.className = 'setting-file-name';
       label.textContent = job.command;
       run.type = cancel.type = 'button';
       run.textContent = 'Jalankan';
@@ -533,7 +558,7 @@
           if (error) throw error;
           if (!changed) return;
           if (execute) {
-            g('connectorQueueDialog').close();
+            window.closeSettingsHub?.();
             let accepted = false;
             try { accepted = window.cmdExec(job.command) === true; } catch {}
             const result = await resolve(accepted ? 'done' : 'failed');
