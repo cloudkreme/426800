@@ -384,6 +384,11 @@
   }
 
   // ---------- masuk ke aplikasi ----------
+  function redirectChatbotAuthorization(url) {
+    const redirect = new URL(url);
+    if (redirect.protocol !== 'https:' && !(redirect.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(redirect.hostname))) throw Error('Invalid redirect');
+    location.replace(redirect.href);
+  }
   async function showChatbotConsent() {
     const id = new URLSearchParams(location.search).get('authorization_id');
     if (!id || !/^[a-z0-9_-]{1,256}$/i.test(id)) return errorScr('Permintaan izin tidak valid atau sudah berakhir.');
@@ -392,11 +397,12 @@
       const config = await fetch('/api/mcp-resource?consent=1', {cache:'no-store'});
       if (!config.ok) return errorScr('Koneksi Chatbot belum tersedia.');
       const {clients} = await config.json();
-      const [{data,error},access] = await Promise.all([
-        sb.auth.oauth.getAuthorizationDetails(id), sb.rpc('chatbot_preset_access_options')
-      ]);
+      const {data,error} = await sb.auth.oauth.getAuthorizationDetails(id);
+      if (error) return errorScr('Permintaan izin tidak bisa dibuka. Ulangi koneksi dari aplikasi Chatbot.');
+      if (data?.redirect_url) return redirectChatbotAuthorization(data.redirect_url);
+      if (!data?.client || !Array.isArray(clients) || !clients.includes(data.client.id)) return errorScr('Aplikasi yang meminta akses belum diizinkan oleh 426800.');
+      const access = await sb.rpc('chatbot_preset_access_options');
       if (access.error) throw access.error;
-      if (error || !data?.client || !Array.isArray(clients) || !clients.includes(data.client.id)) return errorScr('Aplikasi yang meminta akses belum diizinkan oleh 426800.');
       const name = esc(data.client.name || 'Aplikasi terdaftar');
       const scope = esc(data.scope || '–');
       const saved = access.data?.find(option => option.clientId === data.client.id);
@@ -425,9 +431,7 @@
           }
           const result = allow ? await sb.auth.oauth.approveAuthorization(id, {skipBrowserRedirect:true}) : await sb.auth.oauth.denyAuthorization(id, {skipBrowserRedirect:true});
           if (result.error) throw result.error;
-          const redirect = new URL(result.data.redirect_url);
-          if (redirect.protocol !== 'https:' && !(redirect.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(redirect.hostname))) throw Error('Invalid redirect');
-          location.replace(redirect.href);
+          redirectChatbotAuthorization(result.data.redirect_url);
         } catch { g('chatbot-consent-error').textContent = 'Izin tidak bisa diproses. Ulangi koneksi dari aplikasi Chatbot.'; approve.disabled = deny.disabled = false; }
       }
       approve.onclick = () => decide(true);
