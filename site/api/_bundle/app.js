@@ -131,6 +131,16 @@ window.addEventListener('wh-discord-stats', () => {
 // ---- solve yang MASIH TERSISA: kata yang sudah terpakai di match mengurangi jumlah solve sebuah prefix.
 // Kalau semua solve sebuah prefix habis, prefix itu jadi trap (lawan tidak bisa menjawab).
 let USTART = new Map();
+let answeredScans = null;
+function answeredScanCount(prefix) {
+  if (!answeredScans) {
+    answeredScans = new Map();
+    for (const e of AD.log) {
+      if (e.answered) answeredScans.set(e.t, (answeredScans.get(e.t) || 0) + 1);
+    }
+  }
+  return answeredScans.get(prefix) || 0;
+}
 function rebuildUsed() {
   USTART = new Map();
   for (const w of used) for (let L = 1; L <= STATL && L < w.length; L++) { const s = w.slice(0, L); USTART.set(s, (USTART.get(s) || 0) + 1); }
@@ -141,25 +151,17 @@ function localUsedSolves(t) {
   for (const w of used) if (w.length > t.length && w.startsWith(t)) count++;
   return count;
 }
-function solvesLeft(t, includePending = false) {
+function solvesLeft(t) {
+  const observed = AD.on ? answeredScanCount(t) : 0;
   const bot = botCount(t, 'sol');
   if (bot !== undefined) {
-    const last = AD.log.at(-1);
-    const pending = !includePending && last?.t === t && last.c === 'seen' ? 1 : 0;
-    const observed = AD.on ? (AD.seen[t] || 0) - pending : 0;
     return Math.max(0, bot - Math.max(localUsedSolves(t), observed));
   }
   let c;
   if (t.length <= STATL) c = startCount(t) - (USTART.get(t) || 0);
   else { c = startCount(t); for (const w of used) if (w.length > t.length && w.startsWith(t)) c--; }
   if (c < 1 && startCount(t) === 0 && (CONF[t] || 0) >= 1) c = 1;      // awalan yang pernah muncul tanpa satu pun solve lokal masih belum diketahui jumlahnya
-  if (AD.on) {      // adaptif: kemunculan hasil scan ikut mengurangi solve (tanpa dihitung dua kali dengan kata terpakai)
-    let n = AD.seen[t];
-    if (n) {
-      const le = AD.log[AD.log.length - 1]; if (le && le.t === t && le.c === 'seen') n--;      // scan terbaru belum dijawab: baru dihitung setelah scan berikutnya
-      if (n > 0) { const cs = Math.min(c, startCount(t) - n); c = c >= 1 ? Math.max(1, cs) : c; }      // solve terakhir hanya hilang kalau kata terakhirnya memang tercatat terpakai, bukan dari hitungan kemunculan saja
-    }
-  }
+  if (observed > 0 && c >= 1) c = Math.max(1, Math.min(c, startCount(t) - observed));
   return c;
 }
 // jumlah solve prefix `t` setelah kata `w` dipakai (w sendiri ikut menghabiskan solve kalau berawalan t)
@@ -171,7 +173,7 @@ const solvesAfter = (t, w) => solvesLeft(t) - (w.startsWith(t) && !used.has(w) ?
 // Jadi sebuah kata dinilai dari semua ekor yang valid:
 //   semua aman -> aman | sebagian trap -> campuran | semua trap -> tidak direkomendasikan
 const ignoredPrefix = t => startCount(t) === 1;
-// ---- MODE ADAPTIF: tiap awalan hasil scan OCR dicatat. Setiap kemunculan = 1 solve awalan itu terpakai di game.
+// ---- MODE ADAPTIF: kemunculan dan jawaban dicatat terpisah.
 // Awalan yang solve-nya sisa <= 1 masuk grup "Adaptif" (paling atas, warna khusus). Kalau awalan muncul lagi padahal solve sudah 0,
 // berarti ada yang mati karena trap itu: trap itu tidak akan muncul lagi, jadi dikeluarkan (ADS = trap yang sudah terpakai).
 const ADC = '#e879f9', AD0C = '#c8cdd9', PREDC = '#ff5f7e';
@@ -258,7 +260,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => { ADLK = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, manual: AD.manual, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', player: AD.player || '', off: AD.off || 0, inf: AD.inf !== false, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
+const adSave = () => { ADLK = null; answeredScans = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, manual: AD.manual, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', player: AD.player || '', off: AD.off || 0, inf: AD.inf !== false, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
 const adMerged = t => t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya)
 function adMergeTog(t) { AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
 const localSolvesLeft = t => Math.max(0, localStartCount(t) - localUsedSolves(t));
@@ -313,7 +315,7 @@ const adReal = t => botCount(t, 'sol') !== undefined || startCount(t) >= 2 || VA
 function adApply(v) {
   if (BL.has(v) || !adCanSpawn(v)) return 'skip';
   const brutal = isBrutal();
-  const rem = brutal && botCount(v, 'sol') === 0 ? localSolvesLeft(v) : solvesLeft(v, true);
+  const rem = brutal && botCount(v, 'sol') === 0 ? localSolvesLeft(v) : solvesLeft(v);
   if (rem <= 0 && (brutal || (AD.seen[v] || 0) > 0 || ADS.has(v))) {
     ADS.add(v);
     return 'spent';
@@ -326,14 +328,24 @@ function adUndoEffect(e) {
 }
 const adSelfLoop = v => !!(v && PVPICK && PVPICK.t >= AD_LAST.t && PVPICK.w.startsWith(v) && PVPICK.w.endsWith(v));
 const adIsDup = v => !!v && AD_LAST.v === v && Date.now() - AD_LAST.t < 1500 && !adSelfLoop(v);
+function adRecordAnswer(entry, next, minimumPickTime) {
+  if (!entry) return;
+  const prev = entry.t;
+  const pick = PVPICK;
+  const chosen = pick && pick.t >= minimumPickTime && used.has(pick.w) &&
+    pick.w.length > prev.length && pick.w.startsWith(prev) && pick.w.endsWith(next);
+  entry.answered = entry.c === 'seen' && Boolean(chosen || (prev !== next && linked(prev, next, true)));
+  answeredScans = null;
+}
 function adSeen(v) {
   if (!v || adIsDup(v)) return false;
+  const prevE = AD.log.at(-1);
+  adRecordAnswer(prevE, v, AD_LAST.t);
   AD_LAST = { v, t: Date.now() };   // scan ganda dalam 1,5 dtk diabaikan agar tidak salah menghapus kata
-  const prevE = AD.log[AD.log.length - 1];      // scan sebelumnya: jawabannya baru dimainkan sekarang, jadi baru ia yang dihitung
   const c = AD.on ? adApply(v) : 'off';
-  AD.log.push({ t: v, c, initialSolve: AD.log.find(e => e.t === v)?.initialSolve ?? startCount(v) }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
+  AD.log.push({ t: v, c, scannedAt: AD_LAST.t, initialSolve: AD.log.find(e => e.t === v)?.initialSolve ?? startCount(v) }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
   clearTimeout(INF.cntT);
-  if (AD.inf !== false && AD.im === 'count' && prevE && prevE.c === 'seen' && prevE.t) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);      // eliminasi awalan berulang ditunda satu scan: awalan yang baru discan belum dijawab
+  if (AD.inf !== false && AD.im === 'count' && prevE?.answered) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
   return true;
 }
@@ -1023,16 +1035,21 @@ function msStore() {
   if (MSF.banOpenAcc) msFilterOverlay(body.querySelector('.msban'));
   body.querySelectorAll('select.gcol').forEach(gcolSync); msbFit();
 }
-function adLogDel(i) { const e = AD.log[i]; if (!e) return; adUndoEffect(e); AD.log.splice(i, 1); ADLO.clear(); adSave(); renderAd(); renderGroups(); search(); }
+function adInvalidateEditedAnswer(i) {
+  if (i > 0) delete AD.log[i - 1].answered;
+  delete AD.log[i].answered;
+  answeredScans = null;
+}
+function adLogDel(i) { const e = AD.log[i]; if (!e) return; adInvalidateEditedAnswer(i); adUndoEffect(e); AD.log.splice(i, 1); ADLO.clear(); adSave(); renderAd(); renderGroups(); search(); }
 function adLogEdit(i) {
   const e = AD.log[i]; if (!e) return;
   const v = clean(prompt('Koreksi awalan ronde ' + ((AD.off || 0) + i + 1) + ':', e.t) || '');
   if (!v || v === e.t) return;
-  CONF_LAST = { v: '', t: 0 }; confSeen(v); adUndoEffect(e); e.t = v; e.c = AD.on ? adApply(v) : 'off'; adSave(); renderAd(); renderGroups(); search();
+  adInvalidateEditedAnswer(i); CONF_LAST = { v: '', t: 0 }; confSeen(v); adUndoEffect(e); e.t = v; e.c = AD.on ? adApply(v) : 'off'; adSave(); renderAd(); renderGroups(); search();
 }
 function adLogSet(i, v) {      // koreksi awalan langsung di sel
   const e = AD.log[i], t = clean(v || ''); if (!e || !t || t === e.t) { renderAd(); return; }
-  CONF_LAST = { v: '', t: 0 }; confSeen(t); adUndoEffect(e); e.t = t; e.c = AD.on ? adApply(t) : 'off'; adSave(); renderAd(); renderGroups(); search();
+  adInvalidateEditedAnswer(i); CONF_LAST = { v: '', t: 0 }; confSeen(t); adUndoEffect(e); e.t = t; e.c = AD.on ? adApply(t) : 'off'; adSave(); renderAd(); renderGroups(); search();
 }
 function adLogValid(i) {      // awalan yang dianggap tidak valid ditandai valid sekali klik; peringatannya hilang dan awalan dicatat seperti scan biasa
   const e = AD.log[i]; if (!e) return;
@@ -7539,12 +7556,12 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasi
   if (CONF[v] > 0) { CONF[v]--; if (CONF[v] <= 0) delete CONF[v]; }
   CONF_LAST = { v: '', t: 0 }; confSeen(v2);
   const e = AD.log[AD.log.length - 1];
-  if (e && e.t === v) { adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); if ($('adModal').style.display === 'flex') renderAd(); }
+  const prevE = AD.log.at(-2);
+  if (e && e.t === v) { adRecordAnswer(prevE, v2, prevE?.scannedAt ?? Infinity); adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); if ($('adModal').style.display === 'flex') renderAd(); }
   AD_LAST = { v: v2, t: Date.now() };
   if ($('a').value === v) $('a').value = v2;
   if (INF.prev === v) { INF.prev = INF.beforePrev; infScan(v2); }
-  const prevE = AD.log[AD.log.length - 2];
-  if (AD.inf !== false && AD.im === 'count' && prevE && prevE.c === 'seen' && prevE.t) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);
+  if (AD.inf !== false && AD.im === 'count' && prevE?.answered) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);
   renderGroups(); search();
 }
 // Kata terpakai otomatis: scan berurutan A lalu B. Bila hanya SATU kata (yang belum terpakai) berawalan A dan berakhiran B, itu kata yang dimainkan.
@@ -7585,9 +7602,9 @@ function infRun(prev, v, entry, pick) {
     if (!entry.w) { entry.w = pick.w; adSave(); }
     return;
   }
+  if (prev === v) return; // Awalan yang sama bisa berasal dari scan ulang prompt yang sama.
   const C = [];
   for (let i = bsearchStart(prev); i < WORDS.length && WORDS[i].startsWith(prev); i++) { const w = WORDS[i]; if (w !== prev && w.length >= prev.length && w.endsWith(v) && !used.has(w)) { C.push(w); if (C.length > 12) return; } }      // terlalu banyak kandidat: tidak menyimpulkan apa-apa
-  if (prev === v && C.length !== 1) return;      // awalan sama berturut-turut: hanya bila pilihannya satu kata, supaya scan ganda tidak salah menandai
   if (!C.length) { infOnline(prev, v, entry); return; }
   INF.ev.push({ p: prev, v, set: C });
   const hits = infSolve(); if (!hits.length) return;
@@ -7616,7 +7633,7 @@ function infSolve() {
 }
 function infCountRun(v) {      // awalan v sudah dijawab n kali = n kata berbeda berawalan v sudah dimainkan; yang sudah tercatat terpakai (U) tidak dihitung lagi. Kalau sisa kandidat tidak lebih dari n - U, semuanya terpakai
   if (AD.inf === false || AD.im !== 'count') return;
-  const le = AD.log[AD.log.length - 1], n = (AD.seen[v] || 0) - (le && le.t === v && le.c === 'seen' ? 1 : 0); if (n < 2) return;      // scan terbaru belum dijawab
+  const n = answeredScanCount(v); if (n < 2) return;
   let U = 0; for (const w of used) if (w !== v && w.startsWith(v)) U++;
   const m = n - U; if (m < 1) return;
   const C = []; for (let i = bsearchStart(v); i < WORDS.length && WORDS[i].startsWith(v); i++) { const w = WORDS[i]; if (w !== v && !used.has(w)) { C.push(w); if (C.length > m) return; } }
@@ -7759,10 +7776,10 @@ function blHitSeen(v) {      // hitung kemunculan bersih awalan di blacklist (de
   toast(`“${v}” di blacklist (${n}/4 — lepas otomatis setelah >3×)`);
   return false;
 }
-function linked(prev, w) {      // ada kata kamus yang berawalan prev dan berakhiran w? (awalan w bisa muncul sesudah awalan prev kalau kata itu dimainkan)
+function linked(prev, w, unusedOnly = false) {      // ada kata kamus yang berawalan prev dan berakhiran w?
   if (!prev || !w) return false;
   let lo = 0, hi = WORDS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < prev) lo = mid + 1; else hi = mid; }
-  for (let i = lo; i < WORDS.length && WORDS[i].startsWith(prev); i++) { const x = WORDS[i]; if (x.length >= w.length && x.endsWith(w) && x.length >= prev.length) return true; }
+  for (let i = lo; i < WORDS.length && WORDS[i].startsWith(prev); i++) { const x = WORDS[i]; if (x.length > prev.length && x.endsWith(w) && (!unusedOnly || !used.has(x))) return true; }
   return false;
 }
 function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang ada di kamus/unggahan, tajam (ocrSure), atau nyambung dengan prev dipakai apa adanya; hanya bacaan ragu yang dikoreksi ke kamus
