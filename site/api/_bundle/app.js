@@ -1807,7 +1807,7 @@ const om = () => OM || oddsKey();
 function oddsTab(k) { OM = k; ODP = null; EO = null; oddsInputs(); }
 function oddsTabsRender() {
   const el = $('oddsTabs'); if (el) el.innerHTML = [['normal', 'Normal', '#ffcc44'], ['brutal', 'Brutal', '#ff9f43'], ['ranked', 'Ranked', '#ff5f7e']].map(([k, n, c]) => `<button class="dbt${om() === k ? ' active' : ''}" style="--tc:${c}" onclick="oddsTab('${k}')">${n}</button>`).join('');
-  const cp = $('oddsCap'); if (cp) cp.innerHTML = om() === 'brutal' ? `<div class="kbox"><div><b>Batas Muncul Awalan 2 Huruf</b><small>Setelah muncul sebanyak ini, game potong jadi 1 huruf (mis. yl→l). 0 = mati.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CFG.cap2}" onchange="setCap2(this.value)"><span>kali</span></div></div>` : '';
+  const cp = $('oddsCap'); if (cp) cp.innerHTML = om() === 'brutal' ? `<div class="kbox"><div><b>Batas Muncul Awalan 2 Huruf</b><small title="Setelah mencapai batas, game memotong awalan menjadi 1 huruf (misalnya yl → l). 0 menonaktifkan batas.">Lewat batas, awalan jadi 1 huruf. 0 = mati.</small></div><div class="kin"><input class="num" type="number" min="0" value="${CFG.cap2}" onchange="setCap2(this.value)"><span>kali</span></div></div>` : '';
 }
 function setCap2(v) { CFG.cap2 = Math.max(0, Math.round(+v || 0)); lsSet('wh_cfg_v2', CFG); EO = null; renderGroups(); search(); }
 function oddsInputs() {
@@ -5926,14 +5926,13 @@ function renderKbSettings() {
   const affixOptions = () => `<div class="kb-source-detail">${check('afxSmart','Hanya kata dasar yang cocok','Gunakan kata dasar yang bentuk berimbuhannya sudah ada di kamus.')}${affixes.map(([title, values]) =>
     `<section><h4>${title}</h4><div class="kb-affix-options">${values.map(x => `<label><input type="checkbox"${(KBCFG.afx || []).includes(x) ? ' checked' : ''} onchange="kbAfx('${x}')"><span>${x}</span></label>`).join('')}</div></section>`).join('')}
     <div class="bulk-action-row"><button type="button" onclick="kbAfxClear()"${(KBCFG.afx || []).length ? '' : ' disabled'}>Kosongkan</button></div></div>`;
-  const online = kbOrderSources(sources, 'wh_kbonline_order_v1', ([key]) => key).map(([key,label,description], index) => {
+  const online = kbOrderSources(sources, 'wh_kbonline_order_v1', ([key]) => key).map(([key,label,description]) => {
     const expandable = key === 'gbif' || key === 'affix';
     const details = !expandable || kbSourceOptions !== key ? '' : key === 'gbif' ?
       `<div class="kb-source-detail">${check('gbifIN','Hanya yang tercatat di Indonesia','Batasi hasil pada spesies dengan catatan dari Indonesia.')}${check('gbifSp','Sertakan epitet spesies','Tambahkan kata kedua dari nama ilmiah.')}</div>` : affixOptions();
-    const move = (offset, icon, direction, disabled) => `<button type="button" class="kb-source-gear" data-online-source="${key}" aria-label="Pindah ${label} ke ${direction}" title="Pindah ke ${direction}" onclick="kbMoveOnlineSource('${key}',${offset})"${disabled ? ' disabled' : ''}><span class="ms" aria-hidden="true">${icon}</span></button>`;
-    return `<div class="kb-source-with-options"${kbSourceDrag('online',key)}>${check(key,label,description)}${expandable ? optionButton(key) : ''}${move(-1,'keyboard_arrow_up','atas',index === 0)}${move(1,'keyboard_arrow_down','bawah',index === sources.length - 1)}</div>${details}`;
+    return `<div class="kb-source-with-options"${kbSourceDrag('online',key)}>${check(key,label,description)}${expandable ? optionButton(key) : ''}</div>${details}`;
   }).join('');
-  const files = KB.src.map((x,index) => `<div class="kbsrc"${kbSourceDrag('file',index)}${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" aria-hidden="true">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button type="button" class="sm source-move" aria-label="Pindah ke atas" onclick="kbMovePrivateSource(${index},-1)"${index === 0 ? ' disabled' : ''}><span class="ms">keyboard_arrow_up</span></button><button type="button" class="sm source-move" aria-label="Pindah ke bawah" onclick="kbMovePrivateSource(${index},1)"${index === KB.src.length - 1 ? ' disabled' : ''}><span class="ms">keyboard_arrow_down</span></button><button type="button" class="sm source-menu" data-source-index="${index}" onclick="kbSourceMenu(event,${index})" aria-label="Opsi sumber"><span class="ms">more_horiz</span></button></div>`).join('') || '<div class="status">Belum ada file.</div>';
+  const files = KB.src.map((x,index) => `<div class="kbsrc"${kbSourceDrag('file',index)}${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" aria-hidden="true">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button type="button" class="sm source-menu" data-source-index="${index}" onclick="kbSourceMenu(event,${index})" aria-label="Opsi sumber"><span class="ms">more_horiz</span></button></div>`).join('') || '<div class="status">Belum ada file.</div>';
   $('kbResetChecksBtn').textContent = kbCheckReset ? 'Pulihkan' : 'Reset Sementara';
   $('kbSettingsBody').innerHTML = `<div class="setting-files">
     <section class="setting-file-section"><h3 class="stt">Sumber Kata Pribadi</h3><div class="setting-file-table">
@@ -5941,8 +5940,8 @@ function renderKbSettings() {
     ${window.WH_CLOUD?.isAdmin ? '' : '<section class="setting-file-section"><h3 class="stt">Sumber Kata Bersama</h3><div class="setting-file-table" id="kbSharedSources"></div></section>'}
     <section class="setting-file-section"><h3 class="stt">Sumber Online</h3><div class="setting-file-table kb-source-options">${online}</div></section>
     <section class="setting-file-section"><h3 class="stt">Penyaring Game</h3><div class="setting-file-table kb-source-options">
-      ${check('filt','Terapkan kriteria bentuk kata','Saring kata berdasarkan panjang dan pola ejaan.')}
-      ${check('strict2','Tolak akhiran dua konsonan','Pengecualian: ng, ks, rs, ns, st, rt, rk.')}
+      <div class="kb-source-with-options">${check('filt','Terapkan kriteria bentuk kata','Saring kata berdasarkan panjang dan pola ejaan.')}</div>
+      <div class="kb-source-with-options">${check('strict2','Tolak akhiran dua konsonan','Pengecualian: ng, ks, rs, ns, st, rt, rk.')}</div>
       <p class="status">Panjang 3–15 huruf. Pola asing dan akhiran Inggris atau Latin disaring. Untuk nama ilmiah, penyaringan hanya memeriksa panjang dan famili tumbuhan (-aceae).</p>
     </div></section>
     <section class="setting-file-section"><h3 class="stt">Diabaikan</h3><div class="setting-file-table"><div class="setting-file-row"><span class="setting-file-name"><span class="ms">visibility_off</span><span>${KBIGN.size.toLocaleString('id-ID')} kata</span></span><button type="button" onclick="kbIgnOpen()">Kelola</button></div></div></section>

@@ -2831,8 +2831,6 @@ header .top>#btnPalette .ms{margin:0}
 .kb-source-options .kbchk>input{--choice-size:40px}
 .kb-source-with-options{display:flex;align-items:stretch}
 .kb-source-with-options>.kbchk{flex:1;min-width:0}
-.kb-source-with-options>[data-online-source]{flex-basis:34px;width:34px;align-self:stretch;height:auto;min-height:0}
-.kb-source-with-options>[data-online-source]:disabled{opacity:.25}
 .kb-source-gear{display:grid;place-items:center;flex:0 0 40px;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
 .kb-source-gear>.ms{margin:0}
 .kb-source-gear[aria-expanded=true]{color:var(--ok)}
@@ -3166,9 +3164,6 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #oodTrapPane .ood-trap-table td.invalid{color:#ff6582}
 #oodTrapPane .ood-trap-table td.muted{color:var(--mute)}
 .kbsrc[draggable],.kb-source-with-options[draggable]{cursor:grab}
-.setting-file-table>.kbsrc>.source-move{margin-left:0;flex-basis:32px;width:32px}
-.setting-file-table>.kbsrc>.source-move:first-of-type{margin-left:auto}
-.setting-file-table>.kbsrc>.source-menu{margin-left:0}
 @container (max-width:360px){.situation-solve.wide-solve{justify-content:center}.situation-solve.wide-solve .situation-solve-label{display:none}}
 
 .solve-inbox-table :is(th,td):is(:nth-child(3),:nth-child(4)){text-align:right;white-space:nowrap}
@@ -3211,3 +3206,10 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #inboxTrapActions .ooddst label{padding:0}
 #inboxTrapActions .ooddst select{width:100%;min-height:40px;border:0;border-radius:0;background-color:transparent}
 #inboxModal .inbox-actions:not(:has(>button:not([hidden]))){display:none}
+
+.settings-content :is(.atw,.setting-file-table,.br-area-actions){background:var(--bg)}
+.settings-content .atw .atb :is(tbody td,thead th){background-color:var(--bg)}
+.settings-content .odds-risk-rules{background:var(--bg)}
+.kb-source-options>.kb-source-with-options+.kb-source-with-options{border-top:1px solid var(--line)}
+#oddsCap .kbox>div:first-child{min-width:0}
+#oddsCap .kbox small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
