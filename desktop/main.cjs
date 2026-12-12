@@ -285,7 +285,8 @@ function showWhatsNew(window, version, notes, installed = false) {
     title: installed ? 'Yang Baru di 426800' : 'Update Tersedia',
     heading: 'Versi ' + version,
     notes,
-    action: installed ? 'Update berhasil' : 'Update Lewat Aplikasi',
+    action: installed ? 'Update Berhasil' : 'Update Otomatis',
+    installed,
     offerPatch: !installed
   });
 }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync (Cek Kata, Trap, Solve, Trigger)
 // @namespace    https://github.com/cloudkreme/426800
-// @version      2.7.8
+// @version      2.7.9
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari bot Sierra di panel Search Discord Web lalu kirim langsung ke 426800.
 // @author       426800
 // @match        https://discord.com/*
@@ -92,7 +92,7 @@
     const path = channel ? '/channels/' + scope + '/' + channel + '/' + id :
       link?.pathname.endsWith('/' + id) ? link.pathname : '';
     const ts = getMessageTimestamp(el) || Number((BigInt(id) >> 22n) + 1420070400000n);
-    const author = el.querySelector('[id^="message-username-"], [class*="username_"]')?.textContent?.trim() || '';
+    const author = el.querySelector('[id^="message-username-"], [class*="username_"]')?.textContent?.replace(/(?:\s*(?:Verified App|APP))+$/gi, '').trim() || '';
     return { id, ts, url: path ? 'https://discord.com' + path : '', author };
   }
 
@@ -104,6 +104,13 @@
     if (entries.size) GM_setValue(MARKERS_KEY, searches);
   }
 
+
+  function markerBody(raw) {
+    const start = raw.search(/\b(?:CEK KATA|CEK TRAP|CARI SOLVE|CARI TRIGGER)\b/i);
+    return (start < 0 ? raw : raw.slice(start)).split(/\r?\n/).map(line => line.trim())
+      .filter(line => line && !/^[\s,'’—-]+$/.test(line)).join('\n');
+  }
+
   function refreshMarkers() {
     const record = searches[activeSearch];
     for (const [side, marker, title] of [
@@ -113,15 +120,28 @@
       const button = document.getElementById('wh-tm-' + side);
       const preview = document.getElementById('wh-tm-' + side + '-preview');
       button.disabled = !marker;
-      const meta = marker ? [marker.author, new Date(marker.ts).toLocaleString('id-ID')].filter(Boolean).join(' · ') : '';
-      const lines = [title, meta, marker?.text || 'Belum ada penanda untuk pencarian ini.'].filter(Boolean);
-      if (preview.textContent !== lines.join('\n')) {
-        preview.replaceChildren(...lines.map((line, i) => {
-          const part = document.createElement(i === 0 ? 'strong' : 'span');
-          part.textContent = line;
-          return part;
-        }).flatMap((part, i) => i ? ['\n', part] : [part]));
-      }
+
+      const body = marker ? markerBody(marker.text || '') : '';
+      const author = marker?.author?.replace(/(?:\s*(?:Verified App|APP))+$/gi, '').trim() || '';
+      const key = JSON.stringify([marker?.id, body, author]);
+      if (preview.dataset.content === key) continue;
+      preview.dataset.content = key;
+      const label = document.createElement('strong');
+      label.textContent = title;
+      const name = document.createElement('div');
+      name.className = 'wh-tm-message-author';
+      name.textContent = author;
+      const embed = document.createElement('div');
+      embed.className = 'wh-tm-embed';
+      if (!marker) embed.textContent = 'Belum ada penanda untuk pencarian ini.';
+      else body.split('\n').forEach((line, i) => {
+        const row = document.createElement(i === 0 ? 'strong' : 'div');
+        row.textContent = line;
+        if (/^(Sisa kuota|Daftar )/i.test(line)) row.className = 'wh-tm-embed-section';
+        if (/^Sisa kuota/i.test(line)) row.classList.add('wh-tm-embed-muted');
+        embed.append(row);
+      });
+      preview.replaceChildren(label, ...(author ? [name] : []), embed);
     }
   }
 
@@ -301,7 +321,7 @@
       if (message && (delivered.has(message.id) || pending.has(message.id))) return;
       parseEmbedText(txt, ts);
       if (!message || !/CEK KATA|CEK TRAP|CARI SOLVE|CARI TRIGGER/i.test(txt)) return;
-      const marker = { ...message, text: txt.trim().slice(0, 900) };
+      const marker = { ...message, text: markerBody(el.querySelector('[class*="embedFull_"], [class*="embedWrapper_"]')?.innerText || txt).slice(0, 1800) };
       if (!record.newest || BigInt(marker.id) > BigInt(record.newest.id)) {
         record.newest = marker;
         changed = true;
@@ -379,7 +399,7 @@
     box.id = 'wh-tm-box';
     const style = document.createElement('style');
     style.textContent = `
-      #wh-tm-box{--wh-line:#242630;--wh-mute:#959aac;--wh-accent:#3dffb0;position:fixed;right:16px;bottom:68px;z-index:99999;display:flex;flex-direction:column;width:min(336px,calc(100vw - 32px));box-sizing:border-box;background:#101116;color:#f1f2f6;border:1px solid var(--wh-line);border-radius:6px;box-shadow:0 8px 24px #0008;font:13px/1.4 Inter,system-ui,sans-serif}
+      #wh-tm-box{--wh-line:#242630;--wh-mute:#959aac;--wh-accent:#3dffb0;position:fixed;right:16px;bottom:68px;z-index:99999;display:flex;flex-direction:column;width:min(336px,calc(100vw - 32px));box-sizing:border-box;background:#101116;color:#f1f2f6;border:1px solid var(--wh-line);border-radius:6px;box-shadow:0 12px 34px #000c,0 2px 10px #000a;font:13px/1.4 Inter,system-ui,sans-serif}
       #wh-tm-box[hidden],#wh-tm-launch[hidden]{display:none}
       #wh-tm-launch{position:fixed;right:16px;bottom:68px;z-index:99999;padding:8px 12px;background:#101116;color:#f1f2f6;border:1px solid #242630;border-radius:6px;cursor:pointer;font:13px/1.4 system-ui,sans-serif}
       #wh-tm-box button{appearance:none;background:transparent;border:0;color:inherit;border-radius:0;font:inherit;cursor:pointer;min-height:39px;padding:7px 10px}
@@ -391,7 +411,7 @@
       #wh-tm-box #wh-tm-collapse{flex:0 0 40px;width:40px;height:40px;padding:0;line-height:1;font-size:17px;color:inherit}
       #wh-tm-box .wh-tm-summary{width:100%;table-layout:fixed;border-collapse:collapse;font:inherit}
       #wh-tm-box .wh-tm-summary :is(th,td){padding:6px;border-bottom:1px solid var(--wh-line);text-align:left}
-      #wh-tm-box .wh-tm-summary th{border-right:1px solid var(--wh-line);vertical-align:top}
+      #wh-tm-box .wh-tm-summary th{border-right:1px solid var(--wh-line);vertical-align:top;font-size:11px;font-weight:500}
       #wh-tm-box .wh-tm-category-col{width:17%}
       #wh-tm-box .wh-tm-result-col{width:33%}
       #wh-tm-box .wh-tm-status-col{width:calc(50% / 3)}
@@ -409,7 +429,11 @@
       #wh-tm-box .wh-tm-marker button:disabled{opacity:.35;cursor:default}
       #wh-tm-box .wh-tm-preview{display:none;position:absolute;inset:auto 0 calc(100% + 6px);padding:10px 12px;background:#101116;border:1px solid var(--wh-line);border-radius:6px;box-shadow:0 8px 24px #0008;white-space:pre-line;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
       #wh-tm-box .wh-tm-marker:is(:hover,:focus-within) .wh-tm-preview{display:block}
-      #wh-tm-box .wh-tm-preview span:first-of-type{color:var(--wh-mute);font-size:12px}
+      #wh-tm-box .wh-tm-preview>strong{display:block;font-size:11px;font-weight:500;color:var(--wh-mute);margin-bottom:8px}
+      #wh-tm-box .wh-tm-message-author{color:var(--wh-accent);font-size:12px;margin-bottom:4px}
+      #wh-tm-box .wh-tm-embed{background:#1b1d25;border:1px solid var(--wh-line);border-left:2px solid var(--wh-accent);border-radius:5px;padding:9px 10px;font-size:12px;line-height:1.4}
+      #wh-tm-box .wh-tm-embed-section{border-top:1px solid var(--wh-line);margin-top:6px;padding-top:6px}
+      #wh-tm-box .wh-tm-embed-muted{color:var(--wh-mute);font-size:11px}
       #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     `;
     document.head.appendChild(style);
@@ -425,10 +449,10 @@
         <tbody><tr><th rowspan="2" scope="rowgroup">Trap</th>${result('trap','valid','tv')}</tr><tr>${result('trap','invalid','ti')}</tr></tbody>
       </table>
       <div class="wh-tm-actions">
-        <div class="wh-tm-marker"><button type="button" id="wh-tm-new" aria-label="Pesan terbaru" aria-describedby="wh-tm-new-preview" disabled>←</button><div class="wh-tm-preview" id="wh-tm-new-preview" role="tooltip"></div></div>
+        <div class="wh-tm-marker"><button type="button" id="wh-tm-new" aria-label="Pesan terbaru" aria-describedby="wh-tm-new-preview" disabled>⏶</button><div class="wh-tm-preview" id="wh-tm-new-preview" role="tooltip"></div></div>
         <button type="button" id="wh-tm-send">Kirim ke Web</button>
         <button type="button" id="wh-tm-copy">Salin untuk Aplikasi</button>
-        <div class="wh-tm-marker"><button type="button" id="wh-tm-old" aria-label="Pesan terlama" aria-describedby="wh-tm-old-preview" disabled>→</button><div class="wh-tm-preview" id="wh-tm-old-preview" role="tooltip"></div></div>
+        <div class="wh-tm-marker"><button type="button" id="wh-tm-old" aria-label="Pesan terlama" aria-describedby="wh-tm-old-preview" disabled>⏷</button><div class="wh-tm-preview" id="wh-tm-old-preview" role="tooltip"></div></div>
       </div>
       <div id="wh-tm-toast" role="status" hidden></div>
     `;
@@ -460,13 +484,13 @@
         const marker = navigation?.side === side ? navigation.marker :
           (side === 'new' ? previousNewest || record?.newest : record?.oldest);
         if (!marker) return;
-        if (navigation?.fallback && navigation.marker.id === marker.id) {
+        if (navigation?.fallback && navigation.side === side && navigation.marker.id === marker.id) {
           if (marker.url) window.open(marker.url, '_blank', 'noopener,noreferrer');
           else showToast('Discord tidak menampilkan tautan untuk pesan ini.');
           navigation = null;
           return;
         }
-        if (navigation?.marker.id === marker.id) {
+        if (navigation?.side === side && navigation.marker.id === marker.id) {
           navigation = null;
           showToast('Pencarian penanda dihentikan.');
           return;

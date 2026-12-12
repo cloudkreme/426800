@@ -232,10 +232,10 @@
   <form method="dialog" class="release-form">
     <div class="mhead"><b class="mtitle ic"><span class="ms" aria-hidden="true">update</span><span id="desktopUpdateTitle"></span></b><button class="sm sq" value="dismiss" aria-label="Tutup"><span class="ms" aria-hidden="true">close</span></button></div>
     <div class="release-body" id="desktopUpdateBody">
-      <div class="dlg" id="desktopUpdateApp"><div class="dlh"><b id="desktopUpdateHeading"></b></div><ul id="desktopUpdateNotes"></ul></div>
-      <div class="dlg" id="userscriptUpdate" hidden><div class="dlh"><b id="userscriptUpdateHeading"></b></div><ul id="userscriptUpdateNotes"></ul></div>
+      <div class="dlg" id="desktopUpdateApp"><div class="dlh"><b id="desktopUpdateHeading"></b></div><table class="release-notes"><tbody id="desktopUpdateNotes"></tbody></table></div>
+      <div class="dlg" id="userscriptUpdate" hidden><div class="dlh"><b id="userscriptUpdateHeading"></b></div><table class="release-notes"><tbody id="userscriptUpdateNotes"></tbody></table></div>
     </div>
-    <div class="bulk-action-row"><button type="button" id="userscriptUpdateInstall" onclick="usDl()" hidden>Pasang Update Userscript</button><button id="desktopUpdatePatch" value="patch" hidden>Unduh Patch</button><button id="desktopUpdateAction" class="bt-seen" value="apply"></button></div>
+    <div class="bulk-action-row"><button type="button" id="userscriptUpdateInstall" onclick="usDl()" hidden>Update Script</button><button id="desktopUpdatePatch" value="patch" hidden>Unduh Patch</button><button id="desktopUpdateAction" class="bt-seen" value="apply"></button></div>
   </form>
 </dialog>
 <div id="lsModal" class="scrim" style="display:none;z-index:30" onclick="if(event.target===this)lsClose()">
@@ -299,8 +299,8 @@
     <div id="ctSum" class="bot-summary"></div>
     <div id="ctDone" class="bot-summary"></div>
     <div id="ctList" class="bot-results"></div>
-    <div class="bulk-action-row"><button type="button" id="ctStats" onclick="ctApply('stats')" disabled><span class="ms" aria-hidden="true">analytics</span><span>Catat Solve &amp; Trigger</span></button><button type="button" id="ctValid" onclick="ctApply('seen')" disabled><span class="ms" aria-hidden="true">check</span><span>Validasi</span></button><button type="button" id="ctBlacklist" onclick="ctApply('bl')" disabled><span class="ms" aria-hidden="true">block</span><span>Blacklist</span></button></div>
-    <div class="bulk-action-row"><select class="num" id="ctPreset" aria-label="Preset" onchange="ctChoosePreset(this.value)"></select><select class="num" id="ctGroup" aria-label="Grup" onchange="CT.group=this.value;ctRender()"></select><button type="button" id="ctGroupAdd" onclick="ctApply('group')" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah ke Grup</span></button></div>
+    <div class="bulk-action-row"><button type="button" id="ctStats" onclick="ctApply('stats')" disabled><span class="ms" aria-hidden="true">analytics</span><span>Catat Statistik</span></button><button type="button" id="ctValid" class="bt-seen" onclick="ctApply('seen')" disabled><span class="ms" aria-hidden="true">check</span><span>Validasi</span></button><button type="button" id="ctBlacklist" class="bulk-danger" onclick="ctApply('bl')" disabled><span class="ms" aria-hidden="true">block</span><span>Blacklist</span></button></div>
+    <div class="bulk-action-row bot-destination"><select class="num" id="ctPreset" aria-label="Preset" onchange="ctChoosePreset(this.value)"></select><select class="num" id="ctGroup" aria-label="Grup" onchange="CT.group=this.value;ctRender()"></select><button type="button" id="ctGroupAdd" onclick="ctApply('group')" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah ke Grup</span></button></div>
   </div>
 </div>
 <div id="cekModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)cekClose()">
@@ -311,7 +311,7 @@
     <div id="cekSum" class="bot-summary"></div>
     <div id="cekDone" class="bot-summary"></div>
     <div id="cekList" class="bot-results"></div>
-    <div class="bulk-action-row"><button type="button" id="cekAddBtn" onclick="cekAdd()" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah</span></button></div>
+    <div class="bulk-action-row"><button type="button" id="cekRemoveBtn" class="bulk-danger" onclick="cekApply(false)" disabled><span class="ms">delete</span><span>Hapus</span></button><button type="button" class="bt-seen" id="cekAddBtn" onclick="cekAdd()" disabled><span class="ms" aria-hidden="true">add</span><span>Tambah</span></button></div>
   </div>
 </div>
 <div id="dictModal" class="scrim" style="display:none;z-index:30" onclick="if(event.target===this)closeDict()">
@@ -501,8 +501,8 @@
           <div id="discordTrapRanges"></div>
         </form>
         <div id="discordTrapList"></div>
-        <div class="bulk-action-row"><button type="button" id="discordStats" onclick="discordApplyTraps('stats')" disabled><span class="ms" aria-hidden="true">analytics</span><span>Catat Solve &amp; Trigger</span></button><button type="button" id="discordValidate" class="bt-seen" onclick="discordApplyTraps('seen')" disabled><span class="ms" aria-hidden="true">check</span><span>Validasi</span></button><button type="button" id="discordBlacklist" class="bulk-danger" onclick="discordApplyTraps('bl')" disabled><span class="ms" aria-hidden="true">block</span><span>Blacklist</span></button></div>
-        <div class="bulk-action-row"><select id="discordPreset" class="num" aria-label="Preset" onchange="discordChoosePreset(this.value)"></select><button id="discordGroup" type="button" popovertarget="discordGroupMenu" aria-label="Grup tujuan"><span>Pilih Grup</span><span class="ms" aria-hidden="true">expand_more</span></button><button type="button" id="discordAddTrapGroup" class="bt-seen" onclick="discordApplyTraps('group')" disabled>Tambah ke Grup</button></div>
+        <div class="bulk-action-row"><button type="button" id="discordStats" onclick="discordApplyTraps('stats')" disabled><span class="ms" aria-hidden="true">analytics</span><span>Catat Statistik</span></button><button type="button" id="discordValidate" class="bt-seen" onclick="discordApplyTraps('seen')" disabled><span class="ms" aria-hidden="true">check</span><span>Validasi</span></button><button type="button" id="discordBlacklist" class="bulk-danger" onclick="discordApplyTraps('bl')" disabled><span class="ms" aria-hidden="true">block</span><span>Blacklist</span></button></div>
+        <div class="bulk-action-row bot-destination"><select id="discordPreset" class="num" aria-label="Preset" onchange="discordChoosePreset(this.value)"></select><button id="discordGroup" type="button" popovertarget="discordGroupMenu" aria-label="Grup tujuan"><span>Pilih Grup</span><span class="ms" aria-hidden="true">expand_more</span></button><button type="button" id="discordAddTrapGroup" class="bt-seen" onclick="discordApplyTraps('group')" disabled>Tambah ke Grup</button></div>
         <div id="discordGroupMenu" class="ctx divided" popover ontoggle="discordGroupPosition()" aria-label="Grup tujuan"></div>
       </div>
     </details>

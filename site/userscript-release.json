@@ -1,6 +1,7 @@
 {
-  "version": "2.7.8",
+  "version": "2.7.9",
   "notes": [
+    "Pratinjau penanda Discord menampilkan isi embed bot. Tombol terbaru dan terlama tetap terpisah saat menunjuk pesan yang sama.",
     "Angka Sinkron Discord dipudarkan. Penanda pesan bisa memakai ID dari isi hasil pencarian saat tautan pesan tidak ditampilkan.",
     "Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid. Panah pesan terlama berada di kanan Salin untuk Aplikasi.",
     "Sinkron Discord menyimpan penanda pesan terbaru dan terlama per pencarian. Arahkan kursor ke panah untuk melihat pesan, atau klik untuk mencari halamannya."
