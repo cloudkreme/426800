@@ -2950,6 +2950,30 @@ const blPicked = () => BL_VIS.filter(t => BLSEL.has(t));
 function blBulkDel() { const l = blPicked(); l.forEach(t => { BL.delete(t); delete BL_HIT[t]; }); blHitSave(); BLSEL.clear(); blRefresh(); toast(`${l.length} trap dihapus dari blacklist`); }
 function blBulkAdd() { const l = blPicked(); l.forEach(t => { BL.delete(t); BL.add(t); VALIDM.delete(t); delete BL_HIT[t]; }); blHitSave(); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap masuk blacklist`); }
 function blBulkOut() { const l = blPicked().filter(t => VALIDM.has(t)); l.forEach(t => VALIDM.delete(t)); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap dikeluarkan dari valid`); }
+function botCopyContent(count) {
+  const icon = '<span class="ms" aria-hidden="true">content_copy</span>';
+  return `<bot-copy-label><span class="bot-copy-full" aria-hidden="true">${icon}Salin ke Bot (${count})</span><span class="bot-copy-short" aria-hidden="true">${icon}<span>${count}</span></span></bot-copy-label>`;
+}
+function setBotCopyLabel(button, count) {
+  button.setAttribute('aria-label', 'Salin ke Bot (' + count + ')');
+  button.innerHTML = botCopyContent(count);
+}
+const botCopyResize = new ResizeObserver(entries => {
+  for (const {target} of entries) {
+    const label = target.closest('bot-copy-label');
+    if (label?.isConnected) label.toggleAttribute('compact', label.firstElementChild.offsetWidth > label.clientWidth);
+  }
+});
+customElements.define('bot-copy-label', class extends HTMLElement {
+  connectedCallback() {
+    botCopyResize.observe(this);
+    botCopyResize.observe(this.firstElementChild);
+  }
+  disconnectedCallback() {
+    botCopyResize.unobserve(this);
+    botCopyResize.unobserve(this.firstElementChild);
+  }
+});
 const trapClipboardPages = new Map();
 function trapClipboardState(scope, list) {
   const key = list.join(',');
@@ -2958,7 +2982,8 @@ function trapClipboardState(scope, list) {
 }
 function trapClipboardButton(scope, list) {
   const { index } = trapClipboardState(scope, list);
-  return `<button type="button" onclick="copySelectedTraps('${scope}')"><span class="ms">content_copy</span>Salin ke Bot (${index + 1}/${Math.ceil(list.length / 5)})</button>`;
+  const count = kbCopyPageLabel(index, Math.ceil(list.length / 5));
+  return `<button type="button" onclick="copySelectedTraps('${scope}')" aria-label="Salin ke Bot (${count})">${botCopyContent(count)}</button>`;
 }
 async function copySelectedTraps(scope) {
   const list = scope === 'validity' ? blPicked() : [...DISC.sel];
@@ -3774,7 +3799,7 @@ function cleanRender() {
   $('clnStats').textContent = `${vis.length.toLocaleString('id-ID')} trap cocok · ${sel.length.toLocaleString('id-ID')} dipilih`;
   const sc = $('clnList').scrollTop;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
-      <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}<span class="clean-group-name">${GROUPS[r.gi]?.name ? ' ' + esc(GROUPS[r.gi].name) : ''}</span></span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" aria-label="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw cln-col-r"><span class="rbar">${discSignal(r.r, mlog)}</span><span class="rv">${fmtR(r.r)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
+      <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}<span class="clean-group-name">${GROUPS[r.gi]?.name ? ' ' + esc(GROUPS[r.gi].name) : ''}</span></span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" aria-label="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${r.e.toLocaleString('id-ID')}</span><span class="bd cr" style="color:${tone[r.cat]}">${r.rem === r.tot ? r.tot : r.rem + '/' + r.tot}</span><span class="rcw cln-col-r"><span class="rv">${fmtR(r.r)}</span><span class="rbar">${discSignal(r.r, mlog)}</span></span></div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
   cleanFitDet();
   $('clnList').scrollTop = sc;
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
@@ -4872,7 +4897,7 @@ function solveBotBatch(prefixes, index) {
 }
 function solveCopyLabel(prefixes, index) {
   const { page, pages } = solveBotBatch(prefixes, index);
-  return pages > 1 ? `Salin ke Bot (${page + 1}/${pages})` : 'Salin ke Bot';
+  return kbCopyPageLabel(page, pages);
 }
 async function copySolveToBot(prefixes, index) {
   if (!prefixes.length) return false;
@@ -4926,7 +4951,7 @@ function researchUpdateActions(rows = researchRows()) {
   }
   $('researchCopy').hidden = !selected.length;
   $('researchCopy').disabled = !selected.length;
-  $('researchCopy').textContent = solveCopyLabel(selected, SOLVE_INBOX_UI.copy);
+  setBotCopyLabel($('researchCopy'), solveCopyLabel(selected, SOLVE_INBOX_UI.copy));
   return selected;
 }
 function researchToggle(t, checked) {
@@ -5391,6 +5416,16 @@ function oodTrapStatus({t, botStatus}, source) {
   if (source === 'dictionary') return BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked';
   return botStatus === true ? 'Valid' : botStatus === false ? 'Invalid' : 'Unchecked';
 }
+function oodTrapStatusCell(status, date = '') {
+  const [icon, tone] = {
+    Valid: ['check_circle', 'valid'],
+    Invalid: ['cancel', 'invalid'],
+    Blacklist: ['block', 'invalid'],
+    Unchecked: ['help', 'muted']
+  }[status];
+  const label = status + (date ? ' · ' + date : '');
+  return `<td class="ood-trap-status ${tone}" title="${esc(label)}" aria-label="${status}"><span class="ood-trap-status-text">${status}</span><span class="ms ood-trap-status-icon" aria-hidden="true">${icon}</span></td>`;
+}
 function inboxFilterMarkup(key, controls) {
   return `<div class="dfwrap inbox-filter"><button type="button" class="azacc" aria-expanded="false" aria-controls="${key}FilterOverlay" onclick="toggleInboxFilter(this)"><span class="ms">tune</span><span>Filter</span><span class="ms ch">expand_more</span></button><div class="dfilters" id="${key}FilterOverlay" hidden>${controls}</div></div>`;
 }
@@ -5526,7 +5561,7 @@ function oodRender() {
     ab.disabled = !sel.size;
     ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
     const cb = $('oodCopyBtn'), list = sel.size ? ws.filter(w => sel.has(w)) : ws, tot = Math.ceil(list.length / 15);
-    cb.innerHTML = `<span class="ms">content_copy</span> Salin ke Bot${tot > 1 ? ` (${(OOD_UI.cp % tot) + 1}/${tot})` : ''}`;
+    setBotCopyLabel(cb, kbCopyPageLabel(tot ? OOD_UI.cp % tot : 0, tot));
   }
   if (OOD_UI.traps.length) {
     const P = PRE[GM], p = oodPresetObj(), ps = $('oodPre'), gs = $('oodGrp'), all = ts.length && ts.every(x => OOD_UI.tsel.has(x.t));
@@ -5555,7 +5590,7 @@ function oodRender() {
     $('oodTrapDismiss').disabled = !n;
     const copy = $('oodTrapCopyBtn'), pages = Math.ceil((n || ts.length) / OOD_TRAP_BATCH);
     copy.disabled = !ts.length;
-    copy.innerHTML = '<span class="ms">content_copy</span> Salin ke Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
+    setBotCopyLabel(copy, kbCopyPageLabel(pages ? OOD_UI.tcp % pages : 0, pages));
     $('oodTrapSort').value = OOD_UI.sort;
     const rowActions = [['valid', 'check', 'Tandai Valid'], ['bl', 'block', 'Masukkan ke Blacklist'], ['dismiss', 'delete', 'Keluarkan dari Inbox']];
     const groupsByTrap = new Map();
@@ -5575,8 +5610,8 @@ function oodRender() {
       const number = group ? '#' + (groupIndex + 1) : '–';
       const choices = group ? groupOptions.replace('value="' + groupIndex + '"', 'value="' + groupIndex + '" selected') : groupOptions;
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
-        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio"><span class="ood-ratio-value">${strength(ec, tot, tot)}<span>${tot ? (ec / tot).toFixed(1) : '∞'}</span></span></td>
-        <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}" title="${esc(bot)}">${bot}</td>
+        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio"><span class="ood-ratio-value"><span>${tot ? (ec / tot).toFixed(1) : '∞'}</span>${strength(ec, tot, tot)}</span></td>
+        ${oodTrapStatusCell(status, entryDateLabel('trap', t))}${oodTrapStatusCell(bot)}
         ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group" style="--gc:${color};--chev:${chevOf(color)}"><select class="num" aria-label="Tambah ${t} ke Grup" title="${group ? esc('#' + (groupIndex + 1) + ' ' + groupName(group, groupIndex)) : 'Pilih Grup'}" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Pilih Grup</option>${choices}</select></td>
         <td class="inbox-trap-extra inbox-trap-row-actions"><div>${rowActions.map(([act, icon, label]) => `<button type="button" class="${act}" data-tip="${label}" aria-label="${label}: ${t}" onclick="inboxTrapRowAction('${act}','${t}')"><span class="ms" aria-hidden="true">${icon}</span></button>`).join('')}</div></td>` : ''}</tr>`;
     }).join('') || `<tr><td colspan="${OOD_UI.inbox ? 9 : 7}" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
@@ -5594,7 +5629,7 @@ function oodResearchActions() {
   const save = $('oodResearchSave');
   save.hidden = !!MS_INBOX_ID;
   save.disabled = !prefixes.some(t => !Object.hasOwn(SOLVE_INVENTORY, t));
-  copy.textContent = solveCopyLabel(prefixes, OOD_UI.researchCopy);
+  setBotCopyLabel(copy, solveCopyLabel(prefixes, OOD_UI.researchCopy));
   return prefixes;
 }
 async function oodCopyResearchToBot() {
@@ -5809,7 +5844,7 @@ function kbIgnSelection(rows = kbIgnRows().rows) {
   restore.textContent = 'Pulihkan (' + count.toLocaleString('id-ID') + ')';
   const pages = Math.ceil(count / KB_COPY_BATCH), copy = $('kbIgnCopy');
   copy.disabled = !pages;
-  copy.textContent = 'Salin ke Bot (' + kbCopyPageLabel(pages ? KBI.copy % pages : 0, pages) + ')';
+  setBotCopyLabel(copy, kbCopyPageLabel(pages ? KBI.copy % pages : 0, pages));
   $('kbIgnRestoreAll').disabled = !KBIGN.size;
 }
 function kbIgnLetter(k, c) { const S = k === 'a' ? KBI.fa : KBI.fz; S.has(c) ? S.delete(c) : S.add(c); KBI.limit = KB_IGN_PAGE; kbIgnRender(); }
@@ -5901,19 +5936,19 @@ function kbCandidateTable(prefix, mode, groups, highlight) {
   const picked = visible.filter(({w}) => selection?.has(w)).length;
   const hasSelection = [...groupsByName.values()].some(words => words.some(word => selection?.has(word)));
   const controls = (w, action, icon, label) => `<button type="button" class="kb-candidate-action ${action}" data-word="${esc(w)}" data-tip="${label}" aria-label="${label} ${esc(w)}" onclick="kbCandidateAct(this,'${action}')"><span class="ms" aria-hidden="true">${icon}</span></button>`;
-  const body = ({name,page}) => `<tbody data-group="${esc(name)}">${name ? `<tr class="kb-candidate-group"><td class="sel"><input type="checkbox" data-candidate-group="${esc(name)}" aria-label="Pilih semua kandidat ${esc(name)}" ${groupsByName.get(name).every(word=>selection?.has(word)) ? 'checked' : ''} onchange="kbCandidateCheck(this)"></td><th colspan="3" scope="rowgroup">${esc(name)}</th></tr>` : ''}
+  const body = ({name,page,continued}) => `<tbody data-group="${esc(name)}">${name ? `<tr class="kb-candidate-group${continued ? ' kb-candidate-continued' : ''}"><td class="sel"><input type="checkbox" data-candidate-group="${esc(name)}" aria-label="Pilih semua kandidat ${esc(name)}" ${groupsByName.get(name).every(word=>selection?.has(word)) ? 'checked' : ''} onchange="kbCandidateCheck(this)"></td><th colspan="3" scope="rowgroup">${esc(name)}</th></tr>` : ''}
     ${page.map(({w,bad}) => `<tr><td class="sel"><input type="checkbox" data-word="${esc(w)}" aria-label="Pilih ${esc(w)}" ${selection?.has(w) ? 'checked' : ''} onchange="kbCandidateCheck(this)"></td>
       <td><button type="button" class="kb-candidate-word" data-word="${esc(w)}" onclick="kbGoogle(this.dataset.word)" data-tip="${esc(w + (bad ? ' – Tidak lolos: ' + bad : ' – Cari arti di Google'))}">${highlight(w)}</button></td>
       <td class="kb-candidate-icon">${controls(w,'add','add','Tambah')}</td>
       <td class="kb-candidate-icon">${controls(w,'ignore','close','Abaikan')}</td></tr>`).join('')}</tbody>`;
-  const table = list => `<table class="bltab kb-candidate-table"><colgroup><col class="kb-candidate-square"><col><col class="kb-candidate-square"><col class="kb-candidate-square"></colgroup>
+  const table = list => `<table class="bltab kb-candidate-table"><colgroup><col class="kb-candidate-square"><col class="kb-candidate-text-col"><col class="kb-candidate-square"><col class="kb-candidate-square"></colgroup>
     <thead><tr><th class="sel"><input type="checkbox" class="kb-candidate-all" aria-label="Pilih semua kandidat yang ditampilkan" onchange="kbCandidateCheck(this)" ${picked === visible.length ? 'checked' : ''}></th><th scope="col">Kata</th><th scope="col" class="kb-candidate-actions-heading" colspan="2">Aksi</th></tr></thead>
     ${list.map(body).join('')}</table>`;
   let left = Math.ceil(visible.length / 2);
   const lanes = [[],[]];
   for (const {name,page} of rendered) {
     if (left > 0) lanes[0].push({name,page:page.slice(0,left)});
-    if (page.length > left) lanes[1].push({name,page:page.slice(left)});
+    if (page.length > left) lanes[1].push({name,page:page.slice(left),continued:left > 0});
     left = Math.max(0,left - page.length);
   }
   return `<div class="kb-candidate-box" data-candidate-scope="${esc(scope)}" data-prefix="${esc(prefix)}"><div class="kb-candidate-lanes">${lanes.filter(lane=>lane.length).map(table).join('')}</div>
@@ -6135,7 +6170,7 @@ function kbDetail(r) {
   return `<div class="kbdet" style="--rc:${rc}">
     <section class="kbsec kb-found">
       <div class="kbsh"><h4>Kata Ditemukan</h4>
-        <div class="kbacts"><button class="kbbtn" onclick="kbCopyBot('${r.s}')"${cp.length ? '' : ' disabled'} data-tip="Salin “sk cek …” untuk bot"><span class="ms">content_copy</span> Salin untuk Bot (${kbCopyPageLabel(cpI, cpT)})</button><button class="kbbtn pri" onclick="kbFind('${r.s}')"${loading ? ' disabled' : ''}><span class="ms">travel_explore</span> Cari online</button><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah Semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
+        <div class="kbacts"><button class="kbbtn" onclick="kbCopyBot('${r.s}')"${cp.length ? '' : ' disabled'} aria-label="Salin ke Bot (${kbCopyPageLabel(cpI, cpT)})" data-tip="Salin “sk cek …” untuk bot">${botCopyContent(kbCopyPageLabel(cpI, cpT))}</button><button class="kbbtn pri" onclick="kbFind('${r.s}')"${loading ? ' disabled' : ''}><span class="ms">travel_explore</span> Cari online</button><button class="kbbtn" onclick="kbAddAll('${r.s}')"${ok.length ? '' : ' disabled'}><span class="ms">playlist_add</span> Tambah Semua${ok.length ? ' (' + n(ok.length) + ')' : ''}</button><button class="kbbtn dng" onclick="kbIgnoreAll('${r.s}','ok')"${ok.length ? '' : ' disabled'} data-tip="Abaikan semua kandidat ini"><span class="ms">delete_sweep</span> Hapus semua</button></div></div>
       <div class="kbbox">${pills ? `<div class="kbstat">${pills}</div>` : ''}${content}</div>
     </section>
     <section class="kbsec kb-existing">
@@ -6360,7 +6395,7 @@ function kbRender(keep, focusId) {
                 <span title="Kandidat baru"><span class="ms" aria-hidden="true">add_circle</span>${r.c.toLocaleString('id-ID')}</span>
                 <span title="Sudah ada"><span class="ms" aria-hidden="true">inventory_2</span>${r.tot.toLocaleString('id-ID')}</span>
                 <span title="${KB.mode === 'end' ? 'Kata berakhiran' : 'Trigger'}"><span class="ms" aria-hidden="true">bolt</span>${r.e.toLocaleString('id-ID')}</span>
-                <button type="button" class="kb-row-copy" onclick="kbCopyBot('${r.s}')" aria-label="Salin kandidat ${r.s} ke bot"${pages ? '' : ' disabled'}><span class="ms" aria-hidden="true">content_copy</span><small>${kbCopyPageLabel(page - 1, pages)}</small></button>
+                <button type="button" class="kb-row-copy" onclick="kbCopyBot('${r.s}')" aria-label="Salin kandidat ${r.s} ke bot (${kbCopyPageLabel(page - 1, pages)})"${pages ? '' : ' disabled'}>${botCopyContent(kbCopyPageLabel(page - 1, pages))}</button>
               </div>
             </div>
             <button type="button" class="kb-row-expand" onclick="kbToggle('${r.s}')" aria-label="Detail ${r.s}" aria-expanded="${open}"><span class="ms ch">expand_more</span></button>
