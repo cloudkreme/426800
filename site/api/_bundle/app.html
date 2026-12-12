@@ -17,7 +17,7 @@
     <button id="modeSel" class="mt active" onclick="modeMenu(event)" aria-label="Mode Pencarian"><b id="modeGlyph">A···</b><span class="ms">expand_more</span></button>
     <input type="text" id="a" placeholder="Awalan…" autocomplete="off" spellcheck="false" oninput="searchInput()">
     <input type="text" id="b" placeholder="Akhiran…" autocomplete="off" spellcheck="false" oninput="searchInput()" style="display:none">
-    <button type="button" id="idelBtn" onclick="toggleInstantDelete()" data-tip="Kosongkan kolom cari saat diklik lagi"><span class="ms">backspace</span><span class="t">Instant</span></button>
+    <button type="button" id="idelBtn" aria-label="Auto" onclick="toggleInstantDelete()" data-tip="Kosongkan kolom cari saat diklik lagi"><span class="ms">backspace</span><span class="t">Auto</span></button>
     <button id="btnReset" class="off" onclick="resetUsed()" title="Reset Kata Terpakai"><span class="ms">restart_alt</span> <span id="usedN">0</span></button>
     <span id="count" style="display:none"></span>
   </div>
@@ -559,7 +559,7 @@
       <div id="oodTrapFilters"></div>
       <div class="ood-trap-toolbar"><div class="status" id="oodTrapSelInfo" aria-live="polite"></div>
       </div>
-      <div class="atw"><table class="bltab ood-trap-table"><thead><tr><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th><th>Awalan</th><th>Solve</th><th>Trigger</th><th>Rasio</th><th>Kamus</th><th>Bot</th></tr></thead><tbody id="oodTrapList"></tbody></table></div>
+      <div class="atw"><table class="bltab ood-trap-table"><thead><tr><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th><th>Awalan</th><th>Solve</th><th>Trigger</th><th class="ood-trap-ratio">Rasio</th><th>Kamus</th><th>Bot</th></tr></thead><tbody id="oodTrapList"></tbody></table></div>
       <div id="oodTrapActionDock"><div class="bulk-action-row ood-trap-actions">
         <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin ke Bot</button>
         <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>

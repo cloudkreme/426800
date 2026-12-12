@@ -5289,6 +5289,14 @@ function oodTrapToggle(t) {
 }
 const OOD_TRAP_BATCH = 5;
 const trapFields = [['tot', 'Solve'], ['ec', 'Trigger'], ['ratio', 'Rasio']];
+const oodStatusOrder = {
+  dictionary: ['Valid', 'Blacklist', 'Unchecked'],
+  bot: ['Valid', 'Invalid', 'Unchecked']
+};
+function oodTrapStatus({t, botStatus}, source) {
+  if (source === 'dictionary') return BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked';
+  return botStatus === true ? 'Valid' : botStatus === false ? 'Invalid' : 'Unchecked';
+}
 function inboxFilterMarkup(key, controls) {
   return `<div class="dfwrap inbox-filter"><button type="button" class="azacc" aria-expanded="false" aria-controls="${key}FilterOverlay" onclick="toggleInboxFilter(this)"><span class="ms">tune</span><span>Filter</span><span class="ms ch">expand_more</span></button><div class="dfilters" id="${key}FilterOverlay" hidden>${controls}</div></div>`;
 }
@@ -5306,11 +5314,15 @@ document.addEventListener('click', event => {
 function trapFilterMarkup(prefix) {
   const lengths = Array.from({ length: 7 }, (_, i) => `<option>${i + 1}</option>`).join('');
   const range = ([key, label]) => `<label>${label}<span class="rng"><span class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" oninput="${prefix}FilterValue('${key}Min',this.value)"></span><i aria-hidden="true"></i><span class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" oninput="${prefix}FilterValue('${key}Max',this.value)"></span></span></label>`;
-  return inboxFilterMarkup(prefix, `<label>Jumlah Huruf<select class="num" onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label>${trapFields.map(range).join('')}<label>Urutan<select class="num" id="oodTrapSort" onchange="oodSort(this.value)"><option value="ratio">Rasio</option><option value="solve">Solve</option><option value="trigger">Trigger</option></select></label>`);
+  const status = (key, label) => `<label>${label}<select class="num" aria-label="${label}" onchange="oodFilterStatus('${key}',this.value)"><option value="">Semua</option>${oodStatusOrder[key].map(value => `<option>${value}</option>`).join('')}</select></label>`;
+  return inboxFilterMarkup(prefix, `<label>Jumlah Huruf<select class="num" onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label>${trapFields.map(range).join('')}${status('dictionary', 'Status di Kamus')}${status('bot', 'Status di Bot')}<label>Urutan<select class="num" id="oodTrapSort" onchange="oodSort(this.value)"><option value="ratio">Rasio</option><option value="solve">Solve</option><option value="trigger">Trigger</option><option value="dictionary">Status di Kamus</option><option value="bot">Status di Bot</option></select></label>`);
 
 }
 function trapMatchesFilters(item, filters) {
   if (filters.lengths.size && !filters.lengths.has(item.t.length)) return false;
+  for (const source of Object.keys(oodStatusOrder)) {
+    if (filters[source] && filters[source] !== oodTrapStatus(item, source)) return false;
+  }
   const values = { tot: item.tot, ec: item.ec, ratio: item.tot ? item.ec / item.tot : Infinity };
   return trapFields.every(([key]) => (filters[key + 'Min'] == null || values[key] >= filters[key + 'Min']) &&
     (filters[key + 'Max'] == null || values[key] <= filters[key + 'Max']));
@@ -5319,12 +5331,18 @@ function oodShownTraps() {
   const metric = OOD_UI.sort;
   return OOD_UI.traps.filter(item => !OOD_UI.actions.has(item.t) && trapMatchesFilters(item, OOD_UI.filters))
     .sort((a, b) => {
+      const statuses = oodStatusOrder[metric];
+      if (statuses) {
+        const order = statuses.indexOf(oodTrapStatus(a, metric)) - statuses.indexOf(oodTrapStatus(b, metric));
+        if (order) return order;
+      }
       if (metric === 'solve') return a.tot - b.tot || a.t.localeCompare(b.t);
       if (metric === 'trigger') return b.ec - a.ec || a.t.localeCompare(b.t);
       return b.ec / Math.max(b.tot, .5) - a.ec / Math.max(a.tot, .5) || a.t.localeCompare(b.t);
     });
 }
-function oodSort(metric) { OOD_UI.sort = metric; oodRender(); }
+function oodSort(metric) { OOD_UI.sort = metric; OOD_UI.tcp = 0; oodRender(); }
+function oodFilterStatus(source, value) { OOD_UI.filters[source] = value; OOD_UI.tcp = 0; oodRender(); }
 function oodFilterLength(len) { OOD_UI.filters.lengths = new Set(len ? [Number(len)] : []); oodRender(); }
 function oodFilterValue(key, value) { OOD_UI.filters[key] = value === '' ? null : Number(value); oodRender(); }
 function oodTrapToggleAll() {
@@ -5432,11 +5450,11 @@ function oodRender() {
     copy.disabled = !ts.length;
     copy.innerHTML = '<span class="ms">content_copy</span> Salin ke Bot' + (pages > 1 ? ' (' + ((OOD_UI.tcp % pages) + 1) + '/' + pages + ')' : '');
     $('oodTrapSort').value = OOD_UI.sort;
-    $('oodTrapList').innerHTML = ts.map(({ t, tot, ec, botStatus }) => {
-      const status = BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked';
-      const bot = botStatus === false ? 'Invalid' : botStatus === true ? 'Valid' : '–';
+    $('oodTrapList').innerHTML = ts.map(item => {
+      const {t, tot, ec} = item;
+      const status = oodTrapStatus(item, 'dictionary'), bot = oodTrapStatus(item, 'bot');
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
-        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button> ${strength(ec, tot, tot, OOD_UI.sort)}</td><td>${tot}</td><td>${ec}</td><td>${tot ? (ec / tot).toFixed(1) : '∞'}</td>
+        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button> ${strength(ec, tot, tot, oodStatusOrder[OOD_UI.sort] ? 'ratio' : OOD_UI.sort)}</td><td>${tot}</td><td>${ec}</td><td class="ood-trap-ratio">${tot ? (ec / tot).toFixed(1) : '∞'}</td>
         <td class="${status === 'Blacklist' ? 'invalid' : status === 'Valid' ? 'valid' : 'muted'}" title="${esc(entryDateLabel('trap', t))}">${status}</td><td class="${bot === 'Invalid' ? 'invalid' : bot === 'Valid' ? 'valid' : 'muted'}">${bot}</td></tr>`;
     }).join('') || '<tr><td colspan="7" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>';
   }
@@ -7465,7 +7483,7 @@ setInterval(resetBtnState, 500);
 function usedChanged() { ADLK = null; resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size; renderGroups(); search(); refreshDisc(); }
 let IDEL = !!lsGet('wh_idel_v1', false);      // Instant Delete: kolom cari dikosongkan saat diklik lagi setelah sempat ditinggalkan
 function idelRender() { const b = $('idelBtn'); if (b) { b.classList.toggle('on', IDEL); b.setAttribute('aria-pressed', IDEL ? 'true' : 'false'); } }
-function toggleInstantDelete() { IDEL = !IDEL; lsSet('wh_idel_v1', IDEL); idelRender(); toast(IDEL ? 'Instant Delete aktif' : 'Instant Delete nonaktif'); }
+function toggleInstantDelete() { IDEL = !IDEL; lsSet('wh_idel_v1', IDEL); idelRender(); toast(IDEL ? 'Auto aktif' : 'Auto nonaktif'); }
 ['a', 'b'].forEach(id => { const el = $(id); if (!el) return; el.addEventListener('blur', () => { el._hb = !!el.value; }); el.addEventListener('focus', () => { if (IDEL && el._hb) { el._hb = false; el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); } }); });
 idelRender();
 function addUsed(el) {      // tandai kata terpakai secara manual (mis. jawaban lawan): ketik, Enter

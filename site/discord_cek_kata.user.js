@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.7.3
+// @version      2.7.4
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
-// @match        https://discord.com/channels/*
+// @match        https://discord.com/*
 // @match        https://426800.vercel.app/*
 // @match        http://127.0.0.1:*/*
 // @match        http://localhost:*/*
+// @noframes
 // @grant        GM_setClipboard
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -91,19 +92,10 @@
   }
 
   function getSearchContainer() {
-    const res = document.querySelector('[class*="searchResult_"]');
-    if (res) {
-      return (
-        res.closest('[class*="searchResultsWrap"]') ||
-        res.closest('#search-results') ||
-        res.closest('section') ||
-        res.parentElement
-      );
-    }
-    return (
-      document.querySelector('[class*="searchResultsWrap"]') ||
-      document.querySelector('#search-results')
-    );
+    const panel = document.querySelector('#search-results, [class*="searchResultsWrap"], [class*="searchResultsContainer"], [data-list-id="search-results"]');
+    if (panel) return panel;
+    const result = document.querySelector('[class*="searchResult_"]');
+    return result?.closest('section, [role="region"]') || result?.parentElement || null;
   }
 
   function parseEmbedText(raw, ts) {
@@ -172,13 +164,17 @@
   }
 
   function scanSearchPanel() {
-    const panel = getSearchContainer();
+    const onChannels = location.pathname.startsWith('/channels/');
+    const panel = onChannels ? getSearchContainer() : null;
     const ui = document.getElementById('wh-tm-box');
+    const launcher = document.getElementById('wh-tm-launch');
     if (!panel) {
-      if (ui) ui.style.display = 'none';
+      if (ui && (!onChannels || !ui.dataset.manual)) ui.hidden = true;
+      if (launcher) launcher.hidden = !onChannels || !ui?.hidden;
       return;
     }
-    if (ui) ui.style.display = 'flex';
+    if (ui) ui.hidden = !!ui.dataset.collapsed;
+    if (launcher) launcher.hidden = !ui?.hidden;
 
     let items = panel.querySelectorAll('[class*="searchResult_"], [id^="chat-messages-"]');
     if (!items.length) items = panel.querySelectorAll('article, li');
@@ -231,7 +227,9 @@
     box.id = 'wh-tm-box';
     const style = document.createElement('style');
     style.textContent = `
-      #wh-tm-box{--wh-line:#242630;--wh-mute:#959aac;--wh-accent:#3dffb0;position:fixed;right:16px;bottom:68px;z-index:99999;display:none;flex-direction:column;width:min(306px,calc(100vw - 32px));box-sizing:border-box;background:#101116;color:#f1f2f6;border:1px solid var(--wh-line);border-radius:6px;overflow:hidden;box-shadow:0 8px 24px #0008;font:13px/1.4 Inter,system-ui,sans-serif}
+      #wh-tm-box{--wh-line:#242630;--wh-mute:#959aac;--wh-accent:#3dffb0;position:fixed;right:16px;bottom:68px;z-index:99999;display:flex;flex-direction:column;width:min(336px,calc(100vw - 32px));box-sizing:border-box;background:#101116;color:#f1f2f6;border:1px solid var(--wh-line);border-radius:6px;overflow:hidden;box-shadow:0 8px 24px #0008;font:13px/1.4 Inter,system-ui,sans-serif}
+      #wh-tm-box[hidden],#wh-tm-launch[hidden]{display:none}
+      #wh-tm-launch{position:fixed;right:16px;bottom:68px;z-index:99999;padding:8px 12px;background:#101116;color:#f1f2f6;border:1px solid #242630;border-radius:6px;cursor:pointer;font:13px/1.4 system-ui,sans-serif}
       #wh-tm-box button{appearance:none;background:transparent;border:0;color:inherit;border-radius:0;font:inherit;cursor:pointer;min-height:39px;padding:7px 10px}
       #wh-tm-box button:hover{background:#1a1c23}
       #wh-tm-box button:focus-visible{outline:1px solid var(--wh-accent);outline-offset:-2px}
@@ -240,20 +238,20 @@
       #wh-tm-box header button{color:#ff6582;border-left:1px solid var(--wh-line)}
       #wh-tm-box .wh-tm-summary{width:100%;border-collapse:collapse;font:inherit}
       #wh-tm-box .wh-tm-summary :is(th,td){padding:5px 10px;border-bottom:1px solid var(--wh-line);text-align:left}
-      #wh-tm-box .wh-tm-summary th{border-right:1px solid var(--wh-line);width:30%;vertical-align:top}
-      #wh-tm-box .wh-tm-summary td:last-child{text-align:right}
+      #wh-tm-box .wh-tm-summary th{border-right:1px solid var(--wh-line);width:24%;vertical-align:top}
+      #wh-tm-box .wh-tm-summary td:last-child{width:1%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       #wh-tm-box .wh-tm-summary tr:first-child td{color:var(--wh-accent)}
       #wh-tm-box .wh-tm-summary tr:nth-child(2) td{color:var(--wh-mute);white-space:nowrap}
       #wh-tm-box .wh-tm-summary tr:last-child td{color:#ff6582}
       #wh-tm-box .wh-tm-actions{border-bottom:0}
-      #wh-tm-box .wh-tm-actions button{flex:1;min-width:0}
+      #wh-tm-box .wh-tm-actions button{flex:1;min-width:0;white-space:nowrap;padding-inline:5px;font-size:12px}
       #wh-tm-box .wh-tm-actions button+button{border-left:1px solid var(--wh-line)}
       #wh-tm-box #wh-tm-send{color:var(--wh-accent)}
-      #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute);white-space:nowrap}
+      #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     `;
     document.head.appendChild(style);
     box.innerHTML = `
-      <header><b>Sinkron Discord</b><button type="button" id="wh-tm-reset">Reset</button></header>
+      <header><b>Sinkron Discord</b><button type="button" id="wh-tm-reset">Reset</button><button type="button" id="wh-tm-collapse" aria-label="Tutup ringkasan">×</button></header>
       <table class="wh-tm-summary"><tbody>
         <tr><th rowspan="3" scope="rowgroup">Kata</th><td>Valid</td><td id="wh-tm-wv">0</td></tr>
         <tr><td>Sudah Ada</td><td id="wh-tm-we">–</td></tr><tr><td>Tidak Valid</td><td id="wh-tm-wi">0</td></tr>
@@ -268,7 +266,26 @@
       <div id="wh-tm-toast" role="status" hidden></div>
     `;
 
-    document.body.appendChild(box);
+    box.hidden = true;
+    const launcher = document.createElement('button');
+    launcher.type = 'button';
+    launcher.id = 'wh-tm-launch';
+    launcher.hidden = true;
+    launcher.textContent = 'Sinkron Discord';
+    launcher.setAttribute('aria-controls', box.id);
+    launcher.onclick = () => {
+      delete box.dataset.collapsed;
+      box.dataset.manual = 'true';
+      box.hidden = false;
+      launcher.hidden = true;
+    };
+    box.querySelector('#wh-tm-collapse').onclick = () => {
+      delete box.dataset.manual;
+      box.dataset.collapsed = 'true';
+      box.hidden = true;
+      launcher.hidden = false;
+    };
+    document.body.append(box, launcher);
 
     let awaiting = 0, sentSignature = '', sentCounts;
     GM_addValueChangeListener(ACK_KEY, (_key, _old, receipt) => {
@@ -319,7 +336,8 @@
   mountUI();
   scanSearchPanel();
   let debounce = null;
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver(records => {
+    if (records.every(({target}) => target.closest?.('#wh-tm-box, #wh-tm-launch'))) return;
     clearTimeout(debounce);
     debounce = setTimeout(scanSearchPanel, 300);
   });

@@ -3267,3 +3267,12 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 .net-source-table .net-word b{color:var(--ok)}
 
 .net-source-table .net-group th{position:sticky;top:0;z-index:1;padding-block:9px 12px}
+
+#inboxModal>.modal{max-width:560px}
+#oodFilterOverlay{grid-template-columns:repeat(2,minmax(0,1fr));overflow-y:auto}
+#oodFilterOverlay>label:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:520px){
+  #oodTrapPane .ood-trap-table{min-width:0}
+  #oodTrapPane .ood-trap-table .ood-trap-ratio{display:none}
+  #oodTrapPane .ood-trap-table :is(th,td):not(.sel){padding-inline:4px}
+}

@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync (Cek Kata, Trap, Solve, Trigger)
 // @namespace    https://github.com/cloudkreme/426800
-// @version      2.0.0
+// @version      2.7.4
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari bot Sierra di panel Search Discord Web lalu kirim langsung ke 426800.
 // @author       426800
-// @match        https://discord.com/channels/*
+// @match        https://discord.com/*
 // @match        https://426800.vercel.app/*
 // @match        http://127.0.0.1:*/*
 // @match        http://localhost:*/*
+// @noframes
 // @grant        GM_setClipboard
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -20,195 +21,86 @@
 (function () {
   'use strict';
 
-  const PAYLOAD_KEY = 'wh_discord_payload_v2';
-  const APPLIED_KEY = 'wh_discord_applied_ts';
+  const PAYLOAD_KEY = 'wh_discord_payload_v3';
+  const APPLIED_KEY = 'wh_discord_applied_ts_v3';
   const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
 
   // =========================================================================
-  // BAGIAN 1: SISI 426800 (Menerima data dari Discord & menerapkan otomatis)
-  // =========================================================================
+  // Sisi 426800 Web. Aplikasi Windows menerima format yang sama lewat clipboard.
+  const ACK_KEY = 'wh_discord_inbox_receipt_v1';
+  const CLIPBOARD_PREFIX = '426800 DISCORD\n';
+  const serialize = payload => CLIPBOARD_PREFIX + JSON.stringify(payload);
+
   if (location.hostname !== 'discord.com') {
-    const lsGet = (k, d) => {
-      try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }
-      catch (e) { return d; }
+    const deliver = payload => {
+      if (!payload?.ts || payload.ts <= (Number(GM_getValue(APPLIED_KEY, 0)) || 0) ||
+          !document.getElementById('inboxModal')) return;
+      window.dispatchEvent(new CustomEvent('wh-discord-deliver', { detail:serialize(payload) }));
     };
-    const lsSet = (k, v) => {
-      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
-    };
-
-    function showBanner(summary) {
-      let el = document.getElementById('wh-tm-banner');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'wh-tm-banner';
-        el.style.cssText = [
-          'position:fixed', 'right:16px', 'bottom:16px', 'z-index:99999',
-          'display:flex', 'align-items:center', 'gap:10px', 'padding:10px 14px',
-          'background:#181b22', 'color:#f2f3f5', 'border:1px solid #23a55a',
-          'border-radius:10px', 'box-shadow:0 8px 24px rgba(0,0,0,.5)',
-          'font:12px/1.4 Inter,system-ui,sans-serif', 'max-width:420px'
-        ].join(';');
-        document.body.appendChild(el);
-      }
-      el.innerHTML = `
-        <div style="flex:1"><b style="color:#3dffb0">426800 · Sinkron Discord</b><br><span>${summary}</span></div>
-        <button id="wh-tm-reload" style="background:#23a55a;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:600;font-size:11px;white-space:nowrap">Muat Ulang</button>
-        <button id="wh-tm-close" style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:14px;padding:0 2px">✕</button>
-      `;
-      document.getElementById('wh-tm-reload').onclick = () => location.reload();
-      document.getElementById('wh-tm-close').onclick = () => el.remove();
-    }
-
-    function applyPayload(p) {
-      if (!p || !p.ts) return;
-      const lastTs = Number(GM_getValue(APPLIED_KEY, 0)) || 0;
-      if (p.ts <= lastTs) return;
-
-      const wordsValid = Array.isArray(p.wordsValid) ? p.wordsValid : [];
-      const wordsInvalid = Array.isArray(p.wordsInvalid) ? p.wordsInvalid : [];
-      const trapsValid = Array.isArray(p.trapsValid) ? p.trapsValid : [];
-      const trapsInvalid = Array.isArray(p.trapsInvalid) ? p.trapsInvalid : [];
-
-      let addedW = 0, removedW = 0, addedT = 0, removedT = 0;
-
-      // 1. Kata Valid & Tidak Valid -> wh_custom_v1 & wh_baseov_v1
-      if (wordsValid.length || wordsInvalid.length) {
-        const customSet = new Set(lsGet('wh_custom_v1', []));
-        const ov = lsGet('wh_baseov_v1', { rm: [], add: [] });
-        const rmSet = new Set(Array.isArray(ov.rm) ? ov.rm : []);
-        const addSet = new Set(Array.isArray(ov.add) ? ov.add : []);
-
-        for (const raw of wordsValid) {
-          const w = clean(raw);
-          if (w.length < 2) continue;
-          if (rmSet.delete(w)) addedW++;
-          if (!customSet.has(w)) { customSet.add(w); addedW++; }
-        }
-        for (const raw of wordsInvalid) {
-          const w = clean(raw);
-          if (w.length < 2) continue;
-          if (customSet.delete(w)) removedW++;
-          addSet.delete(w);
-          if (!rmSet.has(w)) { rmSet.add(w); removedW++; }
-        }
-
-        lsSet('wh_custom_v1', [...customSet].sort());
-        lsSet('wh_baseov_v1', { rm: [...rmSet].sort(), add: [...addSet].sort() });
-      }
-
-      // 2. Trap Valid & Tidak Valid -> wh_valid_v1, wh_bl_v1, wh_presets_v3
-      if (trapsValid.length || trapsInvalid.length) {
-        const validSet = new Set(lsGet('wh_valid_v1', []));
-        const blSet = new Set(lsGet('wh_bl_v1', []));
-
-        for (const raw of trapsValid) {
-          const t = clean(raw);
-          if (!t) continue;
-          blSet.delete(t);
-          if (!validSet.has(t)) { validSet.add(t); addedT++; }
-        }
-
-        const invTraps = new Set();
-        for (const raw of trapsInvalid) {
-          const t = clean(raw);
-          if (!t) continue;
-          validSet.delete(t);
-          invTraps.add(t);
-          if (!blSet.has(t)) { blSet.add(t); removedT++; }
-        }
-
-        lsSet('wh_valid_v1', [...validSet]);
-        lsSet('wh_bl_v1', [...blSet]);
-
-        // Hapus trap yang tidak valid dari semua grup di preset
-        if (invTraps.size) {
-          const pre = lsGet('wh_presets_v3', null);
-          if (pre && typeof pre === 'object') {
-            let changedPre = false;
-            ['normal', 'brutal'].forEach((m) => {
-              const list = pre[m] && pre[m].list;
-              if (!Array.isArray(list)) return;
-              list.forEach((pr) => {
-                if (!Array.isArray(pr.groups)) return;
-                pr.groups.forEach((g) => {
-                  if (!Array.isArray(g.suffixes)) return;
-                  const before = g.suffixes.length;
-                  g.suffixes = g.suffixes.filter((s) => !invTraps.has(clean(s)));
-                  if (g.suffixes.length !== before) changedPre = true;
-                });
-              });
-            });
-            if (changedPre) lsSet('wh_presets_v3', pre);
-          }
-        }
-      }
-
-      GM_setValue(APPLIED_KEY, p.ts);
-
-      const parts = [];
-      if (addedW) parts.push(`+${addedW} kata`);
-      if (removedW) parts.push(`-${removedW} kata`);
-      if (addedT) parts.push(`+${addedT} trap valid`);
-      if (removedT) parts.push(`-${removedT} trap invalid`);
-      showBanner(parts.length ? `${parts.join(', ')}. Klik Muat Ulang untuk menerapkan.` : 'Semua data sudah terbaru di 426800.');
-    }
-
-    // Cek kalau ada kiriman yang menunggu saat tab 426800 baru dibuka
-    const pending = GM_getValue(PAYLOAD_KEY, null);
-    if (pending) applyPayload(pending);
-
-    // Dengarkan kiriman real-time dari tab Discord
-    if (typeof GM_addValueChangeListener === 'function') {
-      GM_addValueChangeListener(PAYLOAD_KEY, (_name, _oldVal, newVal) => {
-        if (newVal) applyPayload(newVal);
+    window.addEventListener('wh-discord-received', event => {
+      try {
+        const receipt = JSON.parse(event.detail);
+        GM_setValue(APPLIED_KEY, receipt.ts);
+        GM_setValue(ACK_KEY, receipt);
+      } catch {}
+    });
+    GM_addValueChangeListener(PAYLOAD_KEY, (_key, _old, payload) => deliver(payload));
+    const pending = () => deliver(GM_getValue(PAYLOAD_KEY, null));
+    if (document.getElementById('inboxModal')) pending();
+    else {
+      const observer = new MutationObserver(() => {
+        if (!document.getElementById('inboxModal')) return;
+        observer.disconnect();
+        pending();
       });
+      observer.observe(document.body, { childList:true, subtree:true });
     }
     return;
   }
 
-  // =========================================================================
-  // BAGIAN 2: SISI DISCORD WEB (Hanya memindai panel Search, paginasi manual)
-  // =========================================================================
-  const wordsMap = new Map(); // word -> boolean (true=Valid, false=Tidak Valid)
-  const trapsMap = new Map(); // trap -> boolean (true=Bisa Spawn, false=Tidak Bisa Spawn)
-  let lastTotal = 0;
+  // Sisi Discord Web.
+  const wordsMap = new Map(); // word -> { ok, ts }
+  const candidatesMap = new Map();
+  const trapsMap = new Map(); // trap -> { ok, trig, sol, ts }
+  let lastSig = '';
 
-  function getText(el) {
-    if (!el) return '';
-    let out = '';
-    for (const node of el.childNodes) {
-      if (node.nodeType === Node.TEXT_NODE) {
-        out += node.textContent;
-      } else if (node.nodeType === Node.ELEMENT_NODE) {
-        if (node.tagName === 'IMG' && node.alt) {
-          out += node.alt;
-        } else if (node.tagName === 'BR') {
-          out += '\n';
-        } else {
-          const isBlock = /^(DIV|P|LI|ARTICLE|SECTION|TR)$/.test(node.tagName);
-          if (isBlock && out && !out.endsWith('\n')) out += '\n';
-          out += getText(node);
-          if (isBlock && !out.endsWith('\n')) out += '\n';
-        }
-      }
+  function setWordIfNewer(key, ok, ts) {
+    const prev = wordsMap.get(key);
+    if (!prev || ts > prev.ts || (ts === prev.ts && ok !== prev.ok)) {
+      wordsMap.set(key, { ok, ts });
     }
-    return out;
+  }
+
+  function setTrapIfNewer(key, ok, trig, sol, ts) {
+    const prev = trapsMap.get(key);
+    if (!prev || ts > prev.ts || (ts === prev.ts && ok !== prev.ok)) {
+      trapsMap.set(key, { ok, trig, sol, ts });
+    }
+  }
+
+  function getMessageTimestamp(el) {
+    const msg =
+      el.closest('[class*="searchResult_"]') ||
+      el.closest('[id^="chat-messages-"]') ||
+      el.closest('li') ||
+      el.parentElement;
+    if (!msg) return 0;
+    const timeEl = msg.querySelector('time[datetime]');
+    if (!timeEl) return 0;
+    const parsed = Date.parse(timeEl.getAttribute('datetime'));
+    return Number.isFinite(parsed) ? parsed : 0;
   }
 
   function getSearchContainer() {
-    return (
-      document.querySelector('#search-results') ||
-      document.querySelector('[class*="searchResultsWrap"]') ||
-      document.querySelector('section[aria-label*="Search"]') ||
-      document.querySelector('section[aria-label*="Cari"]')
-    );
+    const panel = document.querySelector('#search-results, [class*="searchResultsWrap"], [class*="searchResultsContainer"], [data-list-id="search-results"]');
+    if (panel) return panel;
+    const result = document.querySelector('[class*="searchResult_"]');
+    return result?.closest('section, [role="region"]') || result?.parentElement || null;
   }
 
-  function parseEmbedText(raw) {
-    if (!raw) return 0;
-    let added = 0;
+  function parseEmbedText(raw, ts) {
+    if (!raw) return;
 
-    // 1. CEK KATA (satuan & daftar massal)
     if (/CEK KATA/i.test(raw)) {
       const listRegex = /\b\d+\s*\|\s*([A-Za-z-]+)\s*\|\s*([^\n]+)/g;
       let m;
@@ -218,10 +110,7 @@
         if (w.length < 2) continue;
         const inv = /tidak\s+valid/i.test(st);
         const val = !inv && /\bvalid\b/i.test(st);
-        if (val || inv) {
-          if (!wordsMap.has(w)) added++;
-          wordsMap.set(w, val);
-        }
+        if (val || inv) setWordIfNewer(w, val, ts);
       }
       const sw = raw.match(/Kata\s*:\s*([A-Za-z-]+)/i);
       const ss = raw.match(/Status\s*:\s*([^\n]+)/i);
@@ -231,63 +120,77 @@
         if (w.length >= 2) {
           const inv = /tidak\s+valid/i.test(st);
           const val = !inv && /\bvalid\b/i.test(st);
-          if (val || inv) {
-            if (!wordsMap.has(w)) added++;
-            wordsMap.set(w, val);
-          }
+          if (val || inv) setWordIfNewer(w, val, ts);
         }
       }
     }
 
-    // 2. CEK TRAP (bisa banyak blok Trap/Trigger/Solve/Status dalam 1 embed)
     if (/CEK TRAP/i.test(raw)) {
-      const trapRegex = /Trap\s*:\s*([A-Za-z-]+)[\s\S]*?Status\s*:\s*([^\n]+)/gi;
-      let m;
-      while ((m = trapRegex.exec(raw)) !== null) {
-        const t = clean(m[1]);
-        const st = m[2];
+      const blocks = raw.split(/\bTrap\s*:\s*/i).slice(1);
+      for (const block of blocks) {
+        const t = clean(block.match(/^[A-Za-z-]+/)?.[0] || '');
+        const parseCount = label => {
+          const value = block.match(new RegExp(label + '\\s*:\\s*([\\d.,]+)', 'i'))?.[1];
+          return value === undefined ? null : Number(value.replace(/[.,]/g, ''));
+        };
+        const st = block.match(/Status\s*:\s*([^\n]+)/i)?.[1] || '';
         if (!t) continue;
         const inv = /tidak\s+bisa\s+spawn|tidak\s+valid|error/i.test(st);
         const val = !inv && /bisa\s+spawn|\bvalid\b/i.test(st);
-        if (val || inv) {
-          if (!trapsMap.has(t)) added++;
-          trapsMap.set(t, val);
-        }
+        if (val || inv) setTrapIfNewer(t, val, parseCount('Trigger'), parseCount('Solve'), ts);
       }
     }
 
-    // 3. CARI SOLVE & CARI TRIGGER (semua baris "1 | kata" dianggap kata valid)
     if (/CARI SOLVE|CARI TRIGGER/i.test(raw)) {
+      const kind = /CARI SOLVE/i.test(raw) ? 'sol' : 'trig';
+      const target = raw.match(/(?:Awalan|Akhiran|Trap)\s*:\s*([a-z]{1,7})\b/i) ||
+        raw.match(/CARI (?:SOLVE|TRIGGER)\s*[:–-]\s*([a-z]{1,7})\b/i);
+      if (target) {
+        const t = clean(target[1]), at = kind + 'At';
+        const existing = candidatesMap.get(t) || { t, ts: 0 };
+        const total = raw.match(/(?:Total(?:\s+(?:kata|solve|trigger))?|Jumlah\s+(?:kata|solve|trigger))\s*:\s*([\d.,]+)/i);
+        if (total && ts >= (existing[at] || 0)) {
+          candidatesMap.set(t, { ...existing, ts: Math.max(ts, existing.ts), [at]: ts,
+            ...(total ? { [kind]: Number(total[1].replace(/[.,]/g, '')) } : {}) });
+        }
+      }
       const rowRegex = /^\s*\d+\s*\|\s*([A-Za-z-]+)\s*$/gm;
       let m;
       while ((m = rowRegex.exec(raw)) !== null) {
         const w = clean(m[1]);
-        if (w.length < 2) continue;
-        if (!wordsMap.has(w)) added++;
-        wordsMap.set(w, true);
+        if (w.length >= 2) setWordIfNewer(w, true, ts);
       }
     }
-
-    return added;
   }
 
   function scanSearchPanel() {
-    const panel = getSearchContainer();
+    const onChannels = location.pathname.startsWith('/channels/');
+    const panel = onChannels ? getSearchContainer() : null;
     const ui = document.getElementById('wh-tm-box');
+    const launcher = document.getElementById('wh-tm-launch');
     if (!panel) {
-      if (ui) ui.style.display = 'none';
+      if (ui && (!onChannels || !ui.dataset.manual)) ui.hidden = true;
+      if (launcher) launcher.hidden = !onChannels || !ui?.hidden;
       return;
     }
-    if (ui) ui.style.display = 'flex';
+    if (ui) ui.hidden = !!ui.dataset.collapsed;
+    if (launcher) launcher.hidden = !ui?.hidden;
 
-    const embeds = panel.querySelectorAll('article, [class*="embedFull"], [class*="embed_"]');
-    let newlyAdded = 0;
-    embeds.forEach((el) => { newlyAdded += parseEmbedText(getText(el)); });
+    let items = panel.querySelectorAll('[class*="searchResult_"], [id^="chat-messages-"]');
+    if (!items.length) items = panel.querySelectorAll('article, li');
+    items.forEach((el) => {
+      const ts = getMessageTimestamp(el);
+      const txt = (el.innerText || '').replace(/\r/g, '');
+      parseEmbedText(txt, ts);
+    });
 
-    const total = wordsMap.size + trapsMap.size;
-    if (newlyAdded > 0 || total !== lastTotal) {
-      lastTotal = total;
-      updateUI();
+    let wv = 0, wi = 0, tv = 0, ti = 0;
+    wordsMap.forEach((v) => { if (v.ok) wv++; else wi++; });
+    trapsMap.forEach((v) => { if (v.ok) tv++; else ti++; });
+    const sig = `${wv}:${wi}:${tv}:${ti}`;
+    if (sig !== lastSig) {
+      lastSig = sig;
+      updateUI(wv, wi, tv, ti);
     }
   }
 
@@ -295,31 +198,26 @@
     const t = document.getElementById('wh-tm-toast');
     if (!t) return;
     t.textContent = msg;
-    t.style.opacity = '1';
-    clearTimeout(t._timer);
-    t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
+    t.hidden = !msg;
   }
 
-  function updateUI() {
-    let wv = 0, wi = 0, tv = 0, ti = 0;
-    wordsMap.forEach((ok) => { if (ok) wv++; else wi++; });
-    trapsMap.forEach((ok) => { if (ok) tv++; else ti++; });
-    const s1 = document.getElementById('wh-tm-stats-w');
-    const s2 = document.getElementById('wh-tm-stats-t');
-    if (s1) s1.textContent = `Kata: +${wv} valid · ${wi} invalid`;
-    if (s2) s2.textContent = `Trap: +${tv} valid · ${ti} invalid`;
+  function updateUI(wv = 0, wi = 0, tv = 0, ti = 0) {
+    const stats = { wv, wi, tv, ti };
+    for (const [key, value] of Object.entries(stats)) document.getElementById('wh-tm-' + key).textContent = value;
+    document.getElementById('wh-tm-we').textContent = '–';
+    document.getElementById('wh-tm-te').textContent = '–';
   }
 
   function buildPayload() {
-    const wordsValid = [], wordsInvalid = [], trapsValid = [], trapsInvalid = [];
-    wordsMap.forEach((ok, w) => (ok ? wordsValid : wordsInvalid).push(w));
-    trapsMap.forEach((ok, t) => (ok ? trapsValid : trapsInvalid).push(t));
+    const wordsValid = [], wordsInvalid = [], traps = [], wordTimes = {};
+    wordsMap.forEach((v, w) => { (v.ok ? wordsValid : wordsInvalid).push(w); wordTimes[w] = v.ts; });
+    trapsMap.forEach((v, t) => traps.push({ t, ok: v.ok, trig: v.trig, sol: v.sol, ts: v.ts }));
+    traps.sort((a, b) => (b.ok - a.ok) || a.t.localeCompare(b.t));
     return {
       ts: Date.now(),
       wordsValid: wordsValid.sort(),
       wordsInvalid: wordsInvalid.sort(),
-      trapsValid: trapsValid.sort(),
-      trapsInvalid: trapsInvalid.sort()
+      traps, wordTimes, candidates: [...candidatesMap.values()]
     };
   }
 
@@ -327,64 +225,119 @@
     if (document.getElementById('wh-tm-box')) return;
     const box = document.createElement('div');
     box.id = 'wh-tm-box';
-    box.style.cssText = [
-      'position:fixed', 'right:16px', 'bottom:16px', 'z-index:99999',
-      'display:none', 'flex-direction:column', 'gap:6px', 'padding:10px 12px',
-      'background:#1e1f22', 'color:#f2f3f5', 'border:1px solid #3f4147',
-      'border-radius:10px', 'box-shadow:0 6px 20px rgba(0,0,0,.45)',
-      'font:12px/1.4 Inter,system-ui,sans-serif', 'min-width:230px'
-    ].join(';');
-
+    const style = document.createElement('style');
+    style.textContent = `
+      #wh-tm-box{--wh-line:#242630;--wh-mute:#959aac;--wh-accent:#3dffb0;position:fixed;right:16px;bottom:68px;z-index:99999;display:flex;flex-direction:column;width:min(336px,calc(100vw - 32px));box-sizing:border-box;background:#101116;color:#f1f2f6;border:1px solid var(--wh-line);border-radius:6px;overflow:hidden;box-shadow:0 8px 24px #0008;font:13px/1.4 Inter,system-ui,sans-serif}
+      #wh-tm-box[hidden],#wh-tm-launch[hidden]{display:none}
+      #wh-tm-launch{position:fixed;right:16px;bottom:68px;z-index:99999;padding:8px 12px;background:#101116;color:#f1f2f6;border:1px solid #242630;border-radius:6px;cursor:pointer;font:13px/1.4 system-ui,sans-serif}
+      #wh-tm-box button{appearance:none;background:transparent;border:0;color:inherit;border-radius:0;font:inherit;cursor:pointer;min-height:39px;padding:7px 10px}
+      #wh-tm-box button:hover{background:#1a1c23}
+      #wh-tm-box button:focus-visible{outline:1px solid var(--wh-accent);outline-offset:-2px}
+      #wh-tm-box header,#wh-tm-box .wh-tm-actions{display:flex;align-items:stretch;border-bottom:1px solid var(--wh-line)}
+      #wh-tm-box header b{flex:1;align-self:center;padding-inline:12px;font-weight:600}
+      #wh-tm-box header button{color:#ff6582;border-left:1px solid var(--wh-line)}
+      #wh-tm-box .wh-tm-summary{width:100%;border-collapse:collapse;font:inherit}
+      #wh-tm-box .wh-tm-summary :is(th,td){padding:5px 10px;border-bottom:1px solid var(--wh-line);text-align:left}
+      #wh-tm-box .wh-tm-summary th{border-right:1px solid var(--wh-line);width:24%;vertical-align:top}
+      #wh-tm-box .wh-tm-summary td:last-child{width:1%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+      #wh-tm-box .wh-tm-summary tr:first-child td{color:var(--wh-accent)}
+      #wh-tm-box .wh-tm-summary tr:nth-child(2) td{color:var(--wh-mute);white-space:nowrap}
+      #wh-tm-box .wh-tm-summary tr:last-child td{color:#ff6582}
+      #wh-tm-box .wh-tm-actions{border-bottom:0}
+      #wh-tm-box .wh-tm-actions button{flex:1;min-width:0;white-space:nowrap;padding-inline:5px;font-size:12px}
+      #wh-tm-box .wh-tm-actions button+button{border-left:1px solid var(--wh-line)}
+      #wh-tm-box #wh-tm-send{color:var(--wh-accent)}
+      #wh-tm-toast{padding:8px 12px;border-top:1px solid var(--wh-line);color:var(--wh-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    `;
+    document.head.appendChild(style);
     box.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <b style="font-size:12px">426800 · Discord Sync</b>
-        <button id="wh-tm-reset" style="background:none;border:none;color:#f23f43;cursor:pointer;font-size:11px;padding:0">Reset</button>
+      <header><b>Sinkron Discord</b><button type="button" id="wh-tm-reset">Reset</button><button type="button" id="wh-tm-collapse" aria-label="Tutup ringkasan">×</button></header>
+      <table class="wh-tm-summary"><tbody>
+        <tr><th rowspan="3" scope="rowgroup">Kata</th><td>Valid</td><td id="wh-tm-wv">0</td></tr>
+        <tr><td>Sudah Ada</td><td id="wh-tm-we">–</td></tr><tr><td>Tidak Valid</td><td id="wh-tm-wi">0</td></tr>
+      </tbody><tbody>
+        <tr><th rowspan="3" scope="rowgroup">Trap</th><td>Valid</td><td id="wh-tm-tv">0</td></tr>
+        <tr><td>Sudah Ada</td><td id="wh-tm-te">–</td></tr><tr><td>Blacklist</td><td id="wh-tm-ti">0</td></tr>
+      </tbody></table>
+      <div class="wh-tm-actions">
+        <button type="button" id="wh-tm-send">Kirim ke Web</button>
+        <button type="button" id="wh-tm-copy">Salin untuk Aplikasi</button>
       </div>
-      <div id="wh-tm-stats-w" style="color:#b5bac1;font-size:11px">Kata: +0 valid · 0 invalid</div>
-      <div id="wh-tm-stats-t" style="color:#b5bac1;font-size:11px;margin-top:-4px">Trap: +0 valid · 0 invalid</div>
-      <div style="display:flex;gap:6px;margin-top:2px">
-        <button id="wh-tm-send" style="flex:1;background:#23a55a;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:600;font-size:11px">Kirim ke 426800</button>
-        <button id="wh-tm-copy" style="background:#5865f2;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:600;font-size:11px">Salin</button>
-      </div>
-      <div id="wh-tm-toast" style="font-size:11px;color:#3dffb0;min-height:14px;opacity:0;transition:opacity .2s"></div>
+      <div id="wh-tm-toast" role="status" hidden></div>
     `;
 
-    document.body.appendChild(box);
+    box.hidden = true;
+    const launcher = document.createElement('button');
+    launcher.type = 'button';
+    launcher.id = 'wh-tm-launch';
+    launcher.hidden = true;
+    launcher.textContent = 'Sinkron Discord';
+    launcher.setAttribute('aria-controls', box.id);
+    launcher.onclick = () => {
+      delete box.dataset.collapsed;
+      box.dataset.manual = 'true';
+      box.hidden = false;
+      launcher.hidden = true;
+    };
+    box.querySelector('#wh-tm-collapse').onclick = () => {
+      delete box.dataset.manual;
+      box.dataset.collapsed = 'true';
+      box.hidden = true;
+      launcher.hidden = false;
+    };
+    document.body.append(box, launcher);
 
+    let awaiting = 0, sentSignature = '', sentCounts;
+    GM_addValueChangeListener(ACK_KEY, (_key, _old, receipt) => {
+      if (receipt?.ts !== awaiting) return;
+      if (lastSig === sentSignature) {
+        document.getElementById('wh-tm-we').textContent = receipt.existingWords ?? '–';
+        const { existingWords, existingValidTraps, existingInvalidTraps } = receipt;
+        if (Number.isInteger(existingWords)) {
+          document.getElementById('wh-tm-wv').textContent = Math.max(0, sentCounts.words - existingWords);
+        }
+        if (Number.isInteger(existingValidTraps) && Number.isInteger(existingInvalidTraps)) {
+          document.getElementById('wh-tm-te').textContent = existingValidTraps + existingInvalidTraps;
+          document.getElementById('wh-tm-tv').textContent = Math.max(0, sentCounts.validTraps - existingValidTraps);
+          document.getElementById('wh-tm-ti').textContent = Math.max(0, sentCounts.invalidTraps - existingInvalidTraps);
+        }
+      }
+      showToast('Diterima di 426800 Web.');
+    });
     document.getElementById('wh-tm-send').onclick = () => {
-      if (!wordsMap.size && !trapsMap.size) return showToast('Belum ada data terkumpul.');
-      const p = buildPayload();
-      GM_setValue(PAYLOAD_KEY, p);
-      showToast('Terkirim ke 426800! Cek tab 426800.');
+      if (!wordsMap.size && !trapsMap.size && !candidatesMap.size) return showToast('Belum ada data.');
+      const payload = buildPayload();
+      awaiting = payload.ts;
+      sentSignature = lastSig;
+      sentCounts = { words:payload.wordsValid.length, validTraps:payload.traps.filter(trap => trap.ok).length, invalidTraps:payload.traps.filter(trap => !trap.ok).length };
+      showToast('Menunggu 426800 Web…');
+      GM_setValue(PAYLOAD_KEY, payload);
     };
 
-    document.getElementById('wh-tm-copy').onclick = () => {
-      if (!wordsMap.size && !trapsMap.size) return showToast('Belum ada data terkumpul.');
-      const p = buildPayload();
-      const lines = [];
-      if (p.wordsValid.length) lines.push('# KATA VALID\n' + p.wordsValid.join('\n'));
-      if (p.wordsInvalid.length) lines.push('# KATA TIDAK VALID\n' + p.wordsInvalid.join('\n'));
-      if (p.trapsValid.length) lines.push('# TRAP VALID\n' + p.trapsValid.join('\n'));
-      if (p.trapsInvalid.length) lines.push('# TRAP TIDAK VALID\n' + p.trapsInvalid.join('\n'));
-      const text = lines.join('\n\n');
-      if (typeof GM_setClipboard === 'function') GM_setClipboard(text, 'text');
-      else if (navigator.clipboard) navigator.clipboard.writeText(text);
-      showToast('Ringkasan disalin ke clipboard!');
+    document.getElementById('wh-tm-copy').onclick = async () => {
+      if (!wordsMap.size && !trapsMap.size && !candidatesMap.size) return showToast('Belum ada data.');
+      try {
+        const text = serialize(buildPayload());
+        if (typeof GM_setClipboard === 'function') GM_setClipboard(text, 'text');
+        else await navigator.clipboard.writeText(text);
+        showToast('Disalin. Ctrl+V di 426800.');
+      } catch { showToast('Clipboard tidak bisa ditulis.'); }
     };
 
     document.getElementById('wh-tm-reset').onclick = () => {
       wordsMap.clear();
-      trapsMap.clear();
-      lastTotal = 0;
-      updateUI();
-      showToast('Daftar direset.');
+      trapsMap.clear(); candidatesMap.clear();
+      lastSig = '';
+      updateUI(0, 0, 0, 0);
+      showToast('Direset.');
     };
   }
 
   mountUI();
   scanSearchPanel();
   let debounce = null;
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver(records => {
+    if (records.every(({target}) => target.closest?.('#wh-tm-box, #wh-tm-launch'))) return;
     clearTimeout(debounce);
     debounce = setTimeout(scanSearchPanel, 300);
   });
