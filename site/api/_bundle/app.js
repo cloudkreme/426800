@@ -5216,11 +5216,12 @@ function researchRows() {
 }
 
 function inboxGroupPicker(t, groups, handler, disabled = false) {
+  const colorOf = (group,index) => palFix(group.color || PALETTE[index % PALETTE.length]);
   const index = groups.findIndex(group => group.suffixes.includes(t));
-  const color = index < 0 ? '#858b98' : groupColor(groups[index],index);
+  const color = index < 0 ? '#858b98' : colorOf(groups[index],index);
   const choices = groups.map((group,i) => {
-    const number = '#' + (i + 1), full = number + ' ' + groupName(group,i);
-    return `<option value="${i}" data-c="${esc(groupColor(group,i))}" data-full="${esc(full)}"${i === index ? ' selected' : ''}>${esc(full)}</option>`;
+    const number = '#' + (i + 1), full = group.name ? number + ' ' + group.name : number;
+    return `<option value="${i}" data-c="${esc(colorOf(group,i))}" data-full="${esc(full)}"${i === index ? ' selected' : ''}>${esc(full)}</option>`;
   }).join('');
   return `<td class="inbox-trap-group inbox-group-col" style="--gc:${esc(color)};--chev:${chevOf(color)}"><select class="num" aria-label="Grup untuk ${t}" onchange="${handler}('${t}',this.value)"${disabled ? ' disabled' : ''}><option value="" data-full="Pilih Grup">Pilih Grup</option>${choices}<option value="new">+ Grup Baru</option></select><span class="inbox-group-short" aria-hidden="true">${index < 0 ? '–' : '#' + (index + 1)}</span></td>`;
 }

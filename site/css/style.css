@@ -3744,3 +3744,5 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 }
 @media(min-width:450px) and (max-width:700px){#msModal .solve-inbox-table .inbox-group-col{display:table-cell}}
 @media(max-width:449px){#msReview #oodTrapPane .inbox-group-col{display:none}}
+
+@media(max-width:700px){#inboxModal>.modal,#inboxModal.inbox-traps>.modal{width:min(460px,calc(100% - 24px));max-width:460px}}
