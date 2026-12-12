@@ -3124,3 +3124,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .chatbot-setup-row code{display:block;margin-top:4px;color:var(--mute);overflow-wrap:anywhere;user-select:text}
 .chatbot-setup-row button{margin:0;padding-inline:12px;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;color:var(--text)}
 .chatbot-setup-row button:disabled{color:var(--mute);opacity:.6}
+
+.chatbot-settings [role=tabpanel]:not([hidden]){margin-top:12px}
+.chatbot-settings .chatbot-instructions{margin:6px 0 12px;padding-left:24px;font-size:var(--fs-s);line-height:1.55}
+.chatbot-instructions li+li{margin-top:4px}

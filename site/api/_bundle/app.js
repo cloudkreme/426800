@@ -3307,6 +3307,22 @@ function showSettingPanel(id) {
   activeSetting = id;
   syncSettingsHeading(panel);
 }
+function chatbotTab(platform) {
+  for (const name of ['Claude','ChatGPT']) {
+    const active = name === platform, tab = $('chatbot' + name + 'Tab');
+    tab.classList.toggle('on',active);
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $('chatbot' + name + 'Panel').hidden = !active;
+  }
+}
+function chatbotTabKey(event) {
+  if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+  event.preventDefault();
+  const platform = event.key === 'Home' || (event.key !== 'End' && event.target.id === 'chatbotChatGPTTab') ? 'Claude' : 'ChatGPT';
+  chatbotTab(platform);
+  $('chatbot' + platform + 'Tab').focus();
+}
 async function openChatbotSettings() {
   showSettingPanel('chatbotModal');
   const rows = [['claude','chatbotClaude'],['chatgpt','chatbotChatGPT']];

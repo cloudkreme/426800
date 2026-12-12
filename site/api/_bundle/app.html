@@ -167,13 +167,38 @@
 <div id="chatbotModal" class="scrim" style="display:none">
   <div class="modal lg">
     <div class="mhead"><b class="mtitle ic"><span class="ms">smart_toy</span> Chatbot</b></div>
+    <div class="atab" role="tablist" aria-label="Platform chatbot" onkeydown="chatbotTabKey(event)">
+      <button type="button" id="chatbotClaudeTab" class="on" role="tab" aria-selected="true" aria-controls="chatbotClaudePanel" onclick="chatbotTab('Claude')">Claude</button>
+      <button type="button" id="chatbotChatGPTTab" role="tab" aria-selected="false" aria-controls="chatbotChatGPTPanel" tabindex="-1" onclick="chatbotTab('ChatGPT')">ChatGPT</button>
+    </div>
     <div class="setting-file-section chatbot-settings">
       <div class="setting-file-table">
         <div class="chatbot-setup-row"><div><b>URL konektor MCP</b><code id="chatbotEndpoint">https://426800.vercel.app/api/mcp</code></div><button type="button" onclick="copyChatbotSetup('chatbotEndpoint')">Salin URL</button></div>
-        <div class="chatbot-setup-row"><div><b>Claude</b><code id="chatbotClaude">Memuat…</code></div><button id="chatbotClaudeCopy" type="button" onclick="copyChatbotSetup('chatbotClaude')" disabled>Salin Client ID</button></div>
-        <div class="chatbot-setup-row"><div><b>ChatGPT</b><code id="chatbotChatGPT">Memuat…</code></div><button id="chatbotChatGPTCopy" type="button" onclick="copyChatbotSetup('chatbotChatGPT')" disabled>Salin Client ID</button></div>
       </div>
-      <p class="status">Masukkan URL dan Client ID sesuai platform, lalu masuk dengan akun 426800 masing-masing.</p>
+      <div id="chatbotClaudePanel" role="tabpanel" aria-labelledby="chatbotClaudeTab">
+        <div class="setting-file-table">
+          <div class="chatbot-setup-row"><div><b>Client ID Claude</b><code id="chatbotClaude">Memuat…</code></div><button id="chatbotClaudeCopy" type="button" onclick="copyChatbotSetup('chatbotClaude')" disabled>Salin Client ID</button></div>
+        </div>
+        <h3 class="stt">Cara memasang</h3>
+        <ol class="chatbot-instructions">
+          <li>Di Claude, buka <b>Connectors</b> dan pilih <b>Add custom connector</b>.</li>
+          <li>Isi nama <b>426800</b> dan tempel URL konektor.</li>
+          <li>Pilih <b>OAuth → Your own OAuth client</b>, lalu tempel Client ID Claude. Biarkan Client Secret kosong.</li>
+          <li>Klik <b>Add</b> dan masuk dengan akun 426800 kamu.</li>
+        </ol>
+      </div>
+      <div id="chatbotChatGPTPanel" role="tabpanel" aria-labelledby="chatbotChatGPTTab" hidden>
+        <div class="setting-file-table">
+          <div class="chatbot-setup-row"><div><b>Client ID ChatGPT</b><code id="chatbotChatGPT">Memuat…</code></div><button id="chatbotChatGPTCopy" type="button" onclick="copyChatbotSetup('chatbotChatGPT')" disabled>Salin Client ID</button></div>
+        </div>
+        <h3 class="stt">Cara memasang</h3>
+        <ol class="chatbot-instructions">
+          <li>Di ChatGPT web, buka <b>Settings → Apps → Advanced settings</b> dan aktifkan <b>Developer mode</b> jika tersedia.</li>
+          <li>Buka <b>Settings → Apps → Create app</b>, beri nama <b>426800</b>, lalu tempel URL konektor.</li>
+          <li>Pilih <b>OAuth</b> dan tempel Client ID ChatGPT di pengaturan OAuth. Biarkan Client Secret kosong.</li>
+          <li>Simpan konektor, lalu masuk dengan akun 426800 kamu.</li>
+        </ol>
+      </div>
       <a href="https://426800.vercel.app/oauth/permissions" target="_blank" rel="noopener noreferrer">Kelola izin konektor</a>
     </div>
   </div>
