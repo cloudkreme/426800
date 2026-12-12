@@ -874,7 +874,7 @@ main{padding-top:var(--mpt)}
 .chead label{white-space:nowrap}
 .bltab th.sel,.bltab td.sel{position:relative;width:42px;padding:0;border-right:1px solid var(--line)}
 .bltab th.sel input,.bltab td.sel input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;border:none;border-radius:0;background:transparent;cursor:pointer}
-.bltab th.sel input:checked,.bltab td.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.bltab td.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 .bltab th.sel input:checked::after,.bltab td.sel input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
 body.v-disc header .row.top{border-bottom:none;margin-bottom:0}
 .dsticky.stuck{border-radius:0;box-shadow:0 -14px 22px -10px rgba(0,0,0,.85)}
@@ -1339,7 +1339,7 @@ body.hdr-tight #setModal .hb .hl{display:none}
 .dtable .sel input:checked::after,.crow>input:checked::after,.chead>input:checked::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:translate(-50%,-70%) rotate(-45deg)}
 .dtable .sel input:indeterminate::after,.crow>input:indeterminate::after,.chead>input:indeterminate::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:2px;background:var(--ok);transform:translate(-50%,-50%)}
 .crow>input[type=checkbox],.chead>input[type=checkbox]{height:auto;appearance:none;-webkit-appearance:none;position:relative;align-self:stretch;width:42px;margin:-8px 0 -8px -10px;border:none;border-right:1px solid var(--line);border-radius:0;background:transparent;cursor:pointer}
-.crow>input:checked,.chead>input:checked,.chead>input:indeterminate{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.crow>input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 .trapsel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .trapsel label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--mute);min-width:0}
 .trapsel select.num{width:100%;box-sizing:border-box;height:36px;font-size:13px;padding:0 10px}
@@ -2602,7 +2602,6 @@ td.tact{height:1px}
 #discordReview .inbox-table .discord-result-status{width:clamp(88px,22%,110px);min-width:88px;padding-inline:10px;white-space:normal}
 #discordReview .discord-metric{width:clamp(49px,14%,72px);padding-inline:4px;text-align:center;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #discordReview .inbox-table tbody tr.existing{color:var(--mute);opacity:.72}
-#discordReview .inbox-table th.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 #discordReview .inbox-table th.sel input:checked::after{content:''}
 #discordReview :is(#discordWordList,#discordTrapList){max-height:min(38dvh,360px);overflow:auto;overscroll-behavior:contain}
 .discord-filter{display:grid;gap:8px;padding:8px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card)}
@@ -3031,7 +3030,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .cmd-help-toggle{align-self:stretch;flex:0 0 40px;min-height:100%;margin:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
 .cmd-help-toggle[aria-pressed=true]{color:var(--ok)}
 #dbAll{background:var(--bg);min-height:36px;width:47px}
-#dbAll:is(:checked,:indeterminate){background:color-mix(in srgb,var(--ok) 22%,var(--bg))}
+
 #dbList .dbdh .dbdhr b,#dbList .dbdc .dw>b{color:var(--ok)!important}
 #wdModal .word-detail-head{padding-left:0!important;min-height:44px}
 #wdModal .word-detail-head>button.sq{flex:0 0 44px;width:44px;height:44px;padding:0}
@@ -3172,7 +3171,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .solve-inbox-filters{border-bottom:1px solid var(--line)}
 .solve-inbox-filters summary{padding:10px 16px}
 .solve-inbox-filters .ood-length{margin:0}
-.solve-inbox-table th.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+
 
 .inbox-filter>.dfilters[hidden]{display:none}
 .inbox-filter .azacc>.ch{margin-left:auto}
@@ -3327,7 +3326,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 
 
 #notesModal .noteadd>button[aria-label="Tutup"]{color:#fff}
-:is(.dtable,.bltab) th.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,var(--bg))}
+
 :is(.dtable,.bltab) th.sel input:checked::after{content:''}
 .kb-affix-options label>input:checked{border-color:var(--line)}
 :is(#settingsContent .mhead,#settingsMobileActions)>button.hb:not(.sq){padding-inline:14px!important}
@@ -3513,6 +3512,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 
 .kb-existing>.kb-existing-empty,.kb-existing-empty{border:1px dashed var(--line)!important;border-radius:var(--r-m);margin:0}
 .kb-existing-pills{padding:3px 0;gap:5px}
+.kbbox .kb-existing-pills{padding:8px 10px;gap:6px}
 .kb-existing-pills .dw{cursor:pointer}
 .kb-candidate-box{container-type:inline-size}
 .kb-candidate-lanes{display:grid;grid-template-columns:minmax(0,1fr)}
@@ -3532,15 +3532,16 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
   .kb-candidate-lanes>table+table{border-left:1px solid var(--line)}
   .kb-candidate-lanes>table+table>thead,.kb-candidate-continued{visibility:visible}
 }
-#kb .kbh .kb-summary-counts{display:grid;grid-template-columns:32px 32px 44px 40px;gap:0 8px;padding-inline-end:7px}
+#kb .kbh .kb-summary-counts{display:grid;width:clamp(176px,64%,276px);grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);gap:0 8px;padding-inline-end:7px}
 #kb .kb-summary-counts>span,#kb .kb-summary-counts>.kb-row-copy{justify-content:flex-start}
 #kb .kb-row-copy bot-copy-label{justify-items:start}
-#kb .kb-summary-counts .ms{width:16px;font-size:16px}
+#kb .kb-summary-counts .ms{flex:0 0 16px;width:16px;font-size:16px}
+#kb .kb-summary-number{min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 #kb .kbh :is(.kb-summary,.kb-row-copy,.kb-row-expand):hover:not(:disabled){background-color:transparent}
 #kb .kbr>.kbh:hover{background:color-mix(in srgb,var(--text) 6%,var(--card))}
 #kb .kbr.open>.kbh:hover{background:color-mix(in srgb,var(--text) 6%,color-mix(in srgb,var(--ok) 12%,var(--card)))}
 @container(max-width:420px){
-  #kb .kbh .kb-summary-counts{grid-template-columns:30px 30px 40px 37px;column-gap:6px;padding-inline-end:5px}
+  #kb .kbh .kb-summary-counts{column-gap:6px;padding-inline-end:5px}
 }
 :is(.bulk-action-row,.ms-save-actions,.cfoot,.labtray,.settings-footer,.dbb)>button:disabled{opacity:1!important;color:color-mix(in srgb,var(--mute) 68%,var(--bg));cursor:default}
 :is(.bulk-action-row,.ms-save-actions,.cfoot,.labtray,.settings-footer,.dbb)>button:disabled>.ms{opacity:.55}
@@ -3562,9 +3563,7 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #inboxBody .ood-trap-table :is(th,td):nth-child(2),#msModal .ood-trap-table :is(th,td):nth-child(2){padding-inline-start:10px}
 @container (max-width:700px){#inboxBody .ood-trap-table :is(th,td):nth-child(2){padding-inline-start:6px}}
 @container (max-width:360px){#inboxBody #oodTrapPane .ood-trap-table :is(th,td):nth-child(2){padding-inline-start:4px}}
-#inboxBody .solve-inbox-table :is(th,td):nth-child(3){width:58px}
-#inboxBody .solve-inbox-table :is(th,td):nth-child(4){width:54px}
-#inboxBody .solve-inbox-table th:nth-child(5){width:58px}
+#inboxBody .solve-inbox-table th:is(.inbox-solve-count,.ood-trap-trigger){width:72px}
 #inboxBody .solve-inbox-table th.ood-trap-ratio{width:100px}
 #msModal .solve-inbox-table{table-layout:fixed;min-width:0}
 #msModal .solve-inbox-table :is(th,td).sel{width:34px;padding:0}
@@ -3576,7 +3575,7 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
   #msModal .solve-inbox-table :is(th,td){padding-inline:4px}
 }
 @container (max-width:440px){
-  #inboxBody .solve-inbox-table :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(5)){width:clamp(38px,15%,55px)}
+  #inboxBody .solve-inbox-table th:is(.inbox-solve-count,.ood-trap-trigger){width:clamp(42px,16%,60px)}
 }
 :is(#researchDismiss,#oodResearchDismiss){color:#ff6582}
 #ctx>button:disabled{color:var(--mute);opacity:.55;pointer-events:none}
@@ -3602,3 +3601,11 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #blList .bl-stat-value{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;white-space:nowrap}
 #blList .bl-stat-value svg{flex:none;margin:0!important}
 @container (max-width:530px){#blList .bltab th.n{width:16%}}
+
+:is(thead,.chead) input[type=checkbox]{background-color:transparent!important}
+#dbAll:is(:checked,:indeterminate){background-color:var(--bg);border-color:var(--line)}
+#cleanModal .crow>input[type=checkbox]{margin-block:-7px;border-right-color:var(--line)}
+.trap-count{display:inline;font-variant-numeric:tabular-nums;white-space:normal}
+.trap-count>small{color:var(--mute);font-size:inherit;white-space:nowrap}
+#kb .kb-row-copy .bot-copy-short{min-width:0;max-width:100%}
+#kb .kb-row-copy .bot-copy-short>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
