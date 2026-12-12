@@ -3694,3 +3694,25 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #dlBody>.release-latest .dlh b{color:var(--text);font-weight:600}
 #dlBody .release-empty{padding:8px 0}
 #dlBtn .dl-asset-version{color:var(--mute);font-weight:400}
+
+@media(max-width:690px){
+ .modal.settings-hub{height:auto;min-height:min(var(--settings-menu-min,440px),calc(100dvh - 24px));max-height:calc(100dvh - 24px)}
+}
+#cmbPick .choice-text{padding-inline-start:14px}
+#ctx .combo-group-option{font-weight:600}
+#ctx .combo-group-selected{color:var(--mute)}
+#ctx .inbox-menu-valid:not(:disabled){color:var(--ok)}
+#ctx .inbox-menu-blacklist:not(:disabled){color:#ff6582}
+#ctx .inbox-menu-remove{color:var(--text);white-space:nowrap}
+:is(#inboxBody,#msReview) .ood-trap-table :is(th,td):nth-child(2){padding-inline-start:12px}
+:is(#inboxBody,#msReview) .ood-trap-table :is(th,td):is(.inbox-solve-count,.ood-trap-trigger){width:72px;text-align:left;white-space:nowrap}
+:is(#inboxBody,#msReview) .ood-trap-table .trap-count{white-space:nowrap}
+#inboxBody #oodTrapPane .ood-trap-table :is(th,td):nth-child(3){width:65px;white-space:nowrap}
+#msReview .ood-trap-table .ood-trap-status{text-align:left}
+#msReview .ood-trap-table tbody td:not(.sel,.inbox-row-action){padding-block:4px;height:32px}
+#msReview #oodResearchTable{border:1px solid var(--line)}
+#msReview .ood-trap-table td.ood-trap-status{height:auto}
+#msReview .ood-trap-table .inbox-sort-head{white-space:nowrap}
+#msModal #oodTrapAddBtn{white-space:nowrap}
+#msReviewActionDock{flex:none;background:var(--card)}
+#msReviewActionDock:empty{display:none}

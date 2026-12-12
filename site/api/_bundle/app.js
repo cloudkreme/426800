@@ -523,6 +523,7 @@ function msOpenSave(id, reset = false, inbox = null) {
     oodPrepare(inbox ? inbox.words : oodPending(), inbox ? inbox.traps : trapPending(), inbox ? inbox.research : matchResearch());
   }
   $('msDetails').open = true;
+  syncMatchReviewDock();
   $('msModal').style.display = 'flex';
   $('msSaveBody').scrollTop = 0;
   msSug();
@@ -576,10 +577,32 @@ function msTryClose() {
   msClose();
   return true;
 }
+
+let matchReviewDock = null;
+function syncMatchReviewDock() {
+  if (matchReviewDock) {
+    const {actions, anchor} = matchReviewDock;
+    anchor.replaceWith(actions);
+    matchReviewDock = null;
+  }
+  if ($('oodReview').parentElement !== $('msReview')) return;
+  const actions = $('oodTrapSection').open ? $('oodTrapActionDock') :
+    $('oodWordSection').open ? $('oodWordPane').querySelector('.bulk-action-row') :
+    $('oodResearchSection').open ? $('oodResearchSection').querySelector(':scope > .bulk-action-row') : null;
+  if (!actions) return;
+  const anchor = document.createComment('match review actions');
+  actions.before(anchor);
+  $('msReviewActionDock').append(actions);
+  matchReviewDock = {actions,anchor};
+}
+for (const id of ['oodWordSection','oodTrapSection','oodResearchSection']) {
+  $(id).addEventListener('toggle',syncMatchReviewDock);
+}
 function msClose() {
   if ($('matchDiscard').open) $('matchDiscard').close();
   $('msModal').style.display = 'none';
   if ($('oodReview').parentElement === $('msReview')) $('oodReviewHome').append($('oodReview'));
+  syncMatchReviewDock();
   const previous = MS_REVIEW_RETURN;
   MS_RESET = false; MS_INBOX_ID = ''; MS_REVIEW_RETURN = null;
   if (previous) {
@@ -1544,17 +1567,17 @@ function setComboGroup(index) {
   $('comboGroupPicker')?.focus({preventScroll:true});
 }
 function comboGroupMenu(event) {
-  const index = comboGroupIndex();
+  const index = CMB === 'ad1' ? comboGroupIndex() : -1;
   const items = GROUPS.map((group,i) => ({
     t: `<b style="color:${gcolor(i)}">#${i + 1}</b>${group.name ? ' ' + esc(group.name) : ''}`,
-    fn: `setComboGroup(${i})`, cls: i === index ? 'on' : ''
+    fn: `setComboGroup(${i})`, cls: i === index ? 'combo-group-selected' : 'combo-group-option'
   }));
   if (index >= 0) items.push({t:'Grup Tertentu',fn:'setComboGroup(-1)'});
   if (!items.length) items.push({t:'Belum ada grup',disabled:true});
   showMenu(event,items,{flip:true});
   if ($('ctx').style.display !== 'none') $('ctx').querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
-function setCmb(v) { if (!['ad', 'ad1', 'off'].includes(v)) return; CMB = v; lsSet('wh_cmb_v1', CMB); KMC.k = ''; CBC.clear(); TSM.clear(); renderView(); search(); }
+function setCmb(v) { if (!['ad', 'ad1', 'off'].includes(v)) return; if (v === 'ad1' && CMB !== 'ad1' && GROUPS.length) { CMB = v; setComboGroup(comboGroupIndex() < 0 ? 0 : comboGroupIndex()); return; } CMB = v; lsSet('wh_cmb_v1', CMB); KMC.k = ''; CBC.clear(); TSM.clear(); renderView(); search(); }
 const CBC = new Map();
 let KMC = { k: '', km: null, tset: null };
 const TGT_Y = { wlen: 0, map: new Map() };      // indeks per-target yang awet sepanjang match: T -> Map(u -> [y1..y8]), jadi WORDS hanya dipindai SEKALI per target baru, bukan tiap scan!
@@ -2804,7 +2827,7 @@ function renderView() {
   const SP = [['def', 'Utamakan Defensif', 'Hybrid paling atas, lalu kata yang paling aman dari balasan lawan.'], ['off', 'Utamakan Ofensif', 'Hybrid paling atas, lalu kata dengan combo 2 langkah / menjebak.']];
   $('stratPick').innerHTML = settingChoiceTable('strategy-choice', CFG.strategy, SP, 'setStrat(this.value)');
   const index = comboGroupIndex();
-  const groupLabel = index < 0 ? 'Grup Tertentu' : `Grup (<span style="color:${gcolor(index)}">#${index + 1}</span>)`;
+  const groupLabel = index < 0 || CMB !== 'ad1' ? 'Grup Tertentu' : `Grup (<span style="color:${gcolor(index)}">#${index + 1}</span>)`;
   const picker = '<button type="button" id="comboGroupPicker" aria-label="Pilih grup prioritas combo" aria-haspopup="true" onclick="comboGroupMenu(event)"><span class="ms" aria-hidden="true">expand_more</span></button>';
   const CM = [
     ['ad','Adaptif saja','Incar trap Adaptif (sisa 0–3 solve). Awal game fokus bertahan.'],
@@ -3585,6 +3608,11 @@ function toggleSettingsNav(open) {
   const button = $('settingsSelect');
   const expanded = open ?? (button.getAttribute('aria-expanded') !== 'true');
   if (button.getAttribute('aria-expanded') !== String(expanded)) button.setAttribute('aria-expanded', expanded);
+  if (expanded && settingsMobile.matches) {
+    const hub = button.closest('.settings-hub');
+    const chrome = [...hub.querySelectorAll(':scope > .mhead, .settings-mobile-head, .settings-footer')].reduce((height,el)=>height + el.offsetHeight,0);
+    hub.style.setProperty('--settings-menu-min', ($('settingsNav').scrollHeight + chrome + 2) + 'px');
+  }
 }
 document.addEventListener('click', e => {
   if (!e.target.closest?.('#settingsSelect,#settingsNav')) toggleSettingsNav(false);
@@ -5142,10 +5170,11 @@ function inboxRowMenu(event, scope, t) {
   const choices = [
     ['valid','check','Valid',status === 'Valid'],
     ['bl','block','Blacklist',status === 'Blacklist'],
-    ['dismiss','delete','Keluarkan dari Inbox',false]
+    ['dismiss','delete','Keluarkan Item',false]
   ];
   showMenu(event, choices.map(([action, icon, label, disabled]) => ({
     t:`<span class="ms" aria-hidden="true">${icon}</span> ${label}`, disabled,
+    cls: action === 'valid' ? 'inbox-menu-valid' : action === 'bl' ? 'inbox-menu-blacklist' : 'inbox-menu-remove',
     fn:`applyInboxRowAction('${scope}','${action}','${t}')`
   })), {flip:true});
   if ($('ctx').style.display !== 'none') $('ctx').querySelector('button:not(:disabled)')?.focus({preventScroll:true});
@@ -5748,7 +5777,7 @@ function oodPrepare(words = [], traps = [], research = [], inbox = false) {
   const cur = activePreset(GM);
   OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0, tcp: 0, researchCopy: 0,
     traps: traps.slice(), tsel: new Set(), pre: cur?.id || PRE[GM].active, grp: '',
-    filters: { lengths: new Set() }, trapLimit: inbox ? INBOX_TRAP_PAGE_SIZE : Infinity, sort: inbox ? trapInboxSort : {key:'ratio',dir:-1}, actions: new Map(), solveActions: new Map(), researchSort: {key:'t',dir:1}, queuedTraps: readInbox().traps, queuedSolves: Object.fromEntries(research.map(([t])=>[t,SOLVE_INVENTORY[t]?.ts])), addWords: new Set(), research, inbox, researchSelected: new Set(research.filter(([t]) => !solveCounts(t).same).map(([t]) => t)), mode: GM };
+    filters: { lengths: new Set() }, trapLimit: inbox ? INBOX_TRAP_PAGE_SIZE : Infinity, sort: inbox ? trapInboxSort : {key:'ratio',dir:-1}, actions: new Map(), solveActions: new Map(), researchSort: {key:'t',dir:1}, queuedTraps: readInbox().traps, queuedSolves: Object.fromEntries(research.map(([t])=>[t,SOLVE_INVENTORY[t]?.ts])), addWords: new Set(), research, inbox, researchSelected: new Set(), mode: GM };
   $('oodWordSection').open = !!words.length;
   $('oodTrapSection').open = !words.length && !!traps.length;
   $('oodResearchSection').open = !words.length && !traps.length && !!research.length;
@@ -5964,7 +5993,7 @@ function oodRender() {
     const add = $('oodTrapAddBtn');
     add.disabled = !n || !OOD_UI.grp;
     add.style.setProperty('--target-group', chosen ? groupColor(chosen, Number(OOD_UI.grp)) : 'var(--ok)');
-    const addLabel = OOD_UI.grp ? 'Tambah ' + n + ' ke Grup ' + (chosen ? groupName(chosen, Number(OOD_UI.grp)) : 'Baru') : 'Tambah ke Grup';
+    const addLabel = OOD_UI.grp ? 'Tambah ' + n + (chosen ? ' ke #' + (Number(OOD_UI.grp) + 1) : ' ke Baru') : 'Tambah ke Grup';
     add.textContent = OOD_UI.inbox ? 'Tambah ke Grup' : addLabel;
     add.title = addLabel;
     if ($('oodTrapActionDock').parentElement === $('inboxTrapActions')) $('inboxTrapActions').hidden = !n;
