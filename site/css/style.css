@@ -1091,7 +1091,8 @@ header .odl input{width:42px;padding:4px 5px;text-align:center}
 header #a, header #b{font-size:18px;padding:7px 10px;min-width:0;width:0;flex:1 1 0%}
 input::placeholder{text-transform:none}
 header #usedIn{flex:none;width:96px;font-size:12px;font-weight:500;padding:7px 8px;letter-spacing:0;border-radius:var(--r-s)}
-header .top{padding:12px 12px;border-bottom:1px solid var(--line);margin:0}
+header:has(.top){--header-action-size:32px;--header-action-gap:6px;--header-inset:12px;--reset-width:56px}
+header .top{gap:var(--header-action-gap);padding:12px var(--header-inset);border-bottom:1px solid var(--line);margin:0}
 header .srch{align-items:stretch;padding:0;margin:0;gap:0;flex-wrap:nowrap}
 header .srch .usw{align-self:stretch}
 header .srch .usw #usedIn{height:100%;box-sizing:border-box}
@@ -1923,10 +1924,12 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 .dbtools .dbsrch{height:36px}
 .dbtools .dbsrch #dbMode,.dbtools .dbsrch input[type=search],.dbtools #dbSortBtn{height:36px;padding-top:0;padding-bottom:0;box-sizing:border-box}
 /* tombol ikon persegi 1:1 */
-#sideBtn,#moreBtn,#discBack{width:32px;height:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
-#sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
+#btnPalette,#sideBtn,#moreBtn,#discBack{width:var(--header-action-size);height:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+#btnPalette .ms,#sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
 @media (max-width:1099px){header #btnAd{width:32px;padding:0!important;gap:0;justify-content:center}header #btnAd .ms{margin:0}}
-header .srch>#idelBtn{width:40px;min-width:40px;flex:0 0 40px;padding:0;gap:0}header .srch>#idelBtn .ms{margin:0}@media (min-width:1100px){header .srch>#idelBtn{width:auto;min-width:0;flex:none;padding:0 14px;gap:6px}}
+header .srch>#btnReset{flex:0 0 var(--reset-width);min-width:0;padding:0}
+header .srch>#idelBtn{flex:0 0 calc(3 * var(--header-action-size) + 2 * var(--header-action-gap) + var(--header-inset) - var(--reset-width) + 1px);min-width:0;padding:0}
+header .srch>#idelBtn .ms{width:18px;margin:0;overflow:hidden}
 #side #grpList .grp .sr>.sm{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:none;background:transparent}
 #side #grpList .grp .hd .sm:hover,#side #grpList .grp .sr>.sm:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}
 #side #grpList .grp:not(.ad) .sr:hover{background:color-mix(in srgb,var(--gc) 7%,transparent)}
@@ -2723,8 +2726,7 @@ td.tact{height:1px}
 #notesModal .notefoot>button[style*="display:none"]+button{border-left:0}
 #notesModal .note-count{color:var(--mute);font-weight:var(--fw-n);font-variant-numeric:tabular-nums}
 
-header .top>#btnPalette{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;white-space:nowrap}
-header .top>#btnPalette .ms{margin:0}
+header .top>:is(#btnPalette,#sideBtn,#moreBtn){flex:none}
 #adBody>.mslist>.status{padding-inline:16px}
 #banActsBan>button.bulk-danger .ms{color:currentColor}
 
@@ -2999,7 +3001,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
   width:100%;height:100%;min-height:42px;margin:0;padding-inline:11px 30px;
   border:0!important;border-radius:0;background-color:transparent!important;background-position:right 11px center;box-shadow:none
 }
-#btnTrapUndo[hidden]{display:none}
+#side .tb #btnTrapUndo[hidden]{display:none}
 #oodTrapTogBtn:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 #oodTrapTogBtn:checked::after{content:''}
 @media(max-width:690px){
