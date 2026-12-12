@@ -256,9 +256,9 @@
     <div class="status" style="line-height:1.6;font-size:13px">Untuk baca layar (OCR) &amp; shortcut global. Cari tetap jalan tanpanya.</div>
     <ol id="brSteps" style="margin:0;padding-left:20px;font-size:13px;line-height:1.8"></ol>
     <div id="brMsg" class="status" style="min-height:18px"></div>
-    <div class="row">
-      <button id="brDl" onclick="bridgeDl()" style="display:none"><span class="ms">download</span> Unduh Bridge</button>
-      <button id="brChk" onclick="brRefresh()" style="margin-left:auto;border-color:var(--ok);color:var(--ok)"><span class="ms">refresh</span> Periksa</button>
+    <div class="bulk-action-row bridge-off-actions">
+      <button id="brDl" type="button" onclick="closeSettingsHub();openDl()" hidden>Unduh Aplikasi</button>
+      <button id="brChk" type="button" onclick="brRefresh()"><span class="ms">refresh</span> Periksa</button>
     </div>
     </div>
   </div>

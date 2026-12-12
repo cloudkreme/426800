@@ -5885,6 +5885,10 @@ function cekParse(text) {
   });
   const re = /Kata\s*:\s*([A-Za-z]{2,})[\s\S]{0,80}?Status\s*:[^\n]*?(tidak\s*valid|invalid|valid)/gi; let m;   // balasan satu kata: "Kata: X" ... "Status: Valid"
   while ((m = re.exec(text))) add(m[1], /tidak|invalid/i.test(m[2]));
+  const list = /Daftar\s+(?:Solve|Trigger)\b([\s\S]*)/i.exec(text);
+  if (list) {
+    for (const [, word] of list[1].matchAll(/(?:^|\s)[`'"]?\d+[`'"]?\s*\|\s*([a-z]{2,})(?=\s|$)/gi)) add(word, false);
+  }
   return [...out].map(([w, ok]) => ({ w, ok }));
 }
 function cekOpen(text) { $('cekIn').value = text || ''; cekParseInput(); $('cekModal').style.display = 'flex'; if (!text) setTimeout(() => $('cekIn').focus(), 30); }
@@ -5915,34 +5919,40 @@ function cekAdd() {
   CEK.done = list; CEK.items = []; CEK.sel = new Set(); $('cekIn').value = '';     // tetap di dialog ini untuk balasan bot berikutnya
   cekRender(); $('cekIn').focus();
 }
+function openBotPaste(text, fromPalette = false) {
+  if (!text) return false;
+  const closePalette = () => { if (fromPalette) closeCmd(); };
+  if (DISCORD_CLIPBOARD_PREFIX.test(text)) {
+    closePalette();
+    try { reviewDiscordPayload(text); } catch { toast('Format hasil Discord tidak valid.'); }
+    return true;
+  }
+  const traps = ctParse(text);
+  if (traps.length) {
+    closePalette();
+    if ($('cekModal').style.display === 'flex') cekClose();
+    ctOpen(text);
+    return true;
+  }
+  const looksLikeWords = /(?:CEK\s*KATA|CARI\s*(?:SOLVE|TRIGGER)|Daftar\s*(?:Solve|Trigger))/i.test(text) ||
+    /(?:\||Status\s*:)\s*[^\n]*(?:valid|invalid)/i.test(text) ||
+    /^\s*[`'"]?\d+[`'"]?\s*\|\s*[A-Za-z]{2,}\s*$/m.test(text);
+  if (looksLikeWords && cekParse(text).length) {
+    closePalette();
+    if ($('ctModal').style.display === 'flex') ctClose();
+    cekOpen(text);
+    return true;
+  }
+  return false;
+}
 document.addEventListener('paste', event => {
   const target = event.target;
   const editing = target instanceof Element && !!target.closest('input,textarea,[contenteditable="true"]');
   if (editing && target.matches('input[type=password]')) return;
   const text = event.clipboardData?.getData('text/plain')?.trim();
   if (!text) return;
-  if (DISCORD_CLIPBOARD_PREFIX.test(text)) {
-    event.preventDefault();
-    try { reviewDiscordPayload(text); } catch { toast('Format hasil Discord tidak valid.'); }
-    return;
-  }
-  const traps = ctParse(text);
-  if (traps.length) {
-    event.preventDefault();
-    if ($('cekModal').style.display === 'flex') cekClose();
-    ctOpen(text);
-    return;
-  }
-  const looksLikeWords = /(?:CEK\s*KATA|CARI\s*(?:SOLVE|TRIGGER)|Daftar\s*(?:Solve|Trigger))/i.test(text) ||
-    /(?:\||Status\s*:)\s*[^\n]*(?:valid|invalid)/i.test(text) ||
-    /^\s*[`'"]?\d+[`'"]?\s*\|\s*[A-Za-z]{2,}\s*$/m.test(text);
-  if (looksLikeWords && cekParse(text).length) {
-    event.preventDefault();
-    if ($('ctModal').style.display === 'flex') ctClose();
-    cekOpen(text);
-    return;
-  }
-  if (!editing || ['ctIn', 'cekIn'].includes(target.id)) toast('Hasil bot tidak dikenali');
+  if (openBotPaste(text, target?.id === 'cmdIn')) event.preventDefault();
+  else if (!editing || ['ctIn', 'cekIn'].includes(target.id)) toast('Hasil bot tidak dikenali');
 });
 
 // ---------- impor / ekspor trap (format Samkat: {normal:[{name,groups:[{segment,weight,mode}]}], brutal:[...]}) ----------
@@ -7318,13 +7328,11 @@ function brClick(scroll = true) {
     brAreasRender(); try { send({ type: 'get_areas' }); } catch (e) { }
     if (scroll) showSettingPanel('brModal'); return;
   }
-  const cloud = !!CLOUD, ok = cloud && window.WH_CLOUD && WH_CLOUD.bridgeOk;
-  $('brSteps').innerHTML = cloud
-    ? (ok ? '<li>Klik <b>Unduh Bridge</b> di bawah, lalu ekstrak zip-nya.</li>' : '<li>File Bridge belum tersedia.</li>') +
-      '<li>Jalankan <b>install.bat</b> sekali saja (butuh Python 3.10–3.14).</li><li>Jalankan <b>start.bat</b> dan biarkan jendelanya tetap terbuka saat bermain.</li><li>Kalau browser menanyakan izin akses jaringan lokal, pilih <b>Izinkan</b>.</li><li>Klik <b>Periksa</b>.</li>'
+  $('brSteps').innerHTML = CLOUD
+    ? '<li>Unduh dan buka aplikasi 426800 untuk Windows. Bridge berjalan otomatis.</li><li>Kalau browser meminta izin jaringan lokal, pilih <b>Izinkan</b> lalu klik <b>Periksa</b>.</li>'
     : '<li>Jalankan <b>start.bat</b> (atau <b>python bridge.py</b>) di folder program ini dan biarkan jendelanya terbuka.</li><li>Klik <b>Periksa</b>.</li>';
   if (DESKTOP_WINDOW) $('brSteps').innerHTML = '<li>Bridge dimulai otomatis saat 426800 dibuka.</li><li>Kalau gagal mulai, tutup dan buka lagi 426800.</li>';
-  $('brDl').style.display = ok && !DESKTOP_WINDOW ? '' : 'none'; $('brMsg').textContent = '';
+  $('brDl').hidden = DESKTOP_WINDOW || !CLOUD; $('brMsg').textContent = '';
   if (scroll) showSettingPanel('brModal');
 }
 let BRAREAS = null, ARPEND = '';
@@ -7891,6 +7899,8 @@ function onBridgeMsg(m) {
       if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'cmd_preview_res', id: m.id || 0, ...res }));
     } else if (m.type === 'cmd_exec') {
       cmdExec(m.q || '', true);
+    } else if (m.type === 'cmd_bot_paste') {
+      if (!openBotPaste(typeof m.text === 'string' ? m.text.trim() : '', true)) toast('Hasil bot tidak dikenali');
     } else if (m.type === 'match_notes_closed') {
       NOTE_PIN_ON = false; matchNoteSync(false);
     } else if (m.type === 'toast') toast(m.message);

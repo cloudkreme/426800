@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 22
+BRIDGE_VERSION = 23
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -1263,7 +1263,7 @@ def _crop_thresh(gray, thr, minfrac, want_prompt=False):
     for i in order:
         x, y, w, h = (int(v) for v in st[i, :4])
         if w < 12 or h < 12 or w * h < area_min:
-            break
+            continue
         # terpotong = menyentuh tepi kiri/kanan, atau tepi atas/bawah dengan sisi datar selebar kotak (kotak utuh punya sudut membulat, jadi baris terluarnya lebih sempit)
         cut_v = (y <= 1 and int((m[y, x:x + w] > 0).sum()) >= 0.9 * w) or (y + h >= gray.shape[0] - 1 and int((m[y + h - 1, x:x + w] > 0).sum()) >= 0.9 * w)
         touch = x <= 1 or x + w >= gray.shape[1] - 1 or cut_v
@@ -1274,8 +1274,34 @@ def _crop_thresh(gray, thr, minfrac, want_prompt=False):
     return None, False
 
 
+def _crop_outlined_prompt(gray, minfrac):
+    """Deteksi kotak dari garis tepinya saat latar di luar kotak juga putih."""
+    height, width = gray.shape
+    ink = cv2.inRange(gray, 0, 110)
+    ink = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    contours, _ = cv2.findContours(ink, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    candidates = []
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        if h < 20 or not 0.65 <= w / h <= 5 or w * h < minfrac * width * height:
+            continue
+        if x <= 0 or y <= 0 or x + w >= width or y + h >= height:
+            continue
+        if cv2.contourArea(contour) < 0.85 * w * h:
+            continue
+        pad = max(2, round(h * 0.08))
+        crop = gray[y + pad:y + h - pad, x + pad:x + w - pad]
+        if _is_prompt_box(crop):
+            distance = ((x + w / 2) / width - 0.5) ** 2 + ((y + h / 2) / height - 0.5) ** 2
+            candidates.append((distance, crop))
+    return min(candidates, key=lambda item: item[0])[1] if candidates else None
+
+
 def crop_box2(gray, minfrac=0.15):
     """Seperti crop_box, tapi juga melapor apakah kotak putih menyentuh tepi tangkapan (artinya terpotong)."""
+    outlined = _crop_outlined_prompt(gray, min(minfrac, 0.04))
+    if outlined is not None:
+        return outlined, False
     crop, touch = _crop_thresh(gray, 200, minfrac, want_prompt=False)
     if crop is not None and _is_prompt_box(crop):
         return crop, touch
@@ -1290,11 +1316,17 @@ def find_prompt(sct):
     """Baca area terpilih; bila kotak putih terpotong di tepi (huruf awal/akhir hilang), lebarkan area dan ambil kotak utuh."""
     shot = np.array(sct.grab(region))[:, :, :3]
     gray, touch = crop_box2(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY))
-    if not touch:
+    valid = _is_prompt_box(gray)
+    if not touch and valid:
         return gray
     for ex in (0.6, 1.5):
         g2, t2 = crop_box2(cv2.cvtColor(_grab_expanded(sct, ex), cv2.COLOR_BGR2GRAY), 0.03)
-        if not t2 and (g2.shape[1] > gray.shape[1] or g2.shape[0] > gray.shape[0]) and g2.shape[0] < gray.shape[0] * 1.6:
+        if t2 or not _is_prompt_box(g2):
+            continue
+        if not valid or (
+            (g2.shape[1] > gray.shape[1] or g2.shape[0] > gray.shape[0])
+            and g2.shape[0] < gray.shape[0] * 1.6
+        ):
             return g2
     return gray
 
@@ -2320,7 +2352,10 @@ def _ui_loop():
                         pass
                 elif nm == "v":
                     try:
-                        clip = str(root.clipboard_get() or "").replace("\r", " ").replace("\n", " ")
+                        raw_clip = str(root.clipboard_get() or "")
+                        if paste_bot_reply(raw_clip):
+                            return
+                        clip = raw_clip.replace("\r", " ").replace("\n", " ")
                         if clip:
                             _del_sel()
                             ent.insert("insert", clip)
@@ -2604,6 +2639,27 @@ def _ui_loop():
                 _focus_hwnd(tgt)
             focused_now[0] = False
             sync_pin_ui()
+
+        def paste_bot_reply(text):
+            if not clients or not re.match(
+                r"^\s*\**(?:426800[_ -]DISCORD|CEK\s+(?:KATA|TRAP)\b|CARI\s+(?:SOLVE|TRIGGER)\b|DAFTAR\s+(?:SOLVE|TRIGGER)\b)",
+                text, re.I,
+            ):
+                return False
+            if len(text.encode("utf-8")) > 2_000_000:
+                broadcast({"type": "toast", "message": "Hasil Discord terlalu besar."})
+                return True
+            broadcast({"type": "cmd_bot_paste", "text": text})
+            hide_bar(False)
+            return True
+
+        def on_native_paste(_e):
+            try:
+                if paste_bot_reply(str(root.clipboard_get() or "")):
+                    return "break"
+            except tk.TclError:
+                pass
+            root.after_idle(on_change)
 
         def on_enter(_e=None):
             q = get_text().strip()
@@ -2952,7 +3008,7 @@ def _ui_loop():
 
         ent.bind("<KeyPress>", on_key)
         ent.bind("<KeyRelease>", on_change)
-        ent.bind("<<Paste>>", lambda _e: root.after_idle(on_change))
+        ent.bind("<<Paste>>", on_native_paste)
         ent.bind("<Return>", on_enter)
         ent.bind("<KP_Enter>", on_enter)
         ent.bind("<Tab>", lambda _e: "break")

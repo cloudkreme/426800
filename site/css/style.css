@@ -3128,3 +3128,20 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .chatbot-settings .chatbot-instructions{margin:0;padding-left:18px;font-size:var(--fs-s);line-height:1.55}
 .chatbot-instructions b{font-weight:var(--fw-m)}
 .chatbot-instructions li+li{margin-top:4px}
+
+#brOff{gap:0!important}
+#brOff>.status,#brOff>ol{padding-inline:16px!important}
+#brOff>ol{padding-left:34px!important}
+#brMsg:empty{display:none}
+.bridge-off-actions{margin-top:12px}
+.bridge-off-actions>[hidden]{display:none}
+#brChk{color:var(--ok)}
+#adminModal .setting-file-row>button:not(.setting-file-name){flex:0 0 var(--file-action-width);width:var(--file-action-width);padding-inline:0}
+.setting-file-row>.setting-file-name{padding-block:8px}
+.setting-file-name small{margin-top:0}
+#kbIgnModal.scrim{z-index:120!important}
+#kbResetChecksBtn{padding-inline:12px}
+.kb-affix-options label{padding:0;gap:8px}
+.kb-affix-options label>input{align-self:stretch;width:30px;height:auto;margin:0;border:0;border-radius:0;border-right:1px solid var(--line);flex:none}
+.kb-affix-options label>input:checked{background-color:color-mix(in srgb,var(--ok) 22%,var(--bg))}
+.kb-affix-options label>span{padding-block:5px}
