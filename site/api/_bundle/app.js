@@ -369,7 +369,16 @@ function msOppNorm(value) {
   const level = MS_BOTS.find(item => item.toLowerCase() === difficulty);
   return level ? msBotName(level) : name.toLowerCase();
 }
-const msPlayerCount = value => [2, 4, 8].includes(Number(value)) ? Number(value) : 2;
+const msPlayerCount = value => Number.isInteger(Number(value)) && Number(value) >= 2 && Number(value) <= 8 ? Number(value) : 2;
+function msSetPlayers(value) {
+  const count = msPlayerCount(value), row = $('msPlayers');
+  row.dataset.value = count;
+  for (const button of row.children) {
+    const selected = Number(button.textContent) === count;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+}
 let MATCHES = lsGet('wh_matches_v1', []) || [], ADMAIN = 'now', MSEDIT = '', MSRES = '', MSFIRST = '';
 const msPersist = () => { EVV++; lsSet('wh_matches_v1', MATCHES); };
 if (MATCHES.some(m => m && m.opp && m.opp !== msOppNorm(m.opp))) { MATCHES.forEach(m => { if (m && m.opp) m.opp = msOppNorm(m.opp); }); msPersist(); }
@@ -495,7 +504,12 @@ function msOpenSave(id, reset = false, inbox = null) {
   $('msSkipSave').hidden = !!(id || inbox || (!reset && !matchInProgress()));
   $('msSaveInbox').hidden = !!(id || inbox);
   $('msTitle').textContent = id ? 'Ubah Match' : inbox ? 'Tinjau Match Inbox' : 'Simpan Game?';
-  $('msPlayers').value = msPlayerCount(m?.players);
+  const playersRow = $('msPlayers');
+  if (!playersRow.childElementCount) playersRow.innerHTML = Array.from({length:7}, (_, index) => {
+    const count = index + 2;
+    return `<button type="button" class="dbt" onclick="msSetPlayers(${count})">${count}</button>`;
+  }).join('');
+  msSetPlayers(m?.players);
   $('msBanMe').value = (m?.bans?.me || []).join(' ');
   $('msBanOpp').value = (m?.bans?.opp || []).join(' ');
   $('msOpp').value = m ? msOppNorm(m.opp) : msOppNorm(AD.player); $('msDesc').value = m ? m.desc : (AD.note || []).join('\n'); $('msReplay').value = m ? m.replay : ''; MSRES = m ? m.res : ''; MSFIRST = m ? (m.first || '') : (AD.first || ''); MSMODE = m ? ((m.gm || 'ranked') === 'ranked' ? (msRl(m) ? 'ranked' + msRl(m) : 'ranked') : m.gm) : (msRank() === 'ranked' ? 'ranked' + LEN : msRank()); msResRender(); msFirstRender(); msModeRender(); MSSNAP = msSnap();
@@ -544,7 +558,7 @@ function msResRender() {
 function msFirstRender() {      // Unknown (bawaan) = giliran dihitung otomatis dari hasil
   $('msFirst').innerHTML = [['me', 'Aku'], ['opp', 'Lawan'], ['', 'Unknown']].map(([v, l]) => `<button type="button" class="dbt${MSFIRST === v ? ' active' : ''}${v === '' ? ' u' : ''}" onclick="MSFIRST='${v}';msFirstRender()">${l}</button>`).join('');
 }
-const msSnap = () => JSON.stringify([$('msOpp').value, $('msPlayers').value, $('msDesc').value, $('msReplay').value, MSRES, MSFIRST, MSMODE, ...(MSEDIT ? [$('msBanMe').value, $('msBanOpp').value] : [])]);
+const msSnap = () => JSON.stringify([$('msOpp').value, $('msPlayers').dataset.value, $('msDesc').value, $('msReplay').value, MSRES, MSFIRST, MSMODE, ...(MSEDIT ? [$('msBanMe').value, $('msBanOpp').value] : [])]);
 const msParseBans = value => [...new Set(value.toLowerCase().split(/[^a-z]+/).filter(Boolean).map(word => word.slice(0, 8)))].slice(0, BAN_SLOTS);
 let MSSNAP = '';
 function msTryClose() {
@@ -565,7 +579,7 @@ function msClose() {
 }
 function msSubmit(toInbox = false) {
   const reset = MS_RESET, inbox = MATCH_INBOX.find(x => x.id === MS_INBOX_ID);
-  const players = msPlayerCount($('msPlayers').value);
+  const players = msPlayerCount($('msPlayers').dataset.value);
   const opp = msOppNorm($('msOpp').value), desc = $('msDesc').value.trim(), replay = $('msReplay').value.trim(), wasEdit = !!MSEDIT;
   if (MSEDIT) {
     const m = MATCHES.find(x => x.id === MSEDIT);
@@ -3018,7 +3032,7 @@ function wdRender() {
     rows.push(`<section class="wdbox"><div class="wdbh"><span class="wdt">${t}</span>${gp}<span class="wdsp"></span><span class="wdst" style="--gc:${col}">${TIER_NAME[tr]}${sigSvg(cls4(tr) + 1)}</span><span class="wdn">${rem === tt ? tt : rem + '/' + tt} awal</span><span class="wdn">${n(e)} akhir</span></div><div class="wdcols"><div><div class="wdl2">Solve (${n(sol.length)})</div>${list('t' + L, sol, sol.length, x => chipW(x, t.length, 0))}</div><div><div class="wdl2">Kata Pemicu (${n(trg.length)})</div>${list('p' + L, trg, trg.length, x => chipW(x, 0, t.length))}</div></div></section>`);
   }
   const t0 = tier(e0, rem0), c0 = SIG4[cls4(t0)];
-  $('wdTitle').innerHTML = `<div class="wdtw">${esc(w)}${short ? ` <span class="wdst" style="--gc:${c0}">${TIER_NAME[t0]}${sigSvg(cls4(t0) + 1)}</span>${tot0 === 0 ? ' <span class="wdn">Tidak muncul</span>' : ''}` : ''}${used.has(w) ? ' <span class="msr">Terpakai</span>' : ''}</div>`;
+  $('wdTitle').innerHTML = `<div class="wdtw"><span class="wd-title-word">${esc(w)}</span>${short ? ` <span class="wdst" style="--gc:${c0}">${TIER_NAME[t0]}${sigSvg(cls4(t0) + 1)}</span>${tot0 === 0 ? ' <span class="wdn">Tidak muncul</span>' : ''}` : ''}${used.has(w) ? ' <span class="msr">Terpakai</span>' : ''}</div>`;
   $('wdBody').innerHTML = `<section class="wdsec"><div class="wdh"><b>Memicu</b></div></section>${rows.join('') || '<div class="status">Tidak ada awalan yang bisa dipicu.</div>'}` + (short ? `
     <section class="wdsec"><div class="wdh"><b>Kata Terkait</b></div><div class="wdbox"><div class="wdcols"><div><div class="wdl2 sc">Kata Berawalan ${esc(w)} <span>${n(starts.length)}</span></div>${list('s', starts, starts.length, x => chipW(x, w.length, 0))}</div><div><div class="wdl2 sc">Kata Berakhiran ${esc(w)} <span>${n(ends.length)}</span></div>${list('e', ends, ends.length, x => chipW(x, 0, w.length))}</div></div></div></section>` : '');
   wdFit();
@@ -4122,16 +4136,25 @@ function kbFReset() { Object.assign(KBCFG, { len: 0, minS: 0, maxS: 3, zero: 'se
 function kbFTog() { KBF.open = !KBF.open; lsSet('wh_kbf', KBF.open); kbRender(true); }
 const KBCFG = Object.assign({ filt: true, strict2: true, rej: false, wikt: true, wiki: true, gbif: true, gbifIN: false, gbifSp: false, pubchem: false, chebi: false, glr: false, alay: false, wilayah: false, javlex: false, singkatan: false, affix: false, afx: [], afxSmart: true, chk: 'hide', sf: 'all', maxS: 3, minS: 0, zero: 'seen', minE: CFG.minEnd, maxE: 0, len: 0, sort: 's', only: false }, lsGet('wh_kbcfg_v1', {}) || {});
 const KBIGN = new Set(lsGet('wh_kbign_v1', []) || []);
+const KBIGN_AT = Object.assign(Object.create(null), lsGet('wh_kbign_at_v1', {}));
 const KB = { mode: 'start', q: '', open: '', show: 80, src: [], idx: null, loaded: false, cc: new Map(), rowMap: new Map(), expand: '' };
 const KBO = {};                                   // hasil pencarian online per awalan (hanya di memori)
 const kbSaveCfg = () => lsSet('wh_kbcfg_v1', KBCFG);
-const kbSaveIgn = () => lsSet('wh_kbign_v1', [...KBIGN]);
+const kbSaveIgn = () => {
+  for (const word of Object.keys(KBIGN_AT)) if (!KBIGN.has(word)) delete KBIGN_AT[word];
+  lsSet('wh_kbign_v1', [...KBIGN]);
+  lsSet('wh_kbign_at_v1', KBIGN_AT);
+};
 const KBCHK = new Set(lsGet('wh_kbchk_v1', []) || []);          // awalan yang sudah dicek (kandidatnya pernah diabaikan, atau ditandai manual)
 let kbCheckReset = lsGet('wh_kbchk_reset_v1', null);
 const kbIgnored = word => KBIGN.has(word) && (!kbCheckReset || kbTemporaryIgnored.has(word));
 const kbTemporaryIgnored = new Set(lsGet('wh_kbign_temp_v1', []) || []);
-function kbRememberIgnored(word) {
+function kbAddIgnored(word) {
+  if (!KBIGN.has(word)) KBIGN_AT[word] = Date.now();
   KBIGN.add(word);
+}
+function kbRememberIgnored(word) {
+  kbAddIgnored(word);
   if (kbCheckReset) { kbTemporaryIgnored.add(word); lsSet('wh_kbign_temp_v1', [...kbTemporaryIgnored]); }
 }
 const kbCheckLog = lsGet('wh_kbchk_log_v1', {}) || {};
@@ -5699,9 +5722,10 @@ async function kbAddAll(p) {
   dbRun([{ tab: 'custom', remove: [], add: ok }], `${ok.length.toLocaleString('id-ID')} kata ditambahkan`);
 }
 function kbIgnore(w) { kbRememberIgnored(w); kbSaveIgn(); if (solveExplorePrefix || KB.open) kbMark(solveExplorePrefix || KB.open, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true); toast(`“${w}” tidak direkomendasikan lagi`); }
-function kbIgnOpen() { KBI.q = ''; KBI.all = false; KBI.sel = new Set(); $('kbIgnQ').value = ''; kbIgnRender(); $('kbIgnModal').style.display = 'flex'; }
+function kbIgnOpen() { KBI.q = ''; KBI.limit = KB_IGN_PAGE; KBI.sel = new Set(); $('kbIgnQ').value = ''; $('kbIgnModal').style.display = 'flex'; kbIgnRender(); $('kbIgnList').scrollTop = 0; }
 function kbIgnClose() { $('kbIgnModal').style.display = 'none'; }
-const KBI = { q: '', fa: new Set(), fz: new Set(), open: !!lsGet('wh_kbignaz', false), all: false, sel: new Set(), sort: 'az' };
+const KB_IGN_PAGE = 120;
+const KBI = { q: '', fa: new Set(), fz: new Set(), open: !!lsGet('wh_kbignaz', false), limit: KB_IGN_PAGE, sel: new Set(), sort: 'az' };
 function kbIgnRender() { const so = $('kbIgnSort'); if (so) so.value = KBI.sort; kbIgnAz(); kbIgnList(); }
 function kbIgnAz() {                              // filter huruf awalan/akhiran, desain sama dengan Database kata
   const all = [...KBIGN], L = 'abcdefghijklmnopqrstuvwxyz'.split(''), A = {}, Z = {};
@@ -5718,22 +5742,39 @@ function kbIgnRows() {
   else rows.sort((a, b) => (so === 'long' ? b.length - a.length : a.length - b.length) || (a < b ? -1 : 1));
   return { all, rows };
 }
+function kbIgnResetPage() { KBI.limit = KB_IGN_PAGE; $('kbIgnList').scrollTop = 0; kbIgnList(); }
 function kbIgnList() {
-  const { all, rows } = kbIgnRows(), CAP = KBI.all ? 1e9 : 400, n = x => x.toLocaleString('id-ID');
-  KBI.sel.forEach(w => { if (!KBIGN.has(w)) KBI.sel.delete(w); });
+  const {all, rows} = kbIgnRows(), n = x => x.toLocaleString('id-ID');
   $('kbIgnN').textContent = all.length ? (rows.length === all.length ? `(${n(all.length)})` : `(${n(rows.length)} dari ${n(all.length)})`) : '';
-  const ns = KBI.sel.size;
-  $('kbIgnBar').innerHTML = all.length ? `<button class="kbbtn" onclick="kbIgnSelAll()"${rows.length ? '' : ' disabled'}><span class="ms">select_all</span> Pilih semua${rows.length ? ` (${n(rows.length)})` : ''}</button>` + (ns ? `<button class="kbbtn" onclick="kbIgnSelNone()"><span class="ms">deselect</span> Batalkan Pilihan</button><button class="kbbtn pri" onclick="kbIgnSelRestore()"><span class="ms">undo</span> Kosongkan Terpilih (${n(ns)})</button>` : '') : '';
-  $('kbIgnList').innerHTML = rows.length
-    ? rows.slice(0, CAP).map(w => `<span class="igc${KBI.sel.has(w) ? ' sel' : ''}"><button type="button" class="igw" onclick="kbIgnSel('${w}')">${w}</button><button type="button" class="iga" onclick="kbIgnUndo('${w}')" title="Pulihkan"><span class="ms">undo</span></button></span>`).join('') + (rows.length > CAP ? `<button class="kbbtn" onclick="KBI.all=true;kbIgnList()">+${n(rows.length - CAP)}</button>` : '')
-    : `<span class="status">${all.length ? 'Tidak ada yang cocok.' : 'Belum ada.'}</span>`;
+  const page = rows.slice(0, KBI.limit);
+  $('kbIgnList').innerHTML = rows.length ? `<table class="bltab kb-ignored-table">
+    <thead><tr><th scope="col" class="sel"><input type="checkbox" id="kbIgnAll" onchange="kbIgnSelAll(this.checked)" aria-label="Pilih semua kata yang cocok"></th><th scope="col">Kata</th><th scope="col">Diabaikan</th><th scope="col">Aksi</th></tr></thead>
+    <tbody>${page.map(word => {
+      const ts = KBIGN_AT[word], date = Number.isSafeInteger(ts) && ts > 0 && ts <= 8640000000000000 ? msShort(ts) : '–';
+      const label = esc(word);
+      return `<tr><td class="sel"><input type="checkbox" data-word="${label}" aria-label="Pilih ${label}" ${KBI.sel.has(word) ? 'checked' : ''} onchange="kbIgnSel(this.dataset.word,this.checked)"></td><td>${label}</td><td class="kb-ignored-date">${date}</td><td><button type="button" class="kb-ignored-action" data-word="${label}" data-tip="Pulihkan" aria-label="Pulihkan ${label}" onclick="kbIgnUndo(this.dataset.word)"><span class="ms" aria-hidden="true">settings_backup_restore</span></button></td></tr>`;
+    }).join('')}</tbody></table>${rows.length > KBI.limit ? `<button type="button" class="more kb-ignored-more" onclick="KBI.limit+=KB_IGN_PAGE;kbIgnList()">+${n(rows.length - KBI.limit)} tampilkan</button>` : ''}`
+    : `<div class="inbox-empty status">${all.length ? 'Tidak ada kata yang cocok.' : 'Belum ada kata yang diabaikan.'}</div>`;
+  kbIgnSelection(rows);
 }
-function kbIgnLetter(k, c) { const S = k === 'a' ? KBI.fa : KBI.fz; S.has(c) ? S.delete(c) : S.add(c); KBI.all = false; kbIgnRender(); }
-function kbIgnLetterClear(k) { (k === 'a' ? KBI.fa : KBI.fz).clear(); KBI.all = false; kbIgnRender(); }
-function kbIgnAzReset() { KBI.fa.clear(); KBI.fz.clear(); kbIgnRender(); }
+function kbIgnSelection(rows = kbIgnRows().rows) {
+  const checked = rows.filter(word => KBI.sel.has(word)).length;
+  const header = $('kbIgnAll');
+  if (header) {
+    header.checked = checked === rows.length;
+    header.indeterminate = checked > 0 && checked < rows.length;
+  }
+  const count = KBI.sel.size, restore = $('kbIgnRestoreSelection');
+  $('kbIgnUnselect').hidden = restore.hidden = !count;
+  restore.textContent = 'Pulihkan Terpilih (' + count.toLocaleString('id-ID') + ')';
+  $('kbIgnRestoreAll').disabled = !KBIGN.size;
+}
+function kbIgnLetter(k, c) { const S = k === 'a' ? KBI.fa : KBI.fz; S.has(c) ? S.delete(c) : S.add(c); KBI.limit = KB_IGN_PAGE; kbIgnRender(); }
+function kbIgnLetterClear(k) { (k === 'a' ? KBI.fa : KBI.fz).clear(); KBI.limit = KB_IGN_PAGE; kbIgnRender(); }
+function kbIgnAzReset() { KBI.fa.clear(); KBI.fz.clear(); KBI.limit = KB_IGN_PAGE; kbIgnRender(); }
 function kbIgnAzToggle() { KBI.open = !KBI.open; lsSet('wh_kbignaz', KBI.open); kbIgnAz(); }
-function kbIgnSel(w) { KBI.sel.has(w) ? KBI.sel.delete(w) : KBI.sel.add(w); kbIgnList(); }
-function kbIgnSelAll() { kbIgnRows().rows.forEach(w => KBI.sel.add(w)); kbIgnList(); }
+function kbIgnSel(word, checked) { checked ? KBI.sel.add(word) : KBI.sel.delete(word); kbIgnSelection(); }
+function kbIgnSelAll(checked) { kbIgnRows().rows.forEach(word => checked ? KBI.sel.add(word) : KBI.sel.delete(word)); kbIgnList(); $('kbIgnAll')?.focus({preventScroll:true}); }
 function kbIgnSelNone() { KBI.sel.clear(); kbIgnList(); }
 async function kbIgnUndo(w) { if (!await window.whConfirm(`Pulihkan “${w}”?`)) return; KBI.sel.delete(w); kbUnign(w); }
 async function kbIgnSelRestore() {
@@ -7576,7 +7617,7 @@ function bkImport(file) {
     } else if (k === 'bl') { fresh.forEach(x => { BL.add(x); VALIDM.delete(x); }); validSave(); blRefresh(); }
     else if (k === 'valid') { fresh.forEach(x => { VALIDM.add(x); BL.delete(x); }); validSave(); blRefresh(); }      // valid yang diimpor keluar dari blacklist, sama seperti menandai valid lewat dialog
     else {
-      if (k === 'kbign') { fresh.forEach(x => KBIGN.add(x)); kbSaveIgn(); } else { fresh.forEach(x => kbMark(x, true, 'impor')); }
+      if (k === 'kbign') { fresh.forEach(kbAddIgnored); kbSaveIgn(); } else { fresh.forEach(x => kbMark(x, true, 'impor')); }
       KB.cc = new Map(); if (document.body.classList.contains('v-kb')) kbRender(true);
     }
     toast(`${fresh.length.toLocaleString('id-ID')} item digabung ke ${it.name}`);

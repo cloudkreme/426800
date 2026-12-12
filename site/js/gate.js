@@ -56,7 +56,7 @@
 
   // kunci localStorage yang ikut tersimpan di akun (pengaturan per-perangkat seperti ukuran sidebar dan tombol OCR Bridge TIDAK ikut)
   const SYNC_KEYS = ['wh_gm', 'wh_len', 'wh_ranked', 'wh_presets_v3', 'wh_cfg_v2', 'wh_adapt_v1', 'wh_bans_v1', 'wh_conf_v1', 'wh_odds_v1',
-    'wh_round_v1', 'wh_bl_v1', 'wh_blhit_v1', 'wh_info_v2', 'wh_rshow_v1', 'wh_hideunv', 'wh_custom_v1', 'wh_baseov_v1', 'wh_kbcfg_v1', 'wh_kbign_v1', 'wh_kbchk_v1', 'wh_valid_v1', 'wh_rsec_v1', 'wh_odds_own_v1', 'wh_rfull_own_v1', 'wh_matches_v1', 'wh_pv_v1', 'wh_bncr_v1', 'wh_bncs_v1', 'wh_rshowp_v1', 'wh_kbhide_v1', 'wh_strongb_v1', 'wh_bncp_v1', 'wh_bncb_v1', 'wh_cmp_v1', 'wh_ocrconf_v1', 'wh_idel_v1', 'wh_bnc_v1', 'wh_bncm_v1', 'wh_area_rel_v1', 'wh_shortcuts_v1', 'wh_banlab_v1', 'wh_expfmt_v1', 'wh_notes_v1'];
+    'wh_round_v1', 'wh_bl_v1', 'wh_blhit_v1', 'wh_info_v2', 'wh_rshow_v1', 'wh_hideunv', 'wh_custom_v1', 'wh_baseov_v1', 'wh_kbcfg_v1', 'wh_kbign_v1', 'wh_kbign_at_v1', 'wh_kbchk_v1', 'wh_valid_v1', 'wh_rsec_v1', 'wh_odds_own_v1', 'wh_rfull_own_v1', 'wh_matches_v1', 'wh_pv_v1', 'wh_bncr_v1', 'wh_bncs_v1', 'wh_rshowp_v1', 'wh_kbhide_v1', 'wh_strongb_v1', 'wh_bncp_v1', 'wh_bncb_v1', 'wh_cmp_v1', 'wh_ocrconf_v1', 'wh_idel_v1', 'wh_bnc_v1', 'wh_bncm_v1', 'wh_area_rel_v1', 'wh_shortcuts_v1', 'wh_banlab_v1', 'wh_expfmt_v1', 'wh_notes_v1'];
   SYNC_KEYS.push('wh_match_inbox_v1', 'wh_solve_inventory_v1', 'wh_entry_changes_v1', 'wh_discord_candidates_v1', 'wh_discord_inbox_v1');
   const SYNC_SET = new Set(SYNC_KEYS);
   const META_KEY = 'wh_sync_meta';
