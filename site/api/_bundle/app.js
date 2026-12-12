@@ -4075,8 +4075,8 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
             return `<tr data-s="${d.s}" class="${g && g.off ? 'dim ' : ''}drt${DISC.open === d.s ? ' open' : ''}" onclick="discToggle('${d.s}')"><td class="sel" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Pilih ${d.s}"${DISC.sel.has(d.s) ? ' checked' : ''} onchange="discSelTog('${d.s}',this.checked)"></td><td class="pw"><i>…</i>${d.s}${CONF[d.s] > 0 ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[d.s]}×)">check_circle</span>` : ''}${discFrom(d) ? `<small class="from">↑ ${discFrom(d)}</small>` : ''}</td>
               <td class="rn">${d.e.toLocaleString('id-ID')}</td><td class="rn${d.tot <= 1 ? ' bad' : ''}">${d.rem === d.tot ? d.tot : d.rem + '/' + d.tot}</td>
               <td class="rn disc-ratio"><div class="rcell">${discSignal(d.r, maxLog)}<span class="rv">${fmtR(d.r)}</span></div></td>
-              <td class="disc-group" onclick="event.stopPropagation()"><span class="disc-group-number" aria-hidden="true" style="--gc:${g ? gcolor(d.gi) : 'var(--mute)'}">${g ? '#' + (d.gi + 1) : ''}</span><select aria-label="Grup untuk ${d.s}" title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Belum Ada'}" class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)};--chev:${chevOf(gcolor(d.gi))}"` : ''} onchange="discGrp('${d.s}',this.value)">
-                <option value="">Belum Ada</option>${GROUPS.map((group, index) => `<option value="${index}"${index === d.gi ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}<option value="new">+ Grup Baru</option>
+              <td class="disc-group" onclick="event.stopPropagation()"><span class="disc-group-number" aria-hidden="true" style="--gc:${g ? gcolor(d.gi) : 'var(--mute)'}">${g ? '#' + (d.gi + 1) : '–'}</span><select aria-label="Grup untuk ${d.s}" title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Tanpa Grup'}" class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)};--chev:${chevOf(gcolor(d.gi))}"` : ''} onchange="discGrp('${d.s}',this.value)">
+                <option value="">Tanpa Grup</option>${GROUPS.map((group, index) => `<option value="${index}"${index === d.gi ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}<option value="new">+ Grup Baru</option>
               </select></td></tr>${DISC.open === d.s ? discDetail(d) : ''}`;
           }).join('') || `<tr><td colspan="6" class="emptyrow">${DISC.tab === 'mine' ? 'Belum ada trap di grupmu. Buka tab Kandidat untuk mencari.' : 'Tidak ada yang cocok dengan filter ini.'}</td></tr>`}</tbody>
         </table></div>${rows.length > SHOW ? `<div class="more" style="cursor:pointer" onclick="DISC.show+=300;renderDisc()">+${(rows.length - SHOW).toLocaleString('id-ID')} · tampilkan</div>` : ''}`;
@@ -4777,7 +4777,7 @@ function oodMatchTraps() {
 }
 function trapPending() { return oodMatchTraps(); }
 const SOLVE_INVENTORY = lsGet('wh_solve_inventory_v1', {}) || {};
-const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', copy: 0 };
+const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', sort: 'recent', copy: 0 };
 function solveCounts(t) {
   const local = localStartCount(t), bot = botCount(t, 'sol');
   return { local, bot, same: bot !== undefined && bot === local, different: bot !== undefined && bot !== local };
@@ -4818,7 +4818,7 @@ function researchRows() {
     .map(([t, item]) => ({ t, ...item, ...solveCounts(t) }))
     .filter(row => (!SOLVE_INBOX_UI.count || row.local === Number(SOLVE_INBOX_UI.count)) &&
       (!SOLVE_INBOX_UI.bot || (SOLVE_INBOX_UI.bot === 'unknown' ? row.bot === undefined : row.different)))
-    .sort((a, b) => Number(a.bot !== undefined) - Number(b.bot !== undefined) || b.ts - a.ts || a.t.localeCompare(b.t));
+    .sort((a, b) => (SOLVE_INBOX_UI.sort === 'local' ? a.local - b.local : SOLVE_INBOX_UI.sort === 'bot' ? (a.bot ?? Infinity) - (b.bot ?? Infinity) : SOLVE_INBOX_UI.sort === 'prefix' ? a.t.localeCompare(b.t) : Number(a.bot !== undefined) - Number(b.bot !== undefined) || b.ts - a.ts) || a.t.localeCompare(b.t));
 }
 function researchRender() {
   $('inboxModal').querySelector('[data-inbox="solve"] small').textContent = Object.keys(SOLVE_INVENTORY).length || '';
@@ -4842,6 +4842,7 @@ function researchUpdateActions(rows = researchRows()) {
     all.checked = rows.length > 0 && selected.length === rows.length;
     all.indeterminate = selected.length > 0 && selected.length !== rows.length;
   }
+  $('researchCopy').hidden = !selected.length;
   $('researchCopy').disabled = !selected.length;
   $('researchCopy').textContent = solveCopyLabel(selected, SOLVE_INBOX_UI.copy);
   return selected;
@@ -4862,6 +4863,7 @@ function researchToggleAll(checked) {
 function researchFilter() {
   SOLVE_INBOX_UI.count = $('researchCount').value;
   SOLVE_INBOX_UI.bot = $('researchBot').value;
+  SOLVE_INBOX_UI.sort = $('researchSort').value;
   SOLVE_INBOX_UI.copy = 0;
   researchRender();
 }
@@ -4875,7 +4877,7 @@ let solveExplorePrefix = '';
 function researchFind(t) {
   if (!/^[a-z]{1,7}$/.test(t)) return;
   solveExplorePrefix = t;
-  $('solveExploreTitle').textContent = 'Eksplor Kata Baru · ' + t;
+  $('solveExploreTitle').textContent = t;
   $('solveExploreModal').style.display = 'flex';
   renderSolveExplore();
   $('solveExploreBody').scrollTop = 0;
@@ -5173,6 +5175,7 @@ function inboxEmpty(text) {
 function inboxOpen(tab = 'words') {
   closeSettings();
   const body = $('inboxBody'), review = $('oodReview');
+  if ($('oodTrapActionDock').parentElement === $('inboxTrapActions')) $('oodTrapPane').append($('oodTrapActionDock'));
   if (review.parentElement === body) $('oodReviewHome').append(review);
   inboxTab = tab;
   const queue = readInbox(), counts = { words: Object.keys(queue.words).length, match: MATCH_INBOX.length, traps: Object.keys(queue.traps).length, solve: Object.keys(SOLVE_INVENTORY).length };
@@ -5180,17 +5183,18 @@ function inboxOpen(tab = 'words') {
     button.classList.toggle('active', button.dataset.inbox === tab);
     button.querySelector('small').textContent = counts[button.dataset.inbox] || '';
   });
-  $('inboxSave').hidden = true;
+  $('inboxTrapActions').hidden = true;
   $('researchCopy').hidden = tab !== 'solve';
   body.replaceChildren();
   if (tab === 'match') msInboxRender(body);
   if (tab === 'solve') {
-    body.innerHTML = `<details class="oodfilters solve-inbox-filters" open><summary>Filter Solve</summary><div class="ood-filter-body oodfilterlimits">
-      <label class="ood-length">Jumlah Solve di Kamus <select id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
-      <label class="ood-length">Status Bot <select id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
-      </div></details><div id="researchList"></div>`;
+    body.innerHTML = inboxFilterMarkup('solve', `
+      <label class="ood-length">Jumlah Solve di Kamus <select class="num" id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
+      <label class="ood-length">Status Bot <select class="num" id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
+      <label>Urutan<select class="num" id="researchSort" onchange="researchFilter()"><option value="recent">Terbaru</option><option value="prefix">Awalan A–Z</option><option value="local">Solve Kamus</option><option value="bot">Solve Bot</option></select></label>`) + '<div id="researchList"></div>';
     $('researchCount').value = SOLVE_INBOX_UI.count;
     $('researchBot').value = SOLVE_INBOX_UI.bot;
+    $('researchSort').value = SOLVE_INBOX_UI.sort;
     researchRender();
   }
   if (tab === 'words') {
@@ -5207,12 +5211,15 @@ function inboxOpen(tab = 'words') {
       oodPrepare([], traps);
       review.querySelector("#oodTrapSection").open = true;
       body.append(review);
-      $('inboxSave').hidden = false;
+      $('inboxTrapActions').append($('oodTrapActionDock'));
+      $('inboxTrapActions').hidden = !OOD_UI.tsel.size;
     } else body.innerHTML = inboxEmpty('Belum ada trap di Inbox.');
   }
   $('inboxModal').style.display = 'flex';
 }
 function inboxClose(returnToSettings = true) {
+  $('oodTrapPane').append($('oodTrapActionDock'));
+  $('inboxTrapActions').hidden = true;
   $('inboxModal').style.display = 'none';
   if ($('oodReview').parentElement === $('inboxBody')) $('oodReviewHome').append($('oodReview'));
   if (returnToSettings) openSettings();
@@ -5281,9 +5288,25 @@ function oodTrapToggle(t) {
 }
 const OOD_TRAP_BATCH = 5;
 const trapFields = [['tot', 'Solve'], ['ec', 'Trigger'], ['ratio', 'Rasio']];
+function inboxFilterMarkup(key, controls) {
+  return `<div class="dfwrap inbox-filter"><button type="button" class="azacc" aria-expanded="false" aria-controls="${key}FilterOverlay" onclick="toggleInboxFilter(this)"><span class="ms">tune</span><span>Filter</span><span class="ms ch">expand_more</span></button><div class="dfilters" id="${key}FilterOverlay" hidden>${controls}</div></div>`;
+}
+function toggleInboxFilter(button) {
+  const panel = $(button.getAttribute('aria-controls'));
+  panel.hidden = !panel.hidden;
+  button.classList.toggle('open', !panel.hidden);
+  button.setAttribute('aria-expanded', String(!panel.hidden));
+}
+document.addEventListener('click', event => {
+  for (const panel of document.querySelectorAll('.inbox-filter>.dfilters:not([hidden])')) {
+    if (!panel.parentElement.contains(event.target)) toggleInboxFilter(panel.previousElementSibling);
+  }
+});
 function trapFilterMarkup(prefix) {
   const lengths = Array.from({ length: 7 }, (_, i) => `<option>${i + 1}</option>`).join('');
-  return `<details class="oodfilters"><summary>Filter Trap</summary><div class="ood-filter-body"><label class="ood-length">Jumlah Huruf<select onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label><div class="oodfilterlimits">` + trapFields.map(([key, label]) => `<div><span>${label}</span><div class="rng"><label class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" oninput="${prefix}FilterValue('${key}Min',this.value)"></label><i aria-hidden="true"></i><label class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" oninput="${prefix}FilterValue('${key}Max',this.value)"></label></div></div>`).join('') + '</div></div></details>';
+  const range = ([key, label]) => `<label>${label}<span class="rng"><span class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" oninput="${prefix}FilterValue('${key}Min',this.value)"></span><i aria-hidden="true"></i><span class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" oninput="${prefix}FilterValue('${key}Max',this.value)"></span></span></label>`;
+  return inboxFilterMarkup(prefix, `<label>Jumlah Huruf<select class="num" onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label>${trapFields.map(range).join('')}<label>Urutan<select class="num" id="oodTrapSort" onchange="oodSort(this.value)"><option value="ratio">Rasio</option><option value="solve">Solve</option><option value="trigger">Trigger</option></select></label>`);
+
 }
 function trapMatchesFilters(item, filters) {
   if (filters.lengths.size && !filters.lengths.has(item.t.length)) return false;
@@ -5316,7 +5339,10 @@ function oodTrapAct(act, list) {
   }
   oodRender();
 }
-function oodTrapBulk(act) { oodTrapAct(act, oodShownTraps().filter(x => OOD_UI.tsel.has(x.t)).map(x => x.t)); }
+function oodTrapBulk(act) {
+  oodTrapAct(act, oodShownTraps().filter(x => OOD_UI.tsel.has(x.t)).map(x => x.t));
+  if ($('oodTrapActionDock').parentElement === $('inboxTrapActions') && OOD_UI.actions.size) inboxSave();
+}
 function oodCommit() {
   const mode = OOD_UI.mode, pre = PRE[mode], created = new Map(), applied = new Set();
   for (const [t, { act, pre: id, group }] of OOD_UI.actions) {
@@ -5398,6 +5424,7 @@ function oodRender() {
     add.disabled = !n || !OOD_UI.grp;
     add.style.setProperty('--target-group', chosen ? groupColor(chosen, Number(OOD_UI.grp)) : 'var(--ok)');
     add.textContent = OOD_UI.grp ? 'Tambah ' + n + ' ke Grup ' + (chosen ? groupName(chosen, Number(OOD_UI.grp)) : 'Baru') : 'Tambah ke Grup';
+    if ($('oodTrapActionDock').parentElement === $('inboxTrapActions')) $('inboxTrapActions').hidden = !n;
     $('oodTrapValBtn').disabled = !n;
     $('oodTrapBlBtn').disabled = !n;
     const copy = $('oodTrapCopyBtn'), pages = Math.ceil((n || ts.length) / OOD_TRAP_BATCH);
@@ -8517,6 +8544,16 @@ function cmdFindUnescapedPhrase(work, names, minLen = 1) {
 }
 function cmdAddSpans(spans, s, e, c) { if (e > s) spans.push({ s, e, c }); }
 function cmdParse(raw) {
+  const suffix = /\s+inbox\s*$/i.exec(String(raw ?? ''));
+  if (!suffix) return cmdParseCore(raw);
+  const base = raw.slice(0, suffix.index);
+  const solve = /^solve\s+(.+)$/i.exec(base.trim());
+  const parsed = solve ? { kind:'solve', items:cmdTokSpans(solve[1], 0, 1, 7).map(item => item.w), badge:'Solve', title:solve[1] } : cmdParseCore(base);
+  if (solve) parsed.ok = parsed.items.length > 0;
+  if (!['word','trap','valid','bl','solve','savematch'].includes(parsed.kind)) return cmdParseCore(raw);
+  return { ...parsed, toInbox:true, sub:'Masukkan ke Inbox' };
+}
+function cmdParseCore(raw) {
   const bridgeCommand = String(raw || '').trim().toLowerCase();
   if (bridgeCommand === 'afk' || bridgeCommand === 'hide') {
     const title = bridgeCommand === 'afk' ? 'Klik Tanpa Pindah Fokus' : 'Sembunyikan dari Share Screen';
@@ -8964,11 +9001,34 @@ function cmdPreviewPayload(raw) {
   if (p.kind === 'empty') return { empty: true, badge: '', color: '#3dffb0', title: '', sub: '', ok: false, spans: [] };
   return { empty: false, badge: p.badge || '', color: p.color || '#3dffb0', title: p.title || '', sub: p.sub || '', ok: !!p.ok, spans: p.spans || [] };
 }
+function cmdQueueInbox(p) {
+  if (p.kind === 'savematch') { msOpenSave(); msSubmit(true); return true; }
+  const items = [...new Set(p.items)], ts = Date.now();
+  const queue = readInbox();
+  let added = 0;
+  for (const key of items) {
+    if (p.kind === 'solve') {
+      const counts = solveCounts(key);
+      if (counts.same || Object.hasOwn(SOLVE_INVENTORY, key)) continue;
+      SOLVE_INVENTORY[key] = { initial:counts.local, ts };
+    } else if (p.kind === 'word') {
+      queue.words[key] = { ok:true, ts };
+    } else {
+      queue.traps[key] = { ok:p.kind === 'trap' ? null : p.kind === 'valid', ts };
+    }
+    added++;
+  }
+  if (p.kind === 'solve') lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY);
+  else lsSet(DISCORD_INBOX_KEY, queue);
+  toast(added ? added + ' masuk Inbox' : 'Tidak ada awalan baru untuk Inbox');
+  return true;
+}
 function cmdExec(raw, fromBridge = false) {
   const p = cmdParse(raw);
   if (p.kind === 'afk' && !p.ok) { toast('Perintah afk tersedia di aplikasi Windows'); return false; }
   if (!p.ok) { if (p.title && p.title !== '…') toast(p.title); return false; }
   cmdHistPush(raw);
+  if (p.toInbox) return cmdQueueInbox(p);
   if (p.kind === 'afk') { void setKeepGameFocus(!BR_KEEP_FOCUS); return true; }
   if (p.kind === 'hide') {
     if (ws?.readyState !== 1) { toast('Bridge belum jalan'); return false; }

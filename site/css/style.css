@@ -3190,3 +3190,24 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .solve-inbox-filters .ood-length{margin:0}
 .solve-inbox-table th.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 .solve-inbox-table th.sel input:checked::after{content:""}
+
+.inbox-filter>.dfilters[hidden]{display:none}
+.inbox-filter .azacc>.ch{margin-left:auto}
+#inboxTrapActions{flex:none}
+#notesModal>.modal>.mhead.noteadd{padding:0;gap:0}
+#notesModal .mhead.noteadd #noteIn{flex:1;min-width:0;border:0;border-radius:0}
+#notesModal .mhead.noteadd>button{flex:none}
+#notesModal .notefil{padding:0;gap:0}
+#notesModal .notefil input[type=search]{flex:1;border:0;border-radius:0}
+#notesModal #noteTabs{margin:0;border:0;border-radius:0;border-left:1px solid var(--line)}
+#adBody:has(>.inbox-table){padding:0;gap:0}
+#disc .dtable .disc-group select.gsel{appearance:none;-webkit-appearance:none;background-image:var(--chev)!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:13px!important;padding-right:28px!important}
+@container (min-width:600px){
+  #disc .dtable td.disc-group .gsel{width:100%;color:var(--gc,var(--mute))!important;text-align:left}
+  #disc .dtable .disc-group-number{display:none}
+}
+
+select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:13px!important;padding-right:28px!important;text-overflow:ellipsis;white-space:nowrap}
+#inboxTrapActions .ooddst label{padding:0}
+#inboxTrapActions .ooddst select{width:100%;min-height:40px;border:0;border-radius:0;background-color:transparent}
+#inboxModal .inbox-actions:not(:has(>button:not([hidden]))){display:none}

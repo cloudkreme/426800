@@ -537,7 +537,7 @@
     list.replaceChildren();
     if (error || !jobs.length) {
       const status = document.createElement('p');
-      status.className = 'status';
+      status.className = 'inbox-empty status';
       status.setAttribute('role','status');
       status.textContent = error ? 'Antrean tidak bisa dimuat.' : 'Belum ada perintah dalam antrean.';
       list.append(status);

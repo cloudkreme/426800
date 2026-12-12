@@ -160,7 +160,7 @@
 
 <div id="chatbotModal" class="scrim" style="display:none">
   <div class="modal lg">
-    <div class="mhead"><b class="mtitle ic"><span class="ms">smart_toy</span> Chatbot</b><button type="button" class="gbtn hb" id="chatbotPermissionsBtn" onclick="window.open('https://426800.vercel.app/oauth/permissions','_blank','noopener,noreferrer')">Kelola Izin Konektor</button></div>
+    <div class="mhead"><b class="mtitle ic"><span class="ms">smart_toy</span> Chatbot</b><button type="button" class="gbtn hb" id="chatbotPermissionsBtn" onclick="window.open('https://426800.vercel.app/oauth/permissions','_blank','noopener,noreferrer')">Kelola Izin</button></div>
     <div class="seg" id="chatbotTabs" role="tablist" aria-label="Chatbot" onkeydown="chatbotTabKey(event)">
       <button type="button" id="chatbotClaudeTab" class="dbt active" role="tab" aria-selected="true" aria-controls="chatbotClaudePanel" onclick="chatbotTab('Claude')">Claude</button>
       <button type="button" id="chatbotChatGPTTab" class="dbt" role="tab" aria-selected="false" aria-controls="chatbotChatGPTPanel" tabindex="-1" onclick="chatbotTab('ChatGPT')">ChatGPT</button>
@@ -535,7 +535,7 @@
       <button class="dbt" data-inbox="solve" onclick="inboxOpen('solve')">Solve <small></small></button>
     </div>
     <div id="inboxBody"></div>
-    <div class="bulk-action-row inbox-actions"><button type="button" onclick="inboxPaste()"><span class="ms">content_paste</span> Tempel Hasil Discord</button><button type="button" id="researchCopy" onclick="researchCopyToBot()" hidden>Salin ke Bot</button><button id="inboxSave" class="bt-seen" type="button" onclick="inboxSave()" hidden>Simpan Trap</button></div>
+    <div class="bulk-action-row inbox-actions"><button type="button" id="researchCopy" onclick="researchCopyToBot()" hidden>Salin ke Bot</button></div><div id="inboxTrapActions" hidden></div>
   </div>
 </div>
 <div id="solveExploreModal" class="scrim" style="display:none;z-index:28" onclick="if(event.target===this)closeSolveExplore()">
@@ -559,13 +559,9 @@
     <div id="oodTrapPane">
       <div id="oodTrapFilters"></div>
       <div class="ood-trap-toolbar"><div class="status" id="oodTrapSelInfo" aria-live="polite"></div>
-      <label class="ood-sort">Urutan
-        <select class="num" id="oodTrapSort" onchange="oodSort(this.value)">
-          <option value="ratio">Rasio</option><option value="solve">Solve</option><option value="trigger">Trigger</option>
-        </select>
-      </label></div>
+      </div>
       <div class="atw"><table class="bltab ood-trap-table"><thead><tr><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th><th>Awalan</th><th>Solve</th><th>Trigger</th><th>Rasio</th><th>Kamus</th><th>Bot</th></tr></thead><tbody id="oodTrapList"></tbody></table></div>
-      <div class="bulk-action-row ood-trap-actions">
+      <div id="oodTrapActionDock"><div class="bulk-action-row ood-trap-actions">
         <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin ke Bot</button>
         <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>
         <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled><span class="ms">block</span> Blacklist</button>
@@ -574,7 +570,7 @@
         <label><select id="oodPre" class="num" aria-label="Preset" onchange="oodSetPre(this.value)"></select></label>
         <label><select id="oodGrp" class="num gcol" aria-label="Grup" onchange="oodSetGrp(this.value)"></select></label>
         <button type="button" id="oodTrapAddBtn" onclick="oodTrapBulk('preset')" disabled>Tambah ke Grup</button>
-      </div>
+      </div></div>
     </div>
     </details>
     <details class="oodSection" id="oodResearchSection" name="match-review"><summary id="oodResearchTitle">Solve</summary><div class="ood-research">
@@ -632,8 +628,7 @@
 </div>
 <div id="notesModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this){closeNotes();if(RETSET)openSettings()}">
   <div class="modal lg" data-hdr="1">
-    <div class="mhead mhd"><b class="mtitle">Catatan</b><button class="sm sq" onclick="closeNotes();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="noteadd"><input id="noteIn" type="text" placeholder="Tulis catatan baru…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')noteSubmit()"><button type="button" onclick="noteSubmit()" aria-label="Kirim Catatan"><span class="ms">send</span></button></div>
+    <div class="mhead mhd noteadd"><input id="noteIn" type="text" placeholder="Tulis catatan baru…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')noteSubmit()"><button type="button" onclick="noteSubmit()" aria-label="Kirim Catatan"><span class="ms">send</span></button><button class="sm sq" onclick="closeNotes();if(RETSET)openSettings()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="notetools"><div class="notefil"><input id="noteQ" type="search" placeholder="Cari catatan…" autocomplete="off" spellcheck="false" oninput="renderNotes()"><div class="seg" id="noteTabs"></div></div>
     <details class="dfwrap note-filter-panel"><summary class="azacc"><span class="ms">tune</span><span>Filter</span><span id="noteFilterStatus" class="azsum">Default</span><span class="ms ch">expand_more</span></summary><div class="dfilters note-filters">
       <label>Lawan<select class="num" id="noteOpponent" onchange="renderNotes()"><option value="">Semua</option></select></label>
