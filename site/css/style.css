@@ -3239,3 +3239,29 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #adBody.match-archive>.archive-tools>.msfil{margin:0;padding:0;border-bottom:1px solid var(--line)}
 #adBody.match-archive>.archive-tools #msQ{display:block;width:100%;min-width:0;box-sizing:border-box}
 .net-sources{color:#38bdf8;font-size:var(--fs-xs);white-space:nowrap}
+
+#kb .dsticky>.dtools{padding:0;gap:0;flex-wrap:nowrap;align-items:stretch}
+#kb .dsticky>.dtools>input[type=search]{flex:1 1 0;min-width:0;margin:0;padding-inline:12px;border:0;border-radius:0}
+#kb .dsticky>.dtools>.kbmode{flex:none;margin:0;border:0;border-left:1px solid var(--line);border-radius:0;gap:0}
+#kb .dsticky>.dtools>.kbmode>button{margin:0;border-radius:0}
+#kb .kbh{padding:0;gap:0;align-items:stretch}
+#kb .kbh :is(.kb-summary,.kb-row-copy,.kb-row-expand){margin:0;border:0;border-radius:0;background:transparent}
+#kb .kbh .kb-summary{flex:1;min-width:0;display:grid;justify-items:start;gap:4px;padding:10px 14px;text-align:left}
+#kb .kb-summary-counts{display:flex;flex-wrap:wrap;gap:3px 10px;color:var(--mute);font-size:var(--fs-s);text-align:left}
+#kb .kbh :is(.kb-row-copy,.kb-row-expand){display:flex;flex:none;align-items:center;justify-content:center;gap:5px;padding:0 9px;border-left:1px solid var(--line)}
+#kb .kb-row-expand{width:38px}
+#kb .kbh :is(.kb-summary,.kb-row-copy,.kb-row-expand):hover:not(:disabled){background:color-mix(in srgb,var(--text) 6%,transparent)}
+.kbt.split .kbtx{border-left:0}
+
+.netcol>.net-source-table{grid-column:1/-1;table-layout:fixed}
+.netcol:has(>.net-source-table){gap:0}
+.net-source-table th:first-child{width:48%}
+.net-source-table .inbox-actions-heading{width:52px}
+.net-source-table .net-group th{width:auto;background:var(--card)}
+.net-source-table .net-group small{color:var(--mute)}
+.net-source-table tr.oodused{opacity:.55}
+.net-source-table :is(.net-word,.net-sources){overflow-wrap:anywhere;white-space:normal}
+.net-source-table .net-word{display:block;width:100%;padding:0;border:0;border-radius:0;background:transparent;text-align:left}
+.net-source-table .net-word b{color:var(--ok)}
+
+.net-source-table .net-group th{position:sticky;top:0;z-index:1;padding-block:9px 12px}

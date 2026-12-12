@@ -4557,10 +4557,11 @@ async function kbGbifCheck(o) {
 }
 // salin "sk cek kata1 kata2 …" (maks 15 kata, sesuai batas bot) ke clipboard; klik lagi untuk batch berikutnya
 const KBCP = {};
+const KB_COPY_BATCH = 15;
 function kbCopyList(p) { const cs = kbCands(p, false, p === solveExplorePrefix ? 'start' : KB.mode), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
 function kbCopyBot(p) {
   const all = kbCopyList(p); if (!all.length) { toast('Tidak ada kata untuk disalin'); return; }
-  const SZ = 15, total = Math.ceil(all.length / SZ); let i = (KBCP[p] || 0) % total;
+  const SZ = KB_COPY_BATCH, total = Math.ceil(all.length / SZ); let i = (KBCP[p] || 0) % total;
   const batch = all.slice(i * SZ, i * SZ + SZ), text = 'sk cek ' + batch.join(' ');
   const done = () => { KBCP[p] = (i + 1) % total; toast(`Disalin ${batch.length} kata` + (total > 1 ? ` (${i + 1}/${total})` : '')); kbRender(true); };
   const fallback = () => { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); done(); };
@@ -5555,11 +5556,26 @@ function renderOnlineRec(a, box, suffix = false) {       // cari online & datase
   for (const label of order.slice(groups.get('Pernah Terscan').length ? 1 : 0)) {
     groups.get(label).sort((a, b) => b.evidence - a.evidence || b.familiarity - a.familiarity || a.w.localeCompare(b.w));
   }
-  const row = (c, g) => { const other = [...new Set(c.src.filter(s => s !== g).map(kbShort))]; return `<div class="w lw dl net${c.used ? ' oodused' : ''}" onclick="pick('${c.w}')"><span>${suffix ? c.w.slice(0, -a.length) + '<b>' + c.w.slice(-a.length) + '</b>' : '<b>' + c.w.slice(0, a.length) + '</b>' + c.w.slice(a.length)}</span><div class="tails"><div class="tin">${other.length ? `<span class="net-sources" title="${esc(other.join(', '))}">${other.length > 2 ? '2+ Sumber' : esc(other.join(', '))}</span>` : ''}<button type="button" class="sm sq netadd" onclick="event.stopPropagation();kbAdd('${c.w}');this.disabled=true;this.innerHTML='<span class=&quot;ms&quot;>check</span>'" title="Tambahkan ke database kata"><span class="ms">add</span></button></div></div></div>`; };
-  target.innerHTML = order.map((g, gi) => {
-    const l = groups.get(g).slice(0, g === 'Imbuhan' ? 24 : 60);
-    return `<div class="gh ngrp" style="--gc:${NET_COL[g] || '#8b92a5'}">${esc(g)}${gi === 0 && ld ? ' <span class="netspin"></span>' : ''}<span>(${groups.get(g).length})</span></div>` + l.map(c => row(c, g)).join('') + (groups.get(g).length > l.length ? `<div class="more">+${groups.get(g).length - l.length}</div>` : '');
-  }).join('') + `<div class="status netft">Urutan mengikuti jumlah sumber dan kemiripan pola kamus. Cek bot untuk memastikan.</div>`;
+  const row = (candidate, group) => {
+    const word = candidate.w;
+    const sources = [...new Set(candidate.src.filter(source => source !== group).map(kbShort))];
+    const label = sources.length > 2 ? '2+ Sumber' : sources.join(', ');
+    const highlighted = suffix
+      ? esc(word.slice(0, -a.length)) + '<b>' + esc(word.slice(-a.length)) + '</b>'
+      : '<b>' + esc(word.slice(0, a.length)) + '</b>' + esc(word.slice(a.length));
+    return `<tr${candidate.used ? ' class="oodused"' : ''}>
+      <td><button type="button" class="net-word" onclick="pick('${word}')">${highlighted}</button></td>
+      <td class="net-sources" title="${esc(sources.join(', '))}">${esc(label || '–')}</td>
+      <td class="inbox-cell-icon"><button type="button" class="sm sq netadd" onclick="kbAdd('${word}');this.disabled=true;this.querySelector('.ms').textContent='check'" aria-label="Tambahkan ${word} ke kamus"><span class="ms">add</span></button></td>
+    </tr>`;
+  };
+  const sections = order.map((group, index) => {
+    const all = groups.get(group), visible = all.slice(0, 60);
+    return `<tbody><tr class="net-group"><th colspan="3" scope="rowgroup">${esc(group)}${index === 0 && ld ? ' <span class="netspin"></span>' : ''} <small>(${all.length.toLocaleString('id-ID')})</small></th></tr>
+      ${visible.map(candidate => row(candidate, group)).join('')}
+      ${all.length > visible.length ? '<tr><td colspan="3" class="status">+' + (all.length - visible.length).toLocaleString('id-ID') + '</td></tr>' : ''}</tbody>`;
+  }).join('');
+  target.innerHTML = `<table class="inbox-table net-source-table"><thead><tr><th scope="col">Kata</th><th scope="col">Sumber</th><th scope="col" class="inbox-actions-heading">Aksi</th></tr></thead>${sections}</table><div class="status netft">Urutan mengikuti jumlah sumber dan kemiripan pola kamus. Cek bot untuk memastikan.</div>`;
 }
 async function kbFind(p) {
   if (!KBCFG.wikt && !KBCFG.wiki && !KBCFG.gbif && !KBCFG.pubchem && !KBCFG.chebi && !KBCFG.glr && !KBCFG.alay && !KBCFG.wilayah && !KBCFG.javlex && !KBCFG.singkatan) { toast('Nyalakan minimal satu sumber online'); return; }
@@ -5800,7 +5816,7 @@ function kbDetail(r) {
   { const nT = (pills.match(/class="kbt(?: |")/g) || []).length; pills = pills.replace('<div class="kbtabs">', `<div class="kbtabs" data-n="${nT}">`); }
   const have = KB.src.length || o;
   const empty = `<div class="kbno"><span class="ms">${have || solveExplorePrefix ? 'search_off' : 'upload_file'}</span><div><b>${have ? 'Belum ada kata ditemukan' : 'Belum ada kandidat'}</b><span>${have ? 'Cari online atau tambah sumber lain di panel Sumber Kata.' : 'Unggah daftar kata di panel Sumber Kata, atau cari langsung di sumber online.'}</span></div>${have || solveExplorePrefix ? '' : `<button class="kbbtn" onclick="document.getElementById('kbFile').click()"><span class="ms">upload_file</span> Unggah file</button>`}</div>`;
-  const cp = ok.concat(rej).map(c => c.w), cpT = Math.ceil(cp.length / 15), cpI = cpT ? (KBCP[r.s] || 0) % cpT : 0;   // "Salin untuk bot": maks 15 kata per salinan
+  const cp = ok.concat(rej).map(c => c.w), cpT = Math.ceil(cp.length / KB_COPY_BATCH), cpI = cpT ? (KBCP[r.s] || 0) % cpT : 0;   // "Salin untuk bot": maks 15 kata per salinan
   const solves = solveWords.length ? solveWords.slice(0, KBEXP.has(r.s + '|solve') ? 2000 : 150).map(w => solveChip(w, SMk, r.s, rtip, rc)).join('') : '<div class="kbno kb-existing-empty"><span class="ms" aria-hidden="true">search_off</span><div><b>Belum ada kata di kamus</b><span>Tambahkan kata dari hasil di Kata Ditemukan.</span></div></div>';
   const rejBar = '';
   const content = views[tab] ? `<div class="kbgl">${views[tab]}</div>` : (found.size ? '<div class="kbmute">Tidak ada.</div>' : empty);
@@ -5997,10 +6013,20 @@ function kbRender(keep, focusId) {
           <label class="lw">Sudah Dicek<select class="num" onchange="kbCfg('chk',this.value)">${opt('hide', 'Sembunyikan', KBCFG.chk)}${opt('show', 'Tampilkan (pudar)', KBCFG.chk)}${opt('only', 'Hanya yang dicek', KBCFG.chk)}</select></label>
         </div>` : ''}</div>
 </div>
-        <div class="kbl">${shown.map(r => `<div class="kbr${KB.open === r.s ? ' open' : ''}${KBCHK.has(r.s) ? ' chk' : ''}"><div class="kbh" onclick="kbToggle('${r.s}')">
-            <span class="kbp">${r.s}${r.seen ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[r.s]}×)">check_circle</span>` : '<span class="ms vfy nv" title="Belum pernah terlihat di scan">visibility_off</span>'}${KBCHK.has(r.s) ? '<span class="ms kbchkic" title="${esc(kbCheckedTip(r.s))}">done_all</span>' : ''}</span>
-            <span class="kbpills"><span class="kpill" title="Jumlah kata berakhiran ini">${r.e.toLocaleString('id-ID')} <span class="kakh">${KB.mode === 'end' ? 'kata' : 'akhiran'}</span></span>${r.c > 0 ? `<span class="kpill g" title="Kandidat baru yang lolos"><span class="ms">playlist_add</span>${r.c.toLocaleString('id-ID')}</span>` : ''}${KB.mode === 'end' ? '' : `<span class="kpill b" title="Jumlah kata berawalan ini di kamus"><span class="ms">lightbulb</span>${r.tot.toLocaleString('id-ID')}</span>`}</span>
-            <span class="kbsol">${KB.mode === 'end' ? kbEndChips(r) : kbSolveChips(r)}</span><span class="ms ch">expand_more</span></div></div>`).reduce((html, card, index) => {
+        <div class="kbl">${shown.map(r => {
+          const count = kbCopyList(r.s).length;
+          const pages = Math.ceil(count / KB_COPY_BATCH);
+          const page = pages ? (KBCP[r.s] || 0) % pages + 1 : 0;
+          const open = KB.open === r.s;
+          return `<div class="kbr${open ? ' open' : ''}${KBCHK.has(r.s) ? ' chk' : ''}"><div class="kbh">
+            <button type="button" class="kb-summary" aria-expanded="${open}" onclick="kbToggle('${r.s}')">
+              <span class="kbp">${r.s}<span class="ms vfy${r.seen ? '' : ' nv'}" title="${r.seen ? 'Pernah muncul di game' : 'Belum pernah terlihat'}">${r.seen ? 'check_circle' : 'visibility_off'}</span>${KBCHK.has(r.s) ? '<span class="ms kbchkic">done_all</span>' : ''}</span>
+              <span class="kb-summary-counts"><span>${r.c.toLocaleString('id-ID')} kandidat baru</span><span>${r.tot.toLocaleString('id-ID')} sudah ada</span><span>${r.e.toLocaleString('id-ID')} ${KB.mode === 'end' ? 'kata berakhiran' : 'trigger'}</span></span>
+            </button>
+            <button type="button" class="kb-row-copy" onclick="kbCopyBot('${r.s}')" aria-label="Salin kandidat ${r.s} ke bot"${pages ? '' : ' disabled'}><span class="ms">content_copy</span>${pages ? '<small>(' + page + '/' + pages + ')</small>' : ''}</button>
+            <button type="button" class="kb-row-expand" onclick="kbToggle('${r.s}')" aria-label="Detail ${r.s}" aria-expanded="${open}"><span class="ms ch">expand_more</span></button>
+          </div></div>`;
+        }).reduce((html, card, index) => {
           const rowStart = index % 2 === 0;
           const rowEnd = !rowStart || index === shown.length - 1;
           if (rowStart) html += '<div class="kbpair">';
