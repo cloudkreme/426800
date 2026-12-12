@@ -17,7 +17,7 @@
     <button id="modeSel" class="mt active" onclick="modeMenu(event)" aria-label="Mode Pencarian"><b id="modeGlyph">A···</b><span class="ms">expand_more</span></button>
     <input type="text" id="a" placeholder="Awalan…" autocomplete="off" spellcheck="false" oninput="searchInput()">
     <input type="text" id="b" placeholder="Akhiran…" autocomplete="off" spellcheck="false" oninput="searchInput()" style="display:none">
-    <button type="button" id="idelBtn" aria-label="Auto" onclick="toggleInstantDelete()" data-tip="Kosongkan kolom cari saat diklik lagi"><span class="ms">backspace</span><span class="t">Auto</span></button>
+    <button type="button" id="idelBtn" aria-label="Hapus otomatis" onclick="toggleInstantDelete()" data-tip="Kosongkan kolom cari saat diklik lagi"><span class="ms" aria-hidden="true">backspace</span></button>
     <button id="btnReset" class="off" onclick="resetUsed()" title="Reset Kata Terpakai"><span class="ms">restart_alt</span> <span id="usedN">0</span></button>
     <span id="count" style="display:none"></span>
   </div>

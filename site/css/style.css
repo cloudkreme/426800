@@ -1091,7 +1091,7 @@ header .odl input{width:42px;padding:4px 5px;text-align:center}
 header #a, header #b{font-size:18px;padding:7px 10px;min-width:0;width:0;flex:1 1 0%}
 input::placeholder{text-transform:none}
 header #usedIn{flex:none;width:96px;font-size:12px;font-weight:500;padding:7px 8px;letter-spacing:0;border-radius:var(--r-s)}
-header:has(.top){--header-action-size:32px;--header-action-gap:6px;--header-inset:12px;--reset-width:56px}
+header:has(.top){--header-action-size:32px;--header-action-gap:6px;--header-inset:12px}
 header .top{gap:var(--header-action-gap);padding:12px var(--header-inset);border-bottom:1px solid var(--line);margin:0}
 header .srch{align-items:stretch;padding:0;margin:0;gap:0;flex-wrap:nowrap}
 header .srch .usw{align-self:stretch}
@@ -1697,7 +1697,6 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 
 #idelBtn{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 #idelBtn.on{border-color:var(--line);color:var(--ok);background:var(--card)}
-#idelBtn .t{display:none}@media (min-width:1100px){#idelBtn .t{display:inline}}
 
 
 .brdef .bgl{flex:none;width:24px;text-align:center;font-weight:500;font-size:14px;letter-spacing:-1px;color:var(--text)}
@@ -1927,8 +1926,8 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 #btnPalette,#sideBtn,#moreBtn,#discBack{width:var(--header-action-size);height:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 #btnPalette .ms,#sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
 @media (max-width:1099px){header #btnAd{width:32px;padding:0!important;gap:0;justify-content:center}header #btnAd .ms{margin:0}}
-header .srch>#btnReset{flex:0 0 var(--reset-width);min-width:0;padding:0}
-header .srch>#idelBtn{flex:0 0 calc(3 * var(--header-action-size) + 2 * var(--header-action-gap) + var(--header-inset) - var(--reset-width) + 1px);min-width:0;padding:0}
+/* Match the three toolbar buttons, two gaps, and right inset, plus the shared border. */
+header .srch>:is(#idelBtn,#btnReset){flex:0 0 calc((3 * var(--header-action-size) + 2 * var(--header-action-gap) + var(--header-inset) + 1px) / 2);min-width:0;padding:0}
 header .srch>#idelBtn .ms{width:18px;margin:0;overflow:hidden}
 #side #grpList .grp .sr>.sm{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:none;background:transparent}
 #side #grpList .grp .hd .sm:hover,#side #grpList .grp .sr>.sm:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}
