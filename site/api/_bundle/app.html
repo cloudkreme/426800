@@ -161,20 +161,20 @@
 
 <div id="chatbotModal" class="scrim" style="display:none">
   <div class="modal lg">
-    <div class="mhead"><b class="mtitle ic"><span class="ms">smart_toy</span> Chatbot</b></div>
+    <div class="mhead"><b class="mtitle ic"><span class="ms">smart_toy</span> Chatbot</b><button type="button" class="gbtn hb" id="chatbotPermissionsBtn" onclick="window.open('https://426800.vercel.app/oauth/permissions','_blank','noopener,noreferrer')">Kelola izin konektor</button></div>
     <div class="seg" id="chatbotTabs" role="tablist" aria-label="Chatbot" onkeydown="chatbotTabKey(event)">
       <button type="button" id="chatbotClaudeTab" class="dbt active" role="tab" aria-selected="true" aria-controls="chatbotClaudePanel" onclick="chatbotTab('Claude')">Claude</button>
       <button type="button" id="chatbotChatGPTTab" class="dbt" role="tab" aria-selected="false" aria-controls="chatbotChatGPTPanel" tabindex="-1" onclick="chatbotTab('ChatGPT')">ChatGPT</button>
       <button type="button" id="chatbotQueueTab" class="dbt" role="tab" aria-selected="false" aria-controls="chatbotQueuePanel" tabindex="-1" onclick="chatbotTab('Queue')">Antrean<b id="connectorQueueCount"></b></button>
     </div>
     <div class="osec chatbot-settings">
-      <div class="setting-file-table" id="chatbotUrlRow">
-        <div class="setting-file-row"><span class="setting-file-name"><span>URL konektor MCP<small><code id="chatbotEndpoint">https://426800.vercel.app/api/mcp</code></small></span></span><button type="button" onclick="copyChatbotSetup('chatbotEndpoint')">Salin URL</button></div>
-      </div>
       <div id="chatbotClaudePanel" role="tabpanel" aria-labelledby="chatbotClaudeTab">
-        <div class="setting-file-table">
-          <div class="setting-file-row"><span class="setting-file-name"><span>Client ID Claude<small><code id="chatbotClaude">Memuat…</code></small></span></span><button id="chatbotClaudeCopy" type="button" onclick="copyChatbotSetup('chatbotClaude')" disabled>Salin Client ID</button></div>
-        </div>
+        <table class="setting-file-table chatbot-credentials" aria-label="Detail konektor Claude">
+          <tbody>
+            <tr><th scope="row">URL konektor MCP<small><code id="chatbotClaudeUrl" data-chatbot-endpoint>https://426800.vercel.app/api/mcp</code></small></th><td><button type="button" onclick="copyChatbotSetup('chatbotClaudeUrl')">Salin URL</button></td></tr>
+            <tr><th scope="row">Client ID Claude<small><code id="chatbotClaude">Memuat…</code></small></th><td><button id="chatbotClaudeCopy" type="button" onclick="copyChatbotSetup('chatbotClaude')" disabled>Salin Client ID</button></td></tr>
+          </tbody>
+        </table>
         <h3 class="stt">Cara memasang</h3>
         <ol class="chatbot-instructions">
           <li>Di Claude, buka <b>Connectors</b> dan pilih <b>Add custom connector</b>.</li>
@@ -184,9 +184,12 @@
         </ol>
       </div>
       <div id="chatbotChatGPTPanel" role="tabpanel" aria-labelledby="chatbotChatGPTTab" hidden>
-        <div class="setting-file-table">
-          <div class="setting-file-row"><span class="setting-file-name"><span>Client ID ChatGPT<small><code id="chatbotChatGPT">Memuat…</code></small></span></span><button id="chatbotChatGPTCopy" type="button" onclick="copyChatbotSetup('chatbotChatGPT')" disabled>Salin Client ID</button></div>
-        </div>
+        <table class="setting-file-table chatbot-credentials" aria-label="Detail konektor ChatGPT">
+          <tbody>
+            <tr><th scope="row">URL konektor MCP<small><code id="chatbotChatGPTUrl" data-chatbot-endpoint>https://426800.vercel.app/api/mcp</code></small></th><td><button type="button" onclick="copyChatbotSetup('chatbotChatGPTUrl')">Salin URL</button></td></tr>
+            <tr><th scope="row">Client ID ChatGPT<small><code id="chatbotChatGPT">Memuat…</code></small></th><td><button id="chatbotChatGPTCopy" type="button" onclick="copyChatbotSetup('chatbotChatGPT')" disabled>Salin Client ID</button></td></tr>
+          </tbody>
+        </table>
         <h3 class="stt">Cara memasang</h3>
         <ol class="chatbot-instructions">
           <li>Di ChatGPT web, buka <b>Settings → Apps → Advanced settings</b> dan aktifkan <b>Developer mode</b> jika tersedia.</li>
@@ -200,9 +203,6 @@
           <p class="status" role="status">Memuat antrean…</p>
         </div>
       </div>
-      <div class="setting-file-table" id="chatbotPermissionsRow"><div class="setting-file-row">
-        <a class="setting-file-name" href="https://426800.vercel.app/oauth/permissions" target="_blank" rel="noopener noreferrer"><span class="ms" aria-hidden="true">lock</span> Kelola izin konektor</a>
-      </div></div>
     </div>
   </div>
 </div>

@@ -2102,7 +2102,7 @@ td.tact{height:1px}
 .settings-footer{grid-column:1;grid-row:2;border-right:1px solid var(--line);background:var(--bg)}
 .settings-footer button{width:100%;min-height:36px;justify-content:flex-start;padding:8px 12px;color:#ff5f7e;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0}
 .settings-footer button .ms{margin-right:6px}
-#adminInviteBtn{margin-left:auto}
+:is(#adminInviteBtn,#chatbotPermissionsBtn){margin-left:auto}
 #adminInviteBtn.copied{color:var(--ok)}
 #adModal .modal{gap:0}
 #adTop{gap:0;margin:0;border-bottom:1px solid var(--line)}
@@ -3114,9 +3114,14 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #connectorQueueCount:empty{display:none}
 .chatbot-settings.osec{border-top:0;font-size:var(--fs-m)}
 .chatbot-settings [role=tabpanel]:not([hidden]){display:grid;gap:8px;min-width:0}
-.chatbot-settings .setting-file-name code{overflow-wrap:anywhere;user-select:text}
-.chatbot-settings .setting-file-name[href]{color:var(--text);text-decoration:none}
-.chatbot-settings .setting-file-name[href]:hover{background:var(--card);color:var(--ok)}
+.chatbot-credentials{width:100%;table-layout:fixed;border-spacing:0}
+.chatbot-credentials th{padding:7px 10px;text-align:left;font-weight:var(--fw-m);line-height:1.35}
+.chatbot-credentials th small{display:block;margin-top:2px;color:var(--mute);font-size:var(--fs-xs)}
+.chatbot-credentials code{overflow-wrap:anywhere;user-select:text}
+.chatbot-credentials tr+tr>*{border-top:1px solid var(--line)}
+.chatbot-credentials td{position:relative;width:104px;padding:0;border-left:1px solid var(--line)}
+.chatbot-credentials button{position:absolute;inset:0;width:100%;min-height:0;margin:0;padding:6px;border:0;border-radius:0;background:transparent;font-size:var(--fs-s)}
+.chatbot-credentials button:hover:not(:disabled){background:var(--card);color:var(--ok)}
 .chatbot-settings .setting-file-row>button{flex:none;padding-inline:10px;font-size:var(--fs-s)}
 .chatbot-settings .stt,.chatbot-settings .status{margin:0}
 .chatbot-settings .chatbot-instructions{margin:0;padding-left:18px;font-size:var(--fs-s);line-height:1.55}

@@ -3317,8 +3317,6 @@ function chatbotTab(platform) {
     $('chatbot' + name + 'Panel').hidden = !active;
   }
   const showingQueue = platform === 'Queue';
-  $('chatbotUrlRow').hidden = showingQueue;
-  $('chatbotPermissionsRow').hidden = showingQueue;
   if (showingQueue) window.WH_CLOUD?.refreshConnectorQueue?.();
 }
 function chatbotTabKey(event) {
@@ -3340,7 +3338,7 @@ async function openChatbotSettings() {
     const response = await fetch('https://426800.vercel.app/api/mcp-resource?setup=1', { cache:'no-store' });
     if (!response.ok) throw Error('Setup unavailable');
     const { endpoint,clients } = await response.json();
-    $('chatbotEndpoint').textContent = endpoint;
+    document.querySelectorAll('[data-chatbot-endpoint]').forEach(node => { node.textContent = endpoint; });
     for (const [platform,id] of rows) {
       $(id).textContent = clients[platform] || 'Belum tersedia';
       $(id + 'Copy').disabled = !clients[platform];
