@@ -3236,7 +3236,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 .app-question-body p{margin:0;white-space:pre-line}
 .app-question-body input{width:100%;box-sizing:border-box}
 
-@media(min-width:1100px){header .srch>#idelBtn{width:var(--instant-width,auto);justify-content:center;box-sizing:border-box}}
+
 #adBody.match-archive>.archive-tools{margin-inline:-16px}
 #adBody.match-archive>.archive-tools>.msfil{margin:0;padding:0;border-bottom:1px solid var(--line)}
 #adBody.match-archive>.archive-tools #msQ{display:block;width:100%;min-width:0;box-sizing:border-box}

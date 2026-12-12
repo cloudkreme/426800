@@ -6,6 +6,7 @@ const { presetTools, validatePresetTool, editPresets } = require('./_bundle/clou
 const { gameTools, byName:gameToolByName, gameWrites, gameRead } = require('./_bundle/cloud-mcp-game.cjs');
 const { exploreWords } = require('./_bundle/cloud-mcp-explore.cjs');
 const { listSharedSources, searchSharedSources } = require('./_bundle/cloud-mcp-shared-sources.cjs');
+const { guideTool, topics } = require('./_bundle/cloud-mcp-guide.cjs');
 const issuer = 'https://ecakcbhjznzpabsdikph.supabase.co/auth/v1';
 const readTools = [
   { name:'trap_inspect', description:'Look up exact answers (words beginning with the prefix) and triggers (words ending with it) in the synced 426800 dictionary. Returns returnRoutes through all suffix lengths 1–7 using the full synced dictionary, even if triggerWords is paginated. Use returnRoutes for combos and only claim a route is blocked after checking every eligible branch.',
@@ -15,7 +16,7 @@ const readTools = [
   { name:'matches_list', description:'Read up to 50 saved matches, optionally by opponent.',
     inputSchema:{type:'object',properties:{player:{type:'string',maxLength:128}},additionalProperties:false} }
 ].map(tool => ({...tool,annotations:{readOnlyHint:true,destructiveHint:false}}));
-const tools = [...readTools, ...presetTools, ...gameTools];
+const tools = [guideTool, ...readTools, ...presetTools, ...gameTools];
 const writeTools = new Map(presetTools.map(tool => [tool.name,tool]));
 const content = (value, isError = false) => ({
   ...(isError && {isError}),content:[{type:'text',text:JSON.stringify(value)}]
@@ -54,11 +55,15 @@ module.exports = async function handler(req,res) {
     if (body.jsonrpc !== '2.0') return res.status(400).json({error:'Invalid JSON-RPC request.'});
     if (id === undefined) return res.status(202).end();
     const reply = result => res.json({jsonrpc:'2.0',id,result});
-    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},instructions:'Untuk menjawab trap lawan, utamakan trap_strategy dengan awalan persis dan mode. Minta kata terpakai jika belum diberikan. Gunakan word_explore jika perlu kandidat baru, lalu verifikasi sebelum menyebutnya bisa dimainkan. Gunakan trap_inspect untuk rincian trap. Gunakan returnRoutes untuk kombo; cek semua panjang akhiran yang relevan, termasuk yang lebih pendek. Ikuti nextSolveOffset untuk semua jawaban lawan dan nextTriggerOffset bila perlu daftar pemicu lengkap. Sebutkan kata konkret yang ditemukan. Jangan simpulkan bahwa potongan yang mirip bisa spawn. Bedakan hasil kamus, status bot, dan data match. Jawab ringkas tanpa nasihat dasar permainan.',serverInfo:{name:'426800',title:'426800',version:'0.3.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
+    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},instructions:'Gunakan app_guide untuk memahami fitur dan istilah 426800, termasuk Salin untuk Bot. Jika pengguna meminta perintah Discord, berikan teks siap salin mengikuti batas batch dari panduan. Gunakan tool akun untuk data aktual. Untuk menjawab trap lawan, utamakan trap_strategy dengan awalan persis dan mode. Minta kata terpakai jika belum diberikan. Gunakan word_explore jika perlu kandidat baru, lalu verifikasi sebelum menyebutnya bisa dimainkan. Gunakan trap_inspect untuk rincian trap. Gunakan returnRoutes untuk kombo; cek semua panjang akhiran yang relevan, termasuk yang lebih pendek. Ikuti nextSolveOffset untuk semua jawaban lawan dan nextTriggerOffset bila perlu daftar pemicu lengkap. Sebutkan kata konkret yang ditemukan. Jangan simpulkan bahwa potongan yang mirip bisa spawn. Bedakan hasil kamus, status bot, dan data match. Jawab ringkas tanpa nasihat dasar permainan.',serverInfo:{name:'426800',title:'426800',version:'0.3.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
     if (method === 'ping') return reply({});
     if (method === 'tools/list') return reply({tools});
     if (method !== 'tools/call' || !tools.some(tool => tool.name === params?.name)) return res.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown operation'}});
     const args = params.arguments ?? {};
+    if (params.name === guideTool.name) {
+      if (!validatePresetTool(guideTool,args)) return reply(content({error:'Topik panduan tidak valid.'},true));
+      return reply(content(args.topic ? {[args.topic]:topics[args.topic]} : topics));
+    }
     const write = writeTools.get(params.name);
     if (write && !validatePresetTool(write,args)) return reply(content({error:'Parameter edit preset tidak valid.'},true));
     if (write || params.name === 'presets_list') {

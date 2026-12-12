@@ -2675,8 +2675,8 @@ function groupMenu(ev, gi) {
   showMenu(ev, [
     ...trapSortOptions(gi),
     '-', { html: `<button onclick="event.stopPropagation();toggleSwatches(this)"><span class="cdot" style="background:${gcolor(gi)}"></span>Warna</button><div class="swatches" style="display:none" onclick="event.stopPropagation()">${SWATCHES.map(c => `<button class="sw${c.toLowerCase() === String(gcolor(gi)).toLowerCase() ? ' on' : ''}" style="background:${c}" onclick="pickColor(${gi},'${c}')"></button>`).join('')}</div>` },
-    { t: '<span class="ms">edit</span> Ganti Nama', fn: `renameGroup(${gi})` },
-    { t: g.off ? '<span class="ms">visibility</span> Tampilkan Grup' : '<span class="ms">visibility_off</span> Sembunyikan Grup', fn: `toggleOff(${gi})` },
+    '-', { t: '<span class="ms">edit</span> Ganti Nama', fn: `renameGroup(${gi})` },
+    '-', { t: g.off ? '<span class="ms">visibility</span> Tampilkan Grup' : '<span class="ms">visibility_off</span> Sembunyikan Grup', fn: `toggleOff(${gi})` },
     '-', { t: '<span class="ms">delete</span> Hapus Grup', fn: `delGroup(${gi})` }]);
 }
 function openOdds() {
@@ -7463,15 +7463,6 @@ function resetBtnState() {       // redup bila belum ada yang bisa direset; bera
 }
 setInterval(resetBtnState, 500);
 function usedChanged() { ADLK = null; resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size; renderGroups(); search(); refreshDisc(); }
-function alignInstantButton() {
-  if (!matchMedia('(min-width:1100px)').matches) return;
-  const palette = $('btnPalette'), reset = $('btnReset');
-  const width = reset.getBoundingClientRect().left - palette.getBoundingClientRect().left;
-  if (width > 0) $('idelBtn').style.setProperty('--instant-width', width + 'px');
-}
-const instantHeaderObserver = new ResizeObserver(alignInstantButton);
-for (const id of ['btnPalette', 'sideBtn', 'moreBtn', 'btnReset']) instantHeaderObserver.observe($(id));
-window.addEventListener('resize', alignInstantButton);
 let IDEL = !!lsGet('wh_idel_v1', false);      // Instant Delete: kolom cari dikosongkan saat diklik lagi setelah sempat ditinggalkan
 function idelRender() { const b = $('idelBtn'); if (b) { b.classList.toggle('on', IDEL); b.setAttribute('aria-pressed', IDEL ? 'true' : 'false'); } }
 function toggleInstantDelete() { IDEL = !IDEL; lsSet('wh_idel_v1', IDEL); idelRender(); toast(IDEL ? 'Instant Delete aktif' : 'Instant Delete nonaktif'); }
