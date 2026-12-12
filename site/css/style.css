@@ -2147,7 +2147,6 @@ td.tact{height:1px}
 #adBody .msban[open] summary{border-bottom:0}
 .notefoot:not(:has(>button:not([style*="none"]))){display:none}
 
-#adminInviteBtn{padding-inline:20px!important}
 :is(#oddsTabs,#chatbotTabs){display:flex;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;gap:0}
 :is(#oddsTabs,#chatbotTabs) .dbt{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;min-height:40px}
 :is(#oddsTabs,#chatbotTabs) .dbt:last-child{border-right:0}
@@ -2278,8 +2277,6 @@ td.tact{height:1px}
 .bridge-options .choice-row>div>span{font-size:var(--fs-m);font-weight:var(--fw-m)}
 .adb>.adpill{align-self:stretch;display:grid;place-items:center;min-width:54px;margin:0;padding-inline:10px;border:0;border-left:1px solid var(--line);border-radius:0;background:color-mix(in srgb,var(--c) 14%,var(--bg))}
 .adb>.adpill.on{background:color-mix(in srgb,var(--c) 24%,var(--bg))}
-:is(.dtable,.bltab) th.sel input:checked::after{content:none}
-:is(.dtable,.bltab) th.sel input:checked{background:var(--ok)}
 
 .settings-content :is([data-acc]>.accb):has(>.info-row){margin-top:6px;padding-top:0}
 .info-clear{width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;color:var(--mute)}
@@ -3069,7 +3066,6 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #discBulk>.disc-bulk-group>select{width:100%;height:100%;min-height:42px;border:0;border-radius:0;color:var(--gc);padding-inline:10px 26px}
 #discBulk #discBulkAddBtn:disabled{color:var(--mute)}
 #discPreset:disabled{opacity:1}
-#discPreset:not(:disabled){color:var(--ok)}
 #blList .trap-signal{text-align:right;padding-right:12px}
 #blList .trap-signal svg{width:23px;height:11px}
 
@@ -3083,7 +3079,8 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #presetActionModal .bulk-action-row>button{flex:1}
 #presetActionModal [hidden]{display:none}
 .preset-select-menu{padding:0;gap:0;border-radius:var(--r-s)}
-.preset-select-menu>button{border-radius:0;color:var(--ok)}
+.preset-select-menu>button{border-radius:0;color:#fff}
+.preset-select-menu>button>.t{color:#fff}
 .preset-select-menu>button+button{border-top:1px solid var(--line)}
 #discPreset:disabled{background-image:none}
 #discBulk #dbulkG{background-image:var(--chev)}
@@ -3186,7 +3183,6 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .solve-inbox-filters summary{padding:10px 16px}
 .solve-inbox-filters .ood-length{margin:0}
 .solve-inbox-table th.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
-.solve-inbox-table th.sel input:checked::after{content:""}
 
 .inbox-filter>.dfilters[hidden]{display:none}
 .inbox-filter .azacc>.ch{margin-left:auto}
@@ -3322,3 +3318,57 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #msModal :is(.oodSection .bulk-action-row,.ms-save-actions)>button{min-height:36px;padding-block:0}
 #oodResearchSection>.bulk-action-row>button[hidden]{display:none}
 .ood-research-table :is(th,td):nth-last-child(-n+2){text-align:right;white-space:nowrap}
+
+#notesModal .noteadd>button[aria-label="Tutup"]{color:#fff}
+:is(.dtable,.bltab) th.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,var(--bg))}
+:is(.dtable,.bltab) th.sel input:checked::after{content:''}
+.kb-affix-options label>input:checked{border-color:var(--line)}
+:is(#settingsContent .mhead,#settingsMobileActions)>button.hb:not(.sq){padding-inline:14px!important}
+#kbSettingsBody .setting-file-row>button[onclick="kbIgnOpen()"],#kbSettingsBody .setting-file-action{flex:0 0 var(--file-action-width);box-sizing:border-box;justify-content:center;padding-inline:0}
+@media(max-width:690px){
+  #kbSettingsBody .setting-file-table{--file-action-width:73px}
+}
+#kbSettingsBody [data-drop-side="before"]{box-shadow:inset 0 2px var(--ok)}
+#kbSettingsBody [data-drop-side="after"]{box-shadow:inset 0 -2px var(--ok)}
+#brModal>.modal{padding-inline:0}
+#brModal>.modal>:not(.mhead,#brOn),#brAreas>:not(.br-area-tabs){margin-inline:14px}
+#brAreas>.br-area-tabs{width:100%;margin:0;border-inline:0;border-radius:0}
+#brAreas>.br-area-tabs>.dbt{border-radius:0}
+#brModal>.modal>.mhead{margin-inline:0!important;padding-left:14px!important}
+
+#msPlayers{width:100%;min-height:36px;padding-inline:10px}
+#adBody.match-archive{padding:0}
+#adBody.match-archive>:is(.archive-tools,.mslist),#adBody.match-archive .archive-tools>.msban{margin-inline:0}
+#adBody.match-archive .archive-tools>.msban>summary{padding-inline:14px}
+.ms-filter-overlay:popover-open{padding-inline:14px}
+.ms-filter-overlay>.msfil3{padding-inline:0}
+.ms-filter-overlay .msbg>div{padding-inline:0!important}
+#msprBody>.msps.mspm{margin:0;padding:0!important}
+.mspm>.msbt{margin:0;padding:12px 14px}
+.mspm>.msfil{margin:0}
+#msprList .mslt{border-inline:0;border-radius:0}
+
+.info-row>summary{display:flex;align-items:center;justify-content:space-between;min-height:32px;box-sizing:border-box;padding:0 10px;list-style:none}
+.info-row>summary::-webkit-details-marker{display:none}
+.info-row>summary .ch{width:18px;margin:0;overflow:hidden;transition:transform .15s}
+.info-row[open]>summary .ch{transform:rotate(180deg)}
+.w .tails.wr .tin{justify-content:flex-start;min-width:0}
+.w .tails.wr .tin>*{flex-shrink:0}
+
+#discPreset:not(:disabled),#discPreset option{color:#fff}
+#disc .dtable :is(th,td).disc-ratio{padding-inline-start:16px}
+#disc .dtable tbody tr.drt>td{height:46px;box-sizing:border-box;padding-block:5px}
+#disc .dtable tbody tr.drt>td.sel{padding:0}
+@container (max-width:599px){
+  #disc .dtable .disc-group-number{left:auto;right:12px;text-align:right}
+}
+#kb .kbh{--kb-card-size:54px;min-height:var(--kb-card-size)}
+#kb .kb-row-main{flex:1;min-width:0;display:grid;grid-template-rows:repeat(2,minmax(0,1fr))}
+#kb .kbh .kb-summary{display:flex;min-height:0;align-items:center;justify-content:flex-start;padding:0 10px}
+#kb .kbh .kbp{display:flex;align-items:center;gap:10px;font-size:var(--fs-m);line-height:1.15}
+#kb .kbh .kbp .ms{font-size:14px;margin:0}
+#kb .kb-summary-counts{flex-wrap:nowrap;align-items:stretch;gap:0;min-width:0;border-top:1px solid var(--line)}
+#kb .kb-summary-counts>span,#kb .kb-summary-counts>.kb-row-copy{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;min-width:0;padding:0 8px;border-right:1px solid var(--line);font-size:var(--fs-xs)}
+#kb .kb-summary-counts .ms{width:14px;overflow:hidden;font-size:14px;margin:0}
+#kb .kb-summary-counts>.kb-row-copy{border-left:0}
+#kb .kbh .kb-row-expand{width:var(--kb-card-size);height:var(--kb-card-size);padding:0;box-sizing:border-box}
