@@ -396,7 +396,12 @@
       if (error || !data?.client || !Array.isArray(clients) || !clients.includes(data.client.id)) return errorScr('Aplikasi yang meminta akses belum diizinkan oleh 426800.');
       const name = esc(data.client.name || 'Aplikasi terdaftar');
       const scope = esc(data.scope || '–');
-      show('<div class="gtxt"><h2>Hubungkan Chatbot</h2><p><strong>' + name + '</strong> meminta akses ke akun 426800 kamu.</p><p>Koneksi ini bisa membaca statistik trap, preset, grup, dan ringkasan match yang sudah tersinkron.</p><p>Izin OAuth: ' + scope + '</p><p id="chatbot-consent-error" role="status"></p><div class="bulk-action-row"><button type="button" id="chatbot-deny">Tolak</button><button type="button" id="chatbot-approve">Izinkan</button></div></div>');
+      show('<section class="chatbot-consent" aria-labelledby="chatbot-consent-title">' +
+        '<header class="mhead"><img src="/favicon-42.svg" width="24" height="24" alt=""><h1 id="chatbot-consent-title">Hubungkan ke 426800</h1></header>' +
+        '<div class="chatbot-consent-body"><p><strong>' + name + '</strong> meminta akses baca ke akunmu.</p>' +
+        '<ul><li>Statistik trap, solve, dan trigger</li><li>Preset dan grup trap</li><li>Ringkasan match yang tersinkron</li></ul>' +
+        '<details><summary>Rincian izin OAuth</summary><p>' + scope + '</p></details><p id="chatbot-consent-error" role="status"></p></div>' +
+        '<div class="bulk-action-row"><button type="button" id="chatbot-deny">Tolak</button><button type="button" class="bt-seen" id="chatbot-approve">Izinkan</button></div></section>');
       const approve = g('chatbot-approve'), deny = g('chatbot-deny');
       async function decide(allow) {
         approve.disabled = deny.disabled = true;

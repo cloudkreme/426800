@@ -40,7 +40,7 @@ module.exports = async function handler(req,res) {
     if (body.jsonrpc !== '2.0') return res.status(400).json({error:'Invalid JSON-RPC request.'});
     if (id === undefined) return res.status(202).end();
     const reply = result => res.json({jsonrpc:'2.0',id,result});
-    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'426800',version:'0.1.0'}});
+    if (method === 'initialize') return reply({protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'426800',title:'426800',version:'0.1.0',websiteUrl:'https://426800.vercel.app',icons:[{src:'https://426800.vercel.app/favicon-42.svg',mimeType:'image/svg+xml',sizes:['any']}]}});
     if (method === 'ping') return reply({});
     if (method === 'tools/list') return reply({tools});
     if (method !== 'tools/call' || !tools.some(tool => tool.name === params?.name)) return res.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown operation'}});
