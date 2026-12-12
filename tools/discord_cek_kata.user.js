@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync (Cek Kata, Trap, Solve, Trigger)
 // @namespace    https://github.com/cloudkreme/426800
-// @version      2.7.6
+// @version      2.7.7
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari bot Sierra di panel Search Discord Web lalu kirim langsung ke 426800.
 // @author       426800
 // @match        https://discord.com/*
@@ -384,26 +384,23 @@
       #wh-tm-box header,#wh-tm-box .wh-tm-actions{display:flex;align-items:stretch;border-bottom:1px solid var(--wh-line)}
       #wh-tm-box header b{flex:1;align-self:center;padding-inline:12px;font-weight:600}
       #wh-tm-box header button{color:#ff6582;border-left:1px solid var(--wh-line)}
+      #wh-tm-box #wh-tm-collapse{flex:0 0 40px;width:40px;height:40px;padding:0;line-height:1;font-size:17px;color:inherit}
       #wh-tm-box .wh-tm-summary{width:100%;table-layout:fixed;border-collapse:collapse;font:inherit}
       #wh-tm-box .wh-tm-summary :is(th,td){padding:6px;border-bottom:1px solid var(--wh-line);text-align:left}
-      #wh-tm-box .wh-tm-summary th{border-right:1px solid var(--wh-line);vertical-align:middle}
+      #wh-tm-box .wh-tm-summary th{border-right:1px solid var(--wh-line);vertical-align:top}
       #wh-tm-box .wh-tm-category-col{width:17%}
       #wh-tm-box .wh-tm-result-col{width:33%}
       #wh-tm-box .wh-tm-status-col{width:calc(50% / 3)}
       #wh-tm-box .wh-tm-summary tbody+tbody tr:first-child>*{border-top:1px solid var(--wh-line)}
       #wh-tm-box .wh-tm-summary td+td{border-left:1px solid var(--wh-line)}
-      #wh-tm-box .wh-tm-stat{display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;font-size:11px}
+      #wh-tm-box .wh-tm-stat{display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;font-size:11px;line-height:18px}
       #wh-tm-box .wh-tm-stat b{font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
       #wh-tm-box .wh-tm-icon{width:13px;flex:none;text-align:center;font-size:14px}
-      #wh-tm-box .wh-tm-valid{color:var(--wh-accent)}
-      #wh-tm-box .wh-tm-unchecked{color:#f9c86a}
-      #wh-tm-box :is(.wh-tm-blacklist,.wh-tm-invalid){color:#ff6582}
       #wh-tm-box .wh-tm-actions{border-bottom:0}
       #wh-tm-box .wh-tm-actions button{flex:1;min-width:0;white-space:nowrap;padding-inline:5px;font-size:12px}
-      #wh-tm-box .wh-tm-actions button+button{border-left:1px solid var(--wh-line)}
       #wh-tm-box #wh-tm-send{color:var(--wh-accent)}
       #wh-tm-box .wh-tm-marker{display:flex;flex:0 0 36px;align-items:stretch}
-      #wh-tm-box .wh-tm-marker+button,#wh-tm-box button+.wh-tm-marker{border-left:1px solid var(--wh-line)}
+      #wh-tm-box .wh-tm-actions > * + *{border-left:1px solid var(--wh-line)}
       #wh-tm-box .wh-tm-marker button{font-size:16px}
       #wh-tm-box .wh-tm-marker button:disabled{opacity:.35;cursor:default}
       #wh-tm-box .wh-tm-preview{display:none;position:absolute;inset:auto 0 calc(100% + 6px);padding:10px 12px;background:#101116;border:1px solid var(--wh-line);border-radius:6px;box-shadow:0 8px 24px #0008;white-space:pre-line;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
@@ -413,9 +410,9 @@
     `;
     document.head.appendChild(style);
     const stat = (label,id,value = '–') => `<span class="wh-tm-stat">${label}<b id="${id}">${value}</b></span>`;
-    const result = (kind,row,id) => `<td class="wh-tm-${row}">${stat(row === 'valid' ? 'Valid' : 'Tidak valid','wh-tm-' + id,0)}</td>` +
+    const result = (kind,row,id) => `<td>${stat(row === 'valid' ? 'Valid' : 'Invalid','wh-tm-' + id,0)}</td>` +
       (kind === 'word' ? `<td colspan="3">${stat('Ada di Kamus','wh-tm-word-' + row)}</td>` :
-        dictionaryStatuses.map(([status,icon,title]) => `<td>${stat(`<span class="wh-tm-icon wh-tm-${status}" title="${title}" aria-label="${title}" role="img">${icon}</span>`,'wh-tm-trap-' + row + '-' + status)}</td>`).join(''));
+        dictionaryStatuses.map(([status,icon,title]) => `<td>${stat(`<span class="wh-tm-icon" title="${title}" aria-label="${title}" role="img">${icon}</span>`,'wh-tm-trap-' + row + '-' + status)}</td>`).join(''));
     box.innerHTML = `
       <header><b>Sinkron Discord</b><button type="button" id="wh-tm-reset">Reset</button><button type="button" id="wh-tm-collapse" aria-label="Tutup ringkasan">×</button></header>
       <table class="wh-tm-summary">
@@ -426,8 +423,8 @@
       <div class="wh-tm-actions">
         <div class="wh-tm-marker"><button type="button" id="wh-tm-new" aria-label="Pesan terbaru" aria-describedby="wh-tm-new-preview" disabled>←</button><div class="wh-tm-preview" id="wh-tm-new-preview" role="tooltip"></div></div>
         <button type="button" id="wh-tm-send">Kirim ke Web</button>
-        <div class="wh-tm-marker"><button type="button" id="wh-tm-old" aria-label="Pesan terlama" aria-describedby="wh-tm-old-preview" disabled>→</button><div class="wh-tm-preview" id="wh-tm-old-preview" role="tooltip"></div></div>
         <button type="button" id="wh-tm-copy">Salin untuk Aplikasi</button>
+        <div class="wh-tm-marker"><button type="button" id="wh-tm-old" aria-label="Pesan terlama" aria-describedby="wh-tm-old-preview" disabled>→</button><div class="wh-tm-preview" id="wh-tm-old-preview" role="tooltip"></div></div>
       </div>
       <div id="wh-tm-toast" role="status" hidden></div>
     `;
