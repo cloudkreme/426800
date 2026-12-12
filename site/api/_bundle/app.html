@@ -149,6 +149,7 @@
           <span class="count" id="dbCount"></span>
           <button id="dbDelSel" onclick="dbDelSelected()"><span class="ms">delete</span> Hapus</button>
         </div>
+        <div id="dbOrderHead"></div>
         <div id="dbList" class="dbgridlist"></div>
       </section>
 
@@ -279,7 +280,7 @@
 <div id="kbIgnModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)kbIgnClose()">
   <div class="modal lg">
     <div class="mhead"><b class="mtitle ic"><span class="ms">visibility_off</span> Kata Diabaikan <span id="kbIgnN" style="font-weight:400;color:var(--mute);font-size:12px"></span></b><button class="sm sq" onclick="kbIgnClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div class="kb-ignored-search"><select id="kbIgnSort" class="num" aria-label="Urutan" onchange="KBI.sort=this.value;kbIgnResetPage()"><option value="new">Terbaru</option><option value="long">Terpanjang</option><option value="short">Terpendek</option><option value="az">A → Z</option><option value="za">Z → A</option></select><input type="search" id="kbIgnQ" aria-label="Cari kata" placeholder="Cari kata…" autocomplete="off" spellcheck="false" oninput="KBI.q=this.value;kbIgnResetPage()"></div>
+    <div class="kb-ignored-search"><input type="search" id="kbIgnQ" aria-label="Cari kata" placeholder="Cari kata…" autocomplete="off" spellcheck="false" oninput="KBI.q=this.value;kbIgnResetPage()"></div>
     <div class="dbaz" id="kbIgnAZ"></div>
     <div id="kbIgnList"></div>
     <div class="bulk-action-row" id="kbIgnBar">
@@ -537,7 +538,7 @@
       <button class="dbt" data-inbox="solve" onclick="inboxOpen('solve')">Solve <small></small></button>
     </div>
     <div id="inboxBody"></div>
-    <div class="bulk-action-row inbox-actions"><button type="button" id="researchCopy" onclick="researchCopyToBot()" hidden>Salin ke Bot</button></div><div id="inboxTrapActions" hidden></div>
+    <div class="bulk-action-row inbox-actions"><button type="button" id="researchCopy" onclick="researchCopyToBot()" hidden>Salin ke Bot</button><button type="button" id="researchDismiss" onclick="researchRemoveSelected()" hidden><span class="ms" aria-hidden="true">delete</span> Keluarkan dari Inbox</button></div><div id="inboxTrapActions" hidden></div>
   </div>
 </div>
 <div id="solveExploreModal" class="scrim" style="display:none;z-index:28" onclick="if(event.target===this)closeSolveExplore()">
@@ -562,7 +563,7 @@
       <div id="oodTrapFilters"></div>
       <div class="ood-trap-toolbar"><div class="status" id="oodTrapSelInfo" aria-live="polite"></div>
       </div>
-      <div class="atw"><table class="bltab ood-trap-table"><thead><tr><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th><th>Awalan</th><th>Solve</th><th class="ood-trap-trigger">Trigger</th><th class="ood-trap-ratio">Rasio</th><th class="ood-trap-status">Kamus</th><th class="ood-trap-status">Bot</th><th class="inbox-trap-extra">Grup</th><th class="inbox-trap-extra">Aksi</th></tr></thead><tbody id="oodTrapList"></tbody></table></div><button type="button" id="oodTrapMore" class="more" onclick="oodShowMoreTraps()" hidden></button>
+      <div class="atw"><table class="bltab ood-trap-table"><thead><tr id="oodTrapHead"><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th></tr></thead><tbody id="oodTrapList"></tbody></table></div><button type="button" id="oodTrapMore" class="more" onclick="oodShowMoreTraps()" hidden></button>
       <div id="oodTrapActionDock"><div class="bulk-action-row ood-trap-actions">
         <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin ke Bot</button>
         <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>
@@ -578,8 +579,8 @@
     </details>
     <details class="oodSection" id="oodResearchSection" name="match-review"><summary id="oodResearchTitle"><span class="ood-summary-label">Solve</span><span class="ms ch" aria-hidden="true">expand_more</span></summary><div class="ood-research">
       <div class="status">Awalan dengan maksimal 2 solve saat pertama kali dipindai.</div>
-      <table class="bltab ood-research-table"><thead><tr><th class="sel"></th><th scope="col">Awalan</th><th scope="col">Solve Awal</th><th scope="col">Solve Bot</th></tr></thead><tbody id="oodResearchList"></tbody></table>
-    </div><div class="bulk-action-row"><button type="button" id="oodResearchCopy" onclick="oodCopyResearchToBot()"></button><button type="button" class="bt-seen" id="oodResearchSave" onclick="oodSaveResearchToInbox()">Simpan Solve ke Inbox</button></div></details>
+      <table id="oodResearchTable" class="bltab ood-trap-table ood-research-table solve-inbox-table"></table>
+    </div><div class="bulk-action-row"><button type="button" id="oodResearchCopy" onclick="oodCopyResearchToBot()"></button><button type="button" id="oodResearchDismiss" onclick="oodResearchDismissSelected()" title="Keluarkan awalan terpilih dari Inbox"><span class="ms" aria-hidden="true">delete</span> Keluarkan dari Inbox</button><button type="button" class="bt-seen" id="oodResearchSave" onclick="oodSaveResearchToInbox()">Simpan Solve ke Inbox</button></div></details>
 </div></div>
 <div id="banModal" class="scrim" style="display:none;z-index:21" onclick="if(event.target===this)closeBan()">
   <div class="modal md" data-hdr="1">
@@ -605,7 +606,7 @@
       <label id="blInLbl" for="blIn"></label>
       <div class="bl-add-row"><div class="bl-add-field"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')blAdd()"><button type="button" onclick="blAdd()">Tambah</button></div><button type="button" class="sq" onclick="ctOpen('')" aria-label="Tempel Hasil Bot"><span class="ms">fact_check</span></button></div>
     </div>
-    <div class="blt"><label>Urutkan<select class="num" id="blSort" onchange="blSortSel(this.value)"><option value="def">Terbaru</option><option value="longest">Terpanjang</option><option value="shortest">Terpendek</option><option value="az">A–Z</option><option value="za">Z–A</option><option value="r">Rasio</option><option value="solve">Solve</option><option value="trigger">Trigger</option><option value="col" disabled hidden>Sesuai kolom</option></select></label><label>Jumlah Huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label></div>
+    <div class="blt"><label>Jumlah Huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label></div>
     <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
     <div id="blBar" class="bulk-action-row"></div>

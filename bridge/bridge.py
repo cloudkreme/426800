@@ -717,6 +717,7 @@ def select_region():
 
 area_previews = {}
 area_picker_lock = threading.Lock()
+area_preview_lock = threading.Lock()
 
 def load_area_preview(kind: str) -> dict | None:
     cached = area_previews.get(kind)
@@ -736,23 +737,26 @@ def load_area_preview(kind: str) -> dict | None:
 
 
 def save_area_preview(kind: str, preview: dict) -> None:
-    area_previews[kind] = preview
     path = DATA_DIR / f"area_preview_{kind}.json"
     tmp = path.with_suffix(".tmp")
-    try:
-        tmp.write_text(json.dumps(preview, separators=(",", ":")), encoding="utf-8")
-        os.replace(tmp, path)
-    except OSError as error:
-        print(f"[Bridge] Preview area {kind} gagal disimpan: {error}")
+    with area_preview_lock:
+        try:
+            tmp.write_text(json.dumps(preview, separators=(",", ":")), encoding="utf-8")
+            os.replace(tmp, path)
+            area_previews[kind] = preview
+        except OSError as error:
+            print(f"[Bridge] Preview area {kind} gagal disimpan: {error}")
 
 
-def screen_preview() -> dict | None:
+def screen_preview(capture=None) -> dict | None:
     """Take a small, one-time preview for the requesting client's area map."""
     try:
-        with mss.mss() as capture:
-            monitor = capture.monitors[0]
-            screen = {key: monitor[key] for key in ("left", "top", "width", "height")}
-            frame = np.asarray(capture.grab(monitor))[:, :, :3]
+        if capture is None:
+            with mss.mss() as capture:
+                return screen_preview(capture)
+        monitor = capture.monitors[0]
+        screen = {key: monitor[key] for key in ("left", "top", "width", "height")}
+        frame = np.asarray(capture.grab(monitor))[:, :, :3]
         height, width = frame.shape[:2]
         scale = min(1, 640 / width, 360 / height)
         thumb = cv2.resize(frame, (max(1, round(width * scale)), max(1, round(height * scale))),
@@ -765,6 +769,29 @@ def screen_preview() -> dict | None:
             }
     except Exception:
         return None
+    return None
+
+
+def save_scan_preview(kind, capture, selected):
+    if DESKTOP and selected:
+        preview = screen_preview(capture)
+        if preview:
+            save_area_preview(kind, {**preview, "region": dict(selected)})
+
+
+def save_scan_crop(filename, frame):
+    try:
+        ok, png = cv2.imencode(".png", frame)
+        if ok:
+            data = png.tobytes()
+            dst = DATA_DIR / filename
+            with area_preview_lock:
+                tmp = dst.with_suffix(".tmp")
+                tmp.write_bytes(data)
+                os.replace(tmp, dst)
+            return data
+    except Exception as error:
+        print(f"[Bridge] Hasil scan {filename} gagal disimpan: {error}")
     return None
 
 
@@ -1064,10 +1091,8 @@ def do_scan_ban(from_hotkey=False):
     try:
         with mss.mss() as sct:
             shot = _grab_ban(sct)
-        try:
-            cv2.imwrite(str(DATA_DIR / "last_ban.png"), shot)  # potongan area ban yang dibaca, untuk ditampilkan di popup status
-        except Exception:
-            pass
+            save_scan_preview("ban", sct, ban_region)
+        save_scan_crop("last_ban.png", shot)
         you, opp = ocr_ban(shot)
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR ban error: {e}"})
@@ -1470,18 +1495,16 @@ def do_deep(silent=False):
 _ocr_n = 0
 
 
-def _save_log_async(gray, text):
-    """Simpan last_ocr.png dan ocr_log di latar belakang sesudah hasil dikirim ke browser (tidak menambah jeda scan)."""
+def _save_log_async(data, text):
+    """Arsipkan potongan OCR yang sudah ditulis ke disk."""
     global _ocr_n
     try:
-        dst = DATA_DIR / "last_ocr.png"
-        cv2.imwrite(str(dst), gray)
         d = DATA_DIR / "ocr_log"
         d.mkdir(exist_ok=True)
         _ocr_n += 1
         idx = _ocr_n % 40
         out = d / f"{idx:02d}_{text or 'kosong'}.png"
-        out.write_bytes(dst.read_bytes())
+        out.write_bytes(data)
         for old in d.glob(f"{idx:02d}_*.png"):
             if old.name != out.name:
                 old.unlink()
@@ -1587,11 +1610,14 @@ def do_scan(from_hotkey=False):
             _last_scan["t"] = time.time()
             _last_scan["gray"] = gray
             log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
+            save_scan_preview("scan", sct, region)
+            image = save_scan_crop("last_ocr.png", gray)
+            if image:
+                threading.Thread(target=_save_log_async, args=(image, text), daemon=True).start()
             if text:
                 broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2)})
             else:
                 broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
-            threading.Thread(target=_save_log_async, args=(gray.copy(), text), daemon=True).start()
             # 3) Pengaman terakhir: bila animasi layar baru selesai ~0,14 dtk sesudah scan,
             #    kirim sebagai koreksi ("replace") supaya tidak dihitung double scan atau menghapus kata.
             #    Lewati jika tahap 1 sudah menunggu penuh dan layar memang tetap sama (mis. ensis -> ensisensis -> ensis).
@@ -1608,8 +1634,11 @@ def do_scan(from_hotkey=False):
                         _last_scan["t"] = time.time()
                         _last_scan["gray"] = g2
                         log("ok", f"Layar selesai berganti (koreksi): {text} -> {t2}")
+                        save_scan_preview("scan", sct, region)
+                        image = save_scan_crop("last_ocr.png", g2)
+                        if image:
+                            threading.Thread(target=_save_log_async, args=(image, t2), daemon=True).start()
                         broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2), "min_conf": round(mc2, 2), "agree": round(ag2, 2), "replace": text})
-                        threading.Thread(target=_save_log_async, args=(g2.copy(), t2), daemon=True).start()
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return

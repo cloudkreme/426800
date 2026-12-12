@@ -616,7 +616,8 @@ function msSubmit(toInbox = false) {
     };
     Object.assign(match, { opp, players, res: MSRES, desc, replay, first: MSFIRST, gm: MSMODE.startsWith('ranked') ? 'ranked' : MSMODE, rl: +MSMODE.slice(6) || undefined });
     if (toInbox) {
-      MATCH_INBOX.unshift({ id: match.id, match, words: OOD_UI.words, traps: OOD_UI.traps, research: OOD_UI.research });
+      if (OOD_UI.actions.size || OOD_UI.solveActions.size) oodCommit();
+      MATCH_INBOX.unshift({ id: match.id, match, words: OOD_UI.words, traps: OOD_UI.traps.filter(({t}) => !OOD_UI.actions.has(t)), research: OOD_UI.research.filter(([t]) => !OOD_UI.solveActions.has(t)) });
       queueMatchReview();
       storeInbox(); msClose(); toast('Match masuk Inbox');
       if (reset || matchInProgress()) finishMatchReset();
@@ -1377,11 +1378,6 @@ function blOrderV(arr) {
   return hit.length ? hit.concat(arr.filter(x => !vi.has(x.t))) : arr;
 }
 function blSortBy(k) { if (BLF.sort === k) BLF.dir = -BLF.dir; else { BLF.sort = k; BLF.dir = k === 'az' ? 1 : -1; } renderBl(); }
-function blSortSel(v) {
-  if (['solve','trigger','r'].includes(v)) { BLF.sort = v; BLF.dir = v === 'solve' ? 1 : -1; }
-  else if (v === 'def') BLF.sort = 'def'; else if (v === 'longest') { BLF.sort = 'len'; BLF.dir = -1; } else if (v === 'shortest') { BLF.sort = 'len'; BLF.dir = 1; } else if (v === 'az') { BLF.sort = 'az'; BLF.dir = 1; } else if (v === 'za') { BLF.sort = 'az'; BLF.dir = -1; }
-  renderBl();
-}
 const blth = (k, t, cls, tip) => `<th class="${cls}"><button${tip ? ` data-tip="${tip}"` : ''} class="bth${BLF.sort === k ? ' on' : ''}" onclick="blSortBy('${k}')">${t}${BLF.sort === k ? `<span class="ms">${BLF.dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
 function blTab(t) { BLT = t; BLCAP = 150; BLOPEN = ''; BLSEL.clear(); renderBl(); }
 function tailF(t, L, own, c, O, SM) {      // apakah t (panjang L) akan jadi trap bagi pemain berikutnya; own = kata yang dijawab juga berawalan t (satu solve ikut terpakai)
@@ -2615,7 +2611,7 @@ function showMenu(ev, items, o = {}) {
   const m = $('ctx'), key = o.key || ev.currentTarget;
   if (SM_KEY === key && m.style.display !== 'none') { hideMenu(); return false; }      // klik pemicu yang sama lagi: tutup
   SM_KEY = key;
-  m.innerHTML = items.map(it => it === '-' ? '<div class="sep"></div>' : it.html ? it.html : `<button${it.cls ? ` class="${it.cls}"` : ''}${it.tip ? ` data-tip="${it.tip.replace(/"/g, '&quot;')}"` : ''}${it.oc ? ` style="--oc:${it.oc}"` : ''} onclick="hideMenu();${it.fn}">${it.t}</button>`).join('');
+  m.innerHTML = items.map(it => it === '-' ? '<div class="sep"></div>' : it.html ? it.html : `<button${it.disabled ? ' disabled' : ''}${it.cls ? ` class="${it.cls}"` : ''}${it.tip ? ` data-tip="${it.tip.replace(/"/g, '&quot;')}"` : ''}${it.oc ? ` style="--oc:${it.oc}"` : ''} onclick="hideMenu();${it.fn}">${it.t}</button>`).join('');
   const r = ev.currentTarget.getBoundingClientRect();
   m.classList.toggle('compact', !!o.compact);
   m.classList.toggle('divided', o.divided ?? !m.querySelector('.ctx-indent,.ctx-heading,.sep,.swatches'));
@@ -3139,7 +3135,7 @@ function blPredictionCell(t, baseline) {
 }
 let BLCAP = 150;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
 function renderBl() {
-  const q = blFilterQuery(), f = blFilt(q); $('blSort').value = BLF.sort === 'def' ? 'def' : BLF.sort === 'len' ? (BLF.dir < 0 ? 'longest' : 'shortest') : BLF.sort === 'az' ? (BLF.dir > 0 ? 'az' : 'za') : ['solve','trigger','r'].includes(BLF.sort) ? BLF.sort : 'col'; $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
+  const q = blFilterQuery(), f = blFilt(q); $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
   const a = BLF.sort === 'def' ? [...BL].filter(f).reverse() : blOrder([...BL].filter(f).sort((x, y) => x.length - y.length || x.localeCompare(y)));
   const cand = autoTraps(), have = new Set(cand.map(x => x.t));
   const man = [...VALIDM].filter(t => !have.has(t) && !BL.has(t)).map(t => { const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), e = endCount(t); return { t, e, tot, rem, r: rem <= 0 ? Infinity : e / rem, n: CONF[t] || 0 }; });
@@ -3419,7 +3415,10 @@ function chatbotTab(platform) {
     $('chatbot' + name + 'Panel').hidden = !active;
   }
   const showingQueue = platform === 'Queue';
-  if (showingQueue) window.WH_CLOUD?.refreshConnectorQueue?.();
+  if (showingQueue) {
+    if (window.WH_CLOUD?.refreshConnectorQueue) window.WH_CLOUD.refreshConnectorQueue();
+    else $('connectorQueueList').textContent = 'Antrean tersedia setelah masuk ke konektor.';
+  }
 }
 function chatbotTabKey(event) {
   if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
@@ -4879,7 +4878,7 @@ function oodMatchTraps() {
 }
 function trapPending() { return oodMatchTraps(); }
 const SOLVE_INVENTORY = lsGet('wh_solve_inventory_v1', {}) || {};
-const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', sort: 'recent', copy: 0 };
+const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', sort: {key:'date',dir:-1}, copy: 0 };
 function solveCounts(t) {
   const local = localStartCount(t), bot = botCount(t, 'sol');
   return { local, bot, same: bot !== undefined && bot === local, different: bot !== undefined && bot !== local };
@@ -4914,29 +4913,98 @@ function matchResearch() {
   }
   return [...found].filter(([t, count]) => count <= 2 && !solveCounts(t).same);
 }
+function sortableInboxHead(label, key, sort, handler, cls = '') {
+  const active = sort.key === key;
+  return `<th scope="col" class="${cls}"${active ? ` aria-sort="${sort.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="inbox-sort-head" onclick="${handler}('${key}')">${label}${active ? `<span class="ms" aria-hidden="true">${sort.dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
+}
+function setInboxSort(state, key, descending = ['ratio','trigger','date']) {
+  state.dir = state.key === key ? -state.dir : descending.includes(key) ? -1 : 1;
+  state.key = key;
+}
+function inboxSortRows(rows, sort) {
+  return rows.sort((a,b) => {
+    const x = a[sort.key], y = b[sort.key];
+    const result = x === y ? 0 : x == null ? 1 : y == null ? -1 : x < y ? -sort.dir : sort.dir;
+    return result || a.t.localeCompare(b.t);
+  });
+}
+function inboxRatio(ec, total) { return total ? ec / total : ec ? Infinity : 0; }
+function inboxRatioCell(ec, total) {
+  return `<td class="ood-trap-ratio"><span class="ood-ratio-value"><span>${fmtR(inboxRatio(ec,total))}</span>${strength(ec,total,total)}</span></td>`;
+}
+function inboxGroup(t, groups) {
+  const index = groups.findIndex(group => group.suffixes.includes(t));
+  return index < 0 ? '' : '#' + (index + 1) + (groups[index].name ? ' ' + groups[index].name : '');
+}
+function inboxRowMenu(event, scope, t) {
+  const status = oodTrapStatus({t}, 'dictionary');
+  const choices = [
+    ['valid','check','Valid',status === 'Valid'],
+    ['bl','block','Blacklist',status === 'Blacklist'],
+    ['dismiss','delete','Keluarkan dari Inbox',false]
+  ];
+  showMenu(event, choices.map(([action, icon, label, disabled]) => ({
+    t:`<span class="ms" aria-hidden="true">${icon}</span> ${label}`, disabled,
+    fn:`applyInboxRowAction('${scope}','${action}','${t}')`
+  })), {flip:true});
+  if ($('ctx').style.display !== 'none') $('ctx').querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+}
+function inboxRowActionCell(scope, t) {
+  return `<td class="inbox-row-action"><button type="button" aria-label="Aksi ${t}" aria-haspopup="true" onclick="inboxRowMenu(event,'${scope}','${t}')"><span class="ms" aria-hidden="true">more_horiz</span></button></td>`;
+}
+function applyInboxRowAction(scope, action, t) {
+  if (action === 'valid' && VALIDM.has(t) || action === 'bl' && BL.has(t)) return;
+  if (scope === 'trap') {
+    if (OOD_UI.inbox) inboxTrapRowAction(action,t);
+    else oodTrapAct(action,[t]);
+    return;
+  }
+  if (scope === 'reviewSolve') {
+    OOD_UI.solveActions.set(t,action);
+    OOD_UI.researchSelected.delete(t);
+    OOD_UI.researchCopy = 0;
+    oodRender();
+    return;
+  }
+  if (action !== 'dismiss') {
+    applyTrapValidity(t,action);
+    persistTrapValidity();
+  }
+  researchRemoveMany([t]);
+}
+function solveRows(entries, sort, review = false) {
+  const groups = activePreset(GM)?.groups || [];
+  return inboxSortRows(entries.map(([t,item]) => {
+    const {local,bot,different} = solveCounts(t), total = review ? item.initial : local, trigger = endCount(t);
+    return {t,local:total,bot,different,trigger,ratio:inboxRatio(trigger,total),group:inboxGroup(t,groups),date:item.ts};
+  }).filter(row => review || ((!SOLVE_INBOX_UI.count || row.local === Number(SOLVE_INBOX_UI.count)) &&
+    (!SOLVE_INBOX_UI.bot || (SOLVE_INBOX_UI.bot === 'unknown' ? row.bot === undefined : row.different)))),sort);
+}
 function researchRows() {
-  return Object.entries(SOLVE_INVENTORY)
-    .filter(([t]) => /^[a-z]{1,7}$/.test(t))
-    .map(([t, item]) => ({ t, ...item, ...solveCounts(t) }))
-    .filter(row => (!SOLVE_INBOX_UI.count || row.local === Number(SOLVE_INBOX_UI.count)) &&
-      (!SOLVE_INBOX_UI.bot || (SOLVE_INBOX_UI.bot === 'unknown' ? row.bot === undefined : row.different)))
-    .sort((a, b) => (SOLVE_INBOX_UI.sort === 'local' ? a.local - b.local : SOLVE_INBOX_UI.sort === 'bot' ? (a.bot ?? Infinity) - (b.bot ?? Infinity) : SOLVE_INBOX_UI.sort === 'prefix' ? a.t.localeCompare(b.t) : Number(a.bot !== undefined) - Number(b.bot !== undefined) || b.ts - a.ts) || a.t.localeCompare(b.t));
+  return solveRows(Object.entries(SOLVE_INVENTORY).filter(([t]) => /^[a-z]{1,7}$/.test(t)),SOLVE_INBOX_UI.sort);
+}
+function solveTableContent(rows, review = false) {
+  const scope = review ? 'reviewSolve' : 'solve';
+  const sort = review ? OOD_UI.researchSort : SOLVE_INBOX_UI.sort;
+  const selected = review ? OOD_UI.researchSelected : SOLVE_INBOX_UI.selected;
+  const header = (label,key,cls) => sortableInboxHead(label,key,sort,review ? 'oodResearchSort' : 'researchSort',cls);
+  const selectAll = review ? '<input type="checkbox" id="oodResearchAll" onchange="oodResearchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat">' : '<input type="checkbox" id="researchAll" onchange="researchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat">';
+  const head = `<thead><tr><th class="sel">${selectAll}</th>${header('Awalan','t')}${header(review ? 'Solve Awal' : 'Kamus','local')}${header(review ? 'Solve Bot' : 'Bot','bot')}${header('Trigger','trigger')}${header('Rasio','ratio','ood-trap-ratio')}${header('Grup','group','inbox-group-col')}<th class="inbox-row-action">Aksi</th></tr></thead>`;
+  const body = rows.map(({t,local,bot,different,trigger,group}) => `<tr>
+    <td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${selected.has(t) ? 'checked' : ''} onchange="${review ? 'oodResearchToggle' : 'researchToggle'}('${t}',this.checked)"></td>
+    <td><button type="button" class="oodtn" onclick="researchFind('${t}')" aria-label="Eksplor kata berawalan ${t}">${t}</button></td><td>${local}</td>
+    <td>${bot ?? '–'}${different ? ' <span class="ms solve-mismatch" title="Jumlah solve berbeda" aria-label="Jumlah solve berbeda">flag</span>' : ''}</td>
+    <td>${trigger}</td>${inboxRatioCell(trigger,local)}<td class="inbox-group-col" title="${esc(group)}">${esc(group || '–')}</td>${inboxRowActionCell(scope,t)}</tr>`).join('');
+  return head + '<tbody id="' + (review ? 'oodResearchList' : 'researchRows') + '">' + (body || '<tr><td colspan="8" class="ood-trap-empty">Tidak ada awalan yang cocok.</td></tr>') + '</tbody>';
 }
 function researchRender() {
   $('inboxModal').querySelector('[data-inbox="solve"] small').textContent = Object.keys(SOLVE_INVENTORY).length || '';
   const rows = researchRows();
-  $('researchList').innerHTML = rows.length ? `<table class="bltab inbox-table solve-inbox-table"><thead><tr>
-    <th class="sel"><input type="checkbox" id="researchAll" oninput="researchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat"></th>
-    <th>Awalan</th><th>Kamus</th><th>Bot</th><th class="inbox-actions-heading">Aksi</th>
-    </tr></thead><tbody>${rows.map(({t, local, bot, different}) => `<tr>
-    <td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${SOLVE_INBOX_UI.selected.has(t) ? 'checked' : ''} onchange="researchToggle('${t}',this.checked)"></td>
-    <td><button type="button" class="oodtn" onclick="researchFind('${t}')" aria-label="Eksplor kata berawalan ${t}">${t}</button></td><td>${local}</td>
-    <td>${bot ?? '–'}${different ? ' <span class="ms solve-mismatch" title="Jumlah solve berbeda" aria-label="Jumlah solve berbeda">flag</span>' : ''}</td>
-
-    <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${t} dari Inbox" data-tip="Keluarkan dari Inbox" onclick="researchRemove('${t}')"><span class="ms">close</span></button></td>
-    </tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada awalan yang cocok.');
+  $('researchList').innerHTML = rows.length ? `<table class="bltab inbox-table ood-trap-table solve-inbox-table">${solveTableContent(rows)}</table>` : inboxEmpty('Belum ada awalan yang cocok.');
   researchUpdateActions(rows);
 }
+function researchSort(key) { setInboxSort(SOLVE_INBOX_UI.sort,key); SOLVE_INBOX_UI.copy = 0; researchRender(); }
+function oodResearchSort(key) { setInboxSort(OOD_UI.researchSort,key); OOD_UI.researchCopy = 0; oodRender(); }
 function researchUpdateActions(rows = researchRows()) {
   const selected = rows.filter(({t}) => SOLVE_INBOX_UI.selected.has(t)).map(({t}) => t);
   const all = $('researchAll');
@@ -4944,6 +5012,7 @@ function researchUpdateActions(rows = researchRows()) {
     all.checked = rows.length > 0 && selected.length === rows.length;
     all.indeterminate = selected.length > 0 && selected.length !== rows.length;
   }
+  $('researchDismiss').hidden = !selected.length;
   $('researchCopy').hidden = !selected.length;
   $('researchCopy').disabled = !selected.length;
   setBotCopyLabel($('researchCopy'), solveCopyLabel(selected, SOLVE_INBOX_UI.copy));
@@ -4965,7 +5034,6 @@ function researchToggleAll(checked) {
 function researchFilter() {
   SOLVE_INBOX_UI.count = $('researchCount').value;
   SOLVE_INBOX_UI.bot = $('researchBot').value;
-  SOLVE_INBOX_UI.sort = $('researchSort').value;
   SOLVE_INBOX_UI.copy = 0;
   researchRender();
 }
@@ -4974,7 +5042,13 @@ async function researchCopyToBot() {
   SOLVE_INBOX_UI.copy++;
   if ($('researchList')) researchUpdateActions();
 }
-function researchRemove(t) { delete SOLVE_INVENTORY[t]; SOLVE_INBOX_UI.selected.delete(t); SOLVE_INBOX_UI.copy = 0; lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY); researchRender(); }
+function researchRemoveMany(list, redraw = true) {
+  for (const t of list) { delete SOLVE_INVENTORY[t]; SOLVE_INBOX_UI.selected.delete(t); }
+  SOLVE_INBOX_UI.copy = 0;
+  lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY);
+  if (redraw) researchRender();
+}
+function researchRemoveSelected() { researchRemoveMany(researchUpdateActions()); }
 let solveExplorePrefix = '';
 function researchFind(t) {
   if (!/^[a-z]{1,7}$/.test(t)) return;
@@ -5290,24 +5364,23 @@ function inboxOpen(tab = 'words') {
   if ($('oodTrapActionDock').parentElement === $('inboxTrapActions')) $('oodTrapPane').append($('oodTrapActionDock'));
   if (review.parentElement === body) $('oodReviewHome').append(review);
   inboxTab = tab;
-  $('inboxModal').classList.toggle('inbox-traps', tab === 'traps');
+  $('inboxModal').classList.toggle('inbox-traps', tab === 'traps' || tab === 'solve');
   const queue = readInbox(), counts = { words: Object.keys(queue.words).length, match: MATCH_INBOX.length, traps: Object.keys(queue.traps).length, solve: Object.keys(SOLVE_INVENTORY).length };
   $('inboxModal').querySelectorAll('[data-inbox]').forEach(button => {
     button.classList.toggle('active', button.dataset.inbox === tab);
     button.querySelector('small').textContent = counts[button.dataset.inbox] || '';
   });
   $('inboxTrapActions').hidden = true;
-  $('researchCopy').hidden = tab !== 'solve';
+  $('researchDismiss').hidden = true;
+  $('researchCopy').hidden = true;
   body.replaceChildren();
   if (tab === 'match') msInboxRender(body);
   if (tab === 'solve') {
     body.innerHTML = inboxFilterMarkup('solve', `
       <label class="ood-length">Jumlah Solve di Kamus <select class="num" id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
-      <label class="ood-length">Status Bot <select class="num" id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
-      <label>Urutan<select class="num" id="researchSort" onchange="researchFilter()"><option value="recent">Terbaru</option><option value="prefix">Awalan A–Z</option><option value="local">Solve Kamus</option><option value="bot">Solve Bot</option></select></label>`) + '<div id="researchList"></div>';
+      <label class="ood-length">Status Bot <select class="num" id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>`) + '<div id="researchList"></div>';
     $('researchCount').value = SOLVE_INBOX_UI.count;
     $('researchBot').value = SOLVE_INBOX_UI.bot;
-    $('researchSort').value = SOLVE_INBOX_UI.sort;
     researchRender();
   }
   if (tab === 'words') {
@@ -5368,11 +5441,12 @@ function inboxSave() {
   inboxOpen('traps');
 }
 let OOD_UI;
+const trapInboxSort = {key:'ratio',dir:-1};
 function oodPrepare(words = [], traps = [], research = [], inbox = false) {
   const cur = activePreset(GM);
   OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0, tcp: 0, researchCopy: 0,
     traps: traps.slice(), tsel: new Set(), pre: cur?.id || PRE[GM].active, grp: '',
-    filters: { lengths: new Set() }, trapLimit: inbox ? INBOX_TRAP_PAGE_SIZE : Infinity, sort: 'ratio', actions: new Map(), addWords: new Set(), research, inbox, researchSelected: new Set(research.filter(([t]) => !solveCounts(t).same).map(([t]) => t)), mode: GM };
+    filters: { lengths: new Set() }, trapLimit: inbox ? INBOX_TRAP_PAGE_SIZE : Infinity, sort: inbox ? trapInboxSort : {key:'ratio',dir:-1}, actions: new Map(), solveActions: new Map(), researchSort: {key:'t',dir:1}, queuedTraps: readInbox().traps, queuedSolves: Object.fromEntries(research.map(([t])=>[t,SOLVE_INVENTORY[t]?.ts])), addWords: new Set(), research, inbox, researchSelected: new Set(research.filter(([t]) => !solveCounts(t).same).map(([t]) => t)), mode: GM };
   $('oodWordSection').open = !!words.length;
   $('oodTrapSection').open = !words.length && !!traps.length;
   $('oodResearchSection').open = !words.length && !traps.length && !!research.length;
@@ -5439,7 +5513,7 @@ function trapFilterMarkup(prefix) {
   const lengths = Array.from({ length: 7 }, (_, i) => `<option>${i + 1}</option>`).join('');
   const range = ([key, label]) => `<label>${label}<span class="rng"><span class="rf"><b>Min</b><input type="number" min="0" step="any" aria-label="Minimum ${label}" oninput="${prefix}FilterValue('${key}Min',this.value)"></span><i aria-hidden="true"></i><span class="rf"><b>Maks</b><input type="number" min="0" step="any" aria-label="Maksimum ${label}" oninput="${prefix}FilterValue('${key}Max',this.value)"></span></span></label>`;
   const status = (key, label) => `<label>${label}<select class="num" aria-label="${label}" onchange="oodFilterStatus('${key}',this.value)"><option value="">Semua</option>${oodStatusOrder[key].map(value => `<option>${value}</option>`).join('')}</select></label>`;
-  return inboxFilterMarkup(prefix, `<label>Jumlah Huruf<select class="num" onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label>${trapFields.map(range).join('')}${status('dictionary', 'Status di Kamus')}${status('bot', 'Status di Bot')}<label>Urutan<select class="num" id="oodTrapSort" onchange="oodSort(this.value)"><option value="ratio">Rasio</option><option value="solve">Solve</option><option value="trigger">Trigger</option><option value="dictionary">Status di Kamus</option><option value="bot">Status di Bot</option></select></label>`);
+  return inboxFilterMarkup(prefix, `<label>Jumlah Huruf<select class="num" onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label>${trapFields.map(range).join('')}${status('dictionary', 'Status di Kamus')}${status('bot', 'Status di Bot')}`);
 
 }
 function trapMatchesFilters(item, filters) {
@@ -5452,24 +5526,17 @@ function trapMatchesFilters(item, filters) {
     (filters[key + 'Max'] == null || values[key] <= filters[key + 'Max']));
 }
 function oodShownTraps() {
-  const metric = OOD_UI.sort;
-  return OOD_UI.traps.filter(item => !OOD_UI.actions.has(item.t) && trapMatchesFilters(item, OOD_UI.filters))
-    .sort((a, b) => {
-      const statuses = oodStatusOrder[metric];
-      if (statuses) {
-        const order = statuses.indexOf(oodTrapStatus(a, metric)) - statuses.indexOf(oodTrapStatus(b, metric));
-        if (order) return order;
-      }
-      if (metric === 'solve') return a.tot - b.tot || a.t.localeCompare(b.t);
-      if (metric === 'trigger') return b.ec - a.ec || a.t.localeCompare(b.t);
-      return b.ec / Math.max(b.tot, .5) - a.ec / Math.max(a.tot, .5) || a.t.localeCompare(b.t);
-    });
+  const groups = oodPresetObj()?.groups || [];
+  const sort = OOD_UI.sort;
+  return inboxSortRows(OOD_UI.traps.filter(item => !OOD_UI.actions.has(item.t) && trapMatchesFilters(item, OOD_UI.filters))
+    .map(item => ({...item,ratio:inboxRatio(item.ec,item.tot),group:sort.key === 'group' ? inboxGroup(item.t,groups) : '',
+      ...(oodStatusOrder[sort.key] ? {[sort.key]:oodStatusOrder[sort.key].indexOf(oodTrapStatus(item,sort.key))} : {})})),sort);
 }
 function oodRefreshTrapPage() {
   if (OOD_UI.inbox) OOD_UI.trapLimit = INBOX_TRAP_PAGE_SIZE;
   OOD_UI.tcp = 0; oodRender();
 }
-function oodSort(metric) { OOD_UI.sort = metric; oodRefreshTrapPage(); }
+function oodSort(metric) { setInboxSort(OOD_UI.sort,metric,['ratio','ec']); oodRefreshTrapPage(); }
 function oodFilterStatus(source, value) { OOD_UI.filters[source] = value; oodRefreshTrapPage(); }
 function oodFilterLength(len) { OOD_UI.filters.lengths = new Set(len ? [Number(len)] : []); oodRefreshTrapPage(); }
 function oodFilterValue(key, value) { OOD_UI.filters[key] = value === '' ? null : Number(value); oodRefreshTrapPage(); }
@@ -5481,6 +5548,7 @@ function oodTrapToggleAll() {
 function oodTrapAct(act, list, group = OOD_UI.grp) {
   if (act === 'preset' && !group) { toast('Pilih grup dulu'); return; }
   for (const t of list) {
+    if ((act === 'valid' && VALIDM.has(t)) || (act === 'bl' && BL.has(t))) continue;
     OOD_UI.actions.set(t, { act, pre: OOD_UI.pre, group });
     OOD_UI.tsel.delete(t);
   }
@@ -5495,9 +5563,17 @@ function inboxTrapRowAction(act, t, group) {
   oodTrapAct(act, [t], group);
   inboxSave();
 }
+function applyTrapValidity(t,action) {
+  if (action === 'bl') { BL.add(t); VALIDM.delete(t); }
+  else { BL.delete(t); VALIDM.add(t); CONF[t] = Math.max(CONF[t] || 0, 1); }
+  delete BL_HIT[t];
+}
+function persistTrapValidity() { blHitSave(); validSave(); blSave(); confSave(); changed(); }
 function oodCommit() {
-  const mode = OOD_UI.mode, pre = PRE[mode], created = new Map(), applied = new Set();
+  const mode = OOD_UI.mode, pre = PRE[mode], created = new Map(), applied = new Set(), dequeued = new Set();
+  const queue = OOD_UI.inbox ? null : readInbox();
   for (const [t, { act, pre: id, group }] of OOD_UI.actions) {
+    if (act === 'dismiss') { dequeued.add(t); continue; }
     if (act === 'preset') {
       const p = pre.list.find(item => item.id === id);
       if (!p || t.length > MAXABS[mode]) continue;
@@ -5510,13 +5586,24 @@ function oodCommit() {
       p.groups.forEach(g => { g.suffixes = g.suffixes.filter(item => item !== t); });
       destination.suffixes.push(t);
     }
-    if (act === 'bl') { BL.add(t); VALIDM.delete(t); }
-    else { BL.delete(t); VALIDM.add(t); CONF[t] = Math.max(CONF[t] || 0, 1); }
-    delete BL_HIT[t];
+    applyTrapValidity(t,act);
     applied.add(t);
+    dequeued.add(t);
+  }
+  for (const [t,action] of OOD_UI.solveActions) {
+    if (action !== 'dismiss') { applyTrapValidity(t,action); applied.add(t); }
+  }
+  if (queue) {
+    let dirty = false;
+    for (const t of dequeued) {
+      if (queue.traps[t] && queue.traps[t].ts === OOD_UI.queuedTraps[t]?.ts) { delete queue.traps[t]; dirty = true; }
+    }
+    if (dirty) lsSet(DISCORD_INBOX_KEY,queue);
+    const removed = [...OOD_UI.solveActions.keys()].filter(t => SOLVE_INVENTORY[t] && SOLVE_INVENTORY[t].ts === OOD_UI.queuedSolves[t]);
+    if (removed.length) researchRemoveMany(removed,false);
   }
   if (applied.size) {
-    blHitSave(); validSave(); blSave(); confSave(); changed();
+    persistTrapValidity();
     const group = mode === GM ? created.get(PRE[GM].active) : null;
     if (group) scrollToTrapGroup(GROUPS.indexOf(group));
   }
@@ -5529,12 +5616,10 @@ function oodRender() {
   const ws = OOD_UI.words.filter(w => !OOD_UI.addWords.has(w)), ts = oodShownTraps();
   $('oodWordSection').hidden = !OOD_UI.words.length;
   $('oodTrapSection').hidden = !OOD_UI.traps.length;
-  $('oodResearchSection').hidden = !OOD_UI.research.length;
-  $('oodResearchTitle').querySelector('.ood-summary-label').textContent = 'Solve (' + OOD_UI.research.length + ')';
-  $('oodResearchList').innerHTML = OOD_UI.research.map(([t, count]) => {
-    const bot = solveCounts(t).bot;
-    return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${esc(t)}" ${OOD_UI.researchSelected.has(t) ? 'checked' : ''} onchange="oodResearchToggle('${esc(t)}',this.checked)"></td><td>${esc(t)}</td><td>${count}</td><td>${bot ?? '–'}</td></tr>`;
-  }).join('');
+  const reviewSolves = OOD_UI.research.filter(([t]) => !OOD_UI.solveActions.has(t)).map(([t,initial]) => [t,{initial}]);
+  $('oodResearchTable').innerHTML = solveTableContent(solveRows(reviewSolves,OOD_UI.researchSort,true),true);
+  $('oodResearchSection').hidden = !reviewSolves.length;
+  $('oodResearchTitle').querySelector('.ood-summary-label').textContent = 'Solve (' + reviewSolves.length + ')';
   oodResearchActions();
   $('oodWordTitle').querySelector('.ood-summary-label').textContent = 'Kata Baru (' + ws.length + ')';
   $('oodTrapTitle').querySelector('.ood-summary-label').textContent = 'Trap Baru (' + ts.length + ')';
@@ -5580,20 +5665,23 @@ function oodRender() {
     add.textContent = OOD_UI.inbox ? 'Tambah ke Grup' : addLabel;
     add.title = addLabel;
     if ($('oodTrapActionDock').parentElement === $('inboxTrapActions')) $('inboxTrapActions').hidden = !n;
-    $('oodTrapValBtn').disabled = !n;
-    $('oodTrapBlBtn').disabled = !n;
+    $('oodTrapValBtn').disabled = !ts.some(({t}) => OOD_UI.tsel.has(t) && !VALIDM.has(t));
+    $('oodTrapBlBtn').disabled = !ts.some(({t}) => OOD_UI.tsel.has(t) && !BL.has(t));
     $('oodTrapDismiss').disabled = !n;
     const copy = $('oodTrapCopyBtn'), pages = Math.ceil((n || ts.length) / OOD_TRAP_BATCH);
     copy.disabled = !ts.length;
     setBotCopyLabel(copy, kbCopyPageLabel(pages ? OOD_UI.tcp % pages : 0, pages));
-    $('oodTrapSort').value = OOD_UI.sort;
-    const rowActions = [['valid', 'check', 'Tandai Valid'], ['bl', 'block', 'Masukkan ke Blacklist'], ['dismiss', 'delete', 'Keluarkan dari Inbox']];
+    const heading = (label,key,cls) => sortableInboxHead(label,key,OOD_UI.sort,'oodSort',cls);
+    const headers = [['Awalan','t'],['Solve','tot'],['Trigger','ec','ood-trap-trigger'],['Rasio','ratio','ood-trap-ratio'],['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-trap-extra inbox-group-col']];
+    const head = $('oodTrapHead');
+    while (head.children.length > 1) head.lastElementChild.remove();
+    head.insertAdjacentHTML('beforeend', headers.map(([label,key,cls]) => heading(label,key,cls)).join('') + '<th class="inbox-row-action">Aksi</th>');
     const groupsByTrap = new Map();
     if (OOD_UI.inbox) p.groups.forEach((group, index) => {
-      group.suffixes.forEach(t => { if (!groupsByTrap.has(t)) groupsByTrap.set(t, index); });
+      group.suffixes.forEach(t => { if (!groupsByTrap.has(t)) groupsByTrap.set(t,index); });
     });
-    const page = ts.slice(0, OOD_UI.trapLimit);
-    const more = $('oodTrapMore'), remaining = ts.length - page.length;
+    const page = ts.slice(0, OOD_UI.trapLimit), remaining = ts.length - page.length;
+    const more = $('oodTrapMore');
     more.hidden = !remaining;
     more.textContent = remaining ? '+' + remaining.toLocaleString('id-ID') + ' tampilkan' : '';
     $('oodTrapTogBtn').setAttribute('aria-label', OOD_UI.inbox ? 'Pilih semua trap yang cocok' : 'Pilih semua trap yang terlihat');
@@ -5605,11 +5693,10 @@ function oodRender() {
       const number = group ? '#' + (groupIndex + 1) : '–';
       const choices = group ? groupOptions.replace('value="' + groupIndex + '"', 'value="' + groupIndex + '" selected') : groupOptions;
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
-        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td><td class="ood-trap-ratio"><span class="ood-ratio-value"><span>${tot ? (ec / tot).toFixed(1) : '∞'}</span>${strength(ec, tot, tot)}</span></td>
+        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${tot}</td><td class="ood-trap-trigger">${ec}</td>${inboxRatioCell(ec,tot)}
         ${oodTrapStatusCell(status, entryDateLabel('trap', t))}${oodTrapStatusCell(bot)}
-        ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group" style="--gc:${color};--chev:${chevOf(color)}"><select class="num" aria-label="Tambah ${t} ke Grup" title="${group ? esc('#' + (groupIndex + 1) + ' ' + groupName(group, groupIndex)) : 'Pilih Grup'}" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Pilih Grup</option>${choices}</select></td>
-        <td class="inbox-trap-extra inbox-trap-row-actions"><div>${rowActions.map(([act, icon, label]) => `<button type="button" class="${act}" data-tip="${label}" aria-label="${label}: ${t}" onclick="inboxTrapRowAction('${act}','${t}')"><span class="ms" aria-hidden="true">${icon}</span></button>`).join('')}</div></td>` : ''}</tr>`;
-    }).join('') || `<tr><td colspan="${OOD_UI.inbox ? 9 : 7}" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
+        ${OOD_UI.inbox ? `<td class="inbox-trap-extra inbox-trap-group inbox-group-col" style="--gc:${color};--chev:${chevOf(color)}"><select class="num" aria-label="Tambah ${t} ke Grup" title="${group ? esc('#' + (groupIndex + 1) + ' ' + groupName(group, groupIndex)) : 'Pilih Grup'}" onchange="inboxTrapRowAction('preset','${t}',this.value)" ${t.length > MAXABS[OOD_UI.mode] ? 'disabled' : ''}><option value="">Pilih Grup</option>${choices}</select></td>` : ''}${inboxRowActionCell('trap',t)}</tr>`;
+    }).join('') || `<tr><td colspan="${OOD_UI.inbox ? 9 : 8}" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
   }
 }
 function oodResearchToggle(t, checked) {
@@ -5617,8 +5704,30 @@ function oodResearchToggle(t, checked) {
   OOD_UI.researchCopy = 0;
   oodResearchActions();
 }
+function oodResearchToggleAll(checked) {
+  for (const [t] of OOD_UI.research) {
+    if (!OOD_UI.solveActions.has(t)) {
+      if (checked) OOD_UI.researchSelected.add(t); else OOD_UI.researchSelected.delete(t);
+    }
+  }
+  OOD_UI.researchCopy = 0;
+  oodRender();
+  $('oodResearchAll').focus({preventScroll:true});
+}
+function oodResearchDismissSelected() {
+  for (const t of OOD_UI.researchSelected) OOD_UI.solveActions.set(t,'dismiss');
+  OOD_UI.researchSelected.clear();
+  OOD_UI.researchCopy = 0;
+  oodRender();
+}
 function oodResearchActions() {
-  const prefixes = OOD_UI.research.filter(([t]) => OOD_UI.researchSelected.has(t) && !solveCounts(t).same).map(([t]) => t);
+  const remaining = OOD_UI.research.filter(([t]) => !OOD_UI.solveActions.has(t));
+  const picked = remaining.filter(([t]) => OOD_UI.researchSelected.has(t)).length;
+  const all = $('oodResearchAll');
+  all.checked = remaining.length > 0 && picked === remaining.length;
+  all.indeterminate = picked > 0 && picked < remaining.length;
+  $('oodResearchDismiss').disabled = picked === 0;
+  const prefixes = OOD_UI.research.filter(([t]) => OOD_UI.researchSelected.has(t) && !OOD_UI.solveActions.has(t) && !solveCounts(t).same).map(([t]) => t);
   const copy = $('oodResearchCopy');
   copy.disabled = !prefixes.length;
   const save = $('oodResearchSave');
@@ -5638,7 +5747,7 @@ function oodStoreResearch(all = false) {
   let added = 0;
   const ts = Date.now();
   for (const [t, initial] of OOD_UI.research) {
-    if (Object.hasOwn(SOLVE_INVENTORY, t) || (!all && (!OOD_UI.researchSelected.has(t) || solveCounts(t).same))) continue;
+    if (OOD_UI.solveActions.has(t) || Object.hasOwn(SOLVE_INVENTORY, t) || (!all && (!OOD_UI.researchSelected.has(t) || solveCounts(t).same))) continue;
     SOLVE_INVENTORY[t] = { initial, ts };
     added++;
   }
@@ -5782,7 +5891,7 @@ function kbIgnOpen() { KBI.q = ''; KBI.limit = KB_IGN_PAGE; KBI.sel = new Set();
 function kbIgnClose() { $('kbIgnModal').style.display = 'none'; }
 const KB_IGN_PAGE = 120;
 const KBI = { q: '', fa: new Set(), fz: new Set(), open: !!lsGet('wh_kbignaz', false), limit: KB_IGN_PAGE, sel: new Set(), copy: 0, sort: 'az' };
-function kbIgnRender() { const so = $('kbIgnSort'); if (so) so.value = KBI.sort; kbIgnAz(); kbIgnList(); }
+function kbIgnRender() { kbIgnAz(); kbIgnList(); }
 function kbIgnAz() {                              // filter huruf awalan/akhiran, desain sama dengan Database kata
   const all = [...KBIGN], L = 'abcdefghijklmnopqrstuvwxyz'.split(''), A = {}, Z = {};
   all.forEach(w => { A[w[0]] = (A[w[0]] || 0) + 1; Z[w[w.length - 1]] = (Z[w[w.length - 1]] || 0) + 1; });
@@ -5794,10 +5903,11 @@ function kbIgnAz() {                              // filter huruf awalan/akhiran
 function kbIgnRows() {
   const all = [...KBIGN], q = KBI.q.trim().toLowerCase(), so = KBI.sort;
   const rows = all.filter(w => (!q || w.includes(q)) && (!KBI.fa.size || KBI.fa.has(w[0])) && (!KBI.fz.size || KBI.fz.has(w[w.length - 1])));
-  if (so === 'new') rows.reverse(); else if (so === 'az') rows.sort(); else if (so === 'za') rows.sort().reverse();
+  if (so === 'new' || so === 'old') rows.sort((a,b) => (so === 'new' ? -1 : 1) * ((KBIGN_AT[a] || ENTRY_BASELINE) - (KBIGN_AT[b] || ENTRY_BASELINE)) || a.localeCompare(b)); else if (so === 'az') rows.sort(); else if (so === 'za') rows.sort().reverse();
   else rows.sort((a, b) => (so === 'long' ? b.length - a.length : a.length - b.length) || (a < b ? -1 : 1));
   return { all, rows };
 }
+function kbIgnSortBy(key) { KBI.sort = key === 't' ? KBI.sort === 'az' ? 'za' : 'az' : KBI.sort === 'new' ? 'old' : 'new'; kbIgnResetPage(); }
 function kbIgnResetPage() { KBI.limit = KB_IGN_PAGE; $('kbIgnList').scrollTop = 0; kbIgnList(); }
 function kbIgnList() {
   const {all, rows} = kbIgnRows(), n = x => x.toLocaleString('id-ID');
@@ -5816,7 +5926,7 @@ function kbIgnoredTable(words, {managed = false, prefix = '', more = ''} = {}) {
   const picked = words.filter(word=>selection?.has(word)).length;
   const table = lane => `<table class="bltab kb-ignored-table">
     <colgroup><col class="kb-ignored-square"><col class="kb-ignored-word-col"><col class="kb-ignored-date-col"><col class="kb-ignored-square"></colgroup>
-    <thead><tr><th scope="col" class="sel"><input type="checkbox" ${all} ${picked === words.length ? 'checked' : ''} aria-label="Pilih semua kata yang cocok"></th><th scope="col">Kata</th><th scope="col">Diabaikan</th><th scope="col">Aksi</th></tr></thead>
+    <thead><tr><th scope="col" class="sel"><input type="checkbox" ${all} ${picked === words.length ? 'checked' : ''} aria-label="Pilih semua kata yang cocok"></th>${managed ? sortableInboxHead('Kata','t',{key:['az','za'].includes(KBI.sort) ? 't' : '',dir:KBI.sort === 'za' ? -1 : 1},'kbIgnSortBy') + sortableInboxHead('Diabaikan','date',{key:['new','old'].includes(KBI.sort) ? 'date' : '',dir:KBI.sort === 'new' ? -1 : 1},'kbIgnSortBy') : '<th scope="col">Kata</th><th scope="col">Diabaikan</th>'}<th scope="col">Aksi</th></tr></thead>
     <tbody>${lane.map(word => {
       const ts = KBIGN_AT[word], date = Number.isSafeInteger(ts) && ts > 0 && ts <= 8640000000000000 ? ENTRY_DATE.format(ts) : ENTRY_BASELINE_LABEL;
       const label = esc(word);
@@ -6963,7 +7073,7 @@ function dbAzRender(src) {
     const L = 'abcdefghijklmnopqrstuvwxyz'.split(''), AR = azRows(L), row = (k, T, S, lab) => `<div class="azc"><div class="azh"><span>${lab}</span>${S.size ? `<a onclick="dbAzClear('${k}')">Hapus Pilihan</a>` : ''}</div><div class="azgx">${AR.map(rw => `<div class="azr" style="grid-template-columns:repeat(${AR.n},minmax(0,1fr))">${rw.map((c, ci) => `<button${ci === 0 && rw.length < AR.n ? ` style="grid-column-start:${1 + (AR.n - rw.length) / 2}"` : ''} class="azt${S.has(c) ? ' on' : ''}${T[c] ? '' : ' z'}" onclick="dbAz('${k}','${c}')"><b>${c.toUpperCase()}</b><small>${fmtK(T[c] || 0)}</small></button>`).join('')}</div>`).join('')}</div></div>`;
     const num = (k, ph) => `<input type="number" min="0" placeholder="${ph}" value="${DB[k]}" onchange="dbEx('${k}',this.value)">`;
     const trl = DB.tr.size && DB.tr.size < 6 ? [...DB.tr].sort((x, y) => x - y).join(', ') + ' huruf' : 'Semua';
-    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">Hapus Pilihan</a>' : ''}</div><div class="azfil"><label class="azm" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian."><span>Arah Pemicu &amp; Solve</span><span class="seg" style="display:flex"><button type="button" class="dbt${DB.pm === 'akhiran' ? '' : ' active'}" onclick="dbPm('awalan')" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian.">Awalan</button><button type="button" class="dbt${DB.pm === 'akhiran' ? ' active' : ''}" onclick="dbPm('akhiran')" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian.">Akhiran</button></span></label><label>Panjang Kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label>${DB.pm === 'akhiran' ? 'Akhiran Yang Bisa Spawn' : 'Awalan Hasil Spawn'}<span class="azrow"><button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button>${DB.tr.size >= 2 ? `<button type="button" class="azmt${DB.tm === 'and' ? ' on' : ''}" onclick="dbTm('${DB.tm === 'and' ? 'or' : 'and'}')" title="Klik untuk ganti">${DB.tm === 'and' ? 'Semua' : 'Salah Satu'}</button>` : ''}</span></label>${(() => { const cu = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort, adv = DB.tr.size >= 2 && DB.tm !== 'and', o = (v, t) => `<option value="${v}"${cu === v ? ' selected' : ''}>${t}</option>`; return `<label class="azs" title="${adv ? 'Paling banyak kena: kena semua pemicu dulu, lalu dua, lalu satu. Paling sedikit kena: kebalikannya.' : 'Urutan kata di daftar'}">Urutan Kata<select id="dbSort" class="num" onchange="dbSetSort(this.value)">${DB.tab === 'custom' ? o('new', 'Terbaru') : ''}${adv ? o('most', 'Paling banyak kena') + o('least', 'Paling sedikit kena') : ''}${o('long', 'Terpanjang')}${o('short', 'Terpendek')}${o('az', 'A → Z')}${o('za', 'Z → A')}</select></label>`; })()}<small class="azhint">${(() => { const Ls = [...DB.tr].sort((x, y) => y - x); if (!Ls.length) return ''; const ak = DB.pm === 'akhiran', run = Ls.length >= 3 && Ls.every((x, i) => i === 0 || Ls[i - 1] - x === 1), lab = Ls.length === 1 ? Ls[0] : run ? `${Ls[Ls.length - 1]}–${Ls[0]}` : (Ls.slice(0, -1).join(', ') + (Ls.length > 2 ? ',' : '') + ' dan ' + Ls[Ls.length - 1]), base = ak ? 'akhiran' : 'awalan', pre = Ls.length === 1 ? base[0].toUpperCase() + base.slice(1) : (DB.tm === 'and' ? '<b>Semua</b> ' : '<b>Salah satu</b> ') + base; return `${pre} <b>${lab}</b> huruf ${ak ? 'bisa spawn' : 'jadi hasil spawn'}`; })()}</small></div></div>`;
+    const ex = `<div class="azc azx"><div class="azh"><span>Filter Kata</span>${dbExOn() ? '<a onclick="dbExClear()">Hapus Pilihan</a>' : ''}</div><div class="azfil"><label class="azm" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian."><span>Arah Pemicu &amp; Solve</span><span class="seg" style="display:flex"><button type="button" class="dbt${DB.pm === 'akhiran' ? '' : ' active'}" onclick="dbPm('awalan')" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian.">Awalan</button><button type="button" class="dbt${DB.pm === 'akhiran' ? ' active' : ''}" onclick="dbPm('akhiran')" title="Arah filter saat kata diklik.&#10;Tidak mengubah hasil pencarian.">Akhiran</button></span></label><label>Panjang Kata<span class="rng"><span class="rf"><b>Min</b>${num('lmin', '2')}</span><i></i><span class="rf"><b>Maks</b>${num('lmax', '∞')}</span></span></label><label>${DB.pm === 'akhiran' ? 'Akhiran Yang Bisa Spawn' : 'Awalan Hasil Spawn'}<span class="azrow"><button class="msb" onclick="dbTrMenu(event)"><span>${trl}</span><span class="ms">expand_more</span></button>${DB.tr.size >= 2 ? `<button type="button" class="azmt${DB.tm === 'and' ? ' on' : ''}" onclick="dbTm('${DB.tm === 'and' ? 'or' : 'and'}')" title="Klik untuk ganti">${DB.tm === 'and' ? 'Semua' : 'Salah Satu'}</button>` : ''}</span></label><small class="azhint">${(() => { const Ls = [...DB.tr].sort((x, y) => y - x); if (!Ls.length) return ''; const ak = DB.pm === 'akhiran', run = Ls.length >= 3 && Ls.every((x, i) => i === 0 || Ls[i - 1] - x === 1), lab = Ls.length === 1 ? Ls[0] : run ? `${Ls[Ls.length - 1]}–${Ls[0]}` : (Ls.slice(0, -1).join(', ') + (Ls.length > 2 ? ',' : '') + ' dan ' + Ls[Ls.length - 1]), base = ak ? 'akhiran' : 'awalan', pre = Ls.length === 1 ? base[0].toUpperCase() + base.slice(1) : (DB.tm === 'and' ? '<b>Semua</b> ' : '<b>Salah satu</b> ') + base; return `${pre} <b>${lab}</b> huruf ${ak ? 'bisa spawn' : 'jadi hasil spawn'}`; })()}</small></div></div>`;
     body = `<div class="azbody">${row('a', A, DB.fa, 'Awalan')}${row('z', Z, DB.fz, 'Akhiran')}${ex}</div>`;
   }
   $('dbAZ').innerHTML = `<button class="azacc${DB.azOpen ? ' open' : ''}" onclick="dbAzToggle()"><span class="ms">tune</span><span>Filter Huruf</span><span class="azsum">${sum}</span><span class="ms ch">expand_more</span></button>${body}`;
@@ -7065,6 +7175,7 @@ function dbPick(custom, src, pred, none, sort) {
   }
   if (custom) {
     const rows = src.filter(pred);
+    if (sort === 'old') rows.reverse();
     if (sort === 'az' || sort === 'za') rows.sort();
     if (sort === 'za') rows.reverse();
     if (sort === 'short' || sort === 'long') rows.sort((a, b) =>
@@ -7080,10 +7191,18 @@ function dbPick(custom, src, pred, none, sort) {
   const rows = none ? az : az.filter(pred);
   return sort === 'za' ? (rows === az ? rows.slice() : rows).reverse() : rows;
 }
-function dbSortMenu(ev) {
-  const cur = DB.sort === 'new' && DB.tab !== 'custom' ? 'az' : DB.sort;
-  const it = (k, t) => ({ t: `<span class="ms">${cur === k ? 'check' : ''}</span> ${t}`, fn: `dbSetSort('${k}')` });
-  showMenu(ev, [...(DB.tab === 'custom' ? [it('new', 'Terbaru')] : []), it('az', 'A → Z'), it('za', 'Z → A'), it('short', 'Terpendek'), it('long', 'Terpanjang')], { left: true, gap: 6 });
+function dbOrderBy(key) {
+  const pairs = {kata:['az','za'],panjang:['short','long'],tanggal:['new','old'],pemicu:['most','least']};
+  const [first,second] = pairs[key];
+  dbSetSort(DB.sort === first ? second : first);
+}
+function dbOrderHeaders() {
+  const groups = [['Kata','kata','az','za'],['Panjang','panjang','short','long']];
+  if (DB.tab === 'custom') groups.push(['Tanggal','tanggal','old','new']);
+  if (DB.tr.size >= 2 && DB.tm !== 'and') groups.push(['Pemicu','pemicu','least','most']);
+  const current = DB.tab !== 'custom' && ['new','old'].includes(DB.sort) ? 'az' : DB.sort;
+  $('dbOrderHead').innerHTML = '<table class="bltab"><thead><tr>' + groups.map(([label,key,ascending,descending]) =>
+    sortableInboxHead(label,key,{key:[ascending,descending].includes(current) ? key : '',dir:current === descending ? -1 : 1},'dbOrderBy')).join('') + '</tr></thead></table>';
 }
 function dbSetSort(k) { DB.sort = k; DB.sel = new Set(); dbRender(); }
 function dbScan(v) {                                              // scan OCR saat di halaman database: langsung cari kata yang cocok
@@ -7107,13 +7226,14 @@ function dbRender() {
   const custom = DB.tab === 'custom', Q = dbQuery(), pred0 = Q.pred, src = custom ? CUSTOM.slice().reverse() : DB.tab === 'all' ? dbAll() : BASE;   // tambahan: yang terbaru di atas
   dbAzRender(src);
   const fa = DB.fa, fz = DB.fz, ex = dbExOn(), pred = w => (!fa.size || fa.has(w[0])) && (!fz.size || fz.has(w[w.length - 1])) && pred0(w) && (!ex || dbExOk(w));
-  let none = Q.none && !fa.size && !fz.size && !ex, so = DB.sort === 'new' && !custom ? 'az' : DB.sort;
-  if ((DB.sort === 'most' || DB.sort === 'least') && !(DB.tr.size >= 2 && DB.tm !== 'and')) { DB.sort = custom ? 'new' : 'az'; so = DB.sort === 'new' && !custom ? 'az' : DB.sort; }      // opsi tambahan hanya ada untuk 2+ panjang dengan Salah satu
+  let none = Q.none && !fa.size && !fz.size && !ex, so = ['new','old'].includes(DB.sort) && !custom ? 'az' : DB.sort;
+  if ((DB.sort === 'most' || DB.sort === 'least') && !(DB.tr.size >= 2 && DB.tm !== 'and')) { DB.sort = custom ? 'new' : 'az'; so = ['new','old'].includes(DB.sort) && !custom ? 'az' : DB.sort; }      // opsi tambahan hanya ada untuk 2+ panjang dengan Salah satu
   else if (DB.sort === 'most') so = 'trig'; else if (DB.sort === 'least') so = 'trigs';
   const vis = dbPick(custom, src, pred, none, so);
   DB.vis = vis;
   { const sel = $('dbSrc'), n = a => a.length.toLocaleString('id-ID'); if (sel) { sel.innerHTML = `<option value="custom">Tambahan</option><option value="base">Default</option><option value="all">Semua</option>`; sel.value = DB.tab; } }
   $('dbCount').textContent = `${vis.length.toLocaleString('id-ID')} kata`;
+  dbOrderHeaders();
   const key = [DB.tab, DB.sort, DB.qm, $('dbSearch').value, $('dbSearch2').value, [...fa], [...fz], [...DB.tr], DB.pm, DB.ts, DB.tm, DB.lmin, DB.lmax, DB.umin, DB.umax, src.length].join('|'), sc = $('dbList').scrollTop;
   if (key !== DB.key) { DB.key = key; DB.shown = DB_CHUNK; }                                            // kueri baru: mulai dari bagian pertama; edit/hapus: pertahankan posisi
   DB.Q = Q; DB.custom = custom; DB.shown = Math.min(Math.max(DB.shown, DB_CHUNK), vis.length);

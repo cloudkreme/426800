@@ -2180,7 +2180,7 @@ td.tact{height:1px}
   .settings-select .ms{margin:0;font-size:16px;flex:none;width:16px;overflow:hidden}
   .settings-select .settings-chevron{margin-left:auto}
   .settings-select[aria-expanded=true] .settings-chevron{transform:rotate(180deg)}
-  .settings-nav{display:none;position:absolute;inset:100% 0 auto;z-index:13;max-height:min(55dvh,344px);border-right:0;box-shadow:0 10px 20px #0009}
+  .settings-nav{display:none;position:absolute;inset:100% 0 auto;z-index:13;max-height:calc(min(92dvh,100dvh - 24px) - 140px);border-right:0;box-shadow:0 10px 20px #0009}
   .settings-select[aria-expanded=true]+.settings-nav{display:block}
   .settings-main{grid-column:1;grid-row:2}
   .settings-footer{grid-column:1;grid-row:3;border-right:0}
@@ -2968,7 +2968,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #oodWordPane>.bulk-action-row{border-top:0}
 .ood-research{display:grid;gap:12px}
 .ood-research-table{width:100%}
-.ood-research-table :is(th,td):last-child{width:auto;text-align:right;white-space:nowrap}
+
 #oodTrapPane{display:grid;gap:0;padding:0}
 #oodTrapFilters .oodfilters>summary{padding-inline:16px}
 .ood-trap-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:8px 16px}
@@ -2997,7 +2997,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #oodTrapTogBtn:checked{background:color-mix(in srgb,var(--ok) 22%,transparent)}
 #oodTrapTogBtn:checked::after{content:''}
 @media(max-width:690px){
-  .modal.settings-hub{--settings-action-width:44px;height:auto;max-height:min(92dvh,calc(100dvh - 24px))}
+  .modal.settings-hub{--settings-action-width:44px;height:min(92dvh,calc(100dvh - 24px));max-height:min(92dvh,calc(100dvh - 24px))}
   .settings-mobile-head #settingsSelect,#settingsHubModal .settings-hub>.mhead>button.sq,
   .settings-hub .game-acc-head>:is(input[type=checkbox],.choice-chevron){
     flex:0 0 var(--settings-action-width);width:var(--settings-action-width);min-width:var(--settings-action-width);padding-inline:0
@@ -3266,7 +3266,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 
 #solveFilterOverlay{grid-template-columns:repeat(2,minmax(0,1fr))}
 #solveFilterOverlay>label:last-child{grid-column:1/-1}
-#oodTrapPane .inbox-trap-extra,#oodTrapPane #oodTrapDismiss{display:none}
+#oodTrapPane .inbox-trap-extra{display:none}
 #inboxBody #oodTrapPane .inbox-trap-extra{display:table-cell}
 #inboxBody .ood-trap-table{table-layout:fixed;min-width:0}
 #inboxBody .ood-trap-table :is(th,td):not(.sel){overflow:hidden;text-overflow:ellipsis}
@@ -3274,9 +3274,9 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #inboxBody .ood-trap-table th:nth-child(4){width:70px}
 #inboxBody .ood-trap-table th:nth-child(5){width:100px}
 #inboxBody .ood-trap-table th:is(:nth-child(6),:nth-child(7)){width:104px}
-#inboxBody .ood-trap-table th:nth-child(8){width:140px}
+#inboxBody .ood-trap-table th.inbox-group-col{width:140px}
 #inboxBody .ood-trap-table th:last-child{width:90px}
-#inboxBody .ood-trap-table td.inbox-trap-row-actions{padding:0}
+#inboxBody .ood-trap-table td.inbox-row-action{padding:0}
 .inbox-trap-group{position:relative}
 .inbox-trap-group select{width:100%;min-width:0;border:0;background-color:transparent;color:var(--gc);padding:5px 22px 5px 0!important;background-image:var(--chev)!important;background-position:right 3px center!important}
 .inbox-trap-group select option{color:var(--text);background:var(--bg)}
@@ -3289,8 +3289,8 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
   #inboxBody .ood-trap-table th:nth-child(4){width:50px}
   #inboxBody .ood-trap-table th.ood-trap-status{width:52px}
   #inboxBody .ood-trap-status-text{display:none}
-  #inboxBody #oodTrapPane .ood-trap-table .inbox-trap-extra:nth-child(8){display:none}
-  #inboxBody .ood-trap-table td.inbox-trap-row-actions{padding:0}
+  #inboxBody :is(.ood-trap-table,#oodTrapPane .ood-trap-table) .inbox-group-col{display:none}
+  #inboxBody .ood-trap-table td.inbox-row-action{padding:0}
 }
 @container (max-width:440px){
   #inboxBody .ood-trap-table th{box-sizing:border-box}
@@ -3300,15 +3300,10 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
   #inboxBody .ood-trap-table .oodtn{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 }
 @container (max-width:360px){
-  #inboxBody #oodTrapPane .ood-trap-table{--inbox-square:30px}
-  #inboxBody #oodTrapPane .ood-trap-table :is(th,td):not(.sel,.inbox-trap-row-actions){padding-inline:2px}
+  #inboxBody .ood-trap-table{--inbox-square:30px}
+  #inboxBody #oodTrapPane .ood-trap-table :is(th,td):not(.sel,.inbox-row-action){padding-inline:2px}
   #inboxBody .ood-trap-table th{font-size:10px}
 }
-.inbox-trap-row-actions>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.inbox-trap-row-actions button{display:grid;place-items:center;min-width:0;min-height:34px;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
-.inbox-trap-row-actions button .ms{font-size:16px;width:16px;overflow:hidden}
-.inbox-trap-row-actions button.valid{color:var(--ok)}
-.inbox-trap-row-actions button.bl{color:#ff6582}
 #inboxTrapActions .ood-trap-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 #oodTrapActionDock .ooddst{grid-template-columns:repeat(3,minmax(0,1fr))}
 #inboxTrapActions .ood-trap-actions.ooddst{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -3332,7 +3327,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #oodTrapActionDock .ooddst select,#oodTrapActionDock .ood-trap-actions>button{min-height:36px;padding-block:0}
 #msModal :is(.oodSection .bulk-action-row,.ms-save-actions)>button{min-height:36px;padding-block:0}
 #oodResearchSection>.bulk-action-row>button[hidden]{display:none}
-.ood-research-table :is(th,td):nth-last-child(-n+2){text-align:right;white-space:nowrap}
+
 
 #notesModal .noteadd>button[aria-label="Tutup"]{color:#fff}
 :is(.dtable,.bltab) th.sel input:checked{background:color-mix(in srgb,var(--ok) 22%,var(--bg))}
@@ -3408,7 +3403,6 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #kbIgnModal .mhead{border-bottom:1px solid var(--line)}
 .kb-ignored-search{display:flex;flex:none;min-height:40px;border-bottom:1px solid var(--line);background:var(--bg)}
 .kb-ignored-search>:is(select,input){border:0;border-radius:0;background-color:transparent;padding-inline:12px;font-size:var(--fs-s)}
-#kbIgnSort{flex:none;width:122px;border-right:1px solid var(--line)}
 #kbIgnQ{flex:1;min-width:0}
 #kbIgnAZ{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;flex:none}
 #kbIgnAZ>.azacc,#kbIgnAZ>.azbody{border-radius:0}
@@ -3505,11 +3499,10 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 
 #inboxBody .ood-trap-table{--inbox-square:34px}
 #inboxBody .ood-trap-table tbody td{height:var(--inbox-square);box-sizing:border-box;white-space:nowrap}
-#inboxBody .ood-trap-table tbody :is(td,th):not(.sel,.inbox-trap-row-actions){padding-block:3px}
+#inboxBody .ood-trap-table tbody :is(td,th):not(.sel,.inbox-row-action){padding-block:3px}
 #inboxBody .ood-trap-table .sel{width:var(--inbox-square);min-width:var(--inbox-square)}
-#inboxBody .ood-trap-table th:last-child{width:calc(3 * var(--inbox-square));box-sizing:border-box;text-align:center}
-#inboxBody .ood-trap-table td.inbox-trap-row-actions{padding:0}
-.inbox-trap-row-actions button{height:calc(var(--inbox-square) - 1px);min-height:0}
+#inboxBody .ood-trap-table th:last-child{width:var(--inbox-square);box-sizing:border-box;text-align:center}
+#inboxBody .ood-trap-table td.inbox-row-action{padding:0}
 #inboxBody .ood-trap-table .oodtn,#inboxBody .inbox-trap-group select{height:min(26px,calc(var(--inbox-square) - 8px));min-height:0;padding-block:0!important}
 .ood-ratio-value{display:flex;justify-content:flex-end;align-items:center;gap:5px;white-space:nowrap}
 .ood-ratio-value .sg{flex:none;margin:0}
@@ -3521,8 +3514,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 }
 @media(min-width:701px){#msModal>.modal{max-width:600px}}
 @media(max-width:700px){#msModal .ood-trap-table .ood-trap-ratio{display:none}}
-#msModal .ood-research-table tbody td{height:28px;box-sizing:border-box;padding-block:3px}
-#msModal .ood-research-table :is(th,td).sel{width:28px;min-width:28px;padding:0}
+
 
 .kb-existing>.kb-existing-empty,.kb-existing-empty{border:1px dashed var(--line)!important;border-radius:var(--r-m);margin:0}
 .kb-existing-pills{padding:3px 0;gap:5px}
@@ -3564,3 +3556,34 @@ bot-copy-label .ms{display:block;flex:none;width:1em;overflow:hidden;margin:0}
 bot-copy-label .bot-copy-short,bot-copy-label[compact] .bot-copy-full{visibility:hidden}
 bot-copy-label[compact] .bot-copy-short{visibility:visible}
 #kb .kb-row-copy bot-copy-label>span{gap:3px}
+
+#brModal .bridge-options .choice-row>div{padding-inline-start:3px}
+.inbox-sort-head{display:inline-flex;align-items:center;justify-content:inherit;gap:2px;padding:0;border:0;background:transparent;text-align:inherit;color:inherit;font-size:inherit;white-space:nowrap}
+.inbox-sort-head .ms{font-size:12px;width:12px;overflow:hidden;margin:0}
+th[aria-sort]>.inbox-sort-head{color:var(--text)}
+.inbox-row-action>button{display:grid;place-items:center;width:100%;height:calc(var(--inbox-square,34px) - 1px);padding:0;border:0;border-radius:0;background:transparent}
+.inbox-row-action>button>.ms{width:18px;overflow:hidden;margin:0}
+.ood-trap-table :is(th,td).inbox-row-action{width:var(--inbox-square,34px);box-sizing:border-box;text-align:center;padding:0;border-left:1px solid var(--line)}
+#inboxBody .ood-trap-table :is(th,td):nth-child(2),#msModal .ood-trap-table :is(th,td):nth-child(2){padding-inline-start:10px}
+#inboxBody .solve-inbox-table :is(th,td):nth-child(3){width:58px}
+#inboxBody .solve-inbox-table :is(th,td):nth-child(4){width:54px}
+#inboxBody .solve-inbox-table th:nth-child(5){width:58px}
+#inboxBody .solve-inbox-table th.ood-trap-ratio{width:100px}
+#msModal .solve-inbox-table{table-layout:fixed;min-width:0}
+#msModal .solve-inbox-table :is(th,td).sel{width:34px;padding:0}
+#msModal .solve-inbox-table tbody td{height:34px;box-sizing:border-box;padding-block:3px}
+#msModal .solve-inbox-table tbody td:is(.sel,.inbox-row-action){padding:0}
+#msModal .solve-inbox-table .oodtn{height:24px;min-height:0;padding-block:0}
+@media(max-width:700px){
+  #msModal .solve-inbox-table .inbox-group-col{display:none}
+  #msModal .solve-inbox-table :is(th,td){padding-inline:4px}
+}
+@container (max-width:440px){
+  #inboxBody .solve-inbox-table :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(5)){width:clamp(38px,15%,55px)}
+}
+:is(#researchDismiss,#oodResearchDismiss){color:#ff6582}
+#ctx>button:disabled{color:var(--mute);opacity:.55;pointer-events:none}
+
+#dbOrderHead .bltab{table-layout:fixed;border-inline:0;border-radius:0}
+#dbOrderHead .bltab th{width:auto;text-align:left;padding-inline:10px}
+@media(max-width:440px){#msModal .solve-inbox-table .inbox-sort-head{white-space:normal} #msModal .solve-inbox-table th:nth-child(2){width:30%}}
