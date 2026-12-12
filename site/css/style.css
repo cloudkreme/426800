@@ -3746,3 +3746,34 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 @media(max-width:449px){#msReview #oodTrapPane .inbox-group-col{display:none}}
 
 @media(max-width:700px){#inboxModal>.modal,#inboxModal.inbox-traps>.modal{width:min(460px,calc(100% - 24px));max-width:460px}}
+
+#side #grpList .grp:not(.ad) .srl>.sr:has(~.sr){box-shadow:inset 0 -1px color-mix(in srgb,var(--gc) 25%,var(--line))}
+#ctx.divided>.trap-row-destination{color:var(--text);font-size:13px;cursor:pointer}
+:is(#inboxBody,#msReview) .ood-trap-table :is(th,td).ood-trap-status{text-align:left}
+@container (max-width:700px){
+ #inboxBody .ood-trap-table :is(th,td).ood-trap-status{text-align:center}
+ #inboxBody :is(.ood-trap-table,#oodTrapPane .ood-trap-table) .inbox-group-col{display:none}
+}
+@container (min-width:701px){
+ #inboxBody #oodTrapPane .ood-trap-table th:nth-child(2),#inboxBody .solve-inbox-table th:nth-child(2){width:auto}
+ #inboxBody #oodTrapPane .ood-trap-table th:is(:nth-child(3),:nth-child(4)),#inboxBody .solve-inbox-table th:is(.inbox-solve-count,.ood-trap-trigger){width:clamp(70px,9cqw,99px)}
+ #inboxBody :is(#oodTrapPane .ood-trap-table,.solve-inbox-table) th.ood-trap-ratio{width:clamp(80px,9cqw,100px)}
+ #inboxBody #oodTrapPane .ood-trap-table th.ood-trap-status{width:clamp(79px,9cqw,100px)}
+ #inboxBody :is(#oodTrapPane .ood-trap-table,.solve-inbox-table) th.inbox-group-col{width:clamp(110px,13cqw,145px)}
+}
+#msReview #oodTrapPane .ood-trap-toolbar:has(#oodTrapSelInfo:empty){display:none}
+#msReview #oodTrapPane .ood-trap-table{table-layout:fixed;min-width:0;width:100%}
+#msReview #oodTrapPane .ood-trap-table{--match-trap-square:34px}
+#msReview #oodTrapPane .ood-trap-table :is(th,td):is(.sel,.inbox-row-action){width:var(--match-trap-square);padding:0;box-sizing:border-box}
+#msReview #oodTrapPane .ood-trap-table tbody td{height:var(--match-trap-square);box-sizing:border-box;padding-block:2px}
+#msReview #oodTrapPane .ood-trap-table tbody td:is(.sel,.inbox-row-action){padding:0}
+#msReview #oodTrapPane .ood-trap-table td.inbox-row-action>button{width:100%;height:var(--match-trap-square);min-height:0}
+#msReview #oodTrapPane .oodtn{min-height:0;height:26px;margin:0;padding-block:0}
+#msReview #oodTrapPane .ood-trap-table :is(th,td).ood-trap-status{width:48px;text-align:center}
+#msReview #oodTrapPane .ood-trap-status-text{display:none}
+#msReview #oodTrapPane .ood-trap-status-icon{display:inline-block}
+#msReviewActionDock>#oodResearchSection[hidden]{display:none}
+@media(max-width:700px){
+ #msModal :is(#oodTrapPane .ood-trap-table,.solve-inbox-table) .inbox-group-col{display:none}
+ #msReview #oodTrapPane .ood-trap-table th:nth-child(3),#msReview #oodTrapPane .ood-trap-table th.ood-trap-trigger{width:61px;white-space:nowrap}
+}

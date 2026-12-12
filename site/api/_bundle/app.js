@@ -121,11 +121,11 @@ function botCount(t, metric) {
   const count = Object.hasOwn(botStats, t) ? botStats[t]?.[metric] : undefined;
   return Number.isSafeInteger(count) && count >= 0 ? count : undefined;
 }
-function trapCountLabel(prefix, metric, extra = '') {
+function trapCountLabel(prefix, metric, extra = '', showUnknownBot = false) {
   const local = (metric === 'sol' ? localStartCount(prefix) : localEndCount(prefix)).toLocaleString('id-ID');
   const bot = botCount(prefix,metric)?.toLocaleString('id-ID');
   const tip = `${metric === 'sol' ? 'Solve' : 'Trigger'} · Kamus: ${local} · Bot: ${bot ?? 'belum ada data'}`;
-  return `<span class="trap-count" data-tip="${esc(tip + (extra ? '\n' + extra : ''))}">${local}${bot === undefined ? '' : ` <small>(${bot})</small>`}</span>`;
+  return `<span class="trap-count" data-tip="${esc(tip + (extra ? '\n' + extra : ''))}">${local}${bot === undefined && !showUnknownBot ? '' : ` <small>(${bot ?? '–'})</small>`}</span>`;
 }
 function startCount(t) { return botCount(t, 'sol') ?? localStartCount(t); }
 function endCount(t) { return botCount(t, 'trig') ?? localEndCount(t); }
@@ -581,7 +581,8 @@ function msTryClose() {
 let matchReviewDock = null;
 function syncMatchReviewDock() {
   if (matchReviewDock) {
-    const {actions, anchor} = matchReviewDock;
+    const {actions, anchor, solve, solveAnchor} = matchReviewDock;
+    if (solveAnchor) solveAnchor.replaceWith(solve);
     anchor.replaceWith(actions);
     matchReviewDock = null;
   }
@@ -593,7 +594,14 @@ function syncMatchReviewDock() {
   const anchor = document.createComment('match review actions');
   actions.before(anchor);
   $('msReviewActionDock').append(actions);
-  matchReviewDock = {actions,anchor};
+  const solve = $('oodResearchSection');
+  let solveAnchor;
+  if (actions === $('oodTrapActionDock') && !solve.hidden) {
+    solveAnchor = document.createComment('match review solve section');
+    solve.before(solveAnchor);
+    $('msReviewActionDock').append(solve);
+  }
+  matchReviewDock = {actions,anchor,solve,solveAnchor};
 }
 for (const id of ['oodWordSection','oodTrapSection','oodResearchSection']) {
   $(id).addEventListener('toggle',syncMatchReviewDock);
@@ -2695,9 +2703,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') hideMenu(); 
 function rowMenu(ev, gi, si) {
   const s = GROUPS[gi].suffixes[si];
   const items = [];
-  GROUPS.forEach((g, k) => { if (k !== gi) items.push({ t: `<b style="color:${gcolor(k)}">#${k + 1}</b>${g.name ? ' ' + esc(g.name) : ''}`, fn: `moveSuffixToGroup(${gi},${si},'${k}')` }); });
-  items.push({ t: '<span class="ms">add</span> Grup Baru', fn: `moveSuffixToGroup(${gi},${si},'new')` }, '-', { t: '<span class="ms">delete</span> Hapus Akhiran', fn: `delSuffix(${gi},'${s}')` });
-  showMenu(ev, items);
+  GROUPS.forEach((g, k) => { if (k !== gi) items.push({ t: `<b style="color:${gcolor(k)}">#${k + 1}</b>${g.name ? ' ' + esc(g.name) : ''}`, cls: 'trap-row-destination', fn: `moveSuffixToGroup(${gi},${si},'${k}')` }); });
+  items.push({ t: '<span class="ms">add</span> Grup Baru', fn: `moveSuffixToGroup(${gi},${si},'new')` }, { t: '<span class="ms">delete</span> Hapus Akhiran', fn: `delSuffix(${gi},'${s}')` });
+  showMenu(ev, items, { divided:true });
 }
 // urutkan akhiran menurut rasio (akhir ÷ awal tersisa), terbesar dulu. Bisa diurungkan (Ctrl+Z / ↶): memakai riwayat yang sama dengan bersih-bersih
 function ratioOf(s) { const e = endCount(s), rem = Math.max(solvesLeft(s), 0); return rem <= 0 ? Infinity : e / rem; }
@@ -6009,8 +6017,8 @@ function oodRender() {
     $('oodTrapTogBtn').checked = !!all;
     $('oodTrapTogBtn').indeterminate = n > 0 && !all;
     $('oodTrapTogBtn').disabled = !ts.length;
-    $('oodTrapSelInfo').textContent = n + '/' + ts.length + ' dipilih' +
-      (OOD_UI.actions.size ? ' · ' + OOD_UI.actions.size + ' siap disimpan' : '');
+    $('oodTrapSelInfo').textContent = OOD_UI.inbox ? n + '/' + ts.length + ' dipilih' :
+      OOD_UI.actions.size ? OOD_UI.actions.size + ' siap disimpan' : '';
     const add = $('oodTrapAddBtn');
     add.disabled = !n || !OOD_UI.grp;
     add.style.setProperty('--target-group', chosen ? groupColor(chosen, Number(OOD_UI.grp)) : 'var(--ok)');
@@ -6038,7 +6046,7 @@ function oodRender() {
       const {t, tot, ec} = item;
       const status = oodTrapStatus(item, 'dictionary'), bot = oodTrapStatus(item, 'bot');
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
-        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${trapCountLabel(t,'sol')}</td><td class="ood-trap-trigger">${trapCountLabel(t,'trig')}</td>${inboxRatioCell(ec,tot)}
+        <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${trapCountLabel(t,'sol','',!OOD_UI.inbox)}</td><td class="ood-trap-trigger">${trapCountLabel(t,'trig','',!OOD_UI.inbox)}</td>${inboxRatioCell(ec,tot)}
         ${oodTrapStatusCell(status, entryDateLabel('trap', t))}${oodTrapStatusCell(bot)}
         ${inboxGroupPicker(t,p.groups,OOD_UI.inbox ? 'inboxMoveTrapGroup' : 'reviewMoveGroup',t.length > MAXABS[OOD_UI.mode])}${inboxRowActionCell('trap',t)}</tr>`;
     }).join('') || `<tr><td colspan="9" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
