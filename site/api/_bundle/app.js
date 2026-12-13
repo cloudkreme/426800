@@ -3157,6 +3157,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.149",
+      [
+        "Scan menilai seluruh kandidat yang cocok secara ringan, lalu mendahulukan kandidat strategis dari setiap grup trap dan kolom kiri untuk analisis mendalam."
+      ]
+    ],
+    [
       "1.1.148",
       [
         "Adaptif menampilkan awalan yang terbaca di match dengan nol solve di kamus sebagai peringatan. Kata yang bisa memicunya masuk ke Dihindari."
@@ -9676,6 +9682,63 @@ function blockedRecommendation(word) {
   for (let len = 1; len <= Math.min(MAXLEN[GM], word.length - 1); len++) if (BL.has(word.slice(-len))) return true;
   return false;
 }
+function scanCandidateOrder(words, trapMap, odds, offensive, budget) {
+  const suffixes = new Map(), groups = new Map(), left = [];
+  const limit = MAXLEN[GM], bans = banSet();
+  const scoreOrder = (a, b) => b.score - a.score || a.index - b.index;
+  for (let index = 0; index < words.length; index++) {
+    const word = words[index];
+    let group, attack = 0, back = 0, weight = 0, hasTwo = false;
+    for (let len = Math.min(limit, word.length - 1); len >= 1; len--) {
+      const chance = +odds[len] || 0;
+      if (!chance || (len === 1 && hasTwo)) continue;
+      const suffix = word.slice(-len);
+      let estimate = suffixes.get(suffix);
+      if (estimate === undefined) {
+        const match = trapMap.get(suffix);
+        if (bans.has(suffix) || BL.has(suffix) || capHit(suffix) || adDead(suffix) ||
+            (!match && startCount(suffix) < 2)) {
+          estimate = null;
+        } else {
+          const remaining = solvesLeft(suffix);
+          const threat = remaining > CFG.maxSolve ? 0 : Math.min(1, endCount(suffix) / (Math.max(remaining, .5) * Math.max(1, CFG.trap)));
+          estimate = {match, attack:match ? 1 : threat, back:DCACHE.get(suffix)?.b ?? .25};
+        }
+        suffixes.set(suffix, estimate);
+      }
+      if (!estimate) continue;
+      if (len === 2) hasTwo = true;
+      const match = estimate.match;
+      if (match && (!group || rkOf(match) < rkOf(group))) group = match;
+      attack += chance * estimate.attack;
+      back += chance * estimate.back;
+      weight += chance;
+    }
+    const score = weight ? (offensive ? (attack - back) / weight : (-back + attack * .2) / weight) : -Infinity;
+    const row = {word, score, index};
+    if (!group) { left.push(row); continue; }
+    let bucket = groups.get(group.gi);
+    if (!bucket) groups.set(group.gi, bucket = { rank:rkOf(group), rows:[] });
+    bucket.rows.push(row);
+  }
+  const buckets = [...groups.values()].sort((a, b) => a.rank - b.rank).map(({rows}) => rows.sort(scoreOrder));
+  left.sort(scoreOrder);
+  const withGroups = buckets.length > 0;
+  if (left.length) buckets.splice(withGroups ? 1 : 0, 0, left);
+  const order = [], firstRound = buckets.length;
+  const cap = Math.max(budget, firstRound);
+  for (let depth = 0; order.length < cap; depth++) {
+    let added = false;
+    for (const bucket of buckets) {
+      if (!bucket[depth]) continue;
+      order.push(bucket[depth].word);
+      added = true;
+      if (order.length >= cap) break;
+    }
+    if (!added) break;
+  }
+  return { order, firstRound };
+}
 function render(res, a, b, fromScan = false) {
   const out = $('out'); CURA = a; CUR_END = b;
   if (!res.length) { if (!a || !b) { out.className = 'empty'; out.textContent = 'Tidak ada kata cocok di kamus.'; deferCandidateSources(a, b, false); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
@@ -9690,8 +9753,14 @@ function render(res, a, b, fromScan = false) {
   const _p0 = performance.now(); syncCaches();
   const off = CFG.strategy === 'off', ADL = adList(false), SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = BNC;
   const BIGN = 400, one = (!a || !b) && (a || b).length === 1 && res.length > 300; let todo = res, cut = 0;
-  CMPF = one; if (!one) BTOT = {};
-  if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
+  CMPF = one; if (!one || fromScan) BTOT = {};
+  let scanFirstRound = 0;
+  if (fromScan) {
+    const sample = scanCandidateOrder(res, SM, effOdds(), off, RBUD);
+    todo = sample.order;
+    scanFirstRound = sample.firstRound;
+    cut = res.length - todo.length;
+  } else if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
     const SM1 = SM, byBlk = new Map(), rest1 = []; BTOT = {};
     for (let i = 0, rn = res.length; i < rn; i++) { const w = res[i], ms1 = allMatches(w, SM1); if (ms1.length) { const bm = ms1.reduce((x, y) => rkOf(y) < rkOf(x) ? y : x); let e = byBlk.get(bm.gi); if (!e) byBlk.set(bm.gi, e = { rk: rkOf(bm), ws: [] }); e.ws.push(w); } else rest1.push(w); }
     const sel = []; let trapTot = 0;
@@ -9724,7 +9793,7 @@ function render(res, a, b, fromScan = false) {
   const risks = adZeroSolveRisks();
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
-    if ((fromScan && nDone >= 4 && performance.now() - _p0 > 70) ||
+    if ((fromScan && nDone >= Math.max(4, Math.min(scanFirstRound, 8)) && performance.now() - tStart > 55) ||
         (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
     let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
