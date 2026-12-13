@@ -2573,7 +2573,7 @@ const SC_DEFS = [
   { id: 'validtrap', label: 'Tambah Trap Valid', def: 'Alt+V', run: () => openBlTab('seen') },
   { id: 'focus', label: 'Fokus Ke Kolom Pencarian', def: 'Alt+F', run: () => { setView('search'); const el = mode === 'end' ? $('b') : $('a'); el.focus(); el.select(); } },
 ];
-const SC_FIXED = [['Urungkan', 'Ctrl+Z'], ['Ulangi', 'Ctrl+Y']];
+const SC_FIXED = [['Cari di halaman', 'Ctrl+F'], ['Urungkan', 'Ctrl+Z'], ['Ulangi', 'Ctrl+Y']];
 let SC = Object.assign(Object.fromEntries(SC_DEFS.map(d => [d.id, d.def])), lsGet('wh_shortcuts_v1', {})), SC_REC = null;
 function comboOf(e) {                               // ubah kejadian tombol jadi teks seperti "Alt+W"
   if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return '';
@@ -3135,6 +3135,13 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.136",
+      [
+        "Ctrl+F membuka pencarian teks di halaman atau popup aktif, dengan sorotan dan jumlah hasil.",
+        "Enter dan Shift+Enter berpindah hasil. Esc menutup pencarian."
+      ]
+    ],
     [
       "1.1.135",
       [
@@ -11763,4 +11770,174 @@ fixModalHeaders();
     }
   });
   window.addEventListener('resize', () => { if (host) refresh(host); });
+})();
+
+(function setupPageFind() {
+  const bar = $('pageFind'), query = $('pageFindQuery'), count = $('pageFindCount');
+  if (!bar?.showPopover || !globalThis.CSS?.highlights || !globalThis.Highlight) return;
+
+  const steps = [...bar.querySelectorAll('[data-find-step]')];
+  const excluded = '#pageFind,#ctx,#tip,#toast,.selmenu,.ms,svg,script,style,textarea,select,[aria-hidden="true"]';
+  let scope, previousFocus, matches = [], index = -1, timer = 0, searched = '';
+
+  function activeScope() {
+    const dialogs = document.querySelectorAll('dialog:modal');
+    if (dialogs.length) return dialogs[dialogs.length - 1];
+    let top = document.body, z = -Infinity;
+    for (const scrim of document.querySelectorAll('.scrim')) {
+      if (!scrim.getClientRects().length) continue;
+      const level = Number(getComputedStyle(scrim).zIndex) || 0;
+      if (level >= z) { top = scrim; z = level; }
+    }
+    return top;
+  }
+
+  function collect(root, pattern) {
+    const found = [];
+    let content = '', pieces = [];
+    function flush() {
+      if (!pieces.length) return;
+      pattern.lastIndex = 0;
+      let first = 0, last = 0;
+      for (const hit of content.matchAll(pattern)) {
+        const end = hit.index + hit[0].length;
+        while (pieces[first].end <= hit.index) first++;
+        last = Math.max(first,last);
+        while (pieces[last].end < end) last++;
+        const range = document.createRange();
+        range.setStart(pieces[first].node,hit.index - pieces[first].start);
+        range.setEnd(pieces[last].node,end - pieces[last].start);
+        found.push(range);
+      }
+      content = '';
+      pieces = [];
+    }
+    function visit(element) {
+      if (element.matches(excluded)) return;
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.contentVisibility === 'hidden') return;
+      const boundary = !/^(inline|contents)$/.test(style.display) || element.tagName === 'BR';
+      if (boundary) flush();
+      for (const node of element.childNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) visit(node);
+        if (node.nodeType === Node.TEXT_NODE && node.data) {
+          const start = content.length;
+          content += node.data;
+          pieces.push({node,start,end:content.length});
+        }
+      }
+      if (boundary) flush();
+    }
+    visit(root);
+    flush();
+    return found;
+  }
+
+  function selectMatch(scroll) {
+    const range = matches[index];
+    for (const step of steps) step.disabled = matches.length < 2;
+    count.textContent = matches.length ? `${index + 1}/${matches.length}` : query.value.trim() ? '0 hasil' : '';
+    CSS.highlights.delete('page-find-current');
+    if (!range) return;
+    const current = new Highlight(range);
+    current.priority = 1;
+    CSS.highlights.set('page-find-current',current);
+    if (scroll) range.startContainer.parentElement.scrollIntoView({block:'center',inline:'nearest'});
+  }
+
+  function refresh(reset = false, scroll = false) {
+    clearTimeout(timer);
+    const next = activeScope();
+    if (scope !== next) {
+      const focused = bar.contains(document.activeElement);
+      scope = next;
+      const host = scope.matches('dialog') ? scope : document.body;
+      if (bar.parentElement !== host) {
+        host.append(bar);
+        bar.showPopover();
+        if (focused) query.focus({preventScroll:true});
+      }
+      reset = true;
+    }
+    searched = query.value;
+    const text = searched.trim();
+    const literal = text.split(/\s+/).map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s+');
+    const old = matches[index];
+    matches = literal ? collect(scope,new RegExp(literal,'giu')) : [];
+    const same = reset || !old ? -1 : matches.findIndex(range =>
+      range.startContainer === old.startContainer && range.startOffset === old.startOffset);
+    index = matches.length ? same < 0 ? 0 : same : -1;
+    CSS.highlights.delete('page-find-all');
+    if (matches.length) {
+      const all = new Highlight();
+      for (const range of matches) all.add(range);
+      CSS.highlights.set('page-find-all',all);
+    }
+    selectMatch(scroll);
+  }
+
+  const changes = new MutationObserver(records => {
+    if (!records.some(record => {
+      const element = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
+      return element && !element.closest(excluded) && (!scope || scope.contains(element) ||
+        record.type === 'attributes' && element.matches('.scrim,dialog'));
+    })) return;
+    clearTimeout(timer);
+    timer = setTimeout(()=>refresh(),120);
+  });
+
+  function open() {
+    hideMenu();
+    selClose();
+    if (!bar.matches(':popover-open')) {
+      previousFocus = document.activeElement;
+      const selected = getSelection()?.toString().trim();
+      if (selected && selected.length <= 180) query.value = selected;
+      scope = activeScope();
+      (scope.matches('dialog') ? scope : document.body).append(bar);
+      bar.showPopover();
+      refresh(true,true);
+      changes.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','open','style']});
+    }
+    query.focus({preventScroll:true});
+    query.select();
+  }
+
+  function close() {
+    changes.disconnect();
+    clearTimeout(timer);
+    bar.hidePopover();
+    if (bar.parentElement !== document.body) document.body.append(bar);
+    CSS.highlights.delete('page-find-all');
+    CSS.highlights.delete('page-find-current');
+    matches = [];
+    index = -1;
+    if (previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
+  }
+
+  function step(direction) {
+    if (searched !== query.value) { refresh(true,true); return; }
+    if (!matches.length) return;
+    index = (index + direction + matches.length) % matches.length;
+    selectMatch(true);
+  }
+
+  query.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(()=>refresh(true,true),90);
+  });
+  for (const button of steps) button.addEventListener('click',()=>step(Number(button.dataset.findStep)));
+  $('pageFindClose').addEventListener('click',close);
+  window.addEventListener('keydown',event=>{
+    if (event.isComposing || SC_REC || OCR_REC) return;
+    const opened = bar.matches(':popover-open');
+    const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
+    const navigate = opened && (event.key === 'F3' || event.key === 'Enter' && event.target === query);
+    if (!shortcut && !navigate && !(opened && event.key === 'Escape')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (shortcut) open();
+    else if (navigate) step(event.shiftKey ? -1 : 1);
+    else close();
+  },true);
 })();

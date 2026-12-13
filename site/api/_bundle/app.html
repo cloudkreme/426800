@@ -124,6 +124,13 @@
     </div>
   </div>
 </div>
+<div id="pageFind" popover="manual" role="search" aria-label="Cari di halaman">
+  <label class="page-find-field"><span class="ms" aria-hidden="true">search</span><input id="pageFindQuery" type="search" placeholder="Cari di halaman" aria-label="Cari di halaman" autocomplete="off" spellcheck="false"></label>
+  <output id="pageFindCount" for="pageFindQuery" aria-live="polite"></output>
+  <button type="button" class="sm sq" data-find-step="-1" aria-label="Hasil sebelumnya" title="Hasil sebelumnya (Shift+Enter)"><span class="ms" aria-hidden="true">expand_less</span></button>
+  <button type="button" class="sm sq" data-find-step="1" aria-label="Hasil berikutnya" title="Hasil berikutnya (Enter)"><span class="ms" aria-hidden="true">expand_more</span></button>
+  <button type="button" class="sm sq" id="pageFindClose" aria-label="Tutup pencarian" title="Tutup (Esc)"><span class="ms" aria-hidden="true">close</span></button>
+</div>
 <div id="ctx" class="ctx"></div>
 <div id="tip" class="tip"></div>
 <main><div id="out" class="empty">Memuat kata…</div><div id="kb" style="display:none"></div>

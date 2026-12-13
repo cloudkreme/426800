@@ -4168,3 +4168,16 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 }
 #solveFilterOverlay,#blModal .blt{align-items:start}
 #solveFilterOverlay>.ood-length{margin:0}
+
+#pageFind{position:fixed;inset:12px 12px auto auto;margin:0;padding:0;width:min(390px,calc(100vw - 24px));box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-m);background:var(--card);color:var(--text);box-shadow:0 8px 26px #0007;overflow:hidden}
+#pageFind:popover-open{display:flex;align-items:stretch}
+.page-find-field{display:flex;flex:1;align-items:center;gap:7px;min-width:0;padding:0 10px;color:var(--mute)}
+.page-find-field .ms{flex:none;margin:0;font-size:17px}
+#pageFindQuery{width:100%;min-width:0;height:40px;padding:0;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit}
+#pageFindQuery:focus{outline:none}
+.page-find-field:focus-within{box-shadow:inset 0 -2px var(--ok)}
+#pageFindCount{align-self:center;padding:0 8px;color:var(--mute);white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums}
+#pageFind .sq{flex:0 0 36px;width:36px;height:40px;border:0;border-left:1px solid var(--line);border-radius:0}
+#pageFind .sq:disabled{opacity:.38}
+::highlight(page-find-all){background:#a87521;color:#fff}
+::highlight(page-find-current){background:#ffe082;color:#16110b}
