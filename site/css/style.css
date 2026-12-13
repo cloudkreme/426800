@@ -3854,3 +3854,14 @@ dialog.modal:not([open]){display:none}
 #presetActionModal .mhead .sq{width:44px;height:auto;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
 #presetActionModal :is(#presetActionLabel,#presetActionText){margin:0;padding:14px;font-size:var(--fs-m)}
 #presetActionModal .bulk-action-row{margin:0;border-top:1px solid var(--line)}
+
+#groupColorDialog{width:min(246px,calc(100% - 32px));padding:0;overflow:hidden}
+#groupColorDialog::backdrop{background:#0008}
+#groupColorDialog form{margin:0;width:100%}
+#groupColorDialog .mhead{min-height:42px;align-items:stretch;padding-inline-start:12px;border-bottom:1px solid var(--line)}
+#groupColorDialog .mtitle{align-self:center;font-size:var(--fs-m)}
+#groupColorDialog .sq{width:42px;height:auto;margin:0;border:0;border-radius:0;border-left:1px solid var(--line)}
+#groupColorChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px}
+#groupColorChoices button{height:auto;aspect-ratio:1;min-width:0;padding:0;margin:0;background:var(--swatch);border:2px solid transparent;border-radius:var(--r-s)}
+#groupColorChoices button[aria-pressed=true]{border-color:var(--text)}
+#groupColorChoices button:focus-visible{outline:1px solid var(--text);outline-offset:2px}

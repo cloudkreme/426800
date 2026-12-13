@@ -2331,12 +2331,26 @@ function saveCfg() {
 }
 // pilihan warna grup: sesuai skema warna web (tanpa color picker bawaan Windows)
 const SWATCHES = PALETTE.slice();
-function toggleSwatches(btn) {
-  const sw = btn.nextElementSibling; sw.style.display = sw.style.display === 'none' ? 'grid' : 'none';
-  const m = $('ctx'), r = m.getBoundingClientRect();                         // menu membesar: jaga tetap di dalam layar
-  if (r.bottom > innerHeight - 8) m.style.top = Math.max(8, innerHeight - 8 - r.height) + 'px';
+function openGroupColors(index) {
+  const group = GROUPS[index];
+  if (!group) return;
+  const dialog = $('groupColorDialog'), palette = $('groupColorChoices');
+  palette.replaceChildren(...SWATCHES.map(color => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.style.setProperty('--swatch',color);
+    button.setAttribute('aria-label','Warna ' + color);
+    button.setAttribute('aria-pressed',String(color.toLowerCase() === String(gcolor(index)).toLowerCase()));
+    button.onclick = () => {
+      const current = GROUPS.indexOf(group);
+      if (current >= 0) { setColorMenu(current,color); search(); refreshDisc(); }
+      dialog.close();
+    };
+    return button;
+  }));
+  if (!dialog.open) dialog.showModal();
+  palette.querySelector('[aria-pressed="true"]')?.focus();
 }
-function pickColor(gi, c) { setColorMenu(gi, c); hideMenu(); search(); refreshDisc(); }
 function setColorMenu(i, v) {                       // warna dari menu ⚙ grup: simpan dan perbarui sidebar langsung
   GROUPS[i].color = v; saveGroups();
   const el = document.querySelector(`.grp[data-gi="${i}"]`); if (el) el.style.setProperty('--gc', v);
@@ -2797,7 +2811,7 @@ function groupMenu(ev, gi) {
   const g = GROUPS[gi];
   showMenu(ev, [
     ...trapSortOptions(gi),
-    '-', { html: `<button onclick="event.stopPropagation();toggleSwatches(this)"><span class="cdot" style="background:${gcolor(gi)}"></span>Warna</button><div class="swatches" style="display:none" onclick="event.stopPropagation()">${SWATCHES.map(c => `<button class="sw${c.toLowerCase() === String(gcolor(gi)).toLowerCase() ? ' on' : ''}" style="background:${c}" onclick="pickColor(${gi},'${c}')"></button>`).join('')}</div>` },
+    '-', { t: `<span class="cdot" style="background:${gcolor(gi)}"></span>Warna`, fn: `openGroupColors(${gi})` },
     '-', { t: '<span class="ms">edit</span> Ganti Nama', fn: `renameGroup(${gi})` },
     '-', { t: g.off ? '<span class="ms">visibility</span> Tampilkan Grup' : '<span class="ms">visibility_off</span> Sembunyikan', fn: `toggleOff(${gi})` },
     '-', { t: '<span class="ms">delete</span> Hapus Grup', fn: `delGroup(${gi})` }]);
@@ -2842,7 +2856,7 @@ function renderView() {
   const SP = [['def', 'Utamakan Defensif', 'Hybrid paling atas, lalu kata yang paling aman dari balasan lawan.'], ['off', 'Utamakan Ofensif', 'Hybrid paling atas, lalu kata dengan combo 2 langkah / menjebak.']];
   $('stratPick').innerHTML = settingChoiceTable('strategy-choice', CFG.strategy, SP, 'setStrat(this.value)');
   const index = comboGroupIndex();
-  const groupLabel = index < 0 || CMB !== 'ad1' ? 'Grup Tertentu' : `Grup (<span style="color:${gcolor(index)}">#${index + 1}</span>)`;
+  const groupLabel = index < 0 || CMB !== 'ad1' ? 'Grup Tertentu' : `Grup <span style="color:${gcolor(index)}">#${index + 1}</span>`;
   const picker = '<button type="button" id="comboGroupPicker" aria-label="Pilih grup prioritas combo" aria-haspopup="true" onclick="comboGroupMenu(event)"><span class="ms" aria-hidden="true">expand_more</span></button>';
   const CM = [
     ['ad','Adaptif saja','Incar trap Adaptif (sisa 0–3 solve). Awal game fokus bertahan.'],

@@ -451,6 +451,12 @@
     <div class="mssgl" id="plList" style="margin-top:0"></div>
   </div>
 </div>
+<dialog id="groupColorDialog" class="modal" aria-labelledby="groupColorTitle">
+  <form method="dialog">
+    <div class="mhead"><b class="mtitle" id="groupColorTitle">Warna Grup</b><button class="sm sq" aria-label="Tutup"><span class="ms" aria-hidden="true">close</span></button></div>
+    <div id="groupColorChoices" role="group" aria-label="Pilihan warna"></div>
+  </form>
+</dialog>
 <dialog id="matchDiscard" class="modal sm" aria-labelledby="matchDiscardTitle">
   <div class="mhead"><b class="mtitle" id="matchDiscardTitle">Tutup Tanpa Menyimpan?</b><button type="button" class="sm sq" onclick="document.getElementById('matchDiscard').close()" aria-label="Tutup"><span class="ms">close</span></button></div>
   <div class="match-discard-copy">Perubahan match ini belum disimpan.</div>
