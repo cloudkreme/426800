@@ -1994,7 +1994,7 @@ function dpills(ts) {
 
 function comboPills(ts) {
   const list = ts.combos || [];
-  if (!list.length) return '<div class="tails wr btm dp cb"><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Belum ada jalur kombo</span></div>';
+  if (!list.length) return '<div class="tails wr btm dp cb" title="Belum ada target trap yang bisa dicapai lewat minimal 65% balasan lawan dari kata ini."><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Belum Ada Jalur</span></div>';
   return `<div class="tails wr btm dp cb"><span class="ms dpic" title="Jalur Kombo" aria-label="Jalur Kombo">route</span>
     <div class="tin" data-all="${list.length}">${list.slice(0,12).map(z => {
       const color = SIG4[cls4(tier(z.tot ? endCount(z.T) : 0,z.rem))];
@@ -2663,13 +2663,14 @@ function showMenu(ev, items, o = {}) {
   m.classList.toggle('compact', !!o.compact);
   m.classList.toggle('divided', o.divided ?? !m.querySelector('.ctx-indent,.ctx-heading,.sep,.swatches'));
   m.classList.toggle('match-width', !!o.matchWidth);
+  m.classList.toggle('attached', !!o.attached);
   m.style.maxHeight = o.maxH || '';
   m.style.overflowY = o.maxH ? 'auto' : '';
   m.style.width = o.matchWidth ? r.width + 'px' : '';
   m.style.maxWidth = '';
   m.style.gridTemplateColumns = '';
   m.style.display = 'flex';
-  const w = m.offsetWidth, gap = o.gap || 4, below = r.bottom + gap;
+  const w = m.offsetWidth, gap = o.gap ?? 4, below = r.bottom + gap;
   const spaceBelow = innerHeight - below - 8, spaceAbove = r.top - gap - 8;
   const above = (o.matchWidth || o.flip) && m.offsetHeight > spaceBelow && spaceAbove > spaceBelow;
   if (o.flip) {
@@ -2807,27 +2808,28 @@ function infoRowTables(container, name, current, options, action) {
 }
 
 const SOLVE_INFO_OPTIONS = [
-  ['sum', 'Baca Situasi', 'Sisa jawaban dan peluang\nmenjebak atau dibalas.'],
-  ['def', 'Trap Untukku', 'Trap yang bisa dikirim\nbalik oleh lawan.'],
-  ['new', 'Jalur Kombo', 'Target yang bisa dicapai\ndalam dua langkah.'],
-  ['none', 'Kosong', 'Sembunyikan info\ndi posisi ini.']
+  ['sum', 'Baca Situasi', 'Sisa jawaban dan peluang menjebak atau dibalas.'],
+  ['def', 'Trap Untukku', 'Trap yang bisa dikirim balik oleh lawan.'],
+  ['new', 'Jalur Kombo', 'Target yang bisa dicapai dalam dua langkah.'],
+  ['none', 'Kosong', 'Sembunyikan info di posisi ini.']
 ];
 function openSolveInfo(event, index) {
   const items = SOLVE_INFO_OPTIONS.map(([key, title, detail]) => ({
     t: `<span><b>${esc(title)}</b><small>${esc(detail)}</small></span>`,
-    cls: 'solve-info-option',
+    cls: key === answerInfo[index] ? 'solve-info-option on' : 'solve-info-option',
     disabled: key === answerInfo[index] || (key !== 'none' && key === answerInfo[1 - index]),
     fn: `setInfo(${index},'${key}');$('solveInfo${index}').focus()`
   }));
-  showMenu(event, items, { divided:true, matchWidth:true, flip:true });
+  showMenu(event, items, { divided:true, matchWidth:true, flip:true, attached:true, gap:0, left:true });
 }
 function solveInfoPickers() {
   return answerInfo.map((selected, index) => {
     const [, label, description] = SOLVE_INFO_OPTIONS.find(([key]) => key === selected);
-    return `<div class="solve-info-row"><span class="solve-info-index">#${index + 1}</span>
-      <button type="button" id="solveInfo${index}" onclick="openSolveInfo(event,${index})" aria-haspopup="true">
-      <span><b>${esc(label)}</b><small>${esc(description)}</small></span><span class="ms ch" aria-hidden="true">expand_more</span>
-      </button></div>`;
+    return `<button type="button" class="choice-row solve-info-row" id="solveInfo${index}" onclick="openSolveInfo(event,${index})" aria-haspopup="true">
+      <span class="solve-info-index">#${index + 1}</span>
+      <span class="solve-info-label"><b>${esc(label)}</b><small>${esc(description)}</small></span>
+      <span class="ms ch" aria-hidden="true">expand_more</span>
+      </button>`;
   }).join('');
 }
 function renderView() {
