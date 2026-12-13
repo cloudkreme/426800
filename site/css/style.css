@@ -3818,3 +3818,10 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #appQuestion .mhead .sq{height:auto;width:44px;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
 #appQuestion .app-question-body{font-size:var(--fs-m);line-height:1.5}
 #appQuestion .bulk-action-row{border-top:1px solid var(--line)}
+
+#cekSum:not(:empty){border-block:1px solid var(--line)}
+#cekList .bot-result-table{--cek-square:34px}
+#cekList .bot-result-table :is(th,td):is(.sel,.bot-row-action){width:var(--cek-square);min-width:var(--cek-square);box-sizing:border-box;padding:0}
+#cekList .bot-result-table tbody tr:not(.discord-word-detail)>td{height:var(--cek-square);box-sizing:border-box;padding-block:0}
+#cekList td.bot-row-action>button.sm{width:100%;height:var(--cek-square);min-height:0}
+#cekList .bot-result-status{width:clamp(55px,16%,85px)}

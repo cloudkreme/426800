@@ -6948,8 +6948,9 @@ function botCheckRows(trap) {
   return state.items.map(item => {
     const t = item.w;
     const valid = trap ? item.spawn : item.ok;
-    const dictionary = trap ? BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked' : '';
-    const existing = trap ? dictionary === (valid ? 'Valid' : 'Blacklist') : valid && WSET.has(t);
+    const inDictionary = !trap && WSET.has(t);
+    const dictionary = trap ? BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked' : inDictionary ? 'Ada' : 'Tidak ada';
+    const existing = trap ? dictionary === (valid ? 'Valid' : 'Blacklist') : valid === inDictionary;
     const category = existing ? 'existing' : valid ? 'valid' : 'invalid';
     const available = trap || category === 'valid' || (category === 'invalid' && WSET.has(t));
     const tot = trap ? localStartCount(t) : 0, ec = trap ? localEndCount(t) : 0;
@@ -6986,7 +6987,7 @@ function botCheckTable(trap, allRows) {
   const rows = inboxSortRows(allRows.filter(row=>(state.tab === 'all' || row.category === state.tab)),state.sort);
   const selectable = rows.filter(row=>row.available), selected = selectable.filter(row=>state.sel.has(row.t));
   const columns = trap ? [['Trap','t'],['Solve','tot'],['Trigger','ec','ood-trap-trigger'],['Rasio','ratio','ood-trap-ratio'],
-    ['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-group-col']] : [['Kata','t'],['Status','bot','bot-result-status']];
+    ['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-group-col']] : [['Kata','t'],['Kamus','dictionary','bot-result-status'],['Bot','bot','bot-result-status']];
   const count = (row, metric, local) => {
     const bot = row[metric] ?? botCount(row.t,metric);
     return `<span class="trap-count" title="Kamus: ${local} · Bot: ${bot ?? 'belum ada data'}">${local}${bot === undefined ? '' : ` <small>(${bot})</small>`}</span>`;
@@ -6995,7 +6996,7 @@ function botCheckTable(trap, allRows) {
     `<table class="bltab bot-result-table${trap ? ' ood-trap-table' : ''}"><thead><tr><th class="sel bot-select"><input type="checkbox" aria-label="Pilih semua di tab ini" ${!selectable.length ? 'disabled' : ''} ${selected.length && selected.length === selectable.length ? 'checked' : ''} onchange="botCheckToggle(${trap},'',this.checked)"></th>${columns.map(([label,key,cls])=>sortableInboxHead(label,key,state.sort,prefix+'Sort',cls)).join('')}<th class="bot-row-action">Aksi</th></tr></thead><tbody>` +
     rows.map(row => `<tr class="${row.category === 'existing' ? 'bot-unavailable' : ''}"><td class="sel bot-select"><input type="checkbox" aria-label="Pilih ${row.t}" ${row.available ? '' : 'disabled'} ${state.sel.has(row.t) ? 'checked' : ''} onchange="botCheckToggle(${trap},'${row.t}',this.checked)"></td><td>${trap ? `<button class="bot-trap-detail" type="button" aria-expanded="${CT.open === row.t}" onclick="ctToggleDetail('${row.t}')">${row.t}</button>` : `<button class="discord-word-link" type="button" aria-expanded="${CEK.open === row.t}" onclick="cekToggleWord('${row.t}')"><b>${row.t}</b></button>`}</td>${trap ?
       `<td>${count(row,'sol',row.tot)}</td><td class="ood-trap-trigger">${count(row,'trig',row.ec)}</td>${inboxRatioCell(row.ec,row.tot)}<td class="ood-trap-status ${botStatusClass(row.dictionary)}">${row.dictionary}</td><td class="ood-trap-status ${botStatusClass(row.bot)}">${row.bot}</td><td class="inbox-group-col"><span>${esc(row.group.split(' ')[0] || '–')}</span><span class="bot-group-name">${esc(row.group.split(' ').slice(1).join(' '))}</span></td>` :
-      `<td class="bot-result-status ${botStatusClass(row.category === 'existing' ? '' : row.bot)}">${row.category === 'existing' ? 'Sesuai Kamus' : row.bot}</td>`}<td class="bot-row-action">${botRowActions(trap,row)}</td></tr>`).join('') + '</tbody></table>';
+      `<td class="bot-result-status">${row.dictionary}</td><td class="bot-result-status ${botStatusClass(row.bot)}">${row.bot}</td>`}<td class="bot-row-action">${botRowActions(trap,row)}</td></tr>`).join('') + '</tbody></table>';
   const head = $(prefix + 'List').querySelector('thead input');
   if (head) head.indeterminate = selected.length > 0 && selected.length < selectable.length;
   return selected;
