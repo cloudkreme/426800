@@ -3208,7 +3208,6 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 #adBody.match-archive>.archive-tools{margin-inline:-16px}
 #adBody.match-archive>.archive-tools>.msfil{margin:0;padding:0;border-bottom:1px solid var(--line)}
 #adBody.match-archive>.archive-tools #msQ{display:block;width:100%;min-width:0;box-sizing:border-box}
-.net-sources{color:#38bdf8;font-size:var(--fs-xs);white-space:nowrap}
 
 #kb .dsticky>.dtools{padding:0;gap:0;flex-wrap:nowrap;align-items:stretch}
 #kb .dsticky>.dtools>input[type=search]{flex:1 1 0;min-width:0;margin:0;padding-inline:12px;border:0;border-radius:0}
@@ -3229,7 +3228,6 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 .net-source-table .net-group th{width:auto;background:var(--card)}
 .net-source-table .net-group small{color:var(--mute)}
 .net-source-table tr.oodused{opacity:.55}
-.net-source-table :is(.net-word,.net-sources){overflow-wrap:anywhere;white-space:normal}
 .net-source-table .net-word{display:block;width:100%;padding:0;border:0;border-radius:0;background:transparent;text-align:left}
 .net-source-table .net-word b{color:var(--ok)}
 
@@ -4225,8 +4223,3 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 :is(.scrim,.ctx,.selmenu,.cmdpal,dialog) :is(button,select,input,textarea){transition:none}
 
 #msOpp{text-transform:none}
-.net-sources>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;padding:8px 12px;color:var(--mute);font-size:var(--fs-s);border-top:1px solid var(--line)}
-.net-sources>summary::-webkit-details-marker{display:none}
-.net-sources[open]>summary .ms{transform:rotate(180deg)}
-
-.cols>.net-sources{grid-column:1/-1;min-width:0}

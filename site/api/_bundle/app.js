@@ -3177,6 +3177,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.163",
+      [
+        "Luar Kamus tampil otomatis. Kandidat unggahan muncul lebih dulu dan hasil internet menyusul. Scan menilai lebih banyak kandidat kamus setelah hasil pertama siap."
+      ]
+    ],
+    [
       "1.1.162",
       [
         "Panel Luar Kamus memenuhi lebar kedua kolom hasil pencarian."
@@ -6282,7 +6288,7 @@ async function kbSrcDel(id) {
 }
 
 // ---- kandidat untuk satu awalan ----
-function kbCands(p, eq, md) {      // md: 'start' (bawaan) atau 'end' (mode Akhiran di Eksplor); eq = kata yang sama persis dengan p ikut dihitung (pencarian kata di internet, bukan awalan)
+function kbCands(p, eq, md, localOnly = false) {      // md: 'start' (bawaan) atau 'end' (mode Akhiran di Eksplor); eq = kata yang sama persis dengan p ikut dihitung (pencarian kata di internet, bukan awalan)
   if (md === 'end') return kbCandsEnd(p);
   const out = new Map();
   const put = (w, srcs, plant) => {
@@ -6292,7 +6298,7 @@ function kbCands(p, eq, md) {      // md: 'start' (bawaan) atau 'end' (mode Akhi
   };
   if (KB.idx) for (let i = kbLower(KB.idx, p); i < KB.idx.length && KB.idx[i].w.startsWith(p); i++) put(KB.idx[i].w, KB.idx[i].src, KB.idx[i].plant);
   if (KBCFG.affix) kbAffixGen(p, eq).forEach(w => put(w, ['Imbuhan'], false));
-  const o = KBO[p];
+  const o = localOnly ? null : KBO[p];
   if (o) { o.wikt.forEach(w => put(w, ['Wiktionary'], false)); o.wiki.forEach(w => put(w, ['Wikipedia'], false)); o.gbif.forEach(w => put(w, ['GBIF'], true)); (o.pubchem || []).forEach(w => put(w, ['PubChem'], true)); (o.chebi || []).forEach(w => put(w, ['ChEBI'], true)); (o.glr || []).forEach(w => put(w, ['Google LR'], false)); (o.alay || []).forEach(w => put(w, ['Kamus Alay'], false)); (o.wilayah || []).forEach(w => put(w, ['Wilayah ID'], false)); (o.javlex || []).forEach(w => put(w, ['Leksikon Jawa'], false)); (o.singkatan || []).forEach(w => put(w, ['Singkatan ID'], false)); }      // kata yang sama dari beberapa sumber tampil sekali, sumbernya digabung
   const arr = [...out.values()];
   arr.forEach(e => {
@@ -7840,7 +7846,16 @@ function deferCandidateSources(a, b, embedded) {
   }
   cancelCandidateSources();
   if (a && b) return;
-  sourceView = { a, b, embedded, readyAt:performance.now() + 800 };
+  const view = sourceView = { a, b, embedded, readyAt:performance.now() + 800 };
+  function showUploads() {
+    if (sourceView !== view || CURA !== a || CUR_END !== b) return;
+    const section = embedded ? $('netSec') : null;
+    if (!embedded || section) renderOnlineRec(a || b, section, !a, true);
+  }
+  requestAnimationFrame(() => {
+    showUploads();
+    if (!KB.loaded) kbEnsure().then(() => requestAnimationFrame(showUploads));
+  });
   refreshCandidateSources(a || b, !a);
 }
 function refreshCandidateSources(query, suffix) {
@@ -7855,7 +7870,7 @@ function refreshCandidateSources(query, suffix) {
       return;
     }
     const section = view.embedded ? $('netSec') : null;
-    if (view.embedded && !section?.closest('details')?.open) return;
+    if (view.embedded && !section) return;
     const target = section || $('out');
     if (target.contains(document.activeElement)) {
       if (view.focusTarget !== target) {
@@ -7870,27 +7885,27 @@ function refreshCandidateSources(query, suffix) {
     renderOnlineRec(query, section, suffix);
   }, Math.max(300, view.readyAt - performance.now()));
 }
-function toggleCandidateSources(panel) {
-  if (panel.open) deferCandidateSources(CURA, CUR_END, true);
-}
-function renderOnlineRec(a, box, suffix = false) {       // cari online & dataset otomatis; box = elemen #netSec di bawah hasil pencarian (atau null jika menggantikan seluruh #out saat tidak ada solve)
+function renderOnlineRec(a, box, suffix = false, localOnly = false) {       // cari online & dataset otomatis; box = elemen #netSec di bawah hasil pencarian (atau null jika menggantikan seluruh #out saat tidak ada solve)
   const target = box || $('out'), embedded = !!box;
   if (!target || !a) return;
-  const o = suffix ? null : KBO[a], isScan = !!(AOS && AOS.a === a);
-  const again = () => refreshCandidateSources(a, suffix);
-  if (!KB.loaded) kbEnsure().then(again);      // sumber txt/dataset yang kamu unggah ikut dicari walau halaman Eksplor belum pernah dibuka
+  const o = suffix || localOnly ? null : KBO[a], isScan = !!(AOS && AOS.a === a);
+  if (!localOnly && !KB.loaded) { kbEnsure().then(() => refreshCandidateSources(a, suffix)); return; }
+  const again = () => refreshCandidateSources(a, suffix);      // sumber txt/dataset yang kamu unggah ikut dicari walau halaman Eksplor belum pernah dibuka
   const canNet = !suffix && a.length >= 2 && (KBCFG.wikt || KBCFG.wiki || KBCFG.gbif || KBCFG.pubchem || KBCFG.chebi || KBCFG.glr || KBCFG.alay);
-  if (!o && canNet) {
+  if (!localOnly && !o && canNet) {
     clearTimeout(NET_TMR);
-    if (isScan || !embedded) kbFindQ(a, again).then(again, () => {});
-    else NET_TMR = setTimeout(() => { if (CURA === a && !KBO[a]) kbFindQ(a, again).then(again, () => {}); }, 400);
+    if (isScan || !embedded) kbFindQ(a, again).then(again, again);
+    else NET_TMR = setTimeout(() => { if (CURA === a && !KBO[a]) kbFindQ(a, again).then(again, again); }, 400);
   }
+  if (!localOnly && o?.state === 'load') return;
+  if (sourceView) sourceView.internetShown ||= !localOnly && !!o;
+  if (localOnly && sourceView?.internetShown) return;
   const ld = (canNet && (!o || o.state === 'load' || !!o.more)) || !KB.loaded;
   const oodHits = Object.keys(OOD)
     .filter(w => w.length > a.length && (suffix ? w.endsWith(a) : w.startsWith(a)) && !WSET.has(w))
     .sort((x, y) => (used.has(x) ? 1 : 0) - (used.has(y) ? 1 : 0) || ((OOD[y].n || 0) - (OOD[x].n || 0)) || ((OOD[y].ts || 0) - (OOD[x].ts || 0)) || (x < y ? -1 : 1));
   const oodSet = new Set(oodHits);
-  const all = (suffix ? kbCandsEnd(a) : kbCands(a, true)).filter(c => !c.bad && !oodSet.has(c.w));      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
+  const all = (suffix ? kbCandsEnd(a) : kbCands(a, true, undefined, localOnly)).filter(c => !c.bad && !oodSet.has(c.w));      // sumber yang sudah selesai langsung tampil, sisanya masih dicari
   const total = oodHits.length + all.length;
   if (!embedded) {
     if (ld && !total) { target.className = 'empty'; target.textContent = 'Mencari kandidat dari sumber tambahan…'; return; }
@@ -9687,7 +9702,7 @@ function search(fromScan = false, finishScan = false) {
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
   if (!wantA && !wantB) { cancelCandidateSources(); CURA = ''; CUR_END = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
-  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 80 : 220; RSTEP = isOne ? 100 : 400; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
+  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 160 : 320; RSTEP = isOne ? 100 : 400; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
   let res;
   if (wantA) {      // binary search di daftar kata terurut: <0,1 ms daripada memindai 800 ribu kata
     res = [];
@@ -9698,7 +9713,7 @@ function search(fromScan = false, finishScan = false) {
   } else {
     res = searchSuffixWords(b);
   }
-  const quick = fromScan === true && !finishScan && res.length > 400;
+  const quick = fromScan === true && !finishScan && res.length > 80;
   render(res, wantA ? a : '', wantB ? b : '', fromScan === true, quick);
   if (quick) {
     scanRankTimer = setTimeout(() => {
@@ -10027,7 +10042,7 @@ function render(res, a, b, fromScan = false, quick = false) {
   let scanFirstRound = 0;
   if (fromScan) {
     let pool = res;
-    if (quick) {
+    if (quick && res.length > 400) {
       const words = new Set(Array.from({length:384}, (_, i) => res[Math.floor(i * res.length / 384)]));
       const counts = new Map();
       for (const word of res) {
@@ -10040,7 +10055,7 @@ function render(res, a, b, fromScan = false, quick = false) {
       }
       pool = [...words];
     }
-    const sample = scanCandidateOrder(pool, SM, effOdds(), off, quick ? 48 : RBUD);
+    const sample = scanCandidateOrder(pool, SM, effOdds(), off, quick ? 64 : RBUD);
     todo = sample.order;
     scanFirstRound = sample.firstRound;
     cut = res.length - todo.length;
@@ -10077,7 +10092,7 @@ function render(res, a, b, fromScan = false, quick = false) {
   const risks = [...adZeroSolveRisks()];
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
-    if ((fromScan && nDone >= Math.max(4, Math.min(scanFirstRound, 8)) && performance.now() - tStart > (quick ? 30 : 65)) ||
+    if ((fromScan && nDone >= Math.max(4, Math.min(scanFirstRound, 8)) && performance.now() - tStart > (quick ? 30 : 105)) ||
         (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
     const risk = risks.find(t => t.length < w.length && w.endsWith(t));
@@ -10191,18 +10206,17 @@ function render(res, a, b, fromScan = false, quick = false) {
   const columns = `<div class="col"><div class="list">${left || '<div class="more">—</div>'}</div></div>
     <div class="col"><div class="list">${right}</div></div>`;
   const sourceKey = a + '|' + b;
-  const sourcePanel = $('netSec')?.closest('details');
+  const sourcePanel = $('netSec');
   const sources = sourcePanel?.dataset.query === sourceKey && sourcePanel;
   if (sources) {
     while (out.firstElementChild !== sources) out.firstElementChild.remove();
     sources.insertAdjacentHTML('beforebegin',columns);
   } else {
-    out.innerHTML = columns + (!a || !b ? `<details class="net-sources netsec" data-query="${esc(sourceKey)}" ontoggle="toggleCandidateSources(this)"><summary>Luar Kamus <span class="ms" aria-hidden="true">expand_more</span></summary><div id="netSec" class="netcol"></div></details>` : '');
+    out.innerHTML = columns + (!a || !b ? `<div id="netSec" class="netcol netsec" data-query="${esc(sourceKey)}"></div>` : '');
   }
   $('count').textContent = res.length.toLocaleString('id-ID') + ' cocok';
   fitTails(true); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => fitTails(false));
-  if (sources?.open) deferCandidateSources(a, b, true);
-  else if (sameSources && sourceView.embedded) cancelCandidateSources();
+  deferCandidateSources(a, b, true);
 }
 
 // ---------- kata terpakai + undo/redo (Ctrl+Z / Ctrl+Y) ----------
