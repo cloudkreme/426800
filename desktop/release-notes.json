@@ -1,5 +1,5 @@
 [
-  "Dropdown Preset dan Pilih Grup diselaraskan. Tinjau Match Inbox dan Hasil Cek Trap lebih lebar.",
-  "Tabel Validitas Trap, aksi pilihan di Eksplor Kata, dan posisi tombol Simpan di Match dirapikan.",
-  "Jalur Kombo menampilkan peluang kecil dengan warna redup. Target biasa hijau dan target Adaptif ungu."
+  "Jalur Kombo memakai ambang sorotan 40%, tooltip dua baris, dan warna putih untuk target tanpa sisa solve.",
+  "Preview Info Kartu Solve memperlihatkan semua warna Jalur Kombo dan Trap Untukku.",
+  "Nama grup terlihat di layar lebar. Sidebar menampilkan sisa solve Kamus (Bot), dan tabel serta footer dirapikan."
 ]
