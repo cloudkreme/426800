@@ -3136,6 +3136,13 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.137",
+      [
+        "Jarak kolom Grup, Trigger, dan Solve di Trapku dibuat lebih seimbang.",
+        "Command Palette menerima l untuk Limit dan menampilkan contoh perintah Inbox di web dan desktop."
+      ]
+    ],
+    [
       "1.1.136",
       [
         "Ctrl+F membuka pencarian teks di halaman atau popup aktif, dengan sorotan dan jumlah hasil.",
@@ -10815,18 +10822,19 @@ function renderNotes() {
 // ================================ Command Palette NLP (Todoist-style, Ctrl+K) ================================
 const CMD_CONN = new Set(['dan', 'sama', 'serta', 'atau', 'juga', 'yang', 'dong', 'nih', 'deh', 'aja']);
 const CMD_EXAMPLES = [
-  { ico: 'check_circle', col: '#3dffb0', title: 'Tambah Trap Valid', sh: 'v', ex: 'v zv qw', fill: 'v ' },
-  { ico: 'playlist_add', col: '#ffcc44', title: 'Tambah Trap ke Grup', sh: 't', ex: 't zv tiga · t aniak adaptif', fill: 't ' },
-  { ico: 'block', col: '#ff5f7e', title: 'Blacklist Trap', sh: 'b', ex: 'b zx qw', fill: 'b ' },
+  { ico: 'check_circle', col: '#3dffb0', title: 'Tambah Trap Valid', sh: 'v / valid', ex: 'v zv qw', fill: 'v ' },
+  { ico: 'playlist_add', col: '#ffcc44', title: 'Tambah Trap ke Grup', sh: 't / trap', ex: 't zv tiga · t aniak adaptif', fill: 't ' },
+  { ico: 'block', col: '#ff5f7e', title: 'Blacklist Trap', sh: 'b / blacklist', ex: 'b zx qw', fill: 'b ' },
   { ico: 'lock_open', col: '#60a5fa', title: 'Whitelist Trap', sh: 'unb', ex: 'unb zx · whitelist zx', fill: 'unb ' },
   { ico: 'menu_book', col: '#a78bfa', title: 'Tambah Kata', sh: 'k', ex: 'k abcd', fill: 'k ' },
   { ico: 'sticky_note_2', col: '#38bdf8', title: 'Note', sh: 'n', ex: 'n lawan ban il', fill: 'n ' },
   { ico: 'person', col: '#60a5fa', title: 'Nama Lawan', sh: 'p / player', ex: 'p nama_player', fill: 'p ' },
   { ico: 'gavel', col: '#ff9f43', title: 'Ban', sh: 'ban', ex: 'ban ii · aku ng · lawan il', fill: 'ban ' },
   { ico: 'delete_outline', col: '#ff5f7e', title: 'Hapus', sh: 'hapus', ex: 'hs kata / ht trap / hapus ban', fill: 'hapus ' },
-  { ico: 'do_not_disturb_on', col: '#ff9f43', title: 'Limit Brutal', sh: 'limit', ex: 'ii limit · unlimit ii', fill: ' limit' },
+  { ico: 'do_not_disturb_on', col: '#ff9f43', title: 'Limit Brutal', sh: 'l / limit', ex: 'l ii · ii limit · lepas l ii', fill: 'l ' },
   { ico: 'tune', col: '#ffcc44', title: 'Ganti Mode', sh: 'mode', ex: 'normal · brutal · ranked 7', fill: 'ranked ' },
   { ico: 'swap_horiz', col: '#3dffb0', title: 'Giliran Pertama', sh: 'pertama', ex: 'aku pertama · lawan pertama', fill: 'aku pertama' },
+  { ico: 'inbox', col: '#60a5fa', title: 'Inbox', sh: 'inbox', ex: 'inbox trap · t zv inbox · solve zv inbox', fill: 'inbox ' },
   { ico: 'restart_alt', col: '#ff9f43', title: 'Reset / Preset', sh: 'reset', ex: 'reset · preset <nama> · \escape', fill: 'reset' },
 ];
 const CMD_BAN_PROSE = new Set([
@@ -10919,8 +10927,13 @@ function cmdParse(raw) {
   if (!suffix) return cmdParseCore(raw);
   const base = raw.slice(0, suffix.index);
   const solve = /^solve\s+(.+)$/i.exec(base.trim());
-  const parsed = solve ? { kind:'solve', items:cmdTokSpans(solve[1], 0, 1, 7).map(item => item.w), badge:'Solve', title:solve[1] } : cmdParseCore(base);
-  if (solve) parsed.ok = parsed.items.length > 0;
+  let parsed = cmdParseCore(base);
+  const trap = /^(?:t|trap)\s+([a-z]{1,7}(?:[\s,;+]+[a-z]{1,7})*)$/i.exec(base.trim());
+  if (solve || trap && !parsed.ok && !/\b(?:grup|ke|adaptif|preset)\b/i.test(trap[1])) {
+    const kind = solve ? 'solve' : 'trap', input = (solve || trap)[1];
+    const items = cmdTokSpans(input, 0, 1, 7).map(item => item.w);
+    parsed = {kind,items,ok:items.length > 0,badge:solve ? 'Solve' : 'Trap',title:input};
+  }
   if (!['word','trap','valid','bl','solve','savematch'].includes(parsed.kind)) return cmdParseCore(raw);
   return { ...parsed, toInbox:true, sub:'Masukkan ke Inbox' };
 }
@@ -10969,6 +10982,11 @@ function cmdParseCore(raw) {
   if (/^(?:simpan|simpan\s+match|save\s+match)$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#3dffb0');
     return { kind: 'savematch', ok: true, badge: 'Match', color: '#3dffb0', title: 'Simpan Match', sub: (AD.note && AD.note.length) ? `${AD.note.length} catatan` : '', chips: [], spans };
+  }
+  if ((m = trimmed.match(/^(?:buka\s+)?inbox(?:\s+(kata|match|trap|solve))?$/i))) {
+    const name = m[1]?.toLowerCase() || 'kata';
+    const tab = {kata:'words',match:'match',trap:'traps',solve:'solve'}[name];
+    return {kind:'openInbox',tab,ok:true,badge:'Inbox',color:'#60a5fa',title:'Buka Inbox ' + name,spans};
   }
   if (/^(?:buka\s+)?blacklist$/i.test(trimmed)) {
     cmdAddSpans(spans, lead, lead + trimmed.length, '#ff5f7e');
@@ -11313,7 +11331,7 @@ function cmdParseCore(raw) {
 
   // 11) Limit Brutal: kata "limit" / "unlimit" bisa ditulis DI MANAPUN (asal tidak di-escape \)
   {
-    const unlRe = /(^|[\s,;+])(unlimit|(?:lepas|batal|hapus)\s+limit)(?=$|[\s,;+])/i;
+    const unlRe = /(^|[\s,;+])(unlimit|(?:lepas|batal|hapus)\s+(?:limit|l))(?=$|[\s,;+])/i;
     const uHit = trimmed.match(unlRe);
     if (uHit && !(uHit.index + uHit[1].length > 0 && trimmed[uHit.index + uHit[1].length - 1] === '\\')) {
       const us = uHit.index + uHit[1].length, ue = us + uHit[2].length;
@@ -11328,7 +11346,7 @@ function cmdParseCore(raw) {
       }
     }
     const limRe = /(^|[\s,;+])(limit)(?=$|[\s,;+])/i;
-    const lHit = trimmed.match(limRe);
+    const lHit = trimmed.match(limRe) || trimmed.match(/^(\s*)(l)(?=$|[\s,;+])/i);
     if (lHit && !(lHit.index + lHit[1].length > 0 && trimmed[lHit.index + lHit[1].length - 1] === '\\')) {
       const ls = lHit.index + lHit[1].length, le = ls + lHit[2].length;
       const rest = trimmed.slice(0, ls) + ' '.repeat(le - ls) + trimmed.slice(le);
@@ -11373,23 +11391,19 @@ function cmdPreviewPayload(raw) {
 }
 function cmdQueueInbox(p) {
   if (p.kind === 'savematch') { msOpenSave(); msSubmit(true); return true; }
+  if (p.kind === 'solve') { queueInboxSolve(p.items); return true; }
   const items = [...new Set(p.items)], ts = Date.now();
   const queue = readInbox();
   let added = 0;
   for (const key of items) {
-    if (p.kind === 'solve') {
-      const counts = solveCounts(key);
-      if (counts.same || Object.hasOwn(SOLVE_INVENTORY, key)) continue;
-      SOLVE_INVENTORY[key] = { initial:counts.local, ts };
-    } else if (p.kind === 'word') {
+    if (p.kind === 'word') {
       queue.words[key] = { ok:true, ts };
     } else {
       queue.traps[key] = { ok:p.kind === 'trap' ? null : p.kind === 'valid', ts };
     }
     added++;
   }
-  if (p.kind === 'solve') lsSet('wh_solve_inventory_v1', SOLVE_INVENTORY);
-  else lsSet(DISCORD_INBOX_KEY, queue);
+  lsSet(DISCORD_INBOX_KEY, queue);
   toast(added ? added + ' masuk Inbox' : 'Tidak ada awalan baru untuk Inbox');
   return true;
 }
@@ -11415,6 +11429,7 @@ function cmdExec(raw, fromBridge = false) {
   if (p.kind === 'reset') { resetUsed(); return true; }
   if (p.kind === 'newstart') { INF.prev = ''; INF.at = 0; toast('Rantai scan diputus'); return true; }
   if (p.kind === 'savematch') { msOpenSave(); return true; }
+  if (p.kind === 'openInbox') { inboxOpen(p.tab); return true; }
   if (p.kind === 'openBl') { openBlTab(p.tab); return true; }
   if (p.kind === 'mode') { if (p.mode === 'ranked' && p.len) setLen(p.len); else { setGameMode(p.mode); toast(`Mode ${p.mode === 'normal' ? 'Normal' : p.mode === 'brutal' ? 'Brutal' : 'Ranked'}`); } return true; }
   if (p.kind === 'first') {

@@ -4181,3 +4181,11 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 #pageFind .sq:disabled{opacity:.38}
 ::highlight(page-find-all){background:#a87521;color:#fff}
 ::highlight(page-find-current){background:#ffe082;color:#16110b}
+
+#discMine :is(.chead,.crow){column-gap:10px}
+@container(max-width:600px){
+  #discMine :is(.chead,.crow){grid-template-columns:34px minmax(48px,1fr) 49px minmax(84px,1fr) minmax(67px,.8fr) 34px;column-gap:8px}
+}
+@container(max-width:380px){
+  #discMine :is(.chead,.crow){grid-template-columns:30px minmax(32px,1fr) 38px minmax(81px,1fr) minmax(60px,.8fr) 32px;column-gap:6px}
+}
