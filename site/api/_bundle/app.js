@@ -2984,6 +2984,14 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.128",
+      [
+        "Dropdown Preset dan Pilih Grup diselaraskan. Tinjau Match Inbox dan Hasil Cek Trap lebih lebar.",
+        "Tabel Validitas Trap, aksi pilihan di Eksplor Kata, dan posisi tombol Simpan di Match dirapikan.",
+        "Jalur Kombo menampilkan peluang kecil dengan warna redup. Target biasa hijau dan target Adaptif ungu."
+      ]
+    ],
+    [
       "1.1.127",
       [
         "Menu Unduh memulihkan catatan rilis yang terlewat dan mengarsipkan catatan versi saat membuat update.",
@@ -3909,11 +3917,7 @@ const DOWNLOAD_HISTORY = {
       "2.7.11",
       [
         "Panah kiri dan kanan mengapit tombol Kirim ke Web untuk pesan terbaru dan terlama.",
-        "Pratinjau penanda menampilkan tanggal dan waktu di bawah nama pengirim. Tombol Salin untuk Aplikasi diberi aksen hijau.",
-        "Pratinjau penanda Discord menampilkan isi embed bot. Tombol terbaru dan terlama tetap terpisah saat menunjuk pesan yang sama.",
-        "Angka Sinkron Discord dipudarkan. Penanda pesan bisa memakai ID dari isi hasil pencarian saat tautan pesan tidak ditampilkan.",
-        "Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid.",
-        "Sinkron Discord menyimpan penanda pesan terbaru dan terlama per pencarian. Arahkan kursor ke panah untuk melihat pesan, atau klik untuk mencari halamannya."
+        "Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid."
       ]
     ],
     [
