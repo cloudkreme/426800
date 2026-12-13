@@ -581,8 +581,8 @@ function msTryClose() {
 let matchReviewDock = null;
 function syncMatchReviewDock() {
   if (matchReviewDock) {
-    const {actions, anchor, solve, solveAnchor} = matchReviewDock;
-    if (solveAnchor) solveAnchor.replaceWith(solve);
+    const {actions, anchor, sections} = matchReviewDock;
+    for (const [section,placeholder] of sections) placeholder.replaceWith(section);
     anchor.replaceWith(actions);
     matchReviewDock = null;
   }
@@ -594,14 +594,18 @@ function syncMatchReviewDock() {
   const anchor = document.createComment('match review actions');
   actions.before(anchor);
   $('msReviewActionDock').append(actions);
-  const solve = $('oodResearchSection');
-  let solveAnchor;
-  if (actions === $('oodTrapActionDock') && !solve.hidden) {
-    solveAnchor = document.createComment('match review solve section');
-    solve.before(solveAnchor);
-    $('msReviewActionDock').append(solve);
+  const sections = [];
+  const following = actions === $('oodTrapActionDock') ? ['oodResearchSection'] :
+    $('oodWordSection').open ? ['oodTrapSection','oodResearchSection'] : [];
+  for (const id of following) {
+    const section = $(id);
+    if (section.hidden) continue;
+    const placeholder = document.createComment('match review following section');
+    section.before(placeholder);
+    $('msReviewActionDock').append(section);
+    sections.push([section,placeholder]);
   }
-  matchReviewDock = {actions,anchor,solve,solveAnchor};
+  matchReviewDock = {actions,anchor,sections};
 }
 for (const id of ['oodWordSection','oodTrapSection','oodResearchSection']) {
   $(id).addEventListener('toggle',syncMatchReviewDock);
@@ -1145,7 +1149,7 @@ function adLogValid(i) {      // awalan yang dianggap tidak valid ditandai valid
 }
 function adDismiss(t) { AD.manual = AD.manual.filter(prefix => prefix !== t); ADS.add(t); adSave(); renderGroups(); search(); }
 function msInboxRender(host = $('adBody')) {
-  host.innerHTML = MATCH_INBOX.length ? `<table class="inbox-table"><thead><tr><th>Match</th><th class="inbox-actions-heading">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap</small></td><td class="inbox-cell-action"><button type="button" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}">Tinjau</button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
+  host.innerHTML = MATCH_INBOX.length ? `<table class="inbox-table"><thead><tr><th>Match</th><th class="inbox-actions-heading">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap · ${item.research?.length ?? 0} solve</small></td><td class="inbox-cell-action"><button type="button" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}">Tinjau</button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
 }
 function msReviewInbox(id) {
   const item = MATCH_INBOX.find(x => x.id === id);
@@ -2792,7 +2796,7 @@ function groupMenu(ev, gi) {
     ...trapSortOptions(gi),
     '-', { html: `<button onclick="event.stopPropagation();toggleSwatches(this)"><span class="cdot" style="background:${gcolor(gi)}"></span>Warna</button><div class="swatches" style="display:none" onclick="event.stopPropagation()">${SWATCHES.map(c => `<button class="sw${c.toLowerCase() === String(gcolor(gi)).toLowerCase() ? ' on' : ''}" style="background:${c}" onclick="pickColor(${gi},'${c}')"></button>`).join('')}</div>` },
     '-', { t: '<span class="ms">edit</span> Ganti Nama', fn: `renameGroup(${gi})` },
-    '-', { t: g.off ? '<span class="ms">visibility</span> Tampilkan Grup' : '<span class="ms">visibility_off</span> Sembunyikan Grup', fn: `toggleOff(${gi})` },
+    '-', { t: g.off ? '<span class="ms">visibility</span> Tampilkan Grup' : '<span class="ms">visibility_off</span> Sembunyikan', fn: `toggleOff(${gi})` },
     '-', { t: '<span class="ms">delete</span> Hapus Grup', fn: `delGroup(${gi})` }]);
 }
 function openOdds() {
@@ -4167,10 +4171,9 @@ function fitSh(el) {
 }
 function dbulkCol(sel) {
   DISC.bulkG = sel.value;
-  if (sel.value === 'new' && DISC.sel.size) { discBulkAdd(); return; }
   sel.style.setProperty('--gc', sel.selectedOptions[0].dataset.c || 'var(--mute)');
   sel.style.setProperty('--chev', chevOf(sel.selectedOptions[0].dataset.c || '#858b98'));
-  $('discBulkAddBtn').disabled = !sel.value;
+  $('discBulkAddBtn').disabled = !sel.value || !DISC.sel.size;
 }
 function discFTog() { DISC.fOpen = !DISC.fOpen; lsSet('wh_discf', DISC.fOpen); renderDisc(); }
 function discFReset() { Object.assign(DISC, { len: 0, lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, one: false, hideUnv: false, derived: false, show: 120 }); lsSet('wh_hideunv', false); renderDisc(); }
@@ -4188,13 +4191,20 @@ async function discBulkDel() {      // hapus semua trap terpilih dari grupnya
   if (!await window.whConfirm(`Yakin hapus ${had} trap dari grupnya?`)) return;
   GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => !set.has(x))); DISC.sel = new Set(); changed(); toast(`${had} trap dihapus dari grup`);
 }
+function discBulkPresetChange(id) {
+  DISC.bulkPreset = id;
+  DISC.bulkG = '';
+  renderDisc();
+}
 function discBulkAdd() {         // semua trap yang dipilih masuk ke satu grup pilihan (satu akhiran hanya di satu grup)
   const v = $('dbulkG') ? $('dbulkG').value : ''; if (v === '' || !DISC.sel || !DISC.sel.size) { toast('Pilih grup tujuan dulu'); return; }
   const list = [...DISC.sel];
-  if (v !== 'new' && !GROUPS[Number(v)]) return;
+  const preset = PRE[GM].list.find(item => item.id === DISC.bulkPreset) || activePreset(GM);
+  if (!preset || (v !== 'new' && !preset.groups[Number(v)])) return;
+  if (!placeBotTraps(list,preset.id,v)) return;
   DISC.sel.clear();
   if (v === 'new') DISC.bulkG = '';
-  placeTrapsInGroup(list, v, true);
+  renderDisc();
 }
 function discAdd(s, v) {
   if (placeTrapsInGroup([s], v, true)) bladdSync();
@@ -4298,13 +4308,15 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
   const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();discFReset()">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
   DISC.shownKeys = shown.map(d => d.s);
   const hasGrouped = GROUPS.some(group => group.suffixes.some(suffix => DISC.sel.has(suffix)));
-  const groupChoice = DISC.bulkG === 'new' || GROUPS[DISC.bulkG] ? String(DISC.bulkG) : '';
-  footer.innerHTML = DISC.sel.size ? `<label class="disc-bulk-group">
-    <select id="dbulkG" class="num" aria-label="Grup tujuan" style="--gc:${groupChoice && groupChoice !== 'new' ? gcolor(+groupChoice) : 'var(--mute)'};--chev:${chevOf(groupChoice && groupChoice !== 'new' ? gcolor(+groupChoice) : '#858b98')}" onchange="dbulkCol(this)">
+  const targetPreset = PRE[GM].list.find(item => item.id === DISC.bulkPreset) || activePreset(GM);
+  const targetGroups = targetPreset?.groups || [];
+  const groupChoice = DISC.bulkG === 'new' || targetGroups[DISC.bulkG] ? String(DISC.bulkG) : '';
+  const targetColor = groupChoice && groupChoice !== 'new' ? botGroupColor(targetGroups[Number(groupChoice)],Number(groupChoice)) : '#858b98';
+  footer.innerHTML = DISC.sel.size ? `${trapClipboardButton('explore', [...DISC.sel])}<label class="disc-bulk-preset"><select class="num" aria-label="Preset tujuan" onchange="discBulkPresetChange(this.value)">${PRE[GM].list.map(item=>`<option value="${esc(item.id)}"${item === targetPreset ? ' selected' : ''}>${esc(item.name)}</option>`).join('')}</select></label><label class="disc-bulk-group">
+    <select id="dbulkG" class="num" aria-label="Grup tujuan" style="--gc:${esc(targetColor)};--chev:${chevOf(targetColor)}" onchange="dbulkCol(this)">
     <option value="">Pilih Grup</option>${GROUPS.map((group, index) => `<option value="${index}" data-c="${gcolor(index)}"${String(index) === groupChoice ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}
     <option value="new"${groupChoice === 'new' ? ' selected' : ''}>+ Grup Baru</option></select></label>
     <button type="button" id="discBulkAddBtn" aria-label="Masukkan" title="Masukkan" class="bt-seen" onclick="discBulkAdd()"${groupChoice ? '' : ' disabled'}><span class="ms">playlist_add</span></button>
-    ${trapClipboardButton('explore', [...DISC.sel])}
     ${hasGrouped ? '<button type="button" class="bulk-danger" aria-label="Hapus" title="Hapus" onclick="discBulkDel()"><span class="ms">delete</span></button>' : ''}` : '';
   const mainEl = el, keepTop = mainEl.scrollTop, keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
   el.innerHTML = `
@@ -4320,7 +4332,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
               <td class="rn">${trapCountLabel(d.s,'trig')}</td><td class="rn disc-solve${d.tot <= 1 ? ' bad' : ''}">${trapCountLabel(d.s,'sol','Sisa solve: ' + d.rem + '/' + d.tot)}</td>
               <td class="rn disc-ratio"><div class="rcell"><span class="rv">${fmtR(d.r)}</span>${discSignal(d.r, maxLog)}</div></td>
               <td class="disc-group" onclick="event.stopPropagation()"><span class="disc-group-number" aria-hidden="true" style="--gc:${g ? gcolor(d.gi) : 'var(--mute)'}">${g ? '#' + (d.gi + 1) : '–'}</span><select aria-label="Grup untuk ${d.s}" title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Tanpa Grup'}" class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)};--chev:${chevOf(gcolor(d.gi))}"` : ''} onchange="discGrp('${d.s}',this.value)">
-                <option value="">Tanpa Grup</option>${GROUPS.map((group, index) => `<option value="${index}"${index === d.gi ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}<option value="new">+ Grup Baru</option>
+                <option value="">Tanpa Grup</option>${GROUPS.map((group, index) => `<option value="${index}" data-c="${gcolor(index)}"${index === d.gi ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}<option value="new">+ Grup Baru</option>
               </select></td></tr>${DISC.open === d.s ? discDetail(d) : ''}`;
           }).join('') || `<tr><td colspan="6" class="emptyrow">${DISC.tab === 'mine' ? 'Belum ada trap di grupmu. Buka tab Kandidat untuk mencari.' : 'Tidak ada yang cocok dengan filter ini.'}</td></tr>`}</tbody>
         </table></div>${rows.length > SHOW ? `<div class="more" style="cursor:pointer" onclick="DISC.show+=300;renderDisc()">+${(rows.length - SHOW).toLocaleString('id-ID')} · tampilkan</div>` : ''}`;
@@ -5496,7 +5508,7 @@ function discordTrapCells(key,row) {
 function discordPresetGroups() { return PRE[GM].list.find(p=>p.id === discordReview.preset)?.groups || GROUPS; }
 function botGroupColor(group,index) { return group ? group.color || PALETTE[index % PALETTE.length] : 'var(--mute)'; }
 function botGroupOptions(groups,selected,compact = false) {
-  return groups.map((group,index)=>`<option value="${index}" style="color:${esc(botGroupColor(group,index))}"${String(index) === selected ? ' selected' : ''}>#${index+1}${group.name && !compact ? ' ' + esc(group.name) : ''}</option>`).join('');
+  return groups.map((group,index)=>`<option value="${index}" data-c="${esc(botGroupColor(group,index))}" style="color:${esc(botGroupColor(group,index))}"${String(index) === selected ? ' selected' : ''}>#${index+1}${group.name && !compact ? ' ' + esc(group.name) : ''}</option>`).join('');
 }
 function discordMoveTrap(key,group) {
   if (placeBotTraps([key],discordReview.preset,group)) renderDiscordReview();

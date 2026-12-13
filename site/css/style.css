@@ -3777,3 +3777,28 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
  #msModal :is(#oodTrapPane .ood-trap-table,.solve-inbox-table) .inbox-group-col{display:none}
  #msReview #oodTrapPane .ood-trap-table th:nth-child(3),#msReview #oodTrapPane .ood-trap-table th.ood-trap-trigger{width:61px;white-space:nowrap}
 }
+
+@container (max-width:700px){
+ #inboxBody .solve-inbox-table .inbox-group-col{display:table-cell;width:48px}
+}
+@media(max-width:700px){
+ #msModal .solve-inbox-table .inbox-group-col{display:table-cell;width:48px}
+}
+#cmbPick .choice-text{padding-inline-start:6px}
+#ctx .combo-group-selected,#ctx .combo-group-option{color:var(--text);font-weight:600}
+#ctx .combo-group-selected{background:color-mix(in srgb,var(--text) 10%,transparent)}
+#msReviewActionDock>:is(#oodTrapSection,#oodResearchSection)[hidden]{display:none}
+#disc .dtable :is(th,td).disc-group{text-align:left;padding-inline-start:14px}
+#disc .dtable .disc-group-number{left:14px;right:auto;text-align:left}
+@container (min-width:600px){
+ #disc .dtable :is(th,td).disc-group{width:144px;min-width:144px;max-width:144px;padding-inline-start:18px}
+ #disc .dtable .disc-group-number{display:none}
+ #disc .dtable .disc-group select.gsel{color:var(--gc,var(--mute))!important;background-image:var(--chev,var(--sel-chev))!important;padding-right:19px}
+}
+#discBulk:not(:empty){--disc-action-size:44px;display:flex;flex-wrap:nowrap;align-items:stretch}
+#discBulk>label{flex:1 1 0;min-width:0;padding:0;border-bottom:0}
+#discBulk>label>select{width:100%;min-width:0;height:100%;min-height:var(--disc-action-size);margin:0;border:0;border-radius:0;text-overflow:ellipsis}
+#discBulk .disc-bulk-preset select{padding-inline:8px 22px}
+#discBulk>button:is(#discBulkAddBtn,.bulk-danger){flex:0 0 var(--disc-action-size);width:var(--disc-action-size);height:var(--disc-action-size);padding:0}
+#discBulk>label+button{border-left:1px solid var(--line)}
+#discBulk>button:first-child{flex:0 1 110px;min-width:48px;padding-inline:4px}
