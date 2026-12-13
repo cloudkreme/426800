@@ -2460,17 +2460,32 @@ function saveCfg() {
   lsSet('wh_cfg_v2', CFG); toast('Pengaturan disimpan'); renderGroups(); search(); refreshDisc();
 }
 // pilihan warna grup: sesuai skema warna web (tanpa color picker bawaan Windows)
-const SWATCHES = PALETTE.slice();
+const GROUP_COLOR_SHADES = [
+  ['Hijau', '#168d48', '#86efac'],
+  ['Merah muda', '#c62a58', '#ff91af'],
+  ['Kuning', '#bc9a0d', '#fff190'],
+  ['Biru', '#477bd1', '#b8d7ff'],
+  ['Cokelat', '#95623b', '#e8bd98'],
+  ['Oranye', '#bf6415', '#ffba77'],
+  ['Sian', '#168c9e', '#92eef9'],
+  ['Hijau limau', '#779d13', '#def78e'],
+  ['Putih', '#a5b0bd', '#ffffff'],
+  ['Abu-abu', '#59677f', '#abb8d0']
+];
 function openGroupColors(index) {
   const group = GROUPS[index];
   if (!group) return;
   const dialog = $('groupColorDialog'), palette = $('groupColorChoices');
-  palette.replaceChildren(...SWATCHES.map(color => {
+  const selected = String(gcolor(index)).toLowerCase();
+  const swatches = GROUP_COLOR_SHADES.flatMap(([name,dark,light],i) =>
+    [dark,PALETTE[i],light].map((color,j) => ({color,label:name + ' ' + ['tua','sedang','muda'][j]})));
+  palette.replaceChildren(...swatches.map(({color,label}) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.style.setProperty('--swatch',color);
-    button.setAttribute('aria-label','Warna ' + color);
-    button.setAttribute('aria-pressed',String(color.toLowerCase() === String(gcolor(index)).toLowerCase()));
+    button.title = label;
+    button.setAttribute('aria-label',label);
+    button.setAttribute('aria-pressed',String(color === selected));
     button.onclick = () => {
       const current = GROUPS.indexOf(group);
       if (current >= 0) { setColorMenu(current,color); search(); refreshDisc(); }
@@ -2479,7 +2494,7 @@ function openGroupColors(index) {
     return button;
   }));
   if (!dialog.open) dialog.showModal();
-  palette.querySelector('[aria-pressed="true"]')?.focus();
+  (palette.querySelector('[aria-pressed="true"]') || palette.firstElementChild)?.focus();
 }
 function setColorMenu(i, v) {                       // warna dari menu ⚙ grup: simpan dan perbarui sidebar langsung
   GROUPS[i].color = v; saveGroups();
@@ -3176,6 +3191,13 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.164",
+      [
+        "Trapku menampilkan 48 baris pertama. Tombol Tampilkan di bawah daftar menambahkan hingga 120 baris per klik.",
+        "Warna Grup menyediakan tiga pilihan dari tua ke muda untuk setiap warna."
+      ]
+    ],
     [
       "1.1.163",
       [
@@ -5344,8 +5366,9 @@ loadBase();
 // 2..maks = trap yang berlaku, di atas maks (default 15) = bukan trap karena solve-nya terlalu banyak.
 const cleanFilterDefaults = {cat:-1, grp:-1, len:0, rmin:'', rmax:'', emin:'', emax:'', smin:'', smax:'', remMin:'', remMax:'',
   lsort:'', one:true, hideUnv:false, derived:false, triggerStatus:''};
-const CLN = { ...cleanFilterDefaults, off: new Set(), sk: 'r', sd: 1 };       // off = akhiran yang dicentang "jangan diproses"
-let cleanViewRows = [], cleanBatchTimer = 0, cleanRowsCache = null;
+const CLEAN_FIRST_PAGE = 48, CLEAN_PAGE_SIZE = 120;
+const CLN = { ...cleanFilterDefaults, off: new Set(), sk: 'r', sd: 1, show:CLEAN_FIRST_PAGE };       // off = akhiran yang dicentang "jangan diproses"
+let cleanViewRows = [], cleanRowsCache = null;
 function cleanRows() {
   if (AD.on) answeredScanCount('');
   const key = JSON.stringify([GM,RANKED,CFG.maxSolve,botStatsRevision,CONF,GROUPS.map(g => g.suffixes)]);
@@ -5376,15 +5399,21 @@ function cleanVis(sort = true) {
     a.gi - b.gi || (a.s < b.s ? -1 : a.s > b.s ? 1 : 0));
   return vis;
 }
+function cleanResetPage() {
+  CLN.show = CLEAN_FIRST_PAGE;
+  $('disc').scrollTop = 0;
+}
 function openClean() {
+  cleanResetPage();
   DISC.tab = 'mine';
   DISC.q = '';
   setView('disc',false,true);
 }
 function closeClean() { if (DISC.tab === 'mine' && $('discModal').style.display === 'flex') setView('search'); }
-function cleanSort(k) { CLN.lsort = ''; cleanFiltUi(); if (CLN.sk === k) CLN.sd = -CLN.sd; else { CLN.sk = k; CLN.sd = (k === 'g' || k === 'r' || k === 'w') ? 1 : -1; } cleanRender(); }
-function cleanSet(k, v) { CLN[k] = k === 'cat' ? (/^-?\d+$/.test(v) ? +v : v) : k === 'grp' || k === 'len' ? +v : ['one','hideUnv','derived'].includes(k) ? v === 'true' : v; CLN.off = new Set(); $('clnFilters').querySelector('.azsum').textContent = Object.keys(cleanFilterDefaults).some(key=>CLN[key] !== cleanFilterDefaults[key]) ? 'Aktif' : 'Default'; cleanRender(); }
+function cleanSort(k) { cleanResetPage(); CLN.lsort = ''; cleanFiltUi(); if (CLN.sk === k) CLN.sd = -CLN.sd; else { CLN.sk = k; CLN.sd = (k === 'g' || k === 'r' || k === 'w') ? 1 : -1; } cleanRender(); }
+function cleanSet(k, v) { cleanResetPage(); CLN[k] = k === 'cat' ? (/^-?\d+$/.test(v) ? +v : v) : k === 'grp' || k === 'len' ? +v : ['one','hideUnv','derived'].includes(k) ? v === 'true' : v; CLN.off = new Set(); $('clnFilters').querySelector('.azsum').textContent = Object.keys(cleanFilterDefaults).some(key=>CLN[key] !== cleanFilterDefaults[key]) ? 'Aktif' : 'Default'; cleanRender(); }
 function cleanPreset(p) {
+  cleanResetPage();
   if (p === 'reset') Object.assign(CLN,cleanFilterDefaults);
   else if (p === 'rasio') { CLN.rmax = String(CFG.trap); CLN.rmin = ''; }
   else if (p === 'akhir') { CLN.emax = String(Math.max(1, CFG.minEnd - 1)); CLN.emin = ''; }
@@ -5421,7 +5450,7 @@ function cleanFiltUi() {
   $('clnFilters').innerHTML = cleanFilterHeading() + `<div class="cfbody">${fbody}<div class="bulk-action-row"><button type="button" onclick="cleanPreset('reset')">Reset Filter</button></div></div>`;
   $('clnFilters').querySelectorAll('select.gcol').forEach(gcolSync);
 }
-function cleanRender(vis = cleanVis(), selectionOnly = false, scrollTop = null) {
+function cleanRender(vis = cleanVis(), selectionOnly = false) {
   cleanViewRows = vis;
   const tabCount = $('discMineCount');
   if (tabCount) tabCount.textContent = vis.length.toLocaleString('id-ID');
@@ -5436,20 +5465,29 @@ function cleanRender(vis = cleanVis(), selectionOnly = false, scrollTop = null) 
     const list = $('clnList');
     const row = r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" data-trap="${r.s}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
         <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}<span class="clean-group-name">${GROUPS[r.gi]?.name ? ' ' + esc(GROUPS[r.gi].name) : ''}</span></span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)};--chev:${chevOf(gcolor(r.gi))}" title="Pindah ke grup" aria-label="Pindah ke grup" onfocus="cleanGroupOptions(this)" onpointerdown="cleanGroupOptions(this)" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()"><option value="${r.gi}">#${r.gi + 1}${GROUPS[r.gi]?.name ? ' ' + esc(GROUPS[r.gi].name) : ''}</option></select></span><span class="bd cr cln-col-e">${trapCountLabel(r.s,'trig')}</span><span class="bd cr" style="color:${tone[r.cat]}">${trapCountLabel(r.s,'sol','Sisa solve: ' + r.rem + '/' + r.tot)}</span><span class="rcw cln-col-r"><span class="rv">${fmtR(r.r)}</span><span class="rbar">${discSignal(r.r, mlog)}</span></span>${inboxSolveButton(`queueInboxSolve(['${r.s}'])`,'','trap-row-square')}</div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`;
-    clearTimeout(cleanBatchTimer);
-    const above = scrollTop ?? $('disc').scrollTop;
-    let shown = Math.min(vis.length,Math.max(48,Math.ceil(above / 41) + 32));
+    let shown = Math.min(vis.length,CLN.show);
     list.innerHTML = vis.length ? vis.slice(0,shown).map(row).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
-    const fill = () => {
-      if (DISC.tab !== 'mine' || $('discModal').style.display !== 'flex') return;
-      const end = Math.min(shown + 48,vis.length);
-      const batch = vis.slice(shown,end);
-      list.insertAdjacentHTML('beforeend',batch.map(row).join(''));
-      if (CLN.open && batch.some(r => r.s === CLN.open)) cleanFitDet();
-      shown = end;
-      if (shown < vis.length) cleanBatchTimer = setTimeout(fill,48);
-    };
-    if (shown < vis.length) cleanBatchTimer = setTimeout(fill,48);
+    if (shown < vis.length) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'more clean-list-more';
+      const updateLabel = () => {
+        button.textContent = '+' + (vis.length - shown).toLocaleString('id-ID') + ' · tampilkan';
+      };
+      updateLabel();
+      button.addEventListener('click', () => {
+        const end = Math.min(shown + CLEAN_PAGE_SIZE,vis.length);
+        const batch = vis.slice(shown,end);
+        const previous = button.previousElementSibling;
+        button.insertAdjacentHTML('beforebegin',batch.map(row).join(''));
+        if (button === document.activeElement) previous.nextElementSibling.querySelector('input').focus({preventScroll:true});
+        shown = CLN.show = end;
+        if (shown < vis.length) updateLabel();
+        else button.remove();
+        if (CLN.open && batch.some(r => r.s === CLN.open)) cleanFitDet();
+      });
+      list.append(button);
+    }
     if (CLN.open) cleanFitDet();
   }
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
@@ -5705,8 +5743,8 @@ function discFTog() { DISC.fOpen = !DISC.fOpen; lsSet('wh_discf', DISC.fOpen); r
 function discFReset() { Object.assign(DISC, { len: 0, lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, one: false, hideUnv: false, derived: false, solveStatus:'', triggerStatus:'', show: 120 }); lsSet('wh_hideunv', false); renderDisc(); }
 function discSet(k, v) { DISC[k] = v; DISC.show = 120; renderDisc(); }
 function discRg(k, v, d) { v = String(v).trim(); DISC[k] = v === '' || !isFinite(+v) ? d : Math.max(0, +v); DISC.show = 120; renderDisc(); }
-function discTab(t) { $('disc').scrollTop = 0; DISC.tab = t; DISC.show = 120; renderDisc(); }
-function discQ(v) { DISC.q = v; DISC.show = 120; renderDisc('dq'); }
+function discTab(t) { cleanResetPage(); DISC.tab = t; DISC.show = 120; renderDisc(); }
+function discQ(v) { CLN.show = CLEAN_FIRST_PAGE; DISC.q = v; DISC.show = 120; renderDisc('dq'); }
 function discSort(k) { DISC.lsort = ''; if (DISC.key === k) DISC.dir = -DISC.dir; else { DISC.key = k; DISC.dir = k === 'w' || k === 'g' ? 1 : -1; } renderDisc(); }
 function discSelTog(s, on) { DISC.sel = DISC.sel || new Set(); on ? DISC.sel.add(s) : DISC.sel.delete(s); renderDisc(); }
 function discSelAll(on) { DISC.sel = DISC.sel || new Set(); (DISC.shownKeys || []).forEach(s => on ? DISC.sel.add(s) : DISC.sel.delete(s)); renderDisc(); }
@@ -5915,7 +5953,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
   if (mineTab) {
     el.append(mineRoot);
     cleanFiltUi();
-    cleanRender(cleanMatch,false,keepTop);
+    cleanRender(cleanMatch);
   }
   const header = el.firstElementChild;
   requestAnimationFrame(() => {
