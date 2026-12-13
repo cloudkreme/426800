@@ -24,7 +24,7 @@ function rebuild() {
 const STATL = 7;
 let ENDC = new Map(), STARTC = new Map(), scan_cache = {};
 const USED_TIP = 'Dicoret: kata ini sudah terpakai di match ini';      // penjelasan coretan pada kata
-const PALETTE = ['#00ffbb', '#f47296', '#f2cb6d', '#67c8e8', '#cfa382', '#f29e6b', '#5cc8d6', '#a3d977', '#f1f5f9', '#7c8aa5'];
+const PALETTE = ['#00ffbb', '#ff2e74', '#ffd426', '#1ec8ff', '#d98236', '#ff7b1a', '#00d4e6', '#a6f022', '#f1f5f9', '#7c8aa5'];
 const PAL_OLD = { '#ff4d4d': '#ff3d71', '#ff7a1a': '#ff8a1f', '#3dffb0': '#22c55e', '#ff5f7e': '#ff3d71', '#ffcc44': '#ffe033', '#5b9fff': '#69a8ff', '#3b6cff': '#69a8ff', '#c084fc': '#c08a5a', '#fb923c': '#ff8a1f', '#a3e635': '#b8e61a', '#e8438a': '#f1f5f9', '#8fa2bc': '#7c8aa5' };   // warna lama grup -> warna baru yang lebih beda
 const palFix = c => PAL_OLD[String(c).toLowerCase()] || c;
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -2461,16 +2461,16 @@ function saveCfg() {
 }
 // pilihan warna grup: sesuai skema warna web (tanpa color picker bawaan Windows)
 const GROUP_COLOR_SHADES = [
-  ['Electric mint', '#00c996', '#8ce6cf'],
-  ['Merah muda', '#ff2e74', '#c98da2'],
-  ['Kuning', '#ffd426', '#bfb282'],
-  ['Biru', '#1ec8ff', '#7ba8ba'],
-  ['Cokelat', '#d98236', '#a68b77'],
-  ['Oranye', '#ff7b1a', '#c49576'],
-  ['Sian', '#00d4e6', '#79aeb5'],
-  ['Hijau limau', '#a6f022', '#99b078'],
-  ['Putih', '#cbd5e1', '#ffffff'],
-  ['Abu-abu', '#59677f', '#abb8d0']
+  ['Electric mint', '#077a5e', '#8ce6cf'],
+  ['Merah muda', '#7a1f3f', '#ff8fb3'],
+  ['Kuning', '#7a671c', '#ffe985'],
+  ['Biru', '#15627d', '#8ce2ff'],
+  ['Cokelat', '#694323', '#ebb88a'],
+  ['Oranye', '#7a3f16', '#ffb680'],
+  ['Sian', '#0a6770', '#8cf0fa'],
+  ['Hijau limau', '#52741a', '#d6f78d'],
+  ['Putih', '#646c7a', '#ffffff'],
+  ['Abu-abu', '#3d4554', '#abb8d0']
 ];
 function openGroupColors(index) {
   const group = GROUPS[index];
@@ -3191,6 +3191,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.166",
+      [
+        "Palet warna grup diperbarui ke pasangan Vivid vs Muted/Dusty serta Electric Mint (3 tingkat)."
+      ]
+    ],
     [
       "1.1.164",
       [
