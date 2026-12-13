@@ -1545,6 +1545,10 @@ function bsearchStart(p) {
 }
 let SIG_ST = '';
 const TOKC = new Map();
+function rememberCombo(cache, key, value, limit) {
+  if (cache.size >= limit) cache.delete(cache.keys().next().value);
+  cache.set(key, value);
+}
 function syncCaches() {
   EO = null;                       // pisahkan cache statis (tidak tergantung ronde) vs peluang ronde supaya scan cepat tidak membakar semua cache tiap ronde
   const O = ODDS[oddsKey()] || {}, M = MAXLEN[GM];
@@ -1558,22 +1562,25 @@ function syncCaches() {
 }
 // pemanasan di latar belakang: tunda sebentar setelah scan supaya tidak berebut CPU saat tempo game cepat
 let WARMTOK = 0, WARM_T = 0;
+function cancelWarm() { WARMTOK++; clearTimeout(WARM_T); }
 function schedWarm() {
-  WARMTOK++; clearTimeout(WARM_T);
-  WARM_T = setTimeout(warmBg, 650);
+  cancelWarm();
+  WARM_T = setTimeout(warmBg, 1300);
 }
 function warmBg() {
   const tok = ++WARMTOK, M = Math.min(MAXLEN[GM], 3), it = ENDC.keys();
-  const sched = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 200 }) : fn => setTimeout(fn, 24);
+  if (!window.requestIdleCallback) return;
+  const sched = fn => requestIdleCallback(fn);
+  let remaining = 128;
   (function step() {
-    if (tok !== WARMTOK) return;
+    if (tok !== WARMTOK || remaining <= 0) return;
     const end = performance.now() + 3;
     let n = 0;
     while (n++ < 400) {
       const r = it.next();
       if (r.done) return;
       const t = r.value;
-      if (t.length >= 1 && t.length <= M && startCount(t) > 1) trapSolves(t);
+      if (t.length >= 1 && t.length <= M && startCount(t) > 1) { trapSolves(t); if (--remaining <= 0) return; }
       if ((n & 31) === 0 && performance.now() >= end) break;
     }
     sched(step);
@@ -1652,7 +1659,6 @@ function tailScan(w) {
 const CBC = new Map();
 const COMBO_COVERAGE = 0.40;
 let KMC = { k: '', km: null, tset: null };
-const TGT_Y = { wlen: 0, map: new Map() };      // indeks per-target yang awet sepanjang match: T -> Map(u -> [y1..y8]), jadi WORDS hanya dipindai SEKALI per target baru, bukan tiap scan!
 function comboTargets() {
   const O = effOdds(), M = MAXLEN[GM], ban = banSet(), out = [], seen = new Set();
   const add = (t, src, grouped = false) => {
@@ -1691,7 +1697,7 @@ function comboTailChances(w, O, M, ban, SM) {
 }
 function cachedComboTailChance(w, targetL, O, M, ban, SM) {
   let weights = TOKC.get(w);
-  if (!weights) { weights = comboTailChances(w, O, M, ban, SM); TOKC.set(w, weights); }
+  if (!weights) { weights = comboTailChances(w, O, M, ban, SM); rememberCombo(TOKC, w, weights, 16384); }
   return weights[targetL] || 0;
 }
 function getKillerMap() {      // peta awalan u -> { [T]: [y1..y8] }, diisi on-demand per awalan u via binary search (0 ms cold start, tanpa pindai 800k kata)
@@ -1738,7 +1744,7 @@ function killerForU(u, kmObj) {
       else if (arr.length < 8) arr.push(y);
     }
   }
-  km.set(u, um);
+  rememberCombo(km, u, um, 512);
   return um;
 }
 function trapComboOf(t) {      // analisis balasan untuk ekor dengan 1–15 solve tersisa
@@ -2087,14 +2093,12 @@ function dpList(ts) {      // daftar trap defensif Trap Untukku (dipakai dpills 
   ts._dp = tr; ts._dpA = CURA;
   return tr;
 }
-function counterPillStyle(remaining, adaptive, chance) {
+function counterPillStyle(remaining, adaptive) {
   if (remaining <= 0) return { level:' depleted', color:'#fff' };
-  if (adaptive && remaining <= 3) {
-    const level = remaining === 1 ? ' last-solve' : remaining === 2 ? ' two-solves' : '';
-    return { level:' adaptive' + level, color:ADC };
-  }
-  return { level:'', color:chance >= .65 ? '#ff4769' : chance >= .40 ? '#ff9f43' :
-    chance >= .25 ? '#ffcc44' : '#9aa3b8' };
+  if (remaining === 1) return { level:adaptive ? ' adaptive last-solve' : '', color:ADC };
+  if (remaining === 2) return { level:'', color:'#ff4769' };
+  if (remaining === 3) return { level:'', color:'#ff9f43' };
+  return { level:'', color:'#ffcc44' };
 }
 function dpills(ts) {
   const tr = dpList(ts);
@@ -2102,7 +2106,7 @@ function dpills(ts) {
   return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 12).map(({ u, bo, m, adaptive, rem, tot, p }) => {
     const label = rem <= 0 ? 'Habis' : adaptive ? 'Adaptif' : 'Trap balik';
     const tip = `${label} · ${tot === 0 ? '0 di kamus' : (rem === tot ? tot : rem + '/' + tot) + ' solve'} · peluang ${pc(p)}`;
-    const {level,color:col} = counterPillStyle(rem,adaptive,p);
+    const {level,color:col} = counterPillStyle(rem,adaptive);
     if (bo) return `<i class="tp trap-route-pill${level} bounce" oncontextmenu="return false" style="--trap-tone:${col}" title="Bolak-balik (trap yang sama) · ${tip}"><span class="ms">all_inclusive</span>${u}</i>`;
     return `<i class="tp trap-route-pill${level}" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--trap-tone:${col}" title="${tip}">${u}</i>`;
   }).join('')}${tr.length > 1 ? `<i class="tp more">+${tr.length}</i>` : ''}</div></div>`;      // jumlah pil yang tampil menyesuaikan lebar kotak (fitTails); sisanya jadi +N
@@ -3172,6 +3176,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.159",
+      [
+        "Scan memprioritaskan kandidat grup trap, membatasi pekerjaan latar dan cache kombo, serta meringkas Dihindari. Warna Trap Untukku mengikuti sisa solve."
+      ]
+    ],
     [
       "1.1.158",
       [
@@ -9997,8 +10007,21 @@ function render(res, a, b, fromScan = false, quick = false) {
   CMPF = one; if (!one || fromScan) BTOT = {};
   let scanFirstRound = 0;
   if (fromScan) {
-    const pool = quick ? Array.from({length:384}, (_, i) => res[Math.floor(i * res.length / 384)]) : res;
-    const sample = scanCandidateOrder(pool, SM, effOdds(), off, quick ? 32 : RBUD);
+    let pool = res;
+    if (quick) {
+      const words = new Set(Array.from({length:384}, (_, i) => res[Math.floor(i * res.length / 384)]));
+      const counts = new Map();
+      for (const word of res) {
+        for (const match of allMatches(word, SM)) {
+          const count = counts.get(match.gi) || 0;
+          if (count >= 8 || words.has(word)) continue;
+          counts.set(match.gi, count + 1);
+          words.add(word);
+        }
+      }
+      pool = [...words];
+    }
+    const sample = scanCandidateOrder(pool, SM, effOdds(), off, quick ? 48 : RBUD);
     todo = sample.order;
     scanFirstRound = sample.firstRound;
     cut = res.length - todo.length;
@@ -10032,16 +10055,17 @@ function render(res, a, b, fromScan = false, quick = false) {
     const twTop = tw.slice(0, RBUD).map(x => x[1]), m2 = Math.max(twTop.length, samp.length); todo = []; for (let k = 0; k < m2; k++) { if (k < twTop.length) todo.push(twTop[k]); if (k < samp.length) todo.push(samp[k]); }
     cut = Math.max(tw.length - RBUD, 0) + Math.max(rest.length - samp.length, 0);
   }
-  const risks = adZeroSolveRisks();
+  const risks = [...adZeroSolveRisks()];
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
-    if ((fromScan && nDone >= Math.max(4, Math.min(scanFirstRound, 8)) && performance.now() - tStart > (quick ? 20 : 55)) ||
+    if ((fromScan && nDone >= Math.max(4, Math.min(scanFirstRound, 8)) && performance.now() - tStart > (quick ? 30 : 65)) ||
         (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
+    const risk = risks.find(t => t.length < w.length && w.endsWith(t));
+    const blocked = blockedRecommendation(w);
+    if (fromScan && (blocked || risk)) { nr.push({ w, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
     let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
-    if (blockedRecommendation(w)) { nr.push({ w, ts, why: 'kata atau akhiran diblacklist' }); continue; }
-    const risk = risks.size && [...risks].find(t => t.length < w.length && w.endsWith(t));
-    if (risk) { nr.push({ w, ts, why: risk + ' · 0 solve di kamus' }); continue; }
+    if (blocked || risk) { nr.push({ w, ts, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
     const sc = stratScore(ts);
     // akhiran grupmu yang benar-benar BISA muncul: ekor dengan solve >= 2 dan panjangnya punya peluang di ronde ini
     const ms = allMatches(w, SM).filter(m => ts.tails.some(x => x.ok && x.t === m.suf));
@@ -10095,10 +10119,11 @@ function render(res, a, b, fromScan = false, quick = false) {
   });
   if (safe.length > CAP) left += `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(safe.length - CAP).toLocaleString('id-ID')} · tampilkan</div>`;
   const subCap = CAP <= 40 ? 24 : CAP;
+  const avoidCap = fromScan ? 3 : subCap;
   if (nr.length) {
     left += `<div class="gh" style="--gc:#7b8094">${off ? 'Percuma' : 'Dihindari'} <span>(${nr.length.toLocaleString('id-ID')})</span></div>` +
-      nr.slice(0, subCap).map(x => `<div class="w lw dl" onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${cbWord(x.w, x.ts)}${x.ts ? sideInfo(x.ts, x.w) : ''}</div>`).join('') +
-      (nr.length > subCap ? `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(nr.length - subCap).toLocaleString('id-ID')} · tampilkan</div>` : '');
+      nr.slice(0, avoidCap).map(x => `<div class="w lw dl" onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${cbWord(x.w, x.ts)}${x.ts ? sideInfo(x.ts, x.w) : ''}</div>`).join('') +
+      (nr.length > avoidCap ? `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(nr.length - avoidCap).toLocaleString('id-ID')} · tampilkan</div>` : '');
   }
   const bncRow = ({ w, ts }) => `<div class="w lw dl" onclick="pick('${w}')">${cbWord(`<b>${w.slice(0, a.length)}</b>${w.slice(a.length)}`, ts)}${sideInfo(ts, w)}</div>`;
   [[bncN, 'Trap Barusan'], [bncA, 'Trap Lain']].forEach(([l, ttl]) => { if (l.length) left += `<div class="gh" style="--gc:#ff1744">${ttl} <span>(${l.length.toLocaleString('id-ID')})</span></div>` + l.slice(0, subCap).map(bncRow).join('') + (l.length > subCap ? `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(l.length - subCap).toLocaleString('id-ID')} · tampilkan</div>` : ''); });
@@ -10925,6 +10950,7 @@ function onBridgeMsg(m) {
       if (m.what === 'ocr') {
         scanQuietAfter = performance.now() + 650;
         clearTimeout(scanRankTimer);
+        cancelWarm();
         pendingSamePrompt = null;
         if (Number.isInteger(m.scan_id)) {
           activeOcrScan = m.scan_id;
@@ -11114,7 +11140,6 @@ if (DESKTOP_WINDOW) {
     .catch(() => {});
 }
 connect();
-setTimeout(() => { if (!KB.loaded) kbEnsure(); }, 400);
 function discFade() { document.querySelectorAll('.dfilters,.dtools').forEach(e => { e.onscroll = discFade; e.style.setProperty('--ml', e.scrollLeft > 2 ? '56px' : '0px'); e.style.setProperty('--mr', e.scrollLeft + e.clientWidth < e.scrollWidth - 2 ? '56px' : '0px'); }); }
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.matches('.dfilters,.dtools')) discFade(); }, true);
 addEventListener('resize', discFade);

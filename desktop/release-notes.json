@@ -1,6 +1,3 @@
 [
-  "Scan dengan banyak hasil langsung menampilkan kandidat awal. Peringkat berikutnya menyusul, dan hasil sumber tambahan masuk bertahap dengan animasi singkat.",
-  "Trapku menampilkan 48 baris dulu. Hitungan seluruh tab dan baris berikutnya dimuat bertahap. Validitas Trap hanya mengurutkan tab yang terbuka.",
-  "Pengaturan Game, Database Kata, dan Eksplor Kata mengurangi pengukuran tata letak dan penghitungan ulang saat dibuka.",
-  "Baris grup dan Adaptif selalu punya garis bawah. Di Eksplor Trap yang sempit, chevron hanya terlihat pada potongan yang belum masuk grup."
+  "Scan memprioritaskan kandidat grup trap, membatasi pekerjaan latar dan cache kombo, serta meringkas Dihindari. Warna Trap Untukku mengikuti sisa solve."
 ]
