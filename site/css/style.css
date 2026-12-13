@@ -4208,7 +4208,7 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 .w .combo-cell:nth-child(2){border-left:0}
 .w .combo-cell:hover,.w .combo-cell:focus-visible{background:var(--card)}
 .combo-name{display:flex;align-items:center;gap:2px;min-width:0}
-.combo-name b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.combo-name b{color:var(--combo-strength);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .combo-adaptive{color:#e879f9;flex:none}
 .combo-cell svg{flex:none;display:block;width:15px;height:auto;margin:0!important;color:var(--combo-strength)}
 .combo-level-4{--combo-strength:#fff}

@@ -3151,6 +3151,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.152",
+      [
+        "Warna nama target Jalur Kombo mengikuti warna sinyalnya."
+      ]
+    ],
+    [
       "1.1.151",
       [
         "Detail Jalur Kombo ada di tooltip. Ukuran sinyal mengikuti Baca Situasi dan pemisah kolom mengikuti warna kartu."
