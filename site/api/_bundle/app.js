@@ -3145,6 +3145,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.147",
+      [
+        "Awalan baru diprioritaskan saat scan beruntun. Eliminasi otomatis menunggu jeda scan, dan hasilnya memakai pembaruan saran yang dibatasi waktu."
+      ]
+    ],
+    [
       "1.1.146",
       [
         "Scan beruntun menampilkan awalan sebelum menilai saran. Saran yang tampil sudah diurutkan, perhitungan kombo dipakai ulang, dan hasil tambahan bisa dimuat bila pencarian besar."
@@ -9909,7 +9915,23 @@ function resetBtnState() {       // redup bila belum ada yang bisa direset; bera
   } catch (e) {}
 }
 setInterval(resetBtnState, 500);
-function usedChanged() { ADLK = null; resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size; renderGroups(); search(); refreshDisc(); }
+let infRefresh = 0;
+function usedChanged(inferred = false) {
+  ADLK = null; resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size;
+  clearTimeout(infRefresh);
+  if (inferred) {
+    function refreshAfterScan() {
+      if (performance.now() < scanQuietAfter) {
+        infRefresh = afterScanQuiet(refreshAfterScan, 0);
+        return;
+      }
+      search(true); renderGroups(); refreshDisc();
+    }
+    infRefresh = afterScanQuiet(refreshAfterScan, 650);
+  } else {
+    renderGroups(); search(); refreshDisc();
+  }
+}
 let IDEL = !!lsGet('wh_idel_v1', false);      // Instant Delete: kolom cari dikosongkan saat diklik lagi setelah sempat ditinggalkan
 function idelRender() { const b = $('idelBtn'); if (b) { b.classList.toggle('on', IDEL); b.setAttribute('aria-pressed', IDEL ? 'true' : 'false'); } }
 function toggleInstantDelete() { IDEL = !IDEL; lsSet('wh_idel_v1', IDEL); idelRender(); toast(IDEL ? 'Auto aktif' : 'Auto nonaktif'); }
@@ -10201,8 +10223,13 @@ function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yan
   return [...out];
 }
 let OCR_FIX = null;
+let scanQuietAfter = 0;
+function afterScanQuiet(work, delay = 400) {
+  return setTimeout(work, Math.max(delay, scanQuietAfter - performance.now()));
+}
 let QRD = { v: '', t: 0 };      // bacaan cepat terakhir (mentah), untuk mencegah baca ulang teliti membuang huruf kembar (ii jadi i)
 function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasil baru (log Adaptif, kepastian awalan, kolom awalan)
+  if ($('a').value === v) $('a').value = v2;
   clearTimeout(INF.pvT); clearTimeout(INF.cntT);
   if (BL_HIT_LAST.v === v && Date.now() - BL_HIT_LAST.t < 15000 && BL_HIT[v] > 0) { BL_HIT[v]--; if (BL_HIT[v] <= 0) delete BL_HIT[v]; blHitSave(); BL_HIT_LAST = { v: '', t: 0 }; }
   if (BL.has(v2)) blHitSeen(v2);
@@ -10212,10 +10239,9 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasi
   const prevE = AD.log.at(-2);
   if (e && e.t === v) { adRecordAnswer(prevE, v2, prevE?.scannedAt ?? Infinity); adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); if ($('adModal').style.display === 'flex') renderAd(); }
   AD_LAST = { v: v2, t: Date.now() };
-  if ($('a').value === v) $('a').value = v2;
   if (INF.prev === v) { INF.prev = INF.beforePrev; infScan(v2); }
   if (AD.inf !== false && AD.im === 'count' && prevE?.answered) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);
-  renderGroups(); search();
+  scheduleOcrSearch(true);
 }
 // Kata terpakai otomatis: scan berurutan A lalu B. Bila hanya SATU kata (yang belum terpakai) berawalan A dan berakhiran B, itu kata yang dimainkan.
 // Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
@@ -10243,10 +10269,15 @@ function infScan(v, samePromptWord = '') {
   INF.pending.delete(entry);
   if (AD.inf === false || !prev || !v) return;
   const pick = PVPICK;
-  INF.pending.set(entry, setTimeout(() => {
+  function inferWhenQuiet() {
+    if (performance.now() < scanQuietAfter || INF.pending.keys().next().value !== entry) {
+      INF.pending.set(entry, afterScanQuiet(inferWhenQuiet, 25));
+      return;
+    }
     INF.pending.delete(entry);
     infRun(prev, v, entry, pick, samePromptWord);
-  }, samePromptWord ? 0 : 300));
+  }
+  INF.pending.set(entry, afterScanQuiet(inferWhenQuiet));
 }
 let INF_ONL = 0;
 async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tidak ada kandidat kamus
@@ -10259,7 +10290,7 @@ async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tid
     const w = cs[0].w; used.add(w); USED_UNDO.push({ add: [w] }); USED_REDO.length = 0;
     entry.w = w; adSave();
     oodRecord(w, true);
-    usedChanged(); toast(`Ditandai terpakai (di luar kamus): ${w}`);
+    usedChanged(true); toast(`Ditandai terpakai (di luar kamus): ${w}`);
   } catch (e) { }
 }
 function infRun(prev, v, entry, pick, samePromptWord = '') {
@@ -10276,7 +10307,7 @@ function infRun(prev, v, entry, pick, samePromptWord = '') {
   const hits = infSolve(); if (!hits.length) return;
   USED_UNDO.push({ add: hits }); USED_REDO.length = 0;
   if (!entry.w && hits.length === 1 && C.includes(hits[0])) { entry.w = hits[0]; adSave(); }
-  usedChanged(); toast(hits.length === 1 ? `Ditandai terpakai: ${hits[0]}` : `Ditandai terpakai: ${hits.slice(0, 3).join(', ')}${hits.length > 3 ? ' +' + (hits.length - 3) : ''}`);
+  usedChanged(true); toast(hits.length === 1 ? `Ditandai terpakai: ${hits[0]}` : `Ditandai terpakai: ${hits.slice(0, 3).join(', ')}${hits.length > 3 ? ' +' + (hits.length - 3) : ''}`);
 }
 // N kejadian yang kandidatnya hanya N kata yang sama berarti tiap kejadian memakai satu kata berbeda, jadi semua kata itu terpakai (mis. arjo lalu gun, arjo lalu ngun, kandidatnya arjowilangun dan arjowinangun)
 function infSolve() {
@@ -10304,7 +10335,7 @@ function infCountRun(v) {      // awalan v sudah dijawab n kali = n kata berbeda
   const m = n - U; if (m < 1) return;
   const C = []; for (let i = bsearchStart(v); i < WORDS.length && WORDS[i].startsWith(v); i++) { const w = WORDS[i]; if (w !== v && !used.has(w)) { C.push(w); if (C.length > m) return; } }
   if (!C.length) return;
-  C.forEach(w => used.add(w)); USED_UNDO.push({ add: C }); USED_REDO.length = 0; usedChanged();
+  C.forEach(w => used.add(w)); USED_UNDO.push({ add: C }); USED_REDO.length = 0; usedChanged(true);
   toast(`Ditandai terpakai (${n}× dijawab): ${C.slice(0, 3).join(', ')}${C.length > 3 ? ' +' + (C.length - 3) : ''}`);
 }
 function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAds(); renderAd(); }
@@ -10472,6 +10503,19 @@ function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang a
 }
 const BRIDGE_LATEST = 22;
 let SCANP_T = 0, pendingSamePrompt = null, ocrSearchFrame = 0, ocrGroupsDirty = false;
+function scheduleOcrSearch(needGrp) {
+  ocrGroupsDirty ||= needGrp;
+  cancelAnimationFrame(ocrSearchFrame);
+  ocrSearchFrame = requestAnimationFrame(() => {
+    ocrSearchFrame = requestAnimationFrame(() => {
+      search(true);
+      requestAnimationFrame(() => {
+        if (ocrGroupsDirty) { ocrGroupsDirty = false; renderGroups(); }
+        if (document.body.classList.contains('v-db')) dbScan((mode === 'end' ? $('b') : $('a')).value);
+      });
+    });
+  });
+}
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang; ikut tumpukan toast supaya tidak saling menimpa
   const h = $('toast'); let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; el.className = 'tst'; h.appendChild(el); }
   if (what && el.dataset.what === what && el.classList.contains('on')) return;
@@ -10486,6 +10530,7 @@ function onBridgeMsg(m) {
     if (m.type === 'desktop_input_key') { desktopInputKey(m); return; }
     if (m.type === 'scanning') {
       if (m.what === 'ocr') {
+        scanQuietAfter = performance.now() + 650;
         pendingSamePrompt = null;
         cancelCandidateSources();
         cancelAnimationFrame(ocrSearchFrame);
@@ -10530,6 +10575,7 @@ function onBridgeMsg(m) {
       return;
     }
     if (m.type === 'ocr_result') {
+      scanQuietAfter = performance.now() + 450;
       const prevAt = INF.prev, BR = window.BRV || 0, rawFirst = clean(m.prefix || '');
       if (!m.deep && !m.replace && rawFirst) {
         const received = performance.now(), field = mode === 'end' ? $('b') : $('a');
@@ -10575,17 +10621,7 @@ function onBridgeMsg(m) {
           pendingSamePrompt = {id:m.scan_id,prefix:v,entry:AD.log.at(-1)};
         }
       }
-      ocrGroupsDirty ||= needGrp;
-      cancelAnimationFrame(ocrSearchFrame);
-      ocrSearchFrame = requestAnimationFrame(() => {
-        ocrSearchFrame = requestAnimationFrame(() => {
-          search(true);
-          requestAnimationFrame(() => {
-            if (ocrGroupsDirty) { ocrGroupsDirty = false; renderGroups(); }
-            if (document.body.classList.contains('v-db')) dbScan((mode === 'end' ? $('b') : $('a')).value);
-          });
-        });
-      });
+      scheduleOcrSearch(needGrp);
       if (!m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);

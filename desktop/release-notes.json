@@ -1,3 +1,3 @@
 [
-  "Scan beruntun menampilkan awalan sebelum menilai saran. Saran yang tampil sudah diurutkan, perhitungan kombo dipakai ulang, dan hasil tambahan bisa dimuat bila pencarian besar."
+  "Awalan baru diprioritaskan saat scan beruntun. Eliminasi otomatis menunggu jeda scan, dan hasilnya memakai pembaruan saran yang dibatasi waktu."
 ]
