@@ -1,5 +1,5 @@
 [
-  "Warna Trap Untukku mengikuti peluang, dengan aksen khusus untuk Adaptif dan trap yang habis.",
-  "Sparkle Adaptif mengikuti warna sinyal Jalur Kombo. Teks dan sinyal ringkasan lebih jelas.",
-  "Jarak kosong di atas kelompok Beberapa Sumber dihilangkan."
+  "Bacaan OCR yang meragukan diperiksa lebih teliti. Hasil baca ulang lama diabaikan ketika scan baru dimulai.",
+  "Eliminasi tidak terus tertunda akibat scan beruntun. Kandidat harus lebih panjang daripada kedua awalan scan.",
+  "Ekspor match baru menyertakan bacaan mentah, alternatif, dan keyakinan OCR."
 ]

@@ -387,14 +387,19 @@ function adRecordAnswer(entry, next, minimumPickTime) {
   entry.answered = entry.c === 'seen' && Boolean(chosen || (prev !== next && linked(prev, next, true)));
   answeredScans = null;
 }
-function adSeen(v, samePromptWord = '') {
+function scanEvidence(reading) {
+  return {raw:clean(reading.prefix || ''), alternatives:(reading.alts || []).slice(0,5).map(clean),
+    confidence:reading.conf ?? null, minConfidence:reading.min_conf ?? null, agreement:reading.agree ?? null,
+    stage:reading.deep ? 'deep' : reading.replace ? 'correction' : reading.type === 'ocr_repeat_verified' ? 'repeat' : 'fast'};
+}
+function adSeen(v, samePromptWord = '', reading) {
   if (!v || (!samePromptWord && adIsDup(v))) return false;
   const prevE = AD.log.at(-1);
   adRecordAnswer(prevE, v, AD_LAST.t);
   if (samePromptWord && prevE?.c === 'seen') prevE.answered = true;
   AD_LAST = { v, t: Date.now() };   // scan ganda dalam 1,5 dtk diabaikan agar tidak salah menghapus kata
   const c = AD.on ? adApply(v) : 'off';
-  AD.log.push({ t: v, c, scannedAt: AD_LAST.t, initialSolve: AD.log.find(e => e.t === v)?.initialSolve ?? startCount(v) }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
+  AD.log.push({ t: v, c, ...(reading ? {ocr:scanEvidence(reading)} : {}), scannedAt: AD_LAST.t, initialSolve: AD.log.find(e => e.t === v)?.initialSolve ?? startCount(v) }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
   clearTimeout(INF.cntT);
   if (AD.inf !== false && AD.im === 'count' && prevE?.answered) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);
   adSave(); if ($('adModal').style.display === 'flex') renderAd();
@@ -719,7 +724,7 @@ function msSubmit(toInbox = false) {
   } else {
     const match = inbox ? { ...inbox.match } : {
       id: 'm' + Date.now().toString(36), ts: new Date().toISOString(),
-      log: (AD.log || []).map(e => ({ t: e.t, c: e.c, ...(e.w ? { w: e.w } : {}) })),
+      log: (AD.log || []).map(e => ({ t: e.t, c: e.c, ...(e.w ? { w: e.w } : {}), ...(e.ocr ? {ocr:e.ocr} : {}) })),
       off: AD.off || 0, used: [...used], seen: { ...AD.seen },
       bans: MSMODE.startsWith('ranked') ? { me: BAN.me.filter(Boolean), opp: BAN.opp.filter(Boolean) } : { me: [], opp: [] }
     };
@@ -3158,6 +3163,14 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.156",
+      [
+        "Bacaan OCR yang meragukan diperiksa lebih teliti. Hasil baca ulang lama diabaikan ketika scan baru dimulai.",
+        "Eliminasi tidak terus tertunda akibat scan beruntun. Kandidat harus lebih panjang daripada kedua awalan scan.",
+        "Ekspor match baru menyertakan bacaan mentah, alternatif, dan keyakinan OCR."
+      ]
+    ],
     [
       "1.1.155",
       [
@@ -10052,20 +10065,26 @@ function resetBtnState() {       // redup bila belum ada yang bisa direset; bera
   } catch (e) {}
 }
 setInterval(resetBtnState, 500);
-let infRefresh = 0;
+let infRefresh = 0, infRefreshSince = null;
 function usedChanged(inferred = false) {
   ADLK = null; resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size;
   clearTimeout(infRefresh);
   if (inferred) {
+    infRefreshSince ??= performance.now();
+    const deadline = infRefreshSince + 950;
     function refreshAfterScan() {
-      if (performance.now() < scanQuietAfter) {
-        infRefresh = afterScanQuiet(refreshAfterScan, 0);
+      const delay = Math.min(scanQuietAfter,deadline) - performance.now();
+      if (delay > 0) {
+        infRefresh = setTimeout(refreshAfterScan,delay);
         return;
       }
+      infRefreshSince = null;
       search(true); renderGroups(); refreshDisc();
     }
-    infRefresh = afterScanQuiet(refreshAfterScan, 650);
+    const delay = Math.max(0,Math.min(deadline,Math.max(performance.now() + 450,scanQuietAfter)) - performance.now());
+    infRefresh = setTimeout(refreshAfterScan,delay);
   } else {
+    infRefreshSince = null;
     renderGroups(); search(); refreshDisc();
   }
 }
@@ -10326,6 +10345,7 @@ function connect() {
   socket.onclose = () => {
     if (ws !== socket) return;
     bridgeReady = false;
+    activeOcrScan = null; committedOcr = null; pendingSamePrompt = null; OCR_FIX = null;
     if (BR_KEEP_FOCUS) {
       window.resetKeepGameFocus();
       void setDesktopWindowOption({keepGameFocus:false}).catch(() => {});
@@ -10363,13 +10383,10 @@ function ocrCands(w) {           // variasi satu huruf tertukar, dan "n/u/m" yan
   }
   return [...out];
 }
-let OCR_FIX = null;
+let OCR_FIX = null, activeOcrScan = null, committedOcr = null;
 let scanQuietAfter = 0;
-function afterScanQuiet(work, delay = 400) {
-  return setTimeout(work, Math.max(delay, scanQuietAfter - performance.now()));
-}
 let QRD = { v: '', t: 0 };      // bacaan cepat terakhir (mentah), untuk mencegah baca ulang teliti membuang huruf kembar (ii jadi i)
-function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasil baru (log Adaptif, kepastian awalan, kolom awalan)
+function ocrCorrect(v, v2, reading) {      // ganti bacaan cepat / layar lama dengan hasil baru (log Adaptif, kepastian awalan, kolom awalan)
   if ($('a').value === v) $('a').value = v2;
   clearTimeout(INF.pvT); clearTimeout(INF.cntT);
   if (BL_HIT_LAST.v === v && Date.now() - BL_HIT_LAST.t < 15000 && BL_HIT[v] > 0) { BL_HIT[v]--; if (BL_HIT[v] <= 0) delete BL_HIT[v]; blHitSave(); BL_HIT_LAST = { v: '', t: 0 }; }
@@ -10378,7 +10395,7 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasi
   CONF_LAST = { v: '', t: 0 }; confSeen(v2);
   const e = AD.log[AD.log.length - 1];
   const prevE = AD.log.at(-2);
-  if (e && e.t === v) { adRecordAnswer(prevE, v2, prevE?.scannedAt ?? Infinity); adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); if ($('adModal').style.display === 'flex') renderAd(); }
+  if (e && e.t === v) { if (reading) e.ocr = {...(e.ocr || {}), correction:scanEvidence(reading)}; adRecordAnswer(prevE, v2, prevE?.scannedAt ?? Infinity); adUndoEffect(e); e.t = v2; e.c = AD.on ? adApply(v2) : 'off'; adSave(); if ($('adModal').style.display === 'flex') renderAd(); }
   AD_LAST = { v: v2, t: Date.now() };
   if (INF.prev === v) { INF.prev = INF.beforePrev; infScan(v2); }
   if (AD.inf !== false && AD.im === 'count' && prevE?.answered) INF.cntT = setTimeout(() => infCountRun(prevE.t), 350);
@@ -10409,22 +10426,27 @@ function infScan(v, samePromptWord = '') {
   clearTimeout(INF.pending.get(entry));
   INF.pending.delete(entry);
   if (AD.inf === false || !prev || !v) return;
-  const pick = PVPICK;
+  const pick = PVPICK, deadline = performance.now() + 950;
   function inferWhenQuiet() {
-    if (performance.now() < scanQuietAfter || INF.pending.keys().next().value !== entry) {
-      INF.pending.set(entry, afterScanQuiet(inferWhenQuiet, 25));
+    if (INF.pending.keys().next().value !== entry) {
+      INF.pending.set(entry,setTimeout(inferWhenQuiet,25));
+      return;
+    }
+    const now = performance.now(), wait = Math.min(deadline,scanQuietAfter) - now;
+    if (wait > 0) {
+      INF.pending.set(entry,setTimeout(inferWhenQuiet,wait));
       return;
     }
     INF.pending.delete(entry);
     infRun(prev, v, entry, pick, samePromptWord);
   }
-  INF.pending.set(entry, afterScanQuiet(inferWhenQuiet));
+  INF.pending.set(entry,setTimeout(inferWhenQuiet,300));
 }
 let INF_ONL = 0;
 async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tidak ada kandidat kamus
   try {
     await kbEnsure();
-    const fit = () => kbCands(prev).filter(c => !c.bad && c.w.length >= Math.max(prev.length, v.length) && c.w.endsWith(v) && !used.has(c.w));
+    const fit = () => kbCands(prev).filter(c => !c.bad && c.w.length > Math.max(prev.length, v.length) && c.w.endsWith(v) && !used.has(c.w));
     let cs = fit();
     if (!cs.length && !KBO[prev] && Date.now() - INF_ONL > 1500) { INF_ONL = Date.now(); await kbFindQ(prev); cs = fit(); }      // pencarian internet dijeda supaya tidak beruntun
     if (cs.length !== 1 || AD.inf === false || !AD.log.includes(entry) || entry.t !== v || entry.w) return;
@@ -10442,7 +10464,7 @@ function infRun(prev, v, entry, pick, samePromptWord = '') {
   }
   if (prev === v && (!samePromptWord || used.has(samePromptWord))) return;
   const C = [];
-  for (let i = bsearchStart(prev); i < WORDS.length && WORDS[i].startsWith(prev); i++) { const w = WORDS[i]; if (w !== prev && w.length >= prev.length && w.endsWith(v) && !used.has(w)) { C.push(w); if (C.length > 12) return; } }      // terlalu banyak kandidat: tidak menyimpulkan apa-apa
+  for (let i = bsearchStart(prev); i < WORDS.length && WORDS[i].startsWith(prev); i++) { const w = WORDS[i]; if (w.length > Math.max(prev.length,v.length) && w.endsWith(v) && !used.has(w)) { C.push(w); if (C.length > 12) return; } }      // terlalu banyak kandidat: tidak menyimpulkan apa-apa
   if (!C.length) { infOnline(prev, v, entry); return; }
   INF.ev.push({ p: prev, v, set: C });
   const hits = infSolve(); if (!hits.length) return;
@@ -10647,7 +10669,7 @@ function blHitSeen(v) {      // hitung kemunculan bersih awalan di blacklist (de
 function linked(prev, w, unusedOnly = false) {      // ada kata kamus yang berawalan prev dan berakhiran w?
   if (!prev || !w) return false;
   let lo = 0, hi = WORDS.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < prev) lo = mid + 1; else hi = mid; }
-  for (let i = lo; i < WORDS.length && WORDS[i].startsWith(prev); i++) { const x = WORDS[i]; if (x.length > prev.length && x.endsWith(w) && (!unusedOnly || !used.has(x))) return true; }
+  for (let i = lo; i < WORDS.length && WORDS[i].startsWith(prev); i++) { const x = WORDS[i]; if (x.length > Math.max(prev.length,w.length) && x.endsWith(w) && (!unusedOnly || !used.has(x))) return true; }
   return false;
 }
 function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang ada di kamus/unggahan, tajam (ocrSure), atau nyambung dengan prev dipakai apa adanya; hanya bacaan ragu yang dikoreksi ke kamus
@@ -10655,6 +10677,10 @@ function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang a
   if (blBypass(m, first)) return first;
   const validLen = w => w.length >= ocrMin() && w.length <= 7 && !BL.has(w);
   const c = m.conf || 0, mc = m.min_conf, sure = ocrSure(m, first);
+  if (prev && !sure && !linked(prev,first)) {
+    const connected = [...new Set(cands.slice(1))].filter(w => validLen(w) && linked(prev,w,true));
+    if (connected.length === 1) return connected[0];
+  }
   const known = !!first && validLen(first) && (startCount(first) > 0 || kbHasPrefix(first) || (CONF[first] || 0) > 0 || VALIDM.has(first));
   const clear = sure || (!(m.alts || []).length && c >= 0.75 && (mc == null || mc >= 0.75)) || c >= 0.9;
   if (validLen(first) && (sure || (known && (!prev || linked(prev, first) || clear)))) return first;
@@ -10703,6 +10729,10 @@ function onBridgeMsg(m) {
       if (m.what === 'ocr') {
         scanQuietAfter = performance.now() + 650;
         pendingSamePrompt = null;
+        if (Number.isInteger(m.scan_id)) {
+          activeOcrScan = m.scan_id;
+          OCR_FIX = null;
+        }
         cancelCandidateSources();
         cancelAnimationFrame(ocrSearchFrame);
       }
@@ -10737,15 +10767,17 @@ function onBridgeMsg(m) {
       if (mode === 'end' || pending.entry !== AD.log.at(-1) || $('a').value !== v || pending.prefix !== v) return;
       const word = samePromptCandidate(v,m);
       if (!word) return;
-      blHitSeen(v); confSeen(v); adSeen(v,word); rndTick(v); infScan(v,word);
+      blHitSeen(v); confSeen(v); adSeen(v,word,m); rndTick(v); infScan(v,word);
       return;
     }
     if (m.type === 'ocr_preview') {
+      if (Number.isInteger(m.scan_id) && activeOcrScan !== null && m.scan_id !== activeOcrScan) return;
       const preview = clean(m.prefix || '');
       if (preview) (mode === 'end' ? $('b') : $('a')).value = preview;
       return;
     }
     if (m.type === 'ocr_result') {
+      if (Number.isInteger(m.scan_id) && activeOcrScan !== null && m.scan_id !== activeOcrScan) return;
       scanQuietAfter = performance.now() + 450;
       const prevAt = INF.prev, BR = window.BRV || 0, rawFirst = clean(m.prefix || '');
       if (!m.deep && !m.replace && rawFirst) {
@@ -10762,21 +10794,25 @@ function onBridgeMsg(m) {
       const rawBl = !!rawFirst && BL.has(rawFirst);
       if (!m.deep && !m.replace && BR >= 6 && rawFirst && ((rawBl && !blBypass(m, rawFirst)) || (!rawBl && !ocrOk(rawFirst) && !ocrSure(m, rawFirst) && !seenClear && !(prevAt && linked(prevAt, rawFirst))))) {
         QRD = { v: rawFirst, t: Date.now() };
-        send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return;
+        send({type:'ocr_deep',scan_id:m.scan_id}); toast('Membaca ulang lebih teliti…'); return;
       }
       let v = pickOcr(m, prevAt);
       if (!m.deep) QRD = { v: rawFirst, t: Date.now() };
       else if (QRD.v && Date.now() - QRD.t < 15000 && dropsDup(QRD.v, v) && (m.alts || []).map(clean).includes(QRD.v)) v = QRD.v;      // bacaan cepat huruf kembar (ii) dan baca ulang teliti juga menyebutnya sebagai alternatif: pakai ii, bukan i
-      if (!m.deep && !m.replace && BR >= 6 && !ocrOk(v) && !ocrSure(m, v) && !blBypass(m, v) && !seenClear && !(prevAt && linked(prevAt, v))) { send({ type: 'ocr_deep' }); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
+      if (!m.deep && !m.replace && BR >= 6 && !ocrOk(v) && !ocrSure(m, v) && !blBypass(m, v) && !seenClear && !(prevAt && linked(prevAt, v))) { send({type:'ocr_deep',scan_id:m.scan_id}); toast('Membaca ulang lebih teliti…'); return; }       // hasil cepat tidak bisa dipakai: tunggu baca ulang
       if (!v) return;
       if (mode !== 'end' && v.length > MAXLEN[GM] && !(m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000 && OCR_FIX.v.length > MAXLEN[GM])) toast(`Ini ${v.length} huruf, ganti mode (Alt+${Math.min(Math.max(v.length, 5), 7)})`);
       if (m.replace && mode !== 'end') {                                                                                     // layar selesai berganti sesaat setelah scan: ganti catatan scan lama, bukan tambah scan ganda
-        if (v && v !== m.replace) { ocrCorrect(m.replace, v); toast(`Layar berganti: ${m.replace} → ${v}`); }
+        if (Number.isInteger(m.scan_id) && (committedOcr?.id !== m.scan_id || committedOcr.entry !== AD.log.at(-1))) return;
+        const original = Number.isInteger(m.scan_id) ? committedOcr.entry.t : m.replace;
+        if (v && v !== original && AD.log.at(-1)?.t === original) {
+          ocrCorrect(original,v,m); toast(`Layar berganti: ${original} → ${v}`);
+        }
         return;
       }
       if (m.deep && OCR_FIX && Date.now() - OCR_FIX.t < 15000) {                                                             // koreksi diam-diam bacaan yang tadi kurang yakin
         const old = OCR_FIX.v, fp = OCR_FIX.p; OCR_FIX = null;
-        if (v !== old && ocrOk(v) && fp && linked(fp, v) && !(dropsDup(old, v) && linked(fp, old))) { ocrCorrect(old, v); toast(`Dikoreksi: ${old} → ${v}`); }      // koreksi diam-diam hanya bila hasil baca ulang nyambung dengan awalan sebelumnya
+        if (AD.log.at(-1) === committedOcr?.entry && AD.log.at(-1)?.t === old && v !== old && ocrOk(v) && fp && linked(fp, v) && !(dropsDup(old, v) && linked(fp, old))) { ocrCorrect(old,v,m); toast(`Dikoreksi: ${old} → ${v}`); }      // koreksi diam-diam hanya bila hasil baca ulang nyambung dengan awalan sebelumnya
         return;
       }
       AOS = mode === 'end' ? null : { a: v };
@@ -10787,13 +10823,16 @@ function onBridgeMsg(m) {
         const pickedLoop = adSelfLoop(v);
         if (!m.deep) pendingSamePrompt = null;
         if (v !== prevAt || pickedLoop) {
-          blHitSeen(v); confSeen(v); adSeen(v); rndTick(v); infScan(v); needGrp = true;
+          if (adSeen(v,'',m)) {
+            committedOcr = {id:m.scan_id,entry:AD.log.at(-1)};
+            blHitSeen(v); confSeen(v); rndTick(v); infScan(v); needGrp = true;
+          }
         } else if (m.repeat_pending && v === rawFirst) {
           pendingSamePrompt = {id:m.scan_id,prefix:v,entry:AD.log.at(-1)};
         }
       }
       scheduleOcrSearch(needGrp);
-      if (!m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
+      if (!m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && (m.conf < 0.85 || m.min_conf < 0.82) && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({type:'ocr_deep',silent:true,scan_id:m.scan_id}); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);
       OCR = Object.assign({}, OCR, { scan: m.scan, region: m.region }, m.scan_ban ? { scan_ban: m.scan_ban, region_ban: m.region_ban } : {}, m.cmd ? { cmd: m.cmd } : {}, m.cmd_pin ? { cmd_pin: m.cmd_pin } : {}, m.cmd_focus ? { cmd_focus: m.cmd_focus } : {}); lsSet('wh_ocrkeys_v1', OCR);

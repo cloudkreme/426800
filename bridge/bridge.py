@@ -1441,12 +1441,12 @@ def _ocr_gray(gray):
     bright = float(gray.mean()) >= 128.0
     p1 = (255 - g) if bright else g
     r1 = _fast_read_batch([p1])[0]
-    if r1[0] and r1[1] >= 0.85:
+    if r1[0] and r1[1] >= 0.85 and r1[2] >= 0.82:
         return r1[0], [], r1[1], r1[2], 1.0
     p2 = g if bright else (255 - g)
     r2 = _fast_read_batch([p2])[0]
     reads = [r1, r2]
-    if r1[0] != r2[0] or max(r1[1], r2[1]) < 0.8:
+    if r1[0] != r2[0] or max(r1[1], r2[1]) < 0.8 or max(r1[2], r2[2]) < 0.82:
         g2 = _prep(gray, 80)
         reads += _fast_read_batch([g2, 255 - g2])
     return _rank(reads)
@@ -1460,15 +1460,15 @@ def grab_and_ocr():
     return _ocr_gray(gray)
 
 
-def deep_ocr():
+def deep_ocr(gray):
     """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi dalam satu batch PyTorch."""
-    if _last_gray is None:
+    if gray is None:
         return "", [], 0.0, 0.0, 0.0
-    pure_i = _detect_pure_i(_last_gray)
+    pure_i = _detect_pure_i(gray)
     if pure_i:
         return pure_i, [], 1.0, 1.0, 1.0
-    g64 = _prep(_last_gray, 64)
-    g80 = _prep(_last_gray, 80)
+    g64 = _prep(gray, 64)
+    g80 = _prep(gray, 80)
     otsu = cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
     imgs = [g64, 255 - g64, g80, 255 - g80, otsu, 255 - otsu]
     reads = _fast_read_batch(imgs)
@@ -1480,22 +1480,27 @@ def deep_ocr():
     return text, alts, conf, min_c, agree
 
 
-def do_deep(silent=False):
+def do_deep(silent=False, requested_scan=None):
     if not _scan_allowed(silent):
         return
     my_seq = _scan_seq
+    if requested_scan is not None and requested_scan != my_seq:
+        return
+    gray = _last_gray
+    if gray is None or my_seq != _scan_seq:
+        return
     if not silent:
         broadcast({"type": "scanning", "what": "ocr"})
     try:
-        text, alts, conf, min_c, agree = deep_ocr()
+        text, alts, conf, min_c, agree = deep_ocr(gray)
     except Exception as e:  # noqa: BLE001
-        if not silent:
+        if not silent and my_seq == _scan_seq:
             broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
-    if silent and my_seq != _scan_seq:
+    if my_seq != _scan_seq:
         return                                          # sudah ada scan baru: abaikan hasil teliti lama
     log("ok", f"OCR (teliti): {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
-    broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2), "deep": True})
+    broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2), "deep": True, "scan_id": my_seq})
 
 
 _ocr_n = 0
@@ -1614,7 +1619,7 @@ def do_scan(from_hotkey=False, scan_id=None, started=None):
             captured = time.perf_counter()
             # An identical crop can reuse a confident reading; a changed crop must go through OCR.
             if (previous_reading and previous_reading[2] >= .85 and
-                    previous_reading[3] >= .75 and np.array_equal(gray, previous_gray)):
+                    previous_reading[3] >= .82 and np.array_equal(gray, previous_gray)):
                 reading = previous_reading
             else:
                 reading = _ocr_gray(gray)
@@ -3662,7 +3667,7 @@ async def ws_handler(ws):
             elif msg.get("type") == "pause_hotkeys":
                 hk_paused = bool(msg.get("on"))
             elif msg.get("type") == "ocr_deep":
-                threading.Thread(target=do_deep, args=(bool(msg.get("silent")),), daemon=True).start()
+                threading.Thread(target=do_deep, args=(bool(msg.get("silent")), msg.get("scan_id")), daemon=True).start()
             elif msg.get("type") == "scan_ban":
                 threading.Thread(target=do_scan_ban, daemon=True).start()
             elif msg.get("type") == "set_region":
