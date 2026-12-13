@@ -2951,10 +2951,12 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #oodWordPane{padding:0}
 #oodWordPane>.oodbar{margin:0;padding:8px 16px}
 #oodList{gap:0;border-top:1px solid var(--line);max-height:none}
-#oodList>.ood-word-choice{min-height:36px;border-top:0;border-bottom:1px solid var(--line);background:var(--bg)}
-#oodList>.ood-word-choice>span{min-width:0;overflow-wrap:anywhere}
-#oodList>.ood-word-choice:last-child:nth-child(odd){grid-column:1/-1}
-@media(min-width:461px){#oodList>.ood-word-choice:nth-child(odd):not(:last-child){border-right:1px solid var(--line)}}
+#oodList>.ood-word-entry{display:grid;grid-template-columns:minmax(0,1fr) 36px;min-height:36px;border-bottom:1px solid var(--line);background:var(--bg)}
+#oodList .ood-word-choice{min-height:36px;border:0}
+#oodList .trap-row-square:disabled{opacity:.4;cursor:default}
+#oodList .ood-word-choice>span{min-width:0;overflow-wrap:anywhere}
+#oodList>.ood-word-entry:last-child:nth-child(odd){grid-column:1/-1}
+@media(min-width:461px){#oodList>.ood-word-entry:nth-child(odd):not(:last-child){border-right:1px solid var(--line)}}
 #oodWordPane>.bulk-action-row{border-top:0}
 .ood-research{display:grid;gap:12px}
 .ood-research-table{width:100%}

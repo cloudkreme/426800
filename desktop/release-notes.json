@@ -1,5 +1,4 @@
 [
-  "Pintasan Command Palette muncul sekali dan mengikuti Bridge saat tersambung.",
-  "Pintasan Alt+N untuk Putus Rantai Scan dihapus.",
-  "Popup Cari Pemain memakai pencarian dan daftar yang selaras dengan tampilan aplikasi."
+  "Kata Baru pada tinjauan match bisa dimasukkan ke Inbox Kata satu per satu atau sekaligus.",
+  "Bridge mengirim hasil scan awalan dan koreksinya sebelum menulis gambar diagnostik, dengan jeda pemeriksaan pergantian awalan yang lebih pendek."
 ]

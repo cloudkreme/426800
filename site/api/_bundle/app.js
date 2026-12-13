@@ -3137,6 +3137,13 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.139",
+      [
+        "Kata Baru pada tinjauan match bisa dimasukkan ke Inbox Kata satu per satu atau sekaligus.",
+        "Bridge mengirim hasil scan awalan dan koreksinya sebelum menulis gambar diagnostik, dengan jeda pemeriksaan pergantian awalan yang lebih pendek."
+      ]
+    ],
+    [
       "1.1.138",
       [
         "Pintasan Command Palette muncul sekali dan mengikuti Bridge saat tersambung.",
@@ -7335,6 +7342,19 @@ function oodCommit() {
   oodStoreResearch();
   return applied;
 }
+function oodQueueWords(word) {
+  const queue = readInbox();
+  const words = OOD_UI.words.filter(w => !OOD_UI.addWords.has(w) &&
+    (word ? w === word : OOD_UI.sel.has(w)) && !Object.hasOwn(queue.words,w));
+  if (!words.length) return;
+  const ts = Date.now();
+  for (const w of words) queue.words[w] = {ok:null,ts};
+  lsSet(DISCORD_INBOX_KEY,queue);
+  const badge = $('inboxModal').querySelector('[data-inbox="words"] small');
+  badge.textContent = Object.keys(queue.words).length;
+  oodRender();
+  toast(`${words.length} kata masuk Inbox`);
+}
 function oodRender() {
   const ws = OOD_UI.words.filter(w => !OOD_UI.addWords.has(w)), ts = oodShownTraps();
   $('oodWordSection').hidden = !OOD_UI.words.length;
@@ -7346,6 +7366,8 @@ function oodRender() {
   oodResearchActions();
   $('oodWordTitle').querySelector('.ood-summary-label').textContent = 'Kata Baru (' + ws.length + ')';
   $('oodTrapTitle').querySelector('.ood-summary-label').textContent = 'Trap Baru (' + ts.length + ')';
+  const queuedWords = readInbox().words;
+  $('oodQueueWordsBtn').disabled = !ws.some(w=>OOD_UI.sel.has(w) && !Object.hasOwn(queuedWords,w));
   if (!ws.length) {
     $('oodSelInfo').textContent = OOD_UI.addWords.size ? OOD_UI.addWords.size + ' kata akan ditambah saat disimpan.' : '';
     $('oodList').replaceChildren();
@@ -7358,7 +7380,7 @@ function oodRender() {
     $('oodSelInfo').textContent = `${sel.size}/${ws.length} dipilih`;
     $('oodList').innerHTML = ws.map(w => {
       const on = sel.has(w), n = (OOD[w] && OOD[w].n) || 1;
-      return `<label class="choice-row ood-word-choice"><input type="checkbox"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"><span><b>${esc(w)}</b></span>${n > 1 ? `<small>${n}× terscan</small>` : ''}</label>`;
+      return `<div class="ood-word-entry"><label class="choice-row ood-word-choice"><input type="checkbox"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"><span><b>${esc(w)}</b></span>${n > 1 ? `<small>${n}× terscan</small>` : ''}</label><button type="button" class="trap-row-square" aria-label="Ke Inbox Kata: ${esc(w)}" title="${Object.hasOwn(queuedWords,w) ? 'Sudah di Inbox Kata' : 'Ke Inbox Kata'}" onclick="oodQueueWords(this.dataset.word)" data-word="${esc(w)}"${Object.hasOwn(queuedWords,w) ? ' disabled' : ''}><span class="ms" aria-hidden="true">inbox</span></button></div>`;
     }).join('');
     const ab = $('oodAddBtn');
     ab.disabled = !sel.size;

@@ -1562,14 +1562,14 @@ def do_scan(from_hotkey=False):
             waited_same = False
             if prev_text and dt < 30.0 and _gray_diff(gray, prev_gray) < 3.5:
                 waited_same = True
-                tries = 16 if dt < 2.0 else 8           # maks ~0,56 dtk (double scan <2 dtk) / ~0,28 dtk (sudah sempat mengetik kata)
+                tries = 14 if dt < 2.0 else 8           # maks ~350 ms untuk scan beruntun, ~200 ms untuk scan biasa
                 for _ in range(tries):
-                    time.sleep(0.035)
+                    time.sleep(0.025)
                     if my_id != _scan_seq:
                         return
                     g2 = find_prompt(sct)
                     if _gray_diff(g2, prev_gray) >= 3.5:
-                        time.sleep(0.04)                # tunggu 1 frame agar animasi/fade giliran selesai
+                        time.sleep(0.03)                # beri waktu untuk animasi giliran
                         if my_id != _scan_seq:
                             return
                         g_new = find_prompt(sct)
@@ -1584,9 +1584,9 @@ def do_scan(from_hotkey=False):
             # 2) Jika piksel berubah tipis (mis. fade/timer) tapi OCR masih membaca awalan sebelumnya,
             #    tunggu sebentar lalu baca ulang bila layar benar-benar berganti (tidak ditumpuk bila tahap 1 sudah memastikan layar tetap sama).
             if not waited_same and text and prev_text and text == prev_text and dt < 30.0:
-                tries2 = 10 if dt < 2.0 else 6          # maks ~0,35 dtk / ~0,21 dtk
+                tries2 = 10 if dt < 2.0 else 6          # maks ~250 ms / ~150 ms
                 for _ in range(tries2):
-                    time.sleep(0.035)
+                    time.sleep(0.025)
                     if my_id != _scan_seq:
                         return
                     g2 = find_prompt(sct)
@@ -1610,10 +1610,6 @@ def do_scan(from_hotkey=False):
             _last_scan["t"] = time.time()
             _last_scan["gray"] = gray
             log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
-            save_scan_preview("scan", sct, region)
-            image = save_scan_crop("last_ocr.png", gray)
-            if image:
-                threading.Thread(target=_save_log_async, args=(image, text), daemon=True).start()
             if text:
                 broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2)})
             else:
@@ -1634,11 +1630,15 @@ def do_scan(from_hotkey=False):
                         _last_scan["t"] = time.time()
                         _last_scan["gray"] = g2
                         log("ok", f"Layar selesai berganti (koreksi): {text} -> {t2}")
-                        save_scan_preview("scan", sct, region)
-                        image = save_scan_crop("last_ocr.png", g2)
-                        if image:
-                            threading.Thread(target=_save_log_async, args=(image, t2), daemon=True).start()
+                        gray, text = g2, t2
                         broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2), "min_conf": round(mc2, 2), "agree": round(ag2, 2), "replace": text})
+            # Publish the result and any handoff correction before writing diagnostics.
+            if my_id == _scan_seq:
+                save_scan_preview("scan", sct, region)
+                if my_id == _scan_seq:
+                    image = save_scan_crop("last_ocr.png", gray)
+                    if image:
+                        threading.Thread(target=_save_log_async, args=(image, text), daemon=True).start()
     except Exception as e:  # noqa: BLE001
         broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
