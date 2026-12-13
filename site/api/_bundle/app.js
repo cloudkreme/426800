@@ -6995,14 +6995,15 @@ function botCheckTable(trap, allRows) {
   $(prefix + 'List').innerHTML = !rows.length ? (!state.done ? '<div class="status bot-hint">Belum ada hasil.</div>' : '') :
     `<table class="bltab bot-result-table${trap ? ' ood-trap-table' : ''}"><thead><tr><th class="sel bot-select"><input type="checkbox" aria-label="Pilih semua di tab ini" ${!selectable.length ? 'disabled' : ''} ${selected.length && selected.length === selectable.length ? 'checked' : ''} onchange="botCheckToggle(${trap},'',this.checked)"></th>${columns.map(([label,key,cls])=>sortableInboxHead(label,key,state.sort,prefix+'Sort',cls)).join('')}<th class="bot-row-action">Aksi</th></tr></thead><tbody>` +
     rows.map(row => `<tr class="${row.category === 'existing' ? 'bot-unavailable' : ''}"><td class="sel bot-select"><input type="checkbox" aria-label="Pilih ${row.t}" ${row.available ? '' : 'disabled'} ${state.sel.has(row.t) ? 'checked' : ''} onchange="botCheckToggle(${trap},'${row.t}',this.checked)"></td><td>${trap ? `<button class="bot-trap-detail" type="button" aria-expanded="${CT.open === row.t}" onclick="ctToggleDetail('${row.t}')">${row.t}</button>` : `<button class="discord-word-link" type="button" aria-expanded="${CEK.open === row.t}" onclick="cekToggleWord('${row.t}')"><b>${row.t}</b></button>`}</td>${trap ?
-      `<td>${count(row,'sol',row.tot)}</td><td class="ood-trap-trigger">${count(row,'trig',row.ec)}</td>${inboxRatioCell(row.ec,row.tot)}<td class="ood-trap-status ${botStatusClass(row.dictionary)}">${row.dictionary}</td><td class="ood-trap-status ${botStatusClass(row.bot)}">${row.bot}</td><td class="inbox-group-col"><span>${esc(row.group.split(' ')[0] || '–')}</span><span class="bot-group-name">${esc(row.group.split(' ').slice(1).join(' '))}</span></td>` :
+      `<td>${count(row,'sol',row.tot)}</td><td class="ood-trap-trigger">${count(row,'trig',row.ec)}</td>${inboxRatioCell(row.ec,row.tot)}<td class="ood-trap-status ${botStatusClass(row.dictionary)}">${row.dictionary}</td><td class="ood-trap-status ${botStatusClass(row.bot)}">${row.bot}</td>${inboxGroupPicker(row.t,PRE[GM].list.find(p=>p.id === CT.preset)?.groups || GROUPS,'ctMoveRowGroup',row.t.length > MAXABS[GM])}` :
       `<td class="bot-result-status">${row.dictionary}</td><td class="bot-result-status ${botStatusClass(row.bot)}">${row.bot}</td>`}<td class="bot-row-action">${botRowActions(trap,row)}</td></tr>`).join('') + '</tbody></table>';
   const head = $(prefix + 'List').querySelector('thead input');
   if (head) head.indeterminate = selected.length > 0 && selected.length < selectable.length;
   return selected;
 }
 function ctToggleDetail(t) { CT.open = CT.open === t ? '' : t; ctRender(); }
-function ctChooseDestination(value) { const [index,group = ''] = value.split(':'); CT.preset = PRE[GM].list[Number(index)]?.id || CT.preset; CT.group = group; ctRender(); }
+function ctChoosePreset(id) { CT.preset = id; CT.group = ''; ctRender(); }
+function ctMoveRowGroup(t, group) { if (group && placeBotTraps([t],CT.preset,group)) ctRender(); }
 function ctParseInput() {
   CT.open = '';
   CT.items = ctParse($('ctIn').value);
@@ -7012,24 +7013,14 @@ function ctParseInput() {
   ctRender();
 }
 function ctRender() {
-  const presets = PRE[GM].list;
-  const preset = presets.find(item=>item.id === CT.preset) || activePreset(GM);
+  const preset = fillBotPreset('ctPreset',CT.preset);
   CT.preset = preset?.id || '';
   const groupInput = $('ctGroup');
-  groupInput.replaceChildren(new Option('Pilih Grup',''));
-  presets.forEach((item,index) => {
-    const options = document.createElement('optgroup');
-    options.label = item.name || 'Preset';
-    item.groups.forEach((group,i)=>{
-      const option = new Option('#'+(i+1)+(group.name ? ' '+group.name : ''), index + ':' + i);
-      option.style.color = botGroupColor(group,i);
-      options.append(option);
-    });
-    options.append(new Option('+ Grup Baru',index + ':new'));
-    groupInput.append(options);
-  });
-  groupInput.value = CT.group ? presets.indexOf(preset) + ':' + CT.group : '';
-  groupInput.style.color = CT.group ? botGroupColor(preset?.groups[Number(CT.group)],Number(CT.group)) : 'var(--mute)';
+  const groups = preset?.groups || [];
+  if (CT.group !== 'new' && !groups[CT.group]) CT.group = '';
+  groupInput.innerHTML = '<option value="">Pilih Grup</option>' + botGroupOptions(groups,CT.group) + '<option value="new">+ Grup Baru</option>';
+  groupInput.value = CT.group;
+  groupInput.style.color = CT.group ? botGroupColor(groups[Number(CT.group)],Number(CT.group)) : 'var(--mute)';
   const selected = botCheckTable(true,botCheckRows(true));
   botCheckAction('ctStats','Catat Statistik',selected.filter(x=>x.sol !== undefined || x.trig !== undefined).length);
   botCheckAction('ctValid','Validasi',selected.filter(x=>x.dictionary !== 'Valid').length);
