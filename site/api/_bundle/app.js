@@ -396,7 +396,8 @@ function msArchiveCount() {
 }
 function msTop() {
   const el = $('adTop'); if (!el) return;
-  el.innerHTML = `<div class="seg" style="display:flex;flex:1"><button type="button" class="dbt${ADMAIN === 'now' ? ' active' : ''}" onclick="msMain('now')">Sekarang</button><button type="button" class="dbt${ADMAIN === 'store' ? ' active' : ''}" onclick="msMain('store')">Arsip <b id="msArchiveCount">${msArchiveCount()}</b></button><button type="button" class="dbt${ADMAIN === 'inbox' ? ' active' : ''}" onclick="msMain('inbox')">Inbox <b>${MATCH_INBOX.length}</b></button></div><button type="button" class="sm sq adic sv match-action" onclick="msOpenSave()" title="Simpan match (${esc(SC.savematch || 'Alt+S')})"><span class="ms">save</span></button>`;
+  el.innerHTML = `<div class="seg" style="display:flex;flex:1"><button type="button" class="dbt${ADMAIN === 'now' ? ' active' : ''}" onclick="msMain('now')">Sekarang</button><button type="button" class="dbt${ADMAIN === 'store' ? ' active' : ''}" onclick="msMain('store')">Arsip <b id="msArchiveCount">${msArchiveCount()}</b></button><button type="button" class="dbt${ADMAIN === 'inbox' ? ' active' : ''}" onclick="msMain('inbox')">Inbox <b>${MATCH_INBOX.length}</b></button></div>`;
+  $('adSaveMatch').title = 'Simpan match (' + (SC.savematch || 'Alt+S') + ')';
   const ps = $('adSet'); if (ps) { ps.style.display = 'none'; ps.innerHTML = ''; }
 }
 const AD_TOK = ['a-1', 'a-2', 'a-3', 'a-4'];
@@ -508,6 +509,7 @@ function msOpenSave(id, reset = false, inbox = null) {
   MSEDIT = id || ''; const m = inbox?.match || (id ? MATCHES.find(x => x.id === id) : null);
   $('msSkipSave').hidden = !!(id || inbox || (!reset && !matchInProgress()));
   $('msSaveInbox').hidden = !!(id || inbox);
+  $('msModal').classList.toggle('match-inbox-review', !!inbox);
   $('msTitle').textContent = id ? 'Ubah Match' : inbox ? 'Tinjau Match Inbox' : 'Simpan Game?';
   const playersRow = $('msPlayers');
   if (!playersRow.childElementCount) playersRow.innerHTML = Array.from({length:7}, (_, index) => {
@@ -1564,6 +1566,7 @@ function tailScan(w) {
 // ---- COMBO 2 LANGKAH (Ofensif): lacak mundur dari trap Adaptif atau grup pilihan ----
 // Alur: kamu kirim kata w -> lawan dapat ekor t -> mayoritas jawaban lawan x memberi awalan u -> kamu balas y -> lawan kena target T
 const CBC = new Map();
+const COMBO_COVERAGE = 0.30;
 let KMC = { k: '', km: null, tset: null };
 const TGT_Y = { wlen: 0, map: new Map() };      // indeks per-target yang awet sepanjang match: T -> Map(u -> [y1..y8]), jadi WORDS hanya dipindai SEKALI per target baru, bukan tiap scan!
 function comboTargets() {
@@ -1585,9 +1588,9 @@ function comboTargets() {
   autoTraps().forEach(({t}) => add(t, 'candidate'));
   return out;
 }
-function tailOkFast(w, targetL, O, M, ban, SM) {      // cek cepat apakah ekor panjang targetL punya peluang spawn signifikan pada kata w
+function comboTailChance(w, targetL, O, M, ban, SM) {
   const n = w.length, mx = Math.min(M, n - 1);
-  let sum = 0, pm = 0, tb = 0, has2 = false;
+  let sum = 0, tb = 0, has2 = false;
   for (let L = mx; L >= 1; L--) {
     if (L === 1 && has2) continue;
     const b = (+O[L] || 0); if (b <= 0) continue;
@@ -1596,17 +1599,15 @@ function tailOkFast(w, targetL, O, M, ban, SM) {      // cek cepat apakah ekor p
     const tot = startCount(t); if (tot <= 1 && !SM.has(t)) continue;
     if (L === 2) has2 = true;
     const wgt = b * evF(t); if (wgt <= 0) continue;
-    sum += wgt; if (wgt > pm) pm = wgt;
+    sum += wgt;
     if (L === targetL) tb = wgt;
   }
-  if (!sum || !tb) return 0;
-  const p = tb / sum, cut = Math.max(0.12, (pm / sum) * 0.3);
-  return p >= cut ? p : 0;
+  return sum > 0 ? tb / sum : 0;
 }
-function tailOkCached(w, targetL, O, M, ban, SM) {
+function cachedComboTailChance(w, targetL, O, M, ban, SM) {
   const k = w + '|' + targetL;
   let v = TOKC.get(k);
-  if (v === undefined) { v = tailOkFast(w, targetL, O, M, ban, SM); TOKC.set(k, v); }
+  if (v === undefined) { v = comboTailChance(w, targetL, O, M, ban, SM); TOKC.set(k, v); }
   return v;
 }
 function getKillerMap() {      // peta awalan u -> { [T]: [y1..y8] }, diisi on-demand per awalan u via binary search (0 ms cold start, tanpa pindai 800k kata)
@@ -1656,20 +1657,20 @@ function killerForU(u, kmObj) {
   km.set(u, um);
   return um;
 }
-function trapComboOf(t) {      // untuk ekor t (solve terbatas 2..15): target trap apa saja yang terpaksa masuk dari mayoritas jawaban lawan
+function trapComboOf(t) {      // analisis balasan untuk ekor dengan 1–15 solve tersisa
   if (CBC.has(t)) return CBC.get(t);
   const kmObj = getKillerMap();
   if (!kmObj) { CBC.set(t, null); return null; }
   const remT = solvesLeft(t);
-  if (remT < 2 || remT > 15) { CBC.set(t, null); return null; }
+  if (remT < 1 || remT > 15) { CBC.set(t, null); return null; }
   const lo = bsearchStart(t), xs = [];
   for (let i = lo; i < WORDS.length && WORDS[i].startsWith(t); i++) { const x = WORDS[i]; if (x !== t && !used.has(x)) xs.push(x); }
   if (!xs.length) { CBC.set(t, null); return null; }
-  const O = effOdds(), M = MAXLEN[GM], ban = banSet(), SM = getSM(), km = kmObj.km, tset = kmObj.tset;
+  const O = effOdds(), M = MAXLEN[GM], ban = banSet(), SM = getSM(), tset = kmObj.tset;
   const hit = new Map();
   for (let xi = 0; xi < xs.length; xi++) {
     const x = xs[xi], nx = x.length, mx = Math.min(M, nx - 1);
-    const uts = []; let sum = 0, pm = 0, has2 = false;
+    const uts = []; let sum = 0, has2 = false;
     for (let L = mx; L >= 1; L--) {
       if (L === 1 && has2) continue;
       const b = (+O[L] || 0); if (b <= 0) continue;
@@ -1678,57 +1679,63 @@ function trapComboOf(t) {      // untuk ekor t (solve terbatas 2..15): target tr
       const tot = startCount(u); if (tot <= 1 && !SM.has(u)) continue;
       if (L === 2) has2 = true;
       const wgt = b * evF(u); if (wgt <= 0) continue;
-      sum += wgt; if (wgt > pm) pm = wgt;
+      sum += wgt;
       uts.push({ u, wgt });
     }
     if (!sum) continue;
-    const cut = Math.max(0.12, (pm / sum) * 0.3);
-    const xHit = new Map();      // T -> { pSum, u, y }
+    const xHit = new Map();
     for (let ui = 0; ui < uts.length; ui++) {
-      const pu = uts[ui].wgt / sum; if (pu < cut) continue;
+      const pu = uts[ui].wgt / sum;
       const um = killerForU(uts[ui].u, kmObj); if (!um) continue;
       for (const T in um) {
-        const arr = um[T]; let y = '';
-        for (let yi = 0; yi < arr.length; yi++) { const z = arr[yi]; if (z !== x && !used.has(z) && tailOkCached(z, T.length, O, M, ban, SM) > 0) { y = z; break; } }
-        if (!y) continue;
-        const cur = xHit.get(T);
-        if (!cur) xHit.set(T, { pSum: pu, u: uts[ui].u, y });
-        else cur.pSum += pu;
+        let best = null;
+        for (const y of um[T]) {
+          if (y === x || used.has(y)) continue;
+          const chance = pu * cachedComboTailChance(y, T.length, O, M, ban, SM);
+          if (chance > (best?.chance || 0)) best = { chance, u: uts[ui].u, y };
+        }
+        if (!best) continue;
+        const route = xHit.get(T) || { chance: 0, best: null };
+        route.chance += best.chance;
+        if (!route.best || best.chance > route.best.chance) route.best = best;
+        xHit.set(T, route);
       }
     }
-    xHit.forEach((v, T) => {
-      if (v.pSum < 0.35) return;      // peluang munculnya awalan umpan harus nyata
-      const e = hit.get(T) || { c: 0, x, u: v.u, y: v.y };
-      e.c++; hit.set(T, e);
+    xHit.forEach(({ chance, best }, T) => {
+      const entry = hit.get(T) || { c: 0, sum: 0, bestChance: 0 };
+      entry.c++;
+      entry.sum += chance;
+      if (best.chance > entry.bestChance) Object.assign(entry, { bestChance: best.chance, x, u: best.u, y: best.y });
+      hit.set(T, entry);
     });
   }
   const out = [];
   hit.forEach((e, T) => {
     const ratio = e.c / xs.length;
-    if (ratio < 0.65) return;      // minimal 65% jawaban lawan masuk jalur combo (mis. 2/3, 3/4, 2/2)
     const info = tset.get(T); if (!info) return;
     const selfKill = info.rem === 1 && e.y.startsWith(T);
     const pri = (info.rem <= 0 || selfKill) ? 3 : info.pri;
-    out.push({ T, pri, rem: info.rem, tot: info.tot, src: info.src, grouped:info.grouped, c: e.c, m: xs.length, ratio, x: e.x, u: e.u, y: e.y, selfKill });
+    out.push({ T, pri, rem: info.rem, tot: info.tot, src: info.src, grouped:info.grouped, c: e.c, m: xs.length, ratio, chance: e.sum / xs.length, x: e.x, u: e.u, y: e.y, selfKill });
   });
   const res = out.length ? out.sort((a, b) => b.pri - a.pri || b.ratio - a.ratio || b.c - a.c || a.rem - b.rem) : null;
   CBC.set(t, res); return res;
 }
 function scanCombos(ts) {
-  let pm = 0; ts.tails.forEach(x => { if (x.ok && x.p > pm) pm = x.p; });
-  const cut = Math.max(0.12, pm * 0.3), map = new Map();
+  const map = new Map();
   ts.tails.forEach(x => {
-    if (!x.ok || x.p < cut) return;
+    if (!x.ok || !(x.p > 0)) return;
     const list = trapComboOf(x.t); if (!list) return;
     list.forEach(z => {
-      const sc = x.p * z.ratio * (z.pri === 3 ? 1.5 : z.pri === 2 ? 1.2 : 1);
+      const chance = x.p * z.chance;
+      const strong = chance >= COMBO_COVERAGE;
+      const score = chance * (z.pri === 3 ? 1.5 : z.pri === 2 ? 1.2 : 1);
       const prev = map.get(z.T);
-      if (!prev || sc > prev.score) map.set(z.T, Object.assign({ tail: x.t, p: x.p, score: sc }, z));
+      if (!prev || score > prev.score) map.set(z.T, { ...z, tail: x.t, p: x.p, chance, strong, score });
     });
   });
-  const arr = [...map.values()].sort((a, b) => Number(b.grouped) - Number(a.grouped) || b.pri - a.pri || b.score - a.score || b.ratio - a.ratio || a.rem - b.rem || b.T.length - a.T.length);
+  const arr = [...map.values()].sort((a, b) => Number(b.grouped) - Number(a.grouped) || Number(b.strong) - Number(a.strong) || b.pri - a.pri || b.score - a.score || b.ratio - a.ratio || a.rem - b.rem || b.T.length - a.T.length);
   ts.combos = arr;
-  ts.cbScore = arr.length ? arr[0].score : 0;
+  ts.cbScore = arr.find(z => z.ratio >= COMBO_COVERAGE)?.score || 0;
 }
 function cbWord(wordHtml) { return '<span>' + wordHtml + '</span>'; }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
@@ -1994,12 +2001,13 @@ function dpills(ts) {
 
 function comboPills(ts) {
   const list = ts.combos || [];
-  if (!list.length) return '<div class="tails wr btm dp cb" title="Belum ada target trap yang bisa dicapai lewat minimal 65% balasan lawan dari kata ini."><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Belum Ada Jalur</span></div>';
+  if (!list.length) return '<div class="tails wr btm dp cb" title="Tidak ditemukan jalur yang memenuhi aturan trap dan mode match saat ini."><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Belum Ada Jalur</span></div>';
   return `<div class="tails wr btm dp cb"><span class="ms dpic" title="Jalur Kombo" aria-label="Jalur Kombo">route</span>
     <div class="tin" data-all="${list.length}">${list.slice(0,12).map(z => {
-      const color = SIG4[cls4(tier(z.tot ? endCount(z.T) : 0,z.rem))];
-      const tip = `${z.tail} → ${z.x} → ${z.y} → ${z.T} · ${z.c}/${z.m} balasan · ${pc(z.p)} peluang awalan awal`;
-      return `<i class="tp" style="--gc:${color}" title="${esc(tip)}">${esc(z.T)}</i>`;
+      const intensity = z.chance < COMBO_COVERAGE ? Math.round(22 + 66 * z.chance / COMBO_COVERAGE) : 100;
+      const chanceLabel = z.chance < 0.01 ? '<1%' : pc(z.chance);
+      const tip = `${z.tail} → ${z.x} → ${z.y} → ${z.T} · ${z.c}/${z.m} balasan membuka jalur · ${chanceLabel} estimasi jalur · ${z.src === 'ad' ? 'Adaptif' : 'Target trap'}`;
+      return `<i class="tp combo-target${z.src === 'ad' ? ' adaptive' : ''}" style="--combo-intensity:${intensity}%" title="${esc(tip)}">${esc(z.T)}</i>`;
     }).join('')}${list.length > 1 ? `<i class="tp more">+${list.length}</i>` : ''}</div></div>`;
 }
 const INFO_OPTS = [
@@ -5270,9 +5278,9 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
   const targetGroups = targetPreset?.groups || [];
   const groupChoice = DISC.bulkG === 'new' || targetGroups[DISC.bulkG] ? String(DISC.bulkG) : '';
   const targetColor = groupChoice && groupChoice !== 'new' ? botGroupColor(targetGroups[Number(groupChoice)],Number(groupChoice)) : '#858b98';
-  footer.innerHTML = DISC.sel.size ? `${trapClipboardButton('explore', [...DISC.sel])}<label class="disc-bulk-preset"><select class="num" aria-label="Preset tujuan" onchange="discBulkPresetChange(this.value)">${PRE[GM].list.map(item=>`<option value="${esc(item.id)}"${item === targetPreset ? ' selected' : ''}>${esc(item.name)}</option>`).join('')}</select></label><label class="disc-bulk-group">
-    <select id="dbulkG" class="num" aria-label="Grup tujuan" style="--gc:${esc(targetColor)};--chev:${chevOf(targetColor)}" onchange="dbulkCol(this)">
-    <option value="">Pilih Grup</option>${GROUPS.map((group, index) => `<option value="${index}" data-c="${gcolor(index)}"${String(index) === groupChoice ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}
+  footer.innerHTML = DISC.sel.size ? `${trapClipboardButton('explore', [...DISC.sel])}<label class="disc-bulk-preset"><select class="num destination-select" aria-label="Preset tujuan" onchange="discBulkPresetChange(this.value)">${PRE[GM].list.map(item=>`<option value="${esc(item.id)}"${item === targetPreset ? ' selected' : ''}>${esc(item.name)}</option>`).join('')}</select></label><label class="disc-bulk-group">
+    <select id="dbulkG" class="num destination-select" aria-label="Grup tujuan" style="--gc:${esc(targetColor)};--chev:${chevOf(targetColor)}" onchange="dbulkCol(this)">
+    <option value="">Pilih Grup</option>${botGroupOptions(targetGroups, groupChoice)}
     <option value="new"${groupChoice === 'new' ? ' selected' : ''}>+ Grup Baru</option></select></label>
     <button type="button" id="discBulkAddBtn" aria-label="Masukkan" title="Masukkan" class="bt-seen" onclick="discBulkAdd()"${groupChoice ? '' : ' disabled'}><span class="ms">playlist_add</span></button>
     ${hasGrouped ? '<button type="button" class="bulk-danger" aria-label="Hapus" title="Hapus" onclick="discBulkDel()"><span class="ms">delete</span></button>' : ''}` : '';
@@ -6193,15 +6201,16 @@ function researchRows() {
   return solveRows(Object.entries(SOLVE_INVENTORY).filter(([t]) => /^[a-z]{1,7}$/.test(t)),SOLVE_INBOX_UI.sort);
 }
 
-function inboxGroupPicker(t, groups, handler, disabled = false) {
+function inboxGroupPicker(t, groups, handler, disabled = false, compact = false) {
   const colorOf = (group,index) => palFix(group.color || PALETTE[index % PALETTE.length]);
   const index = groups.findIndex(group => group.suffixes.includes(t));
   const color = index < 0 ? '#858b98' : colorOf(groups[index],index);
+  const selectedName = index >= 0 && !compact ? '#' + (index + 1) + (groups[index].name ? ' ' + groups[index].name : '') : '';
   const choices = groups.map((group,i) => {
     const number = '#' + (i + 1), full = group.name ? number + ' ' + group.name : number;
-    return `<option value="${i}" data-c="${esc(colorOf(group,i))}" data-full="${esc(full)}"${i === index ? ' selected' : ''}>${esc(full)}</option>`;
+    return `<option value="${i}" data-c="${esc(colorOf(group,i))}" data-full="${esc(full)}"${i === index ? ' selected' : ''}>${esc(compact ? number : full)}</option>`;
   }).join('');
-  return `<td class="inbox-trap-group inbox-group-col" style="--gc:${esc(color)};--chev:${chevOf(color)}"><select class="num" aria-label="Grup untuk ${t}" onchange="${handler}('${t}',this.value)"${disabled ? ' disabled' : ''}><option value="" data-full="Pilih Grup">Pilih Grup</option>${choices}<option value="new">+ Grup Baru</option></select><span class="inbox-group-short" aria-hidden="true">${index < 0 ? '–' : '#' + (index + 1)}</span></td>`;
+  return `<td class="inbox-trap-group inbox-group-col" style="--gc:${esc(color)};--chev:${chevOf(color)}"><select class="num" aria-label="Grup untuk ${t}"${selectedName ? ` title="${esc(selectedName)}"` : ''} onchange="${handler}('${t}',this.value)"${disabled ? ' disabled' : ''}><option value="" data-full="Pilih Grup">${compact ? '–' : 'Pilih Grup'}</option>${choices}<option value="new">+ Grup Baru</option></select><span class="inbox-group-short" aria-hidden="true">${index < 0 ? '–' : '#' + (index + 1)}</span></td>`;
 }
 function solveMoveGroup(t, group) {
   if (group && placeBotTraps([t],activePreset(GM)?.id,group)) researchRender();
@@ -6224,7 +6233,7 @@ function solveTableContent(rows, review = false) {
     <td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${selected.has(t) ? 'checked' : ''} onchange="${review ? 'oodResearchToggle' : 'researchToggle'}('${t}',this.checked)"></td>
     <td><button type="button" class="oodtn" onclick="researchFind('${t}')" aria-label="Eksplor kata berawalan ${t}">${t}</button></td>
     <td class="inbox-solve-count">${trapCountLabel(t,'sol',review && Number.isInteger(initial) ? 'Solve awal saat dipindai: ' + initial : '')}</td>
-    <td class="ood-trap-trigger">${trapCountLabel(t,'trig')}</td>${inboxRatioCell(ratioTrigger,ratioSolve)}${inboxGroupPicker(t,groups,review ? 'reviewMoveGroup' : 'solveMoveGroup',t.length > MAXABS[GM])}${inboxRowActionCell(scope,t)}</tr>`).join('');
+    <td class="ood-trap-trigger">${trapCountLabel(t,'trig')}</td>${inboxRatioCell(ratioTrigger,ratioSolve)}${inboxGroupPicker(t,groups,review ? 'reviewMoveGroup' : 'solveMoveGroup',t.length > MAXABS[GM],review)}${inboxRowActionCell(scope,t)}</tr>`).join('');
   return head + '<tbody id="' + (review ? 'oodResearchList' : 'researchRows') + '">' + (body || '<tr><td colspan="7" class="ood-trap-empty">Tidak ada awalan yang cocok.</td></tr>') + '</tbody>';
 }
 
@@ -6586,17 +6595,14 @@ function renderDiscordReview() {
   discordUpdateQueue();
 }
 function discordRenderGroups() {
-  const menu = $('discordGroupMenu');
-  if (menu.matches(':popover-open')) menu.hidePopover();
   const preset = fillBotPreset('discordPreset', discordReview.preset);
   discordReview.preset = preset?.id || '';
-  const groups = (preset?.groups || []).map((g, i) => [String(i), '#' + (i + 1) + (g.name ? ' ' + g.name : '')]);
-  groups.push(['new', '+ Grup Baru']);
-  if (!groups.some(([id]) => id === discordReview.group)) discordReview.group = '';
-  $('discordGroup').firstElementChild.textContent = groups.find(([id]) => id === discordReview.group)?.[1] || 'Pilih Grup';
-  const selector = $('discordPreset');
-  menu.replaceChildren(selector);
-  menu.insertAdjacentHTML('beforeend', groups.map(([id, name]) => `<button type="button"${id === discordReview.group ? ' class="on"' : ''} style="color:${esc(botGroupColor(preset?.groups[Number(id)],Number(id)))}" onclick="discordChooseGroup('${id}')">${esc(name)}</button>`).join(''));
+  const groups = preset?.groups || [];
+  if (discordReview.group !== 'new' && !groups[discordReview.group]) discordReview.group = '';
+  const select = $('discordGroup');
+  select.innerHTML = '<option value="">Pilih Grup</option>' + botGroupOptions(groups, discordReview.group) + '<option value="new">+ Grup Baru</option>';
+  select.value = discordReview.group;
+  select.style.color = select.value ? botGroupColor(groups[Number(select.value)], Number(select.value)) : 'var(--mute)';
 }
 function discordChoosePreset(id) { discordReview.preset = id; discordChooseGroup(''); }
 function discordChooseGroup(group) {
@@ -6605,16 +6611,6 @@ function discordChooseGroup(group) {
   discordRenderSection('traps');
   discordUpdateQueue();
   $('discordGroup').focus();
-}
-function discordGroupPosition() {
-  const menu = $('discordGroupMenu');
-  if (!menu.matches(':popover-open')) return;
-  const rect = $('discordGroup').getBoundingClientRect();
-  const below = innerHeight - rect.bottom - 10, above = rect.top - 10;
-  menu.style.width = rect.width + 'px';
-  menu.style.maxHeight = Math.min(260, Math.max(below, above)) + 'px';
-  menu.style.left = rect.left + 'px';
-  menu.style.top = (below < menu.offsetHeight && above > below ? rect.top - menu.offsetHeight - 4 : rect.bottom + 4) + 'px';
 }
 function discordSelect(kind, key, selected) {
   const row = discordReview[kind].get(key);
@@ -7062,7 +7058,7 @@ function oodRender() {
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${OOD_UI.tsel.has(t) ? 'checked' : ''} onchange="oodTrapToggle('${t}')"></td>
         <td><button type="button" class="oodtn" onclick="wdOpen('${t}')">${t}</button></td><td>${trapCountLabel(t,'sol','',!OOD_UI.inbox)}</td><td class="ood-trap-trigger">${trapCountLabel(t,'trig','',!OOD_UI.inbox)}</td>${inboxRatioCell(ec,tot)}
         ${oodTrapStatusCell(status, entryDateLabel('trap', t))}${oodTrapStatusCell(bot)}
-        ${inboxGroupPicker(t,p.groups,OOD_UI.inbox ? 'inboxMoveTrapGroup' : 'reviewMoveGroup',t.length > MAXABS[OOD_UI.mode])}${inboxRowActionCell('trap',t)}</tr>`;
+        ${inboxGroupPicker(t,p.groups,OOD_UI.inbox ? 'inboxMoveTrapGroup' : 'reviewMoveGroup',t.length > MAXABS[OOD_UI.mode],!OOD_UI.inbox)}${inboxRowActionCell('trap',t)}</tr>`;
     }).join('') || `<tr><td colspan="9" class="ood-trap-empty">Tidak ada trap yang cocok.</td></tr>`;
   }
 }
@@ -7949,7 +7945,7 @@ function botCheckRows(trap) {
     const t = item.w;
     const valid = trap ? item.spawn : item.ok;
     const inDictionary = !trap && WSET.has(t);
-    const dictionary = trap ? BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked' : inDictionary ? 'Ada' : 'Tidak ada';
+    const dictionary = trap ? BL.has(t) ? 'Blacklist' : VALIDM.has(t) ? 'Valid' : 'Unchecked' : inDictionary ? 'Ada' : 'Tidak Ada';
     const existing = trap ? dictionary === (valid ? 'Valid' : 'Blacklist') : valid === inDictionary;
     const category = existing ? 'existing' : valid ? 'valid' : 'invalid';
     const available = trap || category === 'valid' || (category === 'invalid' && WSET.has(t));
@@ -10223,7 +10219,12 @@ function selOpen(sel) {
   if (sel.disabled || sel.multiple) return; const same = SELM && SELM.sel === sel; selClose(); if (same) return;
   const opts = [...sel.options].filter(o => !o.hidden), el = document.createElement('div'); el.className = 'selmenu' + (sel.id === 'discPreset' ? ' preset-select-menu' : '');
   el.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.selected ? 'on' : ''}${o.disabled ? ' dis' : ''}"${o.disabled ? ' disabled' : ''}${o.dataset.c ? ` style="--oc:${o.dataset.c}"` : ''}><span class="t">${o.dataset.grad === 'br' ? '<span style="color:#ff9f43">Brutal</span> <span style="color:var(--text)">&amp;</span> <span style="color:#ff5f7e">Ranked</span>' : esc(o.dataset.full || o.textContent)}</span>${o.dataset.hint ? `<span class="hn">${esc(o.dataset.hint)}</span>` : ''}<span class="ms ck">${o.selected ? 'check' : ''}</span></button>`).join('');
-  document.body.appendChild(el);
+  const nativeDialog = sel.closest('dialog:modal');
+  if (nativeDialog) {
+    el.setAttribute('popover', 'manual');
+    nativeDialog.appendChild(el);
+    el.showPopover();
+  } else document.body.appendChild(el);
   const r = sel.getBoundingClientRect(), review = sel.closest('#oodReview');
   const dialog = review?.closest('.modal')?.getBoundingClientRect();
   const left = dialog ? dialog.left + 8 : 8;

@@ -650,7 +650,7 @@ body .dbox .dcols>div:nth-child(2){border-left:1px solid var(--line)}
 .dmore,.dbmore,.blmore,.kbmoreb,.blch .blmore,.blch2 .blmore{all:unset;cursor:pointer;display:inline-flex;align-items:center;padding:2px 4px!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--ok)!important;font-size:12px!important;font-weight:500;line-height:1.4;white-space:nowrap;text-decoration:none!important}
 .dmore:hover,.dbmore:hover,.blmore:hover,.kbmoreb:hover,.blch .blmore:hover,.blch2 .blmore:hover{color:color-mix(in srgb,var(--ok) 55%,#fff)!important;text-decoration:none!important}
 .dmore:focus-visible,.dbmore:focus-visible,.blmore:focus-visible,.kbmoreb:focus-visible{outline:2px solid var(--ok);outline-offset:1px}
-:root{--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8094' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+:root{--chev:var(--neutral-chev);--neutral-chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8094' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
 select{background-image:var(--chev)!important}
 .kbt .s{display:none}
 .kbind{margin-left:14px;padding-left:14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:14px}
@@ -1352,7 +1352,6 @@ body.hdr-tight #setModal .hb .hl{display:none}
 #trapModal .trapin input{flex:1 1 0;min-width:0;height:36px;box-sizing:border-box;font-size:13px;letter-spacing:0;padding:0 10px;border-radius:var(--r-s) 0 0 var(--r-s);position:relative;z-index:0}
 #trapModal .trapin input:focus{z-index:2}
 #trapModal .trapin button{flex:none;height:36px;min-height:36px;box-sizing:border-box;padding:0 14px;font-size:13px;border-radius:0 var(--r-s) var(--r-s) 0;margin-left:-1px;position:relative;z-index:1}
-#trapModal #trapGrp{height:36px;font-size:13px;padding:0 10px;box-sizing:border-box}
 #trapInfo:empty{display:none}
 .cfgg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cfgg .rng .rf{padding:0 8px;gap:6px}
@@ -2627,11 +2626,6 @@ td.tact{height:1px}
 #discordReview .inbox-filter>.dfilters{z-index:3}
 #discordReviewStatus{padding:8px 16px;border-top:1px solid var(--line)}
 #discordReviewStatus:empty{display:none}
-#discordGroup{justify-content:space-between;padding-inline:12px;color:var(--text);text-align:left}
-#discordGroup>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#discordGroup>.ms{flex:none;color:var(--mute)}
-#discordGroupMenu:popover-open{display:flex;inset:auto;margin:0;min-width:0;max-width:none;box-sizing:border-box;overflow-y:auto}
-#discordGroupMenu button{flex:none;overflow-wrap:anywhere}
 #banHint:empty{display:none}
 #banHint:not(:empty){margin-top:10px}
 #banActsBan{grid-template-columns:repeat(3,44px) minmax(0,1fr)}
@@ -2657,7 +2651,7 @@ td.tact{height:1px}
 #adModal>.modal>.mhead{padding-left:12px}
 #adModal .mhead>.mtitle .ms{margin:0}
 #adModal .modal .match-action{box-sizing:border-box;flex:0 0 var(--match-cell);width:var(--match-cell);min-width:var(--match-cell);height:var(--match-cell);min-height:var(--match-cell);padding:0;margin:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
-#adTop .dbt{margin:0;min-width:0;padding-inline:4px;border:0;border-radius:0}
+#adTop .dbt{margin:0;min-width:0;min-height:38px;padding:6px 4px;border:0;border-radius:0}
 #adTop .dbt+.dbt{border-left:1px solid var(--line)}
 #adBody{display:flex;flex-direction:column;gap:12px;margin:0;padding:12px 16px 0}
 #adBody>.mslist{margin-inline:-16px}
@@ -2992,7 +2986,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 #oodTrapPane .ood-trap-actions>button:not(:first-child){border-left-color:var(--line)}
 #oodTrapPane .ood-trap-table .ood-trap-empty{padding-block:16px;text-align:center;color:var(--mute)}
 #oodTrapPane>.ooddst>label,.cfoot:has(#clnMoveG)>label,#discBulk>.disc-bulk-group{padding:0}
-#oodTrapPane>.ooddst select,#clnMoveG,#discBulk #dbulkG{
+#oodTrapPane>.ooddst select,#clnMoveG{
   width:100%;height:100%;min-height:42px;margin:0;padding-inline:11px 30px;
   border:0!important;border-radius:0;background-color:transparent!important;background-position:right 11px center;box-shadow:none
 }
@@ -3618,7 +3612,6 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 :is(#ctList,#cekList) .bot-result-table th{position:sticky;top:0;z-index:1}
 #ctList .bot-trap-detail{margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 #ctList .bot-group-name:not(:empty){margin-left:4px}
-:is(#ctModal,#discordReview) :is(#ctPreset,#ctGroup,#discordPreset){flex:1;min-width:0;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;padding-inline:8px}
 @media(max-width:700px){#ctList :is(.ood-trap-ratio,.ood-trap-trigger,.bot-group-name){display:none}}
 @media(max-width:425px){#ctList .ood-trap-status{padding-inline:3px;font-size:10px}}
 
@@ -3656,7 +3649,6 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #discordReview .discord-trap-table .ood-trap-ratio{width:76px}
 #discordReview .discord-trap-table .bot-row-action{width:72px}
 #discordReview .discord-trap-table .discord-row-group{width:100%;min-width:0;padding-inline:3px;border:0;border-radius:0;background-color:transparent;font-size:var(--fs-s);text-overflow:ellipsis}
-#discordGroupMenu #discordPreset{width:100%;min-width:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
 :is(#discordReview,#ctModal) .bot-destination{grid-template-columns:repeat(2,minmax(0,1fr))}
 #discordReview .discord-status-filter label:has([value="valid"]),:is(#cekSum,#ctSum) .dbt:nth-last-child(3){color:var(--ok)}
 #discordReview .discord-status-filter label:has([value="invalid"]),:is(#cekSum,#ctSum) .dbt:nth-last-child(2){color:#ff6582}
@@ -3675,7 +3667,7 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #cekList .discord-word-link{border:0;margin:0;padding:0;background:transparent;color:inherit;text-align:left;overflow-wrap:anywhere;font:inherit}
 #cekList .discord-word-detail>td{padding:0}
 #ctList .bot-result-table td{font-size:var(--fs-m)}
-#ctList .inbox-group-col{width:36px}
+
 :is(#ctIn,#cekIn){width:calc(100% - 24px);margin:10px 12px 8px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-s)}
 @media(max-width:700px){
  #discordReview .discord-trap-table :is(.ood-trap-ratio,.ood-trap-trigger){display:none}
@@ -3798,7 +3790,6 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #discBulk:not(:empty){--disc-action-size:44px;display:flex;flex-wrap:nowrap;align-items:stretch}
 #discBulk>label{flex:1 1 0;min-width:0;padding:0;border-bottom:0}
 #discBulk>label>select{width:100%;min-width:0;height:100%;min-height:var(--disc-action-size);margin:0;border:0;border-radius:0;text-overflow:ellipsis}
-#discBulk .disc-bulk-preset select{padding-inline:8px 22px}
 #discBulk>button:is(#discBulkAddBtn,.bulk-danger){flex:0 0 var(--disc-action-size);width:var(--disc-action-size);height:var(--disc-action-size);padding:0}
 #discBulk>label+button{border-left:1px solid var(--line)}
 #discBulk>button:first-child{flex:0 1 110px;min-width:48px;padding-inline:4px}
@@ -3826,7 +3817,7 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #cekList td.bot-row-action>button.sm{width:100%;height:var(--cek-square);min-height:0}
 #cekList .bot-result-status{width:clamp(55px,16%,85px)}
 
-#ctModal>.bot-modal{width:min(760px,calc(100vw - 32px));max-width:none}
+#ctModal>.bot-modal{width:min(900px,calc(100vw - 32px));max-width:none}
 #ctModal .bot-destination{grid-template-columns:repeat(3,minmax(0,1fr))}
 #ctSum:not(:empty){border-block:1px solid var(--line)}
 #ctList .ood-trap-status.muted{color:var(--mute)}
@@ -3834,10 +3825,10 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #ctList th.ood-trap-ratio .inbox-sort-head,#ctList .ood-ratio-value{justify-content:flex-start}
 #ctList .ood-ratio-value .sg{order:-1}
 #ctList .trap-count{white-space:nowrap}
-#ctList .inbox-trap-group{width:auto}
+
 #ctList .inbox-trap-group select{min-width:0;text-overflow:ellipsis}
 @media(max-width:700px){
- #ctModal>.bot-modal{width:min(460px,calc(100vw - 24px))}
+ #ctModal>.bot-modal{width:min(540px,calc(100vw - 24px))}
  #ctList .inbox-trap-group select{color:transparent}
  #ctList .inbox-group-short{display:block;position:absolute;left:5px;top:50%;translate:0 -50%;pointer-events:none}
 }
@@ -3867,7 +3858,10 @@ dialog.modal:not([open]){display:none}
 #groupColorChoices button:focus-visible{outline:1px solid var(--text);outline-offset:2px}
 
 .w .tails.wr:is(.dp,.cb) .tin>.more{margin-inline-start:auto;padding-inline-start:6px;flex:none}
-.w .tails.wr.cb .dpic{color:#fff}
+.w .tails.wr.cb .dpic{color:var(--ok)}
+.w .tails.wr.cb .combo-target{--combo-tone:var(--ok);--gc:color-mix(in srgb,var(--combo-tone) var(--combo-intensity),var(--mute))}
+.w .tails.wr.cb .combo-target.adaptive{--combo-tone:#a78bfa}
+.w .tails.wr.cb .combo-target:not(.more){border-color:color-mix(in srgb,var(--combo-tone) calc(var(--combo-intensity) * .55),var(--line))}
 .netcol.netsec{padding-inline:0}
 .net-candidate-table{grid-column:1/-1;width:100%;min-width:0}
 .net-candidate-heading{position:sticky;top:0;z-index:1;padding:8px 12px;background:var(--card);color:var(--mute);font-size:var(--fs-s);border-bottom:1px solid var(--line)}
@@ -3879,8 +3873,13 @@ dialog.modal:not([open]){display:none}
 .net-candidate-cell .net-word b{color:var(--ok)}
 .net-source-count{align-self:center;padding-inline:6px;color:var(--mute);font-size:var(--fs-s);font-variant-numeric:tabular-nums}
 .net-candidate-cell .netadd{width:100%;height:100%;min-height:34px;margin:0;border-left:1px solid var(--line);border-radius:0}
-.net-candidate-group>.status,.netcol>.netft{padding-inline:12px}
-@container (min-width:700px){.net-candidate-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.net-candidate-group>.status{text-align:center;padding:5px 12px}
+.netcol>.netft{padding-inline:12px}
+@container (max-width:699px){.net-candidate-grid>.net-candidate-cell:last-child:nth-child(odd){grid-column:1/-1}}
+@container (min-width:700px){
+  .net-candidate-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .net-candidate-grid>.net-candidate-cell:last-child:nth-child(3n+1){grid-column:1/-1}
+}
 @media(max-width:820px){
  body:not(.v-disc,.v-db,.v-kb) main{margin-bottom:var(--sidebh,0px);min-height:0}
  #side:not(.hide):not(.sized){height:min(32dvh,320px)}
@@ -3889,7 +3888,6 @@ dialog.modal:not([open]){display:none}
 .net-candidate-cell .net-word{padding-inline-start:12px}
 #viewModal .strategy-section{padding:0}
 #viewModal .strategy-section+.strategy-section{margin-top:14px}
-.net-candidate-grid>.net-candidate-cell:only-child{grid-column:1/-1}
 .strategy-section>.adolab{margin-bottom:8px}
 .solve-info-row{width:100%;min-height:46px;grid-template-columns:46px minmax(0,1fr) auto;border:0;border-radius:0;background:transparent;color:var(--text);font-family:inherit;text-align:left}
 .solve-info-row>.solve-info-index{display:grid;place-items:center;align-self:stretch;padding:0;border-right:1px solid var(--line);color:var(--mute);font-size:var(--fs-s);font-weight:var(--fw-m)}
@@ -3909,7 +3907,6 @@ dialog.modal:not([open]){display:none}
 #ctx .solve-menu-remove,#oodResearchDismiss,#researchDismiss{color:var(--mute)}
 #inboxSolveGroups[hidden]{display:none}
 #inboxSolveGroups,#oodSolveGroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-:is(#inboxSolveGroups,#oodSolveGroups)>select{min-width:0;width:100%;margin:0;border:0;border-right:1px solid var(--line);border-radius:0}
 #disc .dtable :is(th,td):is(:nth-child(3),.disc-solve){text-align:left}
 #disc .dtable :is(th,td):is(:nth-child(3),.disc-solve)>button{justify-content:flex-start}
 @container(min-width:600px){
@@ -3934,7 +3931,7 @@ dialog.modal:not([open]){display:none}
  #discModal #disc .dtable th:nth-child(2){width:32%;min-width:0}
 }
 
-#blList .bltab :is(th,td).n:not(.bl-appear,.bl-metric){width:clamp(66px,18%,98px);text-align:left;white-space:nowrap}
+#blList .bltab :is(th,td).n:not(.bl-appear,.bl-metric){text-align:left;white-space:nowrap}
 #blList .bltab :is(th,td).n:not(.bl-appear,.bl-metric) .trap-count{white-space:nowrap}
 #blList .bltab th.n:not(.bl-appear,.bl-metric)>button{justify-content:flex-start;text-align:left}
 table :is(td,th) :is(svg.table-signal,svg.disc-signal){width:24px;min-width:24px;height:13px;flex-shrink:0}
@@ -3943,3 +3940,62 @@ table :is(td,th) :is(svg.table-signal,svg.disc-signal){width:24px;min-width:24px
 .kbbox:has(.kb-candidate-box){overflow:clip}
 .kb-candidate-box[data-prefix]>.kb-candidate-bulk:not([hidden]){position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line)}
 .kb-ignored-table :is(th:nth-child(3),.kb-ignored-date){text-align:right}
+
+/* Preset and group destinations use the existing shared select and menu treatment. */
+:is(#ctModal,#discordReview,#oodTrapActionDock,#inboxSolveGroups,#oodSolveGroups,#discBulk,#trapModal) select.destination-select{
+  width:100%;min-width:0;height:36px;min-height:36px;margin:0;padding-block:0;padding-inline-start:10px;
+  box-sizing:border-box;background-color:var(--bg);background-image:var(--neutral-chev)!important;
+  font-family:inherit;font-size:var(--fs-s);font-weight:500;text-align:left
+}
+.bulk-action-row>.destination-select,:is(#oodTrapActionDock,#discBulk) label>.destination-select{
+  border:0;border-radius:0
+}
+.bulk-action-row>.destination-select+*{
+  border-left:1px solid var(--line)
+}
+:is(#ctModal,#discordReview,#oodTrapActionDock,#inboxSolveGroups,#oodSolveGroups,#discBulk) .destination-select:has(option[value=""]:checked){color:var(--mute)}
+#discBulk>:is(.disc-bulk-preset,.disc-bulk-group),#oodTrapActionDock .ooddst>label{min-height:36px;padding:0}
+.selmenu:popover-open{display:flex;inset:auto;margin:0;box-sizing:border-box}
+
+#msModal.match-inbox-review .ms-save-dialog{width:min(680px,calc(100% - 12px));max-width:none}
+#msReview .ood-trap-table th.inbox-group-col{width:52px}
+#msReview .inbox-trap-group select{padding-inline-end:15px!important}
+#msReview .ood-trap-table th.inbox-group-col>.inbox-sort-head{white-space:nowrap}
+
+#blList .bltab :is(th,td).bl-appear{text-align:left}
+#blList .bltab th.bl-appear .bth{justify-content:flex-start}
+#blList .bltab th.n:not(.bl-appear,.bl-metric){width:92px;box-sizing:border-box}
+@container(max-width:530px){
+  #blList .bltab{--validity-square:36px}
+  #blList .bltab th.n:not(.bl-appear,.bl-metric){width:clamp(68px,17vw,88px)}
+}
+@container(max-width:380px){
+  #blList .bltab{--validity-square:32px}
+  #blList .bltab th.n:not(.bl-appear,.bl-metric){width:clamp(56px,16vw,68px)}
+}
+
+#ctList .bot-result-table{table-layout:fixed;min-width:0}
+#ctList .bot-result-table th:nth-child(3){width:9%}
+#ctList .bot-result-table th.ood-trap-trigger{width:9%}
+#ctList .bot-result-table th.ood-trap-ratio{width:9%}
+#ctList .bot-result-table th.ood-trap-status{width:9%}
+#ctList .bot-result-table th.inbox-group-col{width:18%;text-align:left}
+#ctList .bot-result-table :is(th,td).inbox-group-col{padding-inline:8px}
+#ctList .bot-result-table th.inbox-group-col>.inbox-sort-head{justify-content:flex-start}
+#ctList .bot-trap-detail{max-width:100%;overflow-wrap:anywhere;text-align:left}
+@media(max-width:700px){
+  #ctList .bot-result-table th:nth-child(3){width:clamp(42px,13vw,70px)}
+  #ctList .bot-result-table th.ood-trap-status{width:clamp(40px,12vw,68px)}
+  #ctList .bot-result-table th.inbox-group-col{width:38px}
+  #ctList .bot-result-table th.bot-row-action{width:clamp(55px,15vw,72px)}
+  #ctList .bot-result-table :is(th,td):not(.sel,.bot-row-action){padding-inline:5px}
+}
+
+.kb-candidate-table{overflow:visible}
+.kb-candidate-box:has(>.kb-candidate-bulk:not([hidden])) .kb-candidate-table thead th{
+  position:sticky;top:var(--candidate-heading-top,0px);z-index:3;background:var(--bg)
+}
+#kb{--candidate-heading-top:calc(var(--sh,0px) - var(--mpt))}
+.kb-candidate-box[data-prefix]>.kb-candidate-bulk:not([hidden]){inset-block-end:0;margin:0}
+:is(.bot-destination,.ooddst,#inboxSolveGroups,#oodSolveGroups,#discBulk)>button{min-height:36px;padding-block:0}
+#ctList .bot-result-table :is(th,td){box-sizing:border-box}
