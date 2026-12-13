@@ -3131,6 +3131,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.133",
+      [
+        "Aksi Ke Inbox Solve memakai label lebih ringkas dan ada di bagian bawah menu trap."
+      ]
+    ],
+    [
       "1.1.132",
       [
         "Ukuran heading Aksi diseragamkan di seluruh tabel.",
@@ -6402,11 +6408,11 @@ function inboxGroup(t, groups) {
 function inboxRowMenu(event, scope, t) {
   const status = oodTrapStatus({t}, 'dictionary');
   const choices = [
-    ...(scope === 'trap' ? [['solve-inbox','inbox','Masukkan ke Inbox Solve',false]] : []),
     ['valid','check','Valid',status === 'Valid'],
     ['bl','block','Blacklist',status === 'Blacklist'],
     ['dismiss','delete','Keluarkan Item',false]
   ];
+  if (scope === 'trap') choices.push(['solve-inbox','inbox','Ke Inbox Solve',false]);
   showMenu(event, choices.map(([action, icon, label, disabled]) => ({
     t:`<span class="ms" aria-hidden="true">${icon}</span> ${label}`, disabled,
     cls: action === 'solve-inbox' ? '' : action === 'valid' ? 'inbox-menu-valid' : action === 'bl' ? 'inbox-menu-blacklist' : scope === 'trap' ? 'inbox-menu-remove' : 'inbox-menu-remove solve-menu-remove',
