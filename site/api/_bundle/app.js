@@ -321,6 +321,13 @@ function adEligible(t, rem, ec, manual = false) {
   if (!manual && !mine && (AD.sc === 'mine' || (AD.sc === 'valid' && !trapSeen(t)))) return false;
   return mine || matchesTrapRules(t, ec, rem);
 }
+function adZeroSolveRisks() {
+  if (!AD.on || !WORDS.length) return new Set();
+  const banned = banSet();
+  return new Set(AD.log.filter(({t, c}) => c === 'zero-risk' &&
+    t.length <= MAXLEN[GM] && !ADS.has(t) && !BL.has(t) && !banned.has(t) &&
+    localStartCount(t) === 0).map(({t}) => t));
+}
 function adList(includeManualOverride = true) {                                  // daftar awalan adaptif, urut: solve paling sedikit dulu, lalu akhiran terbanyak
   if (!AD.on) return [];
   const out = [], LS = adLastSet();
@@ -336,7 +343,10 @@ function adList(includeManualOverride = true) {                                 
     out.push({ t, rem, ec, last: LS.has(t) });
   }
   out.sort((a, b) => a.rem - b.rem || (a.last ? 1 : 0) - (b.last ? 1 : 0) || b.ec - a.ec || (a.t < b.t ? -1 : 1));      // kesempatan terakhir di bawah trap habis biasa
-  return out.map(x => x.t);
+  const active = out.map(x => x.t);
+  if (!includeManualOverride) return active;
+  const risks = adZeroSolveRisks();
+  return [...risks, ...active.filter(t => !risks.has(t))];
 }
 function adDoneList() {      // trap yang sudah kelempar koinnya (spent >= 2x): tampil pudar di paling bawah kartu Adaptif, tetap nonaktif
   if (!AD.on) return [];
@@ -351,7 +361,9 @@ function adDoneList() {      // trap yang sudah kelempar koinnya (spent >= 2x): 
 let AD_LAST = { v: '', t: 0 };
 const adReal = t => botCount(t, 'sol') !== undefined || startCount(t) >= 2 || VALIDM.has(t) || (CONF[t] || 0) >= 1;      // awalan nyata: kamus punya 2 solve atau lebih, ditandai valid, atau sudah pernah muncul sebelumnya di scan (kamusmu bisa kurang lengkap, mis. nator)
 function adApply(v) {
-  if (BL.has(v) || !adCanSpawn(v)) return 'skip';
+  if (BL.has(v)) return 'skip';
+  if (WORDS.length && v.length <= MAXLEN[GM] && !banSet().has(v) && localStartCount(v) === 0) return 'zero-risk';
+  if (!adCanSpawn(v)) return 'skip';
   const brutal = isBrutal();
   const rem = brutal && botCount(v, 'sol') === 0 ? localSolvesLeft(v) : solvesLeft(v);
   if (rem <= 0 && (brutal || (AD.seen[v] || 0) > 0 || ADS.has(v))) {
@@ -3145,6 +3157,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.148",
+      [
+        "Adaptif menampilkan awalan yang terbaca di match dengan nol solve di kamus sebagai peringatan. Kata yang bisa memicunya masuk ke Dihindari."
+      ]
+    ],
+    [
       "1.1.147",
       [
         "Awalan baru diprioritaskan saat scan beruntun. Eliminasi otomatis menunggu jeda scan, dan hasilnya memakai pembaruan saran yang dibatasi waktu."
@@ -4998,10 +5016,16 @@ function sidebarSolveLabel(t, remaining) {
 }
 function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adaptif (Trap habis, Sisa 1-3)
   if (!AD.on) return '';
-  const onlyZero = tokens.length === 1 && tokens[0] === 'a-1', all = adList(), l = all.filter(t => tokens.includes('a' + adGi(t)));
+  const risks = adZeroSolveRisks();
+  const groupOf = t => risks.has(t) ? -1 : adGi(t);
+  const onlyZero = tokens.length === 1 && tokens[0] === 'a-1', all = adList(), l = all.filter(t => tokens.includes('a' + groupOf(t)));
   const done = showDone ? adDoneList() : [];
   if (!l.length && !done.length && !showEmpty) return '';      // kartu Adaptif pertama tetap tampil walau kosong, supaya posisinya terlihat
   const activeRow = (t, i) => {
+    if (risks.has(t)) return `<div class="sr zero" title="Awalan muncul saat scan · 0 solve di kamus · Hindari memicu lagi">
+      <div class="rkb">#${i + 1}</div><b class="sn">${esc(t)}</b>
+      <span class="rt"><span class="sv">0</span></span>
+      <button class="sm" onclick="adDismiss('${t}')" title="Keluarkan dari Adaptif"><span class="ms">close</span></button></div>`;
     const e = endCount(t), tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = AD.seen[t] || 0, lc = adLast(t);
     const bot = botCount(t, 'sol'), local = WORDS.length && bot !== undefined ? localSolvesLeft(t) : undefined;
     const zero = adGi(t) === -1 && !lc;
@@ -5022,8 +5046,8 @@ function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adapt
           <button class="sm" style="visibility:hidden" tabindex="-1"><span class="ms">close</span></button>
         </div>`;
   };
-  const zero = l.filter(t => adGi(t) === -1).sort((a, b) => Number(adLast(a)) - Number(adLast(b)));
-  const rest = l.filter(t => adGi(t) !== -1);
+  const zero = l.filter(t => groupOf(t) === -1).sort((a, b) => Number(risks.has(b)) - Number(risks.has(a)) || Number(adLast(a)) - Number(adLast(b)));
+  const rest = l.filter(t => groupOf(t) !== -1);
   const rows = zero.map(activeRow).join('') + done.map((t, i) => doneRow(t, zero.length + i)).join('') + rest.map((t, i) => activeRow(t, zero.length + done.length + i)).join('');
   return `<div class="grp ad${onlyZero ? ' zero-card' : ''}${rows ? '' : ' empty'}" style="--gc:${onlyZero ? AD0C : ADC}"><div class="hd"><div class="rkb"><span class="ms">${onlyZero ? 'whatshot' : 'auto_awesome'}</span></div><span class="nm nmt">${onlyZero ? 'Trap Habis' : 'Adaptif'}</span><span class="gn">${l.length}</span><button class="sm" onclick="openView()" aria-label="Game"><span class="ms">settings</span></button></div>${rows ? `<div class="srl">${rows}</div>` : ''}</div>`;
 }
@@ -9697,6 +9721,7 @@ function render(res, a, b, fromScan = false) {
     const twTop = tw.slice(0, RBUD).map(x => x[1]), m2 = Math.max(twTop.length, samp.length); todo = []; for (let k = 0; k < m2; k++) { if (k < twTop.length) todo.push(twTop[k]); if (k < samp.length) todo.push(samp[k]); }
     cut = Math.max(tw.length - RBUD, 0) + Math.max(rest.length - samp.length, 0);
   }
+  const risks = adZeroSolveRisks();
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
     if ((fromScan && nDone >= 4 && performance.now() - _p0 > 70) ||
@@ -9704,6 +9729,8 @@ function render(res, a, b, fromScan = false) {
     nDone++;
     let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
     if (blockedRecommendation(w)) { nr.push({ w, ts, why: 'kata atau akhiran diblacklist' }); continue; }
+    const risk = risks.size && [...risks].find(t => t.length < w.length && w.endsWith(t));
+    if (risk) { nr.push({ w, ts, why: risk + ' · 0 solve di kamus' }); continue; }
     const sc = stratScore(ts);
     // akhiran grupmu yang benar-benar BISA muncul: ekor dengan solve >= 2 dan panjangnya punya peluang di ronde ini
     const ms = allMatches(w, SM).filter(m => ts.tails.some(x => x.ok && x.t === m.suf));
