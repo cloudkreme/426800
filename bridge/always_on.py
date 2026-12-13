@@ -1,0 +1,910 @@
+r"""
+Always-On OCR (Sekunder) untuk 426800 Bridge.
+
+Berjalan sebagai modul sekunder opsional di dalam proses bridge.py yang sama,
+berbagi 1 instance EasyOCR agar tidak memakan RAM dobel dan tidak mengganggu
+scan manual (\).
+"""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
+import ctypes
+from ctypes import wintypes
+import datetime
+from pathlib import Path
+import queue
+import re
+import threading
+import time
+import warnings
+
+import cv2
+import keyboard
+import mss
+import numpy as np
+
+from postprocess import StepRead, TurnResult, WordDictionary, _levenshtein, _looks_like_freestyle_gibberish, resolve_turns_detailed
+from turn_tracking import TurnTracker
+from vision import StrikeCounter, find_window_bubble, grab_match_clock, grab_starts_with_box
+
+warnings.filterwarnings("ignore")
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parent
+ALLOWLIST = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+_CLEAN_RE = re.compile(r"[^a-zA-Z]+")
+_USER32 = ctypes.windll.user32 if hasattr(ctypes, "windll") else None
+
+
+def _valid_prompt(text: str, confidence: float) -> bool:
+    return confidence >= 0.82 and 1 <= len(text) <= 5 and text.isascii() and text.isalpha()
+
+
+def _correct_tile_i(gray: np.ndarray, reading: tuple[str, float, float]) -> tuple[str, float, float]:
+    text, confidence, weakest = reading
+    count, remainder = divmod(gray.shape[1] - 10, 32)
+    if gray.shape[0] != 46 or remainder or len(text) != count or "t" not in text:
+        return reading
+    letters = list(text)
+    for idx, ch in enumerate(letters):
+        if ch != "t":
+            continue
+        tile = gray[:, 5 + 32 * idx : 5 + 32 * (idx + 1)]
+        ys, xs = np.where(tile < 130)
+        if xs.size and np.ptp(ys) >= 15 and np.ptp(xs) <= max(3, np.ptp(ys) * 0.26):
+            ink = tile[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+            if (ink < 130).mean() >= 0.80:
+                letters[idx] = "i"
+    return "".join(letters), confidence, weakest
+
+
+@dataclass
+class Snapshot:
+    norm_gray: np.ndarray
+    raw_bgr: np.ndarray | None
+    ts: float
+    duration_ms: float = 0.0
+    source: str = ""
+    reading: tuple[str, float, float] | None = None
+
+
+@dataclass
+class TurnPacket:
+    packet_id: int
+    snapshots: list[Snapshot]
+    start_prefix_hint: str = ""
+    next_prefix_hint: str = ""
+    reason: str = ""
+    last_strike_snap_idx: int = -1
+    strike_count: int = 0
+    opening: list[Snapshot] = field(default_factory=list)
+    next_opening: list[Snapshot] = field(default_factory=list)
+    handoff_at: float | None = None
+    local_typed: list[str] = field(default_factory=list)
+
+
+class SharedOCRAdapter:
+    """Berbagi model EasyOCR milik bridge.py dengan jalur cepat PyTorch."""
+
+    def __init__(self, reader, ocr_lock: threading.Lock):
+        self._reader = reader
+        self._lock = ocr_lock
+        self._torch = None
+        self._f = None
+        self._img_h = 64
+        try:
+            import torch
+            import torch.nn.functional as F
+
+            if hasattr(reader, "recognizer") and hasattr(reader, "converter"):
+                self._torch = torch
+                self._f = F
+                self._img_h = getattr(reader, "imgH", 64) or 64
+        except Exception:
+            pass
+
+    def read_one(self, gray: np.ndarray, allow_single: bool = True) -> tuple[str, float, float]:
+        if gray is None or gray.size == 0:
+            return "", 0.0, 0.0
+        with self._lock:
+            if self._torch is not None and self._reader is not None:
+                res = self._read_fast(gray)
+                if res is not None:
+                    txt, conf, weak = res
+                    if txt and (allow_single or len(txt) >= 2):
+                        return txt, conf, weak
+            if self._reader is None:
+                return "", 0.0, 0.0
+            try:
+                out = self._reader.readtext(gray, detail=1, allowlist=ALLOWLIST, paragraph=False)
+            except Exception:
+                return "", 0.0, 0.0
+            if not out:
+                return "", 0.0, 0.0
+            parts = []
+            confs = []
+            for item in out:
+                w = _CLEAN_RE.sub("", str(item[1])).lower()
+                if w:
+                    parts.append(w)
+                    confs.append(float(item[2]))
+            txt = "".join(parts)
+            if not txt or (not allow_single and len(txt) < 2):
+                return "", 0.0, 0.0
+            return txt, (sum(confs) / len(confs)), min(confs)
+
+    def _read_fast(self, gray: np.ndarray) -> tuple[str, float, float] | None:
+        try:
+            torch = self._torch
+            F = self._f
+            h, w = gray.shape[:2]
+            if h < 4 or w < 4:
+                return "", 0.0, 0.0
+            nh = self._img_h
+            nw = max(8, int(round(w * (nh / h))))
+            resized = cv2.resize(gray, (nw, nh), interpolation=cv2.INTER_CUBIC)
+            t = torch.from_numpy(resized.astype(np.float32) / 255.0).sub(0.5).div(0.5)
+            t = t.unsqueeze(0).unsqueeze(0)
+            with torch.no_grad():
+                preds = self._reader.recognizer(t, None)
+                probs = F.softmax(preds, dim=2)
+                vals, idxs = probs.max(2)
+                idxs_np = idxs[0].cpu().numpy()
+                vals_np = vals[0].cpu().numpy()
+            chars = []
+            confs = []
+            prev = 0
+            charset = self._reader.converter.character
+            for idx, val in zip(idxs_np, vals_np):
+                idx = int(idx)
+                if idx != 0 and idx != prev and idx < len(charset):
+                    ch = charset[idx]
+                    if ch.isascii() and ch.isalpha():
+                        chars.append(ch.lower())
+                        confs.append(float(val))
+                prev = idx
+            if not chars:
+                return "", 0.0, 0.0
+            return "".join(chars), float(np.mean(confs)), float(np.min(confs))
+        except Exception:
+            return None
+
+    def read_clock(self, gray: np.ndarray) -> float | None:
+        if gray is None or gray.size == 0 or self._reader is None:
+            return None
+        with self._lock:
+            try:
+                out = self._reader.readtext(gray, detail=0, allowlist="0123456789.:", paragraph=False)
+            except Exception:
+                return None
+        raw = "".join(out).replace(":", ".")
+        m = re.search(r"\d+(?:\.\d+)?", raw)
+        if not m:
+            return None
+        try:
+            return float(m.group(0))
+        except ValueError:
+            return None
+
+
+class AlwaysOnEngine:
+    """Mesin Always-On OCR sekunder yang terintegrasi ke bridge.py."""
+
+    def __init__(
+        self,
+        get_reader,
+        ocr_lock: threading.Lock,
+        get_starts_with_region,
+        get_strikes_region,
+        is_roblox_foreground,
+        get_roblox_rect,
+        data_dir: Path,
+        on_word=None,
+        on_prefix=None,
+        on_state=None,
+        log_fn=None,
+    ):
+        self._get_reader = get_reader
+        self._ocr_lock = ocr_lock
+        self._get_sw_region = get_starts_with_region
+        self._get_strikes_region = get_strikes_region
+        self._is_roblox_fg = is_roblox_foreground
+        self._get_roblox_rect = get_roblox_rect
+        self._data_dir = Path(data_dir)
+        self._on_word = on_word
+        self._on_prefix = on_prefix
+        self._on_state = on_state
+        self._log = log_fn or (lambda *_a: None)
+
+        self.enabled = False
+        self.auto_prefix = False
+        self._stop = threading.Event()
+        self._reset_ev = threading.Event()
+        self._manual_lock = threading.Lock()
+        self._manual_prompt: tuple[str, float] | None = None
+
+        self._ocr: SharedOCRAdapter | None = None
+        self.dictionary = WordDictionary()
+        self.extra_dictionary = WordDictionary()
+        self._dicts_loaded = False
+
+        self._turn_queue: queue.Queue[TurnPacket] = queue.Queue()
+        self._pkt_seq = 0
+        self._confirmed_packets: set[int] = set()
+        self._used_lock = threading.Lock()
+        self._used_words: set[str] = set()
+        self._last_accepted_word = ""
+        self._last_accepted_ts = 0.0
+        self._last_chain_prompt: tuple[str, str | None, float] = ("", None, 0.0)
+        self._oov_seen: set[str] = set()
+        self._oov_lock = threading.Lock()
+
+        # Keystroke lokal (0 ms, anti-chat, anti-WASD)
+        self._ks_lock = threading.Lock()
+        self._local_turn_active = False
+        self._ks_chat_open = False
+        self._ks_polluted = False
+        self._ks_buf: list[str] = []
+        self._ks_submitted: list[str] = []
+        self._ks_hook = None
+
+        # State ringkas untuk header UI ([ikon bridge | Aku/Lawan | kata terakhir])
+        self._cur_owner = ""
+        self._cur_last_word = ""
+        self._threads_started = False
+
+    def _ensure_ready(self):
+        if self._ocr is None:
+            reader = self._get_reader()
+            if reader is not None:
+                self._ocr = SharedOCRAdapter(reader, self._ocr_lock)
+        if not self._dicts_loaded:
+            self._dicts_loaded = True
+            self.dictionary.load_default(REPO_ROOT, self._data_dir)
+            extra_files: list[Path] = []
+            sumber_dir = REPO_ROOT / "sumber-kata"
+            if sumber_dir.is_dir():
+                extra_files.extend(p for p in sorted(sumber_dir.glob("*.txt")) if p.stat().st_size > 0)
+            extra_files.extend(p for p in sorted(self._data_dir.glob("luar_kamus_*.txt")) if p.stat().st_size > 0)
+            if extra_files:
+                self.extra_dictionary._load_files(extra_files)
+            today = datetime.date.today().strftime("%Y-%m-%d")
+            oov_path = self._data_dir / f"luar_kamus_{today}.txt"
+            if oov_path.is_file():
+                try:
+                    for line in oov_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                        w = line.strip().lower()
+                        if w:
+                            self._oov_seen.add(w)
+                except Exception:
+                    pass
+
+    def _append_oov(self, word: str) -> bool:
+        w = word.strip().lower()
+        if not w:
+            return False
+        with self._oov_lock:
+            if w in self._oov_seen:
+                return False
+            self._oov_seen.add(w)
+            today = datetime.date.today().strftime("%Y-%m-%d")
+            oov_path = self._data_dir / f"luar_kamus_{today}.txt"
+            try:
+                oov_path.parent.mkdir(parents=True, exist_ok=True)
+                with oov_path.open("a", encoding="utf-8") as f:
+                    f.write(w + "\n")
+                return True
+            except Exception:
+                return False
+
+    def set_options(self, enabled: bool | None = None, auto_prefix: bool | None = None):
+        if enabled is not None:
+            self.enabled = bool(enabled)
+        if auto_prefix is not None:
+            self.auto_prefix = bool(auto_prefix)
+        if self.enabled:
+            self._start_threads()
+        else:
+            self._set_local_turn_active(False)
+            self._cur_owner = ""
+            self._emit_state()
+
+    def _start_threads(self):
+        if self._threads_started:
+            self._emit_state()
+            return
+        self._threads_started = True
+        self._stop.clear()
+        try:
+            self._ks_hook = keyboard.on_press(self._on_key_press, suppress=False)
+        except Exception:
+            self._ks_hook = None
+        threading.Thread(target=self._worker_loop, daemon=True, name="ao-worker").start()
+        threading.Thread(target=self._capture_loop, daemon=True, name="ao-capture").start()
+        self._emit_state()
+
+    def stop(self):
+        self.enabled = False
+        self._stop.set()
+        self._set_local_turn_active(False)
+        if self._ks_hook is not None:
+            try:
+                keyboard.unhook(self._ks_hook)
+            except Exception:
+                pass
+            self._ks_hook = None
+
+    def reset_match(self):
+        self._reset_ev.set()
+        with self._used_lock:
+            self._used_words.clear()
+        self._confirmed_packets.clear()
+        self._last_accepted_word = ""
+        self._last_accepted_ts = 0.0
+        self._last_chain_prompt = ("", None, 0.0)
+        self._cur_last_word = ""
+        self._consume_local_keystrokes()
+        self._emit_state()
+
+    def notify_manual_scan(self, prefix: str):
+        p = (prefix or "").strip().lower()
+        if not p or not self.enabled:
+            return
+        with self._manual_lock:
+            self._manual_prompt = (p, time.perf_counter())
+
+    def _emit_state(self):
+        if callable(self._on_state):
+            try:
+                self._on_state({
+                    "enabled": self.enabled,
+                    "auto_prefix": self.auto_prefix,
+                    "owner": self._cur_owner,
+                    "last_word": self._cur_last_word,
+                })
+            except Exception:
+                pass
+
+    # ---- Keystroke lokal ----
+    def _set_local_turn_active(self, active: bool):
+        with self._ks_lock:
+            if active and not self._local_turn_active:
+                self._ks_buf.clear()
+                self._ks_submitted.clear()
+                self._ks_chat_open = False
+                self._ks_polluted = False
+            self._local_turn_active = active
+
+    def _on_local_strike(self):
+        with self._ks_lock:
+            self._ks_buf.clear()
+            self._ks_polluted = False
+
+    def _consume_local_keystrokes(self) -> list[str]:
+        with self._ks_lock:
+            out = list(self._ks_submitted)
+            if self._ks_buf and not self._ks_chat_open and not self._ks_polluted:
+                out.append("".join(self._ks_buf))
+            self._ks_buf.clear()
+            self._ks_submitted.clear()
+            self._ks_chat_open = False
+            self._ks_polluted = False
+            return out
+
+    def _on_key_press(self, event):
+        if not self.enabled:
+            return
+        with self._ks_lock:
+            if not self._local_turn_active:
+                return
+        if not self._is_roblox_fg():
+            return
+        try:
+            if keyboard.is_pressed("ctrl") or keyboard.is_pressed("alt"):
+                return
+        except Exception:
+            pass
+        name = (getattr(event, "name", None) or "").lower()
+        if not name:
+            return
+        with self._ks_lock:
+            if not self._local_turn_active:
+                return
+            if name == "/":
+                self._ks_chat_open = True
+                self._ks_buf.clear()
+                self._ks_polluted = False
+                return
+            if name == "esc":
+                self._ks_chat_open = False
+                self._ks_buf.clear()
+                self._ks_polluted = False
+                return
+            if name == "enter":
+                if self._ks_chat_open:
+                    self._ks_chat_open = False
+                    self._ks_buf.clear()
+                    self._ks_polluted = False
+                    return
+                if self._ks_buf and not self._ks_polluted:
+                    self._ks_submitted.append("".join(self._ks_buf))
+                self._ks_buf.clear()
+                self._ks_polluted = False
+                return
+            if self._ks_chat_open:
+                return
+            if name == "backspace":
+                if self._ks_buf:
+                    self._ks_buf.pop()
+                if not self._ks_buf:
+                    self._ks_polluted = False
+                return
+            if name == "space":
+                self._ks_polluted = True
+                return
+            if len(name) == 1 and name.isascii() and name.isalpha():
+                if not self._ks_polluted and len(self._ks_buf) < 120:
+                    self._ks_buf.append(name)
+
+    def _resolve_local_keystrokes(self, pkt: TurnPacket, used_words: set[str]) -> TurnResult | None:
+        if (pkt.reason != "visual_handoff" or not pkt.local_typed
+                or not pkt.start_prefix_hint or not pkt.next_prefix_hint
+                or pkt.snapshots[-1].source != "local"):
+            return None
+        start, end = pkt.start_prefix_hint, pkt.next_prefix_hint
+        for raw in reversed(pkt.local_typed[-3:]):
+            if not raw or not raw.isascii() or not raw.isalpha():
+                continue
+            word = raw if (raw.startswith(start) and len(raw) > len(start)) else (start + raw)
+            if len(word) < 3 or len(word) <= len(start) or not word.endswith(end) or word in used_words:
+                continue
+            last_snap = pkt.snapshots[-1]
+            if last_snap.norm_gray is not None and last_snap.norm_gray.shape[0] == 46:
+                tile_n, rem = divmod(last_snap.norm_gray.shape[1] - 10, 32)
+                if rem == 0 and 3 <= tile_n <= 12 and len(word) < tile_n:
+                    continue
+            in_dict = word in self.dictionary
+            in_extra = bool(self.extra_dictionary and word in self.extra_dictionary)
+            if set(raw) <= set("wasd") and not in_dict and not in_extra:
+                continue
+            if pkt.strike_count >= 4 and not in_dict and not in_extra and len(raw) < 3:
+                continue
+            return TurnResult(word, [start, word], start, end, in_dict, True, False, "keystroke lokal")
+        return None
+
+    # ---- OCR & Pemrosesan Giliran ----
+    def _read_snapshots(self, samples: list[Snapshot]) -> list[tuple[str, float, float]]:
+        out = []
+        for snap in samples:
+            if snap.reading is None:
+                if self._ocr is None:
+                    snap.reading = ("", 0.0, 0.0)
+                else:
+                    r = self._ocr.read_one(snap.norm_gray, allow_single=True)
+                    if snap.source == "local":
+                        r = _correct_tile_i(snap.norm_gray, r)
+                    snap.reading = r
+            out.append(snap.reading)
+        return out
+
+    def _quick_visual_samples(self, pkt: TurnPacket):
+        if pkt.reason != "visual_handoff" or not pkt.next_prefix_hint:
+            return None
+        if pkt.start_prefix_hint and len(pkt.snapshots) > 14:
+            start_idx = max(pkt.last_strike_snap_idx + 1, len(pkt.snapshots) - 12)
+            tail_samples = pkt.snapshots[start_idx:]
+            if len(tail_samples) >= 3:
+                tail_reads = self._read_snapshots(tail_samples)
+                start, end = pkt.start_prefix_hint, pkt.next_prefix_hint
+                for snap, (word, conf, weakest) in reversed(list(zip(tail_samples, tail_reads))[-4:]):
+                    if conf < 0.82 or len(word) <= len(start) or not word.startswith(start) or not word.endswith(end):
+                        continue
+                    in_dict = word in self.dictionary
+                    has_growth = any(r and r != word and word.startswith(r) and len(r) >= len(start)
+                                     for r, c, _ in tail_reads if c >= 0.65)
+                    if in_dict or (weakest >= 0.65 and has_growth):
+                        pkt.last_strike_snap_idx = -1
+                        return tail_samples
+        return None
+
+    @staticmethod
+    def _has_exact_oov_evidence(word, samples, reads, last_strike) -> bool:
+        matches = 0
+        for snap, (text, confidence, weakest) in zip(samples[last_strike + 1 :], reads[last_strike + 1 :]):
+            if text != word or confidence < 0.84 or weakest < 0.65:
+                continue
+            matches += 1
+            if matches >= 2 or (weakest >= 0.82 and snap.duration_ms >= 120):
+                return True
+        return False
+
+    def _recover_visual_answer(self, pkt: TurnPacket, samples, reads, used_words: set[str]):
+        start, end = pkt.start_prefix_hint, pkt.next_prefix_hint
+        tail = list(zip(samples, reads))[pkt.last_strike_snap_idx + 1 :]
+        trajectory = [text for _, (text, _, _) in tail if text]
+        candidates = {}
+        for snap, (raw, confidence, weakest) in tail[-6:]:
+            if confidence < 0.72 or len(raw) <= len(start) or not raw.endswith(end):
+                continue
+            word = raw
+            if not raw.startswith(start):
+                observed = raw[: len(start)]
+                mismatches = [(a, b) for a, b in zip(start, observed) if a != b]
+                only_ijl = all({a, b} <= set("ijl") for a, b in mismatches)
+                repaired = start + raw[len(start) :]
+                in_any_dict = repaired in self.dictionary or bool(self.extra_dictionary and repaired in self.extra_dictionary)
+                sticker_first = (
+                    len(mismatches) == 1
+                    and raw[1 : len(start)] == start[1:]
+                    and len(raw) >= len(start) + 4
+                    and (
+                        in_any_dict
+                        or any(r.startswith(start) and len(r) >= len(start) + 2 for r in trajectory)
+                        or (confidence >= 0.84 and len(raw) >= 6 and any(
+                            r != raw and len(r) >= 3 and (raw.startswith(r) or repaired.startswith(r)) for r in trajectory
+                        ))
+                    )
+                )
+                sticker_extra = (
+                    len(raw) >= len(start) + 5
+                    and raw[1:].startswith(start)
+                    and (raw[1:] in self.dictionary or bool(self.extra_dictionary and raw[1:] in self.extra_dictionary))
+                )
+                clipped_word = start[0] + raw
+                sticker_clipped = (
+                    len(start) >= 2
+                    and raw.startswith(start[1:])
+                    and len(raw) >= len(start) + 3
+                    and (
+                        clipped_word in self.dictionary
+                        or bool(self.extra_dictionary and clipped_word in self.extra_dictionary)
+                        or (confidence >= 0.82 and len(start) >= 3)
+                        or (confidence >= 0.84 and len(raw) >= 6 and any(
+                            r != raw and len(r) >= 3 and (raw.startswith(r) or clipped_word.startswith(r)) for r in trajectory
+                        ))
+                    )
+                )
+                if len(start) < 2:
+                    continue
+                if sticker_extra:
+                    word = raw[1:]
+                elif sticker_clipped:
+                    word = clipped_word
+                elif only_ijl or sticker_first:
+                    word = repaired
+                else:
+                    continue
+            if word in used_words or len(word) < 3:
+                continue
+            in_dict = word in self.dictionary
+            prior_reads = {r for r in trajectory if r != raw and len(start) <= len(r) < len(raw) and (raw.startswith(r) or word.startswith(r))}
+            typing_growth = bool(prior_reads)
+            exact = self._has_exact_oov_evidence(word, samples, reads, pkt.last_strike_snap_idx)
+            strong_growth = len(raw) >= 8 and len({r for r in prior_reads if len(r) >= len(raw) - 3}) >= 2
+            terminal_read = raw == trajectory[-1] and confidence >= 0.88 and (weakest >= 0.65 or (strong_growth and weakest >= 0.50))
+            clean_boundary = start != end and terminal_read and typing_growth
+            if in_dict or exact or clean_boundary:
+                note = "Awalan dikoreksi" if word != raw else "Terkonfirmasi"
+                candidates[word] = TurnResult(word, trajectory, start, end, in_dict, True, word != raw, note)
+
+        # Autocomplete 3 lapis (HANYA untuk lawan dan strike < 4!)
+        if not candidates and start != end and pkt.strike_count < 4 and pkt.snapshots[-1].source == "opponent":
+            unique_frags = list(dict.fromkeys(raw for _, (raw, conf, _) in tail[-4:] if len(raw) >= 3 and conf >= 0.68))
+            dict_comps: set[str] = set()
+            for part in unique_frags:
+                if part.startswith(start) and len(part) > len(start):
+                    lim = 8 if len(part) >= max(4, len(start) + 2) else 4
+                    for w in self.dictionary.find_completions(part, end, max_extra=lim):
+                        if w not in used_words:
+                            dict_comps.add(w)
+            if len(dict_comps) == 1:
+                w = dict_comps.pop()
+                candidates[w] = TurnResult(w, trajectory, start, end, True, True, True, "Dilengkapi unik dari kamus")
+            elif len(dict_comps) > 1:
+                return None
+
+            if not candidates and self.extra_dictionary and len(self.extra_dictionary.words) > 0:
+                extra_comps: set[str] = set()
+                for part in unique_frags:
+                    if part.startswith(start) and len(part) > len(start):
+                        lim = 8 if len(part) >= max(4, len(start) + 2) else 4
+                        for w in self.extra_dictionary.find_completions(part, end, max_extra=lim):
+                            if w not in used_words and w not in self.dictionary:
+                                extra_comps.add(w)
+                if len(extra_comps) == 1:
+                    w = extra_comps.pop()
+                    candidates[w] = TurnResult(w, trajectory, start, end, False, True, True, "Dilengkapi unik dari dataset")
+                elif len(extra_comps) > 1:
+                    return None
+
+            if not candidates and len(end) >= 2:
+                oov_matches: set[str] = set()
+                for _, (part, conf, _) in tail[-3:]:
+                    if conf < 0.80 or not part.startswith(start) or len(part) < max(len(start) + 3, 6):
+                        continue
+                    for k in range(min(len(part), len(end)) - 1, 0, -1):
+                        if part.endswith(end[:k]) and 1 <= len(end) - k <= 2:
+                            joined = part + end[k:]
+                            if joined not in used_words and joined not in self.dictionary and not _looks_like_freestyle_gibberish(joined):
+                                oov_matches.add(joined)
+                            break
+                if len(oov_matches) == 1:
+                    w = oov_matches.pop()
+                    candidates[w] = TurnResult(w, trajectory, start, end, False, True, True, f"Overlap '{end}'")
+
+        if len(candidates) == 1:
+            return next(iter(candidates.values()))
+        return None
+
+    def _emit_confirmed(self, res: TurnResult, speaker: str, pkt_id: int):
+        self._confirmed_packets.add(pkt_id)
+        self._last_accepted_word = res.word
+        self._last_accepted_ts = time.perf_counter()
+        self._cur_last_word = res.word
+        with self._used_lock:
+            self._used_words.add(res.word)
+        oov_added = False if res.in_dictionary else self._append_oov(res.word)
+        self._emit_state()
+        if callable(self._on_word):
+            try:
+                self._on_word({
+                    "word": res.word,
+                    "speaker": speaker,
+                    "in_dict": res.in_dictionary,
+                    "oov_added": oov_added,
+                    "start": res.start_prefix,
+                    "next": res.next_prefix,
+                    "note": res.note,
+                })
+            except Exception:
+                pass
+        self._log("ok", f"[Always-On] {speaker}: *{res.word}* ({'kamus' if res.in_dictionary else 'LUAR KAMUS'})")
+
+    def _process_packet(self, pkt: TurnPacket):
+        if not pkt.snapshots or pkt.packet_id in self._confirmed_packets:
+            return
+        if not pkt.start_prefix_hint or not pkt.next_prefix_hint:
+            return
+        with self._used_lock:
+            used_snap = set(self._used_words)
+
+        if pkt.local_typed and pkt.snapshots[-1].source == "local":
+            ks_res = self._resolve_local_keystrokes(pkt, used_snap)
+            if ks_res is not None:
+                self._emit_confirmed(ks_res, "kamu", pkt.packet_id)
+                return
+
+        fast_samples = self._quick_visual_samples(pkt)
+        samples = fast_samples or pkt.snapshots
+        reads = self._read_snapshots(samples)
+        raw_steps = [StepRead(txt, conf, min_c, snap.duration_ms) for (txt, conf, min_c), snap in zip(reads, samples)]
+
+        results, _ = resolve_turns_detailed(
+            raw_steps,
+            pkt.start_prefix_hint,
+            pkt.next_prefix_hint,
+            self.dictionary,
+            prev_word=self._last_accepted_word,
+            used_words=used_snap,
+            last_strike_snap_idx=pkt.last_strike_snap_idx,
+        )
+        late = [s.text for s in raw_steps[pkt.last_strike_snap_idx + 1 :]
+                if s.text and s.conf >= 0.65 and len(s.text) > len(pkt.start_prefix_hint)][-8:]
+        results = [
+            r for r in results
+            if r.end_matched and r.word.startswith(pkt.start_prefix_hint) and len(r.word) >= 3
+            and not (pkt.strike_count >= 4 and r.reconstructed)
+            and (r.in_dictionary or self._has_exact_oov_evidence(r.word, samples, reads, pkt.last_strike_snap_idx))
+            and any(t == r.word or (r.in_dictionary and len(t) >= 4 and (r.word.startswith(t) or _levenshtein(t, r.word) <= 1)) for t in late)
+        ]
+        if not results:
+            rec = self._recover_visual_answer(pkt, samples, reads, used_snap)
+            if rec is not None:
+                results = [rec]
+        if len(results) != 1:
+            return
+        res = results[0]
+        if res.word == self._last_accepted_word:
+            return
+        speaker = "kamu" if pkt.snapshots[-1].source == "local" else "lawan"
+        self._emit_confirmed(res, speaker, pkt.packet_id)
+
+    def _worker_loop(self):
+        while not self._stop.is_set():
+            try:
+                pkt = self._turn_queue.get(timeout=0.25)
+            except queue.Empty:
+                continue
+            try:
+                if self.enabled:
+                    self._ensure_ready()
+                    self._process_packet(pkt)
+            except Exception:
+                pass
+            finally:
+                self._turn_queue.task_done()
+
+    def _capture_loop(self):
+        tracker = TurnTracker()
+        strikes = StrikeCounter()
+        tracked_box = None
+        tracked_at = 0.0
+        retry_packet = None
+        retry_turn = None
+        prompt_read = None
+        prompt_turn = None
+        clock_read = None
+        clock_turn = None
+        last_clock_sample = float("-inf")
+        last_owner = ""
+
+        def queue_handoff():
+            nonlocal retry_packet, retry_turn
+            old, new = tracker.previous, tracker.active
+            tracker.previous = None
+            if old is not None and old.prefix and retry_packet and retry_turn is old:
+                retry_packet.next_prefix_hint = old.prefix
+                self._turn_queue.put(retry_packet)
+                retry_packet = None
+            local_typed = self._consume_local_keystrokes() if (old and old.source == "local") else []
+            self._set_local_turn_active(new is not None and new.source == "local")
+            if old is None or old.strike_count >= 5 or old.timed_out or not old.snapshots:
+                return
+            self._pkt_seq += 1
+            pkt = TurnPacket(
+                packet_id=self._pkt_seq,
+                snapshots=old.snapshots,
+                start_prefix_hint=old.prefix,
+                next_prefix_hint=new.prefix if new else "",
+                reason="visual_handoff",
+                last_strike_snap_idx=old.last_strike,
+                strike_count=old.strike_count,
+                opening=old.opening,
+                next_opening=list(new.opening) if new else [],
+                handoff_at=tracker.handoff_at,
+                local_typed=local_typed,
+            )
+            retry_packet = replace(pkt) if (new and not new.prefix) else None
+            retry_turn = new
+            self._turn_queue.put(pkt)
+
+        with mss.mss() as sct, ThreadPoolExecutor(max_workers=1) as scan_pool:
+            while not self._stop.is_set():
+                if not self.enabled:
+                    time.sleep(0.25)
+                    continue
+                self._ensure_ready()
+                started = time.perf_counter()
+                if self._reset_ev.is_set():
+                    self._reset_ev.clear()
+                    tracker = TurnTracker()
+                    strikes = StrikeCounter()
+                    tracked_box = None
+                    retry_packet = retry_turn = None
+                    last_clock_sample = float("-inf")
+                    last_owner = ""
+
+                viewport = self._get_roblox_rect()
+                sw_region = self._get_sw_region()
+                strike_region = self._get_strikes_region()
+                crop, gray, box, source = (None, None, None, None)
+                if viewport:
+                    try:
+                        crop, gray, box, source = find_window_bubble(
+                            sct, viewport, [sw_region, strike_region],
+                            tracked_box if started - tracked_at <= 0.30 else None,
+                        )
+                    except Exception:
+                        pass
+
+                if source == "opponent":
+                    tracked_box, tracked_at = box, started
+                    if tracker.active is None or tracker.active.source != "local":
+                        self._set_local_turn_active(False)
+                elif source == "local":
+                    tracked_box = None
+                    self._set_local_turn_active(True)
+
+                # Sinkronisasi jika user menekan hotkey scan manual (\)
+                with self._manual_lock:
+                    mp = self._manual_prompt
+                    self._manual_prompt = None
+                if mp is not None:
+                    mp_prefix, mp_ts = mp
+                    if tracker.scan(mp_prefix, source, mp_ts) == "current":
+                        if retry_packet and tracker.active is retry_turn and tracker.candidate is None and started - retry_packet.handoff_at <= 3:
+                            retry_packet.next_prefix_hint = mp_prefix
+                            self._turn_queue.put(retry_packet)
+                            retry_packet = None
+
+                if clock_read is not None and clock_read.done():
+                    try:
+                        secs = clock_read.result()
+                        if secs is not None and clock_turn is not None:
+                            clock_turn.record_clock(secs)
+                    except Exception:
+                        pass
+                    clock_read = None
+                if (viewport and tracker.active is not None and source == tracker.active.source
+                        and started - tracker.handoff_at >= 8
+                        and started - last_clock_sample >= 0.22 and clock_read is None and self._ocr is not None):
+                    last_clock_sample = started
+                    try:
+                        img = grab_match_clock(sct, viewport)
+                        if img is not None:
+                            clock_turn = tracker.active
+                            clock_read = scan_pool.submit(self._ocr.read_clock, img)
+                    except Exception:
+                        pass
+
+                if tracker.previous is not None and tracker.candidate_frames >= 2 and tracker.candidate is not None and tracker.candidate.source == source:
+                    queue_handoff()
+
+                if strike_region and viewport and tracker.active is not None:
+                    try:
+                        st_img = np.array(sct.grab(strike_region))[:, :, :3]
+                        cnt, prev_cnt = strikes.update(st_img)
+                        striker = tracker.active.source
+                        if cnt > prev_cnt and (source == striker or cnt == 5):
+                            tracker.strike(cnt, striker)
+                            if striker == "local" and started - tracker.handoff_at >= 0.45:
+                                self._on_local_strike()
+                    except Exception:
+                        pass
+
+                if prompt_read is not None and prompt_read.done():
+                    try:
+                        prefix, confidence, _ = prompt_read.result()
+                    except Exception:
+                        prefix, confidence = "", 0.0
+                    valid = prefix if _valid_prompt(prefix, confidence) else ""
+                    if tracker.finish_auto_scan(prompt_turn, valid, source, started, confidence):
+                        if retry_packet and tracker.active is retry_turn and tracker.candidate is None and started - retry_packet.handoff_at <= 3:
+                            retry_packet.next_prefix_hint = valid
+                            self._turn_queue.put(retry_packet)
+                            retry_packet = None
+                        if self.auto_prefix and valid and callable(self._on_prefix):
+                            try:
+                                self._on_prefix(valid)
+                            except Exception:
+                                pass
+                    prompt_read = None
+
+                if viewport and sw_region and prompt_read is None and clock_read is None and self._ocr is not None:
+                    turn = tracker.begin_auto_scan(started, source)
+                    if turn is not None:
+                        try:
+                            _, norm = grab_starts_with_box(sct, sw_region)
+                            if norm is None:
+                                turn.record_auto_prefix("")
+                            else:
+                                prompt_turn = turn
+                                prompt_read = scan_pool.submit(self._ocr.read_one, norm, True)
+                        except Exception:
+                            pass
+
+                snap = Snapshot(gray, crop, started, source=source) if gray is not None else None
+                before = tracker.active
+                tracker.observe(started, source, snap)
+                if tracker.active is not before:
+                    strikes = StrikeCounter()
+                    queue_handoff()
+                    owner = "kamu" if (tracker.active and tracker.active.source == "local") else ("lawan" if tracker.active else "")
+                    if owner != last_owner:
+                        last_owner = owner
+                        self._cur_owner = owner
+                        self._emit_state()
+
+                if tracker.active is not None and started - tracker.last_visible >= 6.0:
+                    tracker.active = None
+                    strikes = StrikeCounter()
+                    self._set_local_turn_active(False)
+                    if last_owner != "":
+                        last_owner = ""
+                        self._cur_owner = ""
+                        self._emit_state()
+
+                dt = time.perf_counter() - started
+                if dt < 0.04:
+                    time.sleep(0.04 - dt)

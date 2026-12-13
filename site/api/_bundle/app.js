@@ -3192,6 +3192,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.167",
+      [
+        "Menambahkan Always-On OCR (sekunder) di Bridge dengan indikator giliran & kata terakhir di header, tab Area 5-X, tombol sidebar dan menu tanpa jarak, serta lebar Command Palette sejajar tombol hapus."
+      ]
+    ],
+    [
       "1.1.166",
       [
         "Palet warna grup diperbarui ke pasangan Vivid vs Muted/Dusty serta Electric Mint (3 tingkat)."
@@ -10410,6 +10416,8 @@ function finishMatchReset() {
   USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, manual: [...AD.manual], spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], note: [...(AD.note || [])], noteIds: [...(AD.noteIds || [])], lim: [...(AD.lim || [])], first: AD.first || '', player: AD.player || '', off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
   const hasDef = BAN.def.some(Boolean);
   used.clear(); INF.ev = []; adReset(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
+  AO_STATE.last_word = ''; aoHeaderRender();
+  if (ws && ws.readyState === 1) try { ws.send(JSON.stringify({ type: 'always_on_reset' })); } catch (e) { }
 }
 function undoUsed() {
   const a = USED_UNDO.pop(); if (!a) { toast('Tidak ada yang dibatalkan'); return; }
@@ -10459,7 +10467,9 @@ function brClick(scroll = true) {
   $('brOn').hidden = !conn; $('brOff').style.display = conn ? 'none' : 'flex';
   if ($('brRbxBox')) $('brRbxBox').style.display = conn ? '' : 'none';
   if ($('brHideBox')) $('brHideBox').style.display = conn ? '' : 'none';
-  brOnlyRbxRender(); brHideCapRender();
+  if ($('brAoBox')) $('brAoBox').style.display = conn ? '' : 'none';
+  if ($('brAoPreBox')) $('brAoPreBox').style.display = (conn && BR_AO) ? '' : 'none';
+  brOnlyRbxRender(); brHideCapRender(); brAoRender(); aoHeaderRender();
   if (conn) {
     brAreasRender(); try { send({ type: 'get_areas' }); } catch (e) { }
     if (scroll) showSettingPanel('brModal'); return;
@@ -10516,15 +10526,15 @@ function brAreasRender() {
     el.innerHTML = '<div class="status">Info area belum tersedia.</div>';
     return;
   }
-  const kind = bridgeAreaTab, isBan = kind === 'ban', name = isBan ? 'Ban' : 'Awalan';
+  const kind = bridgeAreaTab, isBan = kind === 'ban', isStrikes = kind === 'strikes', name = isBan ? 'Ban' : isStrikes ? '5-X' : 'Awalan';
   const preview = bridgeScreenPreview;
   const S = preview?.screen || A.screen || { left: 0, top: 0, width: 1920, height: 1080 };
   const region = A[kind];
   const r = region || preview?.region;
-  const color = isBan ? 'var(--warn)' : 'var(--ok)';
+  const color = isBan ? 'var(--warn)' : isStrikes ? '#ff5f7e' : 'var(--ok)';
   const stroke = Math.max(3, Math.round(S.width / 260));
   const dim = r => r ? `${r.width} × ${r.height}` : 'Belum dipilih';
-  const tabs = [['scan', 'Awalan'], ['ban', 'Ban']].map(([key, label]) =>
+  const tabs = [['scan', 'Awalan'], ['ban', 'Ban'], ['strikes', '5-X']].map(([key, label]) =>
     `<button type="button" class="dbt${key === kind ? ' active' : ''}" aria-pressed="${key === kind}" onclick="setBridgeAreaTab('${key}')">${label}</button>`).join('');
   el.innerHTML = `<div class="seg br-area-tabs">${tabs}</div>
     <div class="br-area-card"><svg class="brmap" viewBox="0 0 ${S.width} ${S.height}" role="img" aria-label="Pratinjau area ${name}">
@@ -10533,12 +10543,12 @@ function brAreasRender() {
     </svg>
     <div class="br-area-actions"><button type="button" onclick="arPickBridgeArea('${kind}')"><span class="ms">crop_free</span><span>Pilih Area ${name}</span><small>${dim(region)}</small></button>
     <button type="button" onclick="arEdit('${kind}')"><span class="ms">edit</span><span>Edit Default ${name}</span><small>${dim(arAbs(kind, A.screen) || region)}</small></button>
-    <button type="button" onclick="lsOpen('${kind}')"><span class="ms">image</span><span>Scan Terakhir</span></button><button type="button" onclick="arReset()"><span class="ms">restart_alt</span><span>Kembalikan ke Default</span></button></div></div>`;
+    ${isStrikes ? '' : `<button type="button" onclick="lsOpen('${kind}')"><span class="ms">image</span><span>Scan Terakhir</span></button>`}<button type="button" onclick="arReset()"><span class="ms">restart_alt</span><span>Kembalikan ke Default</span></button></div></div>`;
 }
 function arPickBridgeArea(kind) {
   ARPEND = '';
   closeBr();
-  send({ type: kind === 'ban' ? 'reselect_ban_region' : 'reselect_region' });
+  send({ type: kind === 'ban' ? 'reselect_ban_region' : kind === 'strikes' ? 'reselect_strikes_region' : 'reselect_region' });
 }
 function lsOpen(kind) { const A = BRAREAS, img = A && (kind === 'ban' ? A.ban_img : A.scan_img); $('lsSub').textContent = kind === 'ban' ? 'Ban' : 'Awalan'; $('lsBody').innerHTML = img ? `<img alt="Scan terakhir" src="${img}" style="width:100%;max-width:100%;image-rendering:pixelated;object-fit:contain;display:block">` : `<div class="status">${kind === 'ban' ? 'Belum ada scan ban. Scan ban sekali supaya gambarnya tersimpan.' : 'Belum ada scan.'}</div>`; $('lsModal').style.display = 'flex'; }
 function lsClose() { $('lsModal').style.display = 'none'; }
@@ -10551,15 +10561,15 @@ function arPick() {
   $('arModal').style.display = 'flex';
 }
 function arEdit(w) {
-  AREMODE = 'def'; AREDIT = w; const A = BRAREAS || {}, r = arAbs(w, A.screen) || (w === 'ban' ? A.ban : A.scan) || { left: 0, top: 0, width: 0, height: 0 };
-  $('arTitle').textContent = w === 'ban' ? 'Edit Default Ban' : 'Edit Default Awalan';
+  AREMODE = 'def'; AREDIT = w; const A = BRAREAS || {}, r = arAbs(w, A.screen) || A[w] || { left: 0, top: 0, width: 0, height: 0 };
+  $('arTitle').textContent = w === 'ban' ? 'Edit Default Ban' : w === 'strikes' ? 'Edit Default 5-X' : 'Edit Default Awalan';
   arBody(r);
   $('arModal').style.display = 'flex';
 }
 function arBody(r) {
   $('arBody').innerHTML = `<div class="arch"><button type="button" onclick="arCrop()"><span class="ms">crop</span><span><b>Crop di Layar</b><small>Pilih area langsung di layar</small></span></button><button type="button" onclick="arForm()"><span class="ms">edit_square</span><span><b>Tulis Dimensi</b><small>Ketik dimensi area</small></span></button></div><div id="arForm" style="display:none"><div class="arfg">${[['left', 'Kiri'], ['top', 'Atas'], ['width', 'Lebar'], ['height', 'Tinggi']].map(([k, l]) => `<label>${l}<input class="num" id="ar_${k}" type="number" value="${r[k]}"></label>`).join('')}</div><button type="button" class="oddsapply" onclick="arSave()"><span class="ms">check</span> Simpan</button></div>`;
 }
-function arCrop() { ARPEND = AREMODE === 'def' ? AREDIT : ''; $('arModal').style.display = 'none'; closeBr(); if (AREDIT === 'ban') banArea(); else reselect(); toast('Pilih area di layar'); }
+function arCrop() { ARPEND = AREMODE === 'def' ? AREDIT : ''; $('arModal').style.display = 'none'; closeBr(); if (AREDIT === 'ban') banArea(); else if (AREDIT === 'strikes') send({ type: 'reselect_strikes_region' }); else reselect(); toast('Pilih area di layar'); }
 function arForm() { $('arForm').style.display = ''; $('ar_width').focus(); }
 function arSave() {
   const v = {}; ['left', 'top', 'width', 'height'].forEach(k => { v[k] = Math.round(+$('ar_' + k).value); });
@@ -10906,6 +10916,33 @@ function brOnlyRbxRender() { const b = $('brOnlyRbx'); if (!b) return; b.checked
 function setOnlyRoblox(on) { BR_ONLY_RBX = !!on; brOnlyRbxRender(); send({ type: 'set_bridge_opts', only_roblox: BR_ONLY_RBX }); }
 function brHideCapRender() { const b = $('brHideCap'); if (!b) return; b.checked = BR_HIDE_CAP; }
 function setHideCapture(on) { BR_HIDE_CAP = !!on; brHideCapRender(); send({ type: 'set_bridge_opts', hide_capture: BR_HIDE_CAP }); }
+let BR_AO = false, BR_AO_PRE = false, LAST_MANUAL_SCAN = 0;
+const AO_STATE = { enabled: false, owner: '', last_word: '' };
+function brAoRender() {
+  const b1 = $('brAlwaysOn'), b2 = $('brAlwaysOnPre'), box2 = $('brAoPreBox');
+  if (b1) b1.checked = BR_AO;
+  if (b2) b2.checked = BR_AO_PRE;
+  if (box2) box2.style.display = (ws && ws.readyState === 1 && BR_AO) ? '' : 'none';
+}
+function setAlwaysOn(on) { BR_AO = !!on; AO_STATE.enabled = BR_AO; brAoRender(); aoHeaderRender(); send({ type: 'set_bridge_opts', always_on: BR_AO }); }
+function setAlwaysOnPrefix(on) { BR_AO_PRE = !!on; brAoRender(); send({ type: 'set_bridge_opts', always_on_prefix: BR_AO_PRE }); }
+function aoHeaderRender() {
+  const tEl = $('aoTurn'), wEl = $('aoWord');
+  if (!tEl || !wEl) return;
+  const on = !!(ws && ws.readyState === 1 && (BR_AO || AO_STATE.enabled));
+  if (!on) { tEl.hidden = true; wEl.hidden = true; return; }
+  const owner = AO_STATE.owner === 'kamu' ? 'Aku' : AO_STATE.owner === 'lawan' ? 'Lawan' : '';
+  tEl.textContent = owner || 'Siap';
+  tEl.className = 'ao-turn' + (AO_STATE.owner === 'kamu' ? ' me' : AO_STATE.owner === 'lawan' ? ' opp' : '');
+  tEl.hidden = false;
+  if (AO_STATE.last_word) {
+    wEl.textContent = AO_STATE.last_word;
+    wEl.title = AO_STATE.last_word;
+    wEl.hidden = false;
+  } else {
+    wEl.hidden = true;
+  }
+}
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);
 function kbHasPrefix(p) {      // ada kata yang berawalan p di basis data unggahan (atau kata di luar kamus yang pernah terscan)? Instan (lokal, tanpa internet)
@@ -11073,6 +11110,7 @@ function onBridgeMsg(m) {
       return;
     }
     if (m.type === 'ocr_result') {
+      LAST_MANUAL_SCAN = Date.now();
       if (Number.isInteger(m.scan_id) && activeOcrScan !== null && m.scan_id !== activeOcrScan) return;
       const received = performance.now();
       scanQuietAfter = performance.now() + 450;
@@ -11156,6 +11194,46 @@ function onBridgeMsg(m) {
         BR_HIDE_CAP = m.hide_capture;
         brHideCapRender();
         setDesktopWindowOption({ hideCapture: BR_HIDE_CAP }).catch(() => toast('Pengaturan share screen gagal diubah'));
+      }
+      if (typeof m.always_on === 'boolean') { BR_AO = m.always_on; AO_STATE.enabled = BR_AO; }
+      if (typeof m.always_on_prefix === 'boolean') { BR_AO_PRE = m.always_on_prefix; }
+      brAoRender(); aoHeaderRender();
+    } else if (m.type === 'always_on_state') {
+      if (typeof m.enabled === 'boolean') { BR_AO = m.enabled; AO_STATE.enabled = m.enabled; }
+      if (typeof m.auto_prefix === 'boolean') BR_AO_PRE = m.auto_prefix;
+      if (typeof m.owner === 'string') AO_STATE.owner = m.owner;
+      if (typeof m.last_word === 'string') AO_STATE.last_word = m.last_word;
+      brAoRender(); aoHeaderRender();
+    } else if (m.type === 'always_on_word') {
+      const w = clean(m.word || '');
+      if (w && w.length >= 3) {
+        AO_STATE.last_word = w;
+        aoHeaderRender();
+        if (!used.has(w)) {
+          used.add(w);
+          if (AD.log && AD.log.length) {
+            const last = AD.log[AD.log.length - 1];
+            if (last && !last.w) last.w = w;
+          }
+          if (!m.in_dict && typeof OOD === 'object' && OOD) {
+            OOD[w] = (OOD[w] || 0) + 1;
+            if (AD.ood && !AD.ood.includes(w)) AD.ood.push(w);
+          }
+          adSave();
+          usedChanged();
+        }
+      }
+    } else if (m.type === 'always_on_prefix') {
+      const v = clean(m.prefix || '');
+      if (BR_AO_PRE && v && Date.now() - LAST_MANUAL_SCAN > 1500 && mode !== 'end') {
+        if ($('a') && $('a').value !== v) {
+          AOS = { a: v };
+          $('a').value = v;
+          if (!adIsDup(v)) { blHitSeen(v); confSeen(v); adSeen(v); rndTick(v); infScan(v); }
+          if (document.body.classList.contains('v-db')) dbScan(v);
+          search();
+          cancelAnimationFrame(window.__rgRaf || 0); window.__rgRaf = requestAnimationFrame(() => renderGroups());
+        }
       }
     } else if (m.type === 'areas') {
       arTrack(m); BRAREAS = m;
