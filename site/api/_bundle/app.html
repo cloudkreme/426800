@@ -44,7 +44,7 @@
     <div class="mhead"><b class="mtitle" id="presetActionTitle">Preset</b><button type="button" class="sm sq" id="presetActionClose" onclick="closePresetAction()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <label class="msf" id="presetActionLabel"><span id="presetActionField">Nama Preset</span><input id="presetActionName"></label>
     <p class="status" id="presetActionText" hidden></p>
-    <div class="bulk-action-row"><button type="submit" id="presetActionSubmit">Simpan</button></div>
+    <div class="bulk-action-row"><button type="button" onclick="closePresetAction()">Batal</button><button type="submit" id="presetActionSubmit">Simpan</button></div>
   </form>
 </div>
 <div id="settingsHubModal" class="scrim" style="display:none;z-index:27" onclick="if(event.target===this)closeSettingsHub()">

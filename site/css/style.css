@@ -3841,3 +3841,16 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
  #ctList .inbox-trap-group select{color:transparent}
  #ctList .inbox-group-short{display:block;position:absolute;left:5px;top:50%;translate:0 -50%;pointer-events:none}
 }
+
+dialog.modal:not([open]){display:none}
+#appQuestion[open],#matchDiscard[open],#desktopUpdateModal[open],#discordReview[open],dialog.modal[open]{position:fixed;inset:50% auto auto 50%;translate:-50% -50%;margin:0;height:fit-content;box-sizing:border-box}
+#appQuestion form{display:flex;flex-direction:column;min-height:0}
+#appQuestion :is(.mhead,.bulk-action-row){flex:none}
+#appQuestion .app-question-body{overflow:auto;min-height:0;font-size:var(--fs-m)}
+#appQuestion .app-question-body>[hidden]{display:none}
+#presetActionModal .modal{width:min(440px,100%);padding:0;gap:0}
+#presetActionModal .mhead{min-height:44px;align-items:stretch;padding-inline-start:14px;border-bottom:1px solid var(--line)}
+#presetActionModal .mhead .mtitle{font-size:var(--fs-m);align-self:center}
+#presetActionModal .mhead .sq{width:44px;height:auto;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
+#presetActionModal :is(#presetActionLabel,#presetActionText){margin:0;padding:14px;font-size:var(--fs-m)}
+#presetActionModal .bulk-action-row{margin:0;border-top:1px solid var(--line)}

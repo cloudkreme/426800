@@ -2353,10 +2353,13 @@ function scrollToTrapGroup(index) {
   requestAnimationFrame(() => {
     const side = $('sideScroll');
     const group = $('grpList').querySelector('[data-gi="' + index + '"]');
-    if (group) side.scrollTop += group.getBoundingClientRect().top - $('sideStk').getBoundingClientRect().bottom - 8;
+    if (group) {
+      const top = side.scrollTop + group.getBoundingClientRect().top - $('sideStk').getBoundingClientRect().bottom - 8;
+      side.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+    }
   });
 }
-async function delGroup(i) { const group = GROUPS[i]; if (!group || !await window.whConfirm(`Hapus grup #${i + 1}?`)) return; const index = GROUPS.indexOf(group); if (index < 0) return; GROUPS.splice(index, 1); changed(); }
+async function delGroup(i) { const group = GROUPS[i]; if (!group || !await window.whConfirm(`Hapus grup #${i + 1}?`,{title:'Hapus Grup',acceptLabel:'Hapus'})) return; const index = GROUPS.indexOf(group); if (index < 0) return; GROUPS.splice(index, 1); changed(); }
 function renameGroup(i) { if (GROUPS[i]) openPresetAction('group', GROUPS[i]); }
 function addSuffixes(i) {
   const inp = $('gi-' + i), all = inp.value.toLowerCase().split(/[\s,;]+/).map(clean).filter(Boolean);
@@ -3713,7 +3716,7 @@ function presetMenu(ev) {
     { t: 'Filter', cls: 'ctx-indent', fn: 'openClean()' },
     '-', trapMenuHeading('Preset', 'lists'),
     { t: 'Preset Baru', cls: 'ctx-indent', fn: 'newPreset()' },
-    { t: 'Duplikat Preset Ini', cls: 'ctx-indent', fn: 'dupPreset()' },
+    { t: 'Duplikat Preset', cls: 'ctx-indent', fn: 'dupPreset()' },
     { t: 'Ganti Nama', cls: 'ctx-indent', fn: 'renamePreset()' },
     { t: 'Hapus Preset Ini', cls: 'ctx-indent', fn: 'delPreset()' }
   ], { maxH: 'calc(100dvh - 16px)', flip: true });
