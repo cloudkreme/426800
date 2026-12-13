@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 25
+BRIDGE_VERSION = 26
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -1464,9 +1464,6 @@ def deep_ocr(gray):
     """Baca ulang potongan terakhir dengan variasi ukuran dan binarisasi dalam satu batch PyTorch."""
     if gray is None:
         return "", [], 0.0, 0.0, 0.0
-    pure_i = _detect_pure_i(gray)
-    if pure_i:
-        return pure_i, [], 1.0, 1.0, 1.0
     g64 = _prep(gray, 64)
     g80 = _prep(gray, 80)
     otsu = cv2.threshold(g80, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
@@ -1494,7 +1491,7 @@ def do_deep(silent=False, requested_scan=None):
     try:
         text, alts, conf, min_c, agree = deep_ocr(gray)
     except Exception as e:  # noqa: BLE001
-        if not silent and my_seq == _scan_seq:
+        if my_seq == _scan_seq:
             broadcast({"type": "toast", "message": f"OCR error: {e}"})
         return
     if my_seq != _scan_seq:
@@ -1554,6 +1551,16 @@ def _publish_prompt(scan_id, gray, reading, *, replace=None, repeat_pending=Fals
     broadcast(result)
 
 
+def _verify_i_count(gray, previous, reading):
+    text = reading[0]
+    if text == previous or not re.fullmatch(r"i{2,7}", previous or "") or not re.fullmatch(r"i{2,7}", text):
+        return reading
+    verified = deep_ocr(gray)
+    if verified[0] in (previous, text) and verified[2] >= .65 and verified[3] >= .78 and verified[4] >= .83:
+        return verified
+    return reading
+
+
 def _watch_repeat(sct, scan_id, prefix, anchor):
     """Look for a different prompt without delaying the initial search result."""
     deadline = time.monotonic() + 2.5
@@ -1564,7 +1571,7 @@ def _watch_repeat(sct, scan_id, prefix, anchor):
         gray = find_prompt(sct)
         final = time.monotonic() >= deadline
         if _readable_prompt(gray) and (final or _gray_diff(gray, anchor) >= 3.5):
-            reading = _ocr_gray(gray)
+            reading = _verify_i_count(gray, prefix, _ocr_gray(gray))
             if scan_id != _scan_seq:
                 return None
             word, _, conf, minimum, _ = reading
@@ -1622,7 +1629,7 @@ def do_scan(from_hotkey=False, scan_id=None, started=None):
                     previous_reading[3] >= .82 and np.array_equal(gray, previous_gray)):
                 reading = previous_reading
             else:
-                reading = _ocr_gray(gray)
+                reading = _verify_i_count(gray, previous, _ocr_gray(gray))
             text = reading[0]
             if my_id != _scan_seq:
                 return
@@ -1645,7 +1652,7 @@ def do_scan(from_hotkey=False, scan_id=None, started=None):
                     return
                 fresh = find_prompt(sct)
                 if _readable_prompt(fresh) and _gray_diff(fresh, gray) >= 4.0:
-                    correction = _ocr_gray(fresh)
+                    correction = _verify_i_count(fresh, text, _ocr_gray(fresh))
                     if correction[0] and correction[0] != text and my_id == _scan_seq:
                         _publish_prompt(my_id, fresh, correction, replace=text)
                         gray, text = fresh, correction[0]

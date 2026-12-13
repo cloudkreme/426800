@@ -1,5 +1,5 @@
 [
-  "Bacaan OCR yang meragukan diperiksa lebih teliti. Hasil baca ulang lama diabaikan ketika scan baru dimulai.",
-  "Eliminasi tidak terus tertunda akibat scan beruntun. Kandidat harus lebih panjang daripada kedua awalan scan.",
-  "Ekspor match baru menyertakan bacaan mentah, alternatif, dan keyakinan OCR."
+  "Awalan hasil scan dan daftar solve diperbarui bersama. Kata yang ditandai terpakai langsung disegarkan pada frame berikutnya.",
+  "OCR memeriksa alternatif huruf dengan konteks giliran dan membaca ulang perubahan yang meragukan, termasuk awalan ii dan iii.",
+  "Bacaan yang dikoreksi dapat menggantikan entri scan yang keliru agar tidak dihitung sebagai giliran baru."
 ]
