@@ -589,7 +589,7 @@ function syncMatchReviewDock() {
   if ($('oodReview').parentElement !== $('msReview')) return;
   const actions = $('oodTrapSection').open ? $('oodTrapActionDock') :
     $('oodWordSection').open ? $('oodWordPane').querySelector('.bulk-action-row') :
-    $('oodResearchSection').open ? $('oodResearchSection').querySelector(':scope > .bulk-action-row') : null;
+    $('oodResearchSection').open ? $('oodResearchDock') : null;
   if (!actions) return;
   const anchor = document.createComment('match review actions');
   actions.before(anchor);
@@ -2023,7 +2023,7 @@ function setInfo(row, key) {
   answerInfo[row] = key;
   lsSet('wh_info_v2', { ...storedInfo, rows:answerInfo });
   renderView();
-  showCardInfoPreview('answerinfo');
+  showCardInfoPreview('strat');
   search();
 }
 function trapCardInfo(word, stats) {
@@ -2085,7 +2085,7 @@ function renderAnswerInfo(ts, key, word) {
 }
 function closeCardInfoPreview() { $('cardInfoPreview').hidden = true; }
 function showCardInfoPreview(section) {
-  if (section !== 'answerinfo') return closeCardInfoPreview();
+  if (section !== 'strat') return closeCardInfoPreview();
   const rows = answerInfo;
   const word = 'menggunakannya';
   const stats = tailScan(word);
@@ -2325,7 +2325,10 @@ function scrollToTrapGroup(index) {
     const side = $('sideScroll');
     const group = $('grpList').querySelector('[data-gi="' + index + '"]');
     if (group) {
-      const top = side.scrollTop + group.getBoundingClientRect().top - $('sideStk').getBoundingClientRect().bottom - 8;
+      side.style.removeProperty('--new-group-space');
+      const top = side.scrollTop + group.getBoundingClientRect().top - Math.max(side.getBoundingClientRect().top,$('sideStk').getBoundingClientRect().bottom) - 8;
+      const space = Math.ceil(top - (side.scrollHeight - side.clientHeight));
+      if (space > 0) side.style.setProperty('--new-group-space',space + 'px');
       side.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
     }
   });
@@ -2801,14 +2804,25 @@ function infoRowTables(container, name, current, options, action) {
     return `<details class="info-row"${open ? ' open' : ''}><summary class="choice-heading">${label}<span class="ms ch" aria-hidden="true">expand_more</span></summary>${settingChoiceTable(name + '-' + i, key, options, action + '(' + i + ',this.value)', label, current[1 - i])}${key !== 'none' ? `<button class="info-clear" type="button" onclick="${action}(${i},'none')">Kosongkan Baris</button>` : ''}</details>`;
   }).join('');
 }
+
+function solveInfoPickers(options) {
+  return answerInfo.map((selected,index) => {
+    const [label,description] = options.find(([key])=>key === selected)?.slice(1) || ['Kosong',''];
+    return `<div class="solve-info-row"><span>Baris ${index + 1}</span><details><summary>
+      <span><b>${esc(label)}</b><small>${esc(description)}</small></span><span class="ms ch" aria-hidden="true">expand_more</span>
+      </summary><div class="solve-info-options">${[...options,['none','Kosong','']].map(([key,title,detail]) =>
+        `<button type="button" onclick="setInfo(${index},'${key}');document.querySelectorAll('#infoBody summary')[${index}]?.focus()" ${key === selected || (key !== 'none' && answerInfo[1-index] === key) ? 'disabled' : ''}><b>${esc(title)}</b><small>${esc(detail)}</small></button>`
+      ).join('')}</div></details></div>`;
+  }).join('');
+}
 function renderView() {
   const descriptions = {
     sum: 'Sisa jawaban, peluang lawan kena trap, dan risiko dibalas.',
     def: 'Trap yang bisa dikirim balik oleh lawan.',
-    new: 'Trap yang bisa dituju lewat kombo dua langkah. Trap dari grupmu tampil lebih dulu.'
+    new: 'Target kombo dua langkah.'
   };
   const options = INFO_OPTS.map(([key, label]) => [key, label, descriptions[key]]);
-  infoRowTables($('infoBody'), 'answer', answerInfo, options, 'setInfo');
+  $('infoBody').innerHTML = solveInfoPickers(options);
   const SP = [['def', 'Utamakan Defensif', 'Hybrid paling atas, lalu kata yang paling aman dari balasan lawan.'], ['off', 'Utamakan Ofensif', 'Hybrid paling atas, lalu kata dengan combo 2 langkah / menjebak.']];
   $('stratPick').innerHTML = settingChoiceTable('strategy-choice', CFG.strategy, SP, 'setStrat(this.value)');
   if ($('viewModal').style.display === 'flex') irowFit();
@@ -5149,7 +5163,7 @@ function inboxSortRows(rows, sort) {
 }
 function inboxRatio(ec, total) { return total ? ec / total : ec ? Infinity : 0; }
 function inboxRatioCell(ec, total) {
-  return `<td class="ood-trap-ratio"><span class="ood-ratio-value"><span>${fmtR(inboxRatio(ec,total))}</span>${strength(ec,total,total)}</span></td>`;
+  return `<td class="ood-trap-ratio"><span class="ood-ratio-value"><span>${inboxRatio(ec,total) === Infinity ? '<span class="ms ratio-infinite" aria-label="Tak terbatas">all_inclusive</span>' : fmtR(inboxRatio(ec,total))}</span>${strength(ec,total,total)}</span></td>`;
 }
 function inboxGroup(t, groups) {
   const index = groups.findIndex(group => group.suffixes.includes(t));
@@ -5164,7 +5178,7 @@ function inboxRowMenu(event, scope, t) {
   ];
   showMenu(event, choices.map(([action, icon, label, disabled]) => ({
     t:`<span class="ms" aria-hidden="true">${icon}</span> ${label}`, disabled,
-    cls: action === 'valid' ? 'inbox-menu-valid' : action === 'bl' ? 'inbox-menu-blacklist' : 'inbox-menu-remove',
+    cls: action === 'valid' ? 'inbox-menu-valid' : action === 'bl' ? 'inbox-menu-blacklist' : scope === 'trap' ? 'inbox-menu-remove' : 'inbox-menu-remove solve-menu-remove',
     fn:`applyInboxRowAction('${scope}','${action}','${t}')`
   })), {flip:true});
   if ($('ctx').style.display !== 'none') $('ctx').querySelector('button:not(:disabled)')?.focus({preventScroll:true});
@@ -5239,6 +5253,48 @@ function solveTableContent(rows, review = false) {
     <td class="ood-trap-trigger">${trapCountLabel(t,'trig')}</td>${inboxRatioCell(ratioTrigger,ratioSolve)}${inboxGroupPicker(t,groups,review ? 'reviewMoveGroup' : 'solveMoveGroup',t.length > MAXABS[GM])}${inboxRowActionCell(scope,t)}</tr>`).join('');
   return head + '<tbody id="' + (review ? 'oodResearchList' : 'researchRows') + '">' + (body || '<tr><td colspan="7" class="ood-trap-empty">Tidak ada awalan yang cocok.</td></tr>') + '</tbody>';
 }
+
+function solveGroupControls(review, selected) {
+  const dock = $(review ? 'oodSolveGroups' : 'inboxSolveGroups');
+  if (!dock) return;
+  dock.hidden = !review && !selected.length;
+  if (dock.hidden) return;
+  const state = review ? OOD_UI : SOLVE_INBOX_UI;
+  const preset = fillBotPreset(review ? 'oodSolvePreset' : 'inboxSolvePreset',state.solvePreset);
+  state.solvePreset = preset?.id || '';
+  const group = $(review ? 'oodSolveGroup' : 'inboxSolveGroup');
+  const groups = preset?.groups || [];
+  if (state.solveGroup !== 'new' && !groups[state.solveGroup]) state.solveGroup = '';
+  group.innerHTML = '<option value="">Pilih Grup</option>' + botGroupOptions(groups,state.solveGroup) + '<option value="new">+ Grup Baru</option>';
+  group.value = state.solveGroup;
+  group.style.color = state.solveGroup ? botGroupColor(groups[Number(state.solveGroup)],Number(state.solveGroup)) : 'var(--mute)';
+  $(review ? 'oodSolveAdd' : 'inboxSolveAdd').disabled = !state.solveGroup || !selected.length;
+}
+function solveGroupChange(review, preset, value) {
+  const state = review ? OOD_UI : SOLVE_INBOX_UI;
+  if (preset) { state.solvePreset = value; state.solveGroup = ''; }
+  else state.solveGroup = value;
+  review ? oodResearchActions() : researchUpdateActions();
+}
+function solveGroupAdd(review) {
+  const state = review ? OOD_UI : SOLVE_INBOX_UI;
+  if (!state.solveGroup) return;
+  const keys = review ? OOD_UI.research.filter(([t])=>state.researchSelected.has(t) && !state.solveActions.has(t)).map(([t])=>t) :
+    researchRows().filter(({t})=>state.selected.has(t)).map(({t})=>t);
+  const eligible = keys.filter(t=>t.length <= MAXABS[review ? state.mode : GM]);
+  if (!eligible.length) return;
+  if (review) {
+    for (const t of eligible) {
+      state.actions.set(t,{act:'preset',pre:state.solvePreset,group:state.solveGroup});
+      state.researchSelected.delete(t);
+    }
+    oodRender();
+  } else if (placeBotTraps(eligible,state.solvePreset,state.solveGroup)) {
+    for (const t of eligible) state.selected.delete(t);
+    state.solveGroup = '';
+    researchRender();
+  }
+}
 function researchRender() {
   $('inboxModal').querySelector('[data-inbox="solve"] small').textContent = Object.keys(SOLVE_INVENTORY).length || '';
   const rows = researchRows();
@@ -5258,6 +5314,7 @@ function researchUpdateActions(rows = researchRows()) {
   $('researchCopy').hidden = !selected.length;
   $('researchCopy').disabled = !selected.length;
   setBotCopyLabel($('researchCopy'), solveCopyLabel(selected, SOLVE_INBOX_UI.copy));
+  solveGroupControls(false,selected);
   return selected;
 }
 function researchToggle(t, checked) {
@@ -5715,6 +5772,7 @@ function inboxOpen(tab = 'words') {
   $('inboxTrapActions').hidden = true;
   $('researchDismiss').hidden = true;
   $('researchCopy').hidden = true;
+  $('inboxSolveGroups').hidden = true;
   body.replaceChildren();
   if (tab === 'match') msInboxRender(body);
   if (tab === 'solve') {
@@ -6069,6 +6127,7 @@ function oodResearchActions() {
   save.hidden = !!MS_INBOX_ID;
   save.disabled = !prefixes.some(t => !Object.hasOwn(SOLVE_INVENTORY, t));
   setBotCopyLabel(copy, solveCopyLabel(prefixes, OOD_UI.researchCopy));
+  solveGroupControls(true,[...OOD_UI.researchSelected]);
   return prefixes;
 }
 async function oodCopyResearchToBot() {

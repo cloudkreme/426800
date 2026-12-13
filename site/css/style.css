@@ -3885,3 +3885,45 @@ dialog.modal:not([open]){display:none}
  body:not(.v-disc,.v-db,.v-kb) main{margin-bottom:var(--sidebh,0px);min-height:0}
  #side:not(.hide):not(.sized){height:min(32dvh,320px)}
 }
+
+.net-candidate-cell .net-word{padding-inline-start:12px}
+#viewModal .strategy-section{padding:0}
+#viewModal .strategy-section+.strategy-section{margin-top:14px}
+.solve-info-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.solve-info-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);font-size:var(--fs-s)}
+.solve-info-row>span{padding:8px 7px;align-self:stretch;border-right:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.solve-info-row summary{list-style:none;display:flex;justify-content:space-between;gap:5px;cursor:pointer;padding:7px 8px}
+.solve-info-row summary::-webkit-details-marker{display:none}
+.solve-info-row summary .ch{align-self:center;margin:0;color:var(--mute)}
+.solve-info-row small{display:block;color:var(--mute);font-size:var(--fs-xs);line-height:1.3}
+.solve-info-options>button{display:block;width:100%;margin:0;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 8px}
+#inboxBody .solve-inbox-table :is(th,td).inbox-group-col,#msModal #oodResearchTable.solve-inbox-table :is(th,td).inbox-group-col{display:table-cell}
+@media(max-width:700px){#inboxBody .solve-inbox-table :is(th,td).inbox-group-col,#msModal #oodResearchTable.solve-inbox-table :is(th,td).inbox-group-col{width:44px}}
+.ood-ratio-value .ratio-infinite{align-self:center;font-size:15px;width:15px;margin:0}
+#ctx .solve-menu-remove,#oodResearchDismiss,#researchDismiss{color:var(--mute)}
+#inboxSolveGroups[hidden]{display:none}
+#inboxSolveGroups,#oodSolveGroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(#inboxSolveGroups,#oodSolveGroups)>select{min-width:0;width:100%;margin:0;border:0;border-right:1px solid var(--line);border-radius:0}
+#disc .dtable :is(th,td):is(:nth-child(3),.disc-solve){text-align:left}
+#disc .dtable :is(th,td):is(:nth-child(3),.disc-solve)>button{justify-content:flex-start}
+@container(min-width:600px){
+ #disc .dtable{table-layout:fixed}
+ #disc .dtable th.sel{width:5%;min-width:0}
+ #disc .dtable th:nth-child(2){width:32%}
+ #disc .dtable th:nth-child(3){width:13%;min-width:0}
+ #disc .dtable th.disc-solve{width:12%;min-width:0}
+ #disc .dtable th.disc-ratio{width:15%;min-width:0}
+ #disc .dtable :is(th,td).disc-group{width:23%;min-width:0;max-width:none}
+ #discModal #disc .dtable .disc-group select.gsel{width:100%;max-width:none;padding-inline-end:20px!important;background-image:var(--chev,var(--sel-chev))!important;text-overflow:ellipsis}
+}
+#disc .drow .dbox .dbh{padding-block:8px;min-height:0}
+#sideScroll{padding-bottom:calc(12px + var(--new-group-space,0px))}
+
+@container(max-width:700px){
+ #inboxModal #inboxBody .solve-inbox-table :is(th,td).inbox-group-col{display:table-cell;width:44px}
+}
+@container(min-width:600px){
+ #discModal #disc .dtable :is(th,td).disc-group{width:23%;min-width:0;max-width:none}
+ #discModal #disc .dtable th.disc-ratio{width:15%;min-width:0}
+ #discModal #disc .dtable th:nth-child(2){width:32%;min-width:0}
+}
