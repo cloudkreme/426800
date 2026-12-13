@@ -1251,7 +1251,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .release-action[hidden],#desktopUpdateBody[hidden],#desktopUpdateModal:not([open]){display:none}
 #desktopUpdateModal{margin:auto;padding:0;width:min(400px,calc(100% - 32px));max-height:min(92dvh,calc(100dvh - 32px));color:var(--text);overflow:hidden}
 #desktopUpdateModal[open]{display:flex;flex-direction:column;gap:0}
-#desktopUpdateModal::backdrop{background:rgba(0,0,0,.8)}
+#desktopUpdateModal::backdrop{background:rgba(0,0,0,.9)}
 .release-form{display:flex;flex-direction:column;min-height:0;flex:1}
 #desktopUpdateModal .mhead{flex:none;margin:0;padding:0 0 0 16px;border-bottom:1px solid var(--line)}
 #desktopUpdateModal .release-body{flex:1;max-height:none;padding:12px 16px}
@@ -1266,7 +1266,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 #matchDiscard{margin:auto;padding:0;width:min(400px,calc(100% - 32px));color:var(--text);overflow:hidden}
 #matchDiscard:not([open]){display:none}
 #matchDiscard[open]{display:flex;gap:0}
-#matchDiscard::backdrop{background:rgba(0,0,0,.72)}
+#matchDiscard::backdrop{background:rgba(0,0,0,.9)}
 #matchDiscard>.mhead{min-height:44px;align-items:stretch;padding-left:16px;border-bottom:1px solid var(--line)}
 #matchDiscard>.mhead>.mtitle{align-self:center}
 #matchDiscard>.mhead>.sq{width:44px;height:auto;flex:none;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
@@ -1902,7 +1902,7 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 #side #grpList .grp .sr.done>*{opacity:.45}
 b,strong{font-weight:500}
 /* modal */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:center;justify-content:center;padding:16px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.9);align-items:center;justify-content:center;padding:16px}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:16px}
 .modal.sm{max-width:420px}.modal.md{max-width:480px}.modal.lg{max-width:560px}.modal.xl{max-width:640px}.modal.xxl{max-width:780px}
 .mhead{display:flex;align-items:center;gap:8px}
@@ -1971,7 +1971,7 @@ td.tact{height:1px}
 #msdTbl td.x,.adt td.x,.bltab.adsm td.x,.labt td.x{height:1px}
 .msx2{height:100%}
 /* ===== command palette nlp & catatan ===== */
-.cmdscrim{align-items:flex-start;padding-top:min(6vh,48px);background:rgba(0,0,0,.84);backdrop-filter:blur(7px)}
+.cmdscrim{align-items:flex-start;padding-top:min(6vh,48px);background:rgba(0,0,0,.9)}
 .ood-trap-table{width:100%;min-width:430px;border:0}
 .ood-trap-table th:first-child,.ood-trap-table td:first-child{width:36px;text-align:center}
 .oodfilters summary{font-size:12px;color:var(--mute);cursor:pointer}
@@ -2585,7 +2585,7 @@ td.tact{height:1px}
 #discordReview{margin:auto;padding:0;width:min(560px,calc(100vw - 32px));max-height:min(90dvh,calc(100dvh - 32px));overflow:hidden;color:var(--text)}
 #discordReview:not([open]){display:none}
 #discordReview[open]{display:flex;gap:0}
-#discordReview::backdrop{background:rgba(0,0,0,.76)}
+#discordReview::backdrop{background:rgba(0,0,0,.9)}
 #discordReview>.mhead{flex:none;min-height:44px;align-items:stretch;padding-left:16px;border-bottom:1px solid var(--line)}
 #discordReview>.mhead>.mtitle{align-self:center}
 #discordReview>.mhead>.sq{width:44px;height:auto;flex:none;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
@@ -3789,7 +3789,7 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #kb .kb-summary-counts>span>.ms,#kb .kb-row-copy .bot-copy-short>.ms{order:1}
 #kb .kb-row-copy bot-copy-label{justify-items:end}
 #appQuestion{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0}
-#appQuestion::backdrop{background:#0009}
+#appQuestion::backdrop{background:rgba(0,0,0,.9)}
 #appQuestion .mhead{min-height:44px;align-items:stretch;border-bottom:1px solid var(--line)}
 #appQuestion .mhead .mtitle{align-self:center;font-size:var(--fs-m)}
 #appQuestion .mhead .sq{height:auto;width:44px;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
@@ -3833,7 +3833,7 @@ dialog.modal:not([open]){display:none}
 #presetActionModal .bulk-action-row{margin:0;border-top:1px solid var(--line)}
 
 #groupColorDialog{width:min(246px,calc(100% - 32px));padding:0;overflow:hidden}
-#groupColorDialog::backdrop{background:#0008}
+#groupColorDialog::backdrop{background:rgba(0,0,0,.9)}
 #groupColorDialog form{margin:0;width:100%}
 #groupColorDialog .mhead{min-height:42px;align-items:stretch;padding-inline-start:12px;border-bottom:1px solid var(--line)}
 #groupColorDialog .mtitle{align-self:center;font-size:var(--fs-m)}
@@ -3857,9 +3857,6 @@ dialog.modal:not([open]){display:none}
 .netcol.netsec{padding-inline:0}
 .netcol.netsec:empty{display:none}
 .net-candidate-table,.net-candidate-group,.net-candidate-grid{width:100%;min-width:0;box-sizing:border-box}
-.net-candidate-enter{animation:net-candidate-enter 180ms ease-out both}
-@keyframes net-candidate-enter{from{opacity:.25;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-@media (prefers-reduced-motion:reduce){.net-candidate-enter{animation:none}}
 .net-candidate-heading{position:sticky;top:0;z-index:1;padding:8px 12px;background:var(--card);color:var(--mute);font-size:var(--fs-s);border-bottom:1px solid var(--line)}
 .net-candidate-heading small{font-size:inherit}
 .net-candidate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
@@ -4222,3 +4219,7 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 .w.g{--solve-divider:color-mix(in srgb,var(--gc) 55%,var(--line))}
 .w.g:hover,.w.g.bncw{--solve-divider:var(--gc)}
 .w.g.live:not(:hover){--solve-divider:color-mix(in srgb,var(--gc) 72%,var(--line))}
+
+/* Keep overlays responsive while Roblox is drawing. Fade only the surface, never its text. */
+:is(.modal,.ctx,.selmenu,.cmdpal){background-color:color-mix(in srgb,var(--card) 90%,transparent);animation:none;transition:none}
+:is(.scrim,.ctx,.selmenu,.cmdpal,dialog) :is(button,select,input,textarea){transition:none}

@@ -3177,6 +3177,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.160",
+      [
+        "Popup dan dropdown tampil langsung dengan latar sekitar 90% opak. Command Palette bebas blur dan kandidat luar kamus muncul tanpa animasi."
+      ]
+    ],
+    [
       "1.1.159",
       [
         "Scan memprioritaskan kandidat grup trap, membatasi pekerjaan latar dan cache kombo, serta meringkas Dihindari. Warna Trap Untukku mengikuti sisa solve."
@@ -7923,9 +7929,7 @@ function renderOnlineRec(a, box, suffix = false) {       // cari online & datase
   const html = `<div class="net-candidate-table">${sections}</div><div class="status netft">Urutan mengikuti jumlah sumber dan kemiripan pola kamus. Cek bot untuk memastikan.</div>`;
   if (sourceView.html === html && target.querySelector('.net-candidate-table')) return;
   sourceView.html = html;
-  const entering = !target.querySelector('.net-candidate-table');
   target.innerHTML = html;
-  if (entering) target.firstElementChild.classList.add('net-candidate-enter');
 }
 async function kbFind(p) {
   if (!KBCFG.wikt && !KBCFG.wiki && !KBCFG.gbif && !KBCFG.pubchem && !KBCFG.chebi && !KBCFG.glr && !KBCFG.alay && !KBCFG.wilayah && !KBCFG.javlex && !KBCFG.singkatan) { toast('Nyalakan minimal satu sumber online'); return; }
