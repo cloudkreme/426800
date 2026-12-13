@@ -1967,7 +1967,7 @@ def _ui_loop():
             ("normal / brutal / ranked", "Ganti Mode", "brutal · normal · ranked", "#a78bfa", "brutal"),
             ("p / player", "Nama Lawan", "p nama_player", "#60a5fa", "p "),
             ("aku / lawan pertama", "Giliran Pertama", "aku pertama · lawan pertama", "#3dffb0", "aku pertama"),
-            ("reset / preset / \\", "Lainnya", "reset · preset baru · \\v teks", "#7b8094", "reset"),
+            ("reset / preset / \\", "Lainnya", "reset · preset Utama · \\v teks", "#7b8094", "reset"),
         ]
 
         help_open = [False]
@@ -2074,7 +2074,7 @@ def _ui_loop():
                 help_btn.configure(bg=C_BG, fg=C_MUTE)
 
         def calc_help_height(cols: int, f_sm_c: int) -> int:
-            rows = (len(HELP_ITEMS) - 2 + cols) // cols + 1
+            rows = (len(HELP_ITEMS) + cols - 1) // cols
             row_h = max(48, round(f_sm_c * 4.8 + 12))
             est = rows * row_h + max(0, rows - 1) + 2
             return min(est, max(160, sh - base_h[0] - 24))
@@ -2095,15 +2095,11 @@ def _ui_loop():
                     xl.configure(font=(f_reg, f_xs_c))
             if changed_layout:
                 help_cols[0] = cols
-                rows = (len(HELP_ITEMS) - 2 + cols) // cols + 1
                 for c in range(3):
                     help_grid.grid_columnconfigure(c, weight=0, uniform="")
                 for c in range(cols):
                     help_grid.grid_columnconfigure(c, weight=1, uniform="hc")
                 for i, (cell, _kl, _tl, _xl) in enumerate(help_cells):
-                    if i == len(help_cells) - 1:
-                        cell.grid(row=rows - 1, column=0, columnspan=cols, sticky="nsew", padx=0, pady=0)
-                        continue
                     r, c = divmod(i, cols)
                     px = (0, 0) if c == cols - 1 else (0, 1)
                     cell.grid(row=r, column=c, columnspan=1, sticky="nsew", padx=px, pady=(0, 1))

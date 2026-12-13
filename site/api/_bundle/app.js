@@ -3151,6 +3151,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.154",
+      [
+        "Kartu Reset/Preset mengisi sel berikutnya di bantuan Command Palette."
+      ]
+    ],
+    [
       "1.1.153",
       [
         "Klik Tanpa Pindah Fokus membiarkan tombol dan kontrol jendela tetap bisa diklik.",
@@ -11191,7 +11197,7 @@ const CMD_EXAMPLES = [
   { ico: 'tune', col: '#ffcc44', title: 'Ganti Mode', sh: 'mode', ex: 'normal · brutal · ranked 7', fill: 'ranked ' },
   { ico: 'swap_horiz', col: '#3dffb0', title: 'Giliran Pertama', sh: 'pertama', ex: 'aku pertama · lawan pertama', fill: 'aku pertama' },
   { ico: 'inbox', col: '#60a5fa', title: 'Inbox', sh: 'inbox', ex: 'inbox trap · t zv inbox · solve zv inbox', fill: 'inbox ' },
-  { ico: 'restart_alt', col: '#ff9f43', title: 'Reset / Preset', sh: 'reset', ex: 'reset · preset <nama> · \escape', fill: 'reset' },
+  { ico: 'restart_alt', col: '#ff9f43', title: 'Reset / Preset', sh: 'reset', ex: 'reset · preset Utama · \\teks', fill: 'reset' },
 ];
 const CMD_BAN_PROSE = new Set([
   'suka', 'spam', 'sering', 'main', 'pake', 'pakai', 'selalu', 'lagi', 'baru', 'bisa', 'gak', 'ga',
@@ -11991,7 +11997,7 @@ function cmdRenderSugs(raw, parsed) {
       + '</div>';
     if (CMD_HELP_OPEN) {
       html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1px;border-top:1px solid color-mix(in srgb,#3dffb0 32%,var(--line));background:color-mix(in srgb,#3dffb0 32%,var(--line))">'
-        + CMD_EXAMPLES.filter(ex => ex.sh !== 'reset').map(ex => `<div onclick="cmdFill('${ex.fill}')" style="display:flex;flex-direction:column;gap:2px;padding:8px 12px;background:#07080b;cursor:pointer" onmouseenter="this.style.background='#12141c'" onmouseleave="this.style.background='#07080b'"><div style="display:flex;align-items:baseline;gap:7px;font-size:12px"><b style="color:${ex.col};font-weight:600">${ex.sh}</b><span style="color:var(--text)">${ex.title}</span></div><small style="color:var(--mute);font-size:11px">${esc(ex.ex)}</small></div>`).join('')
+        + CMD_EXAMPLES.map(ex => `<div onclick="cmdFill('${ex.fill}')" style="display:flex;flex-direction:column;gap:2px;padding:8px 12px;background:#07080b;cursor:pointer" onmouseenter="this.style.background='#12141c'" onmouseleave="this.style.background='#07080b'"><div style="display:flex;align-items:baseline;gap:7px;font-size:12px"><b style="color:${ex.col};font-weight:600">${ex.sh}</b><span style="color:var(--text)">${ex.title}</span></div><small style="color:var(--mute);font-size:11px">${esc(ex.ex)}</small></div>`).join('')
         + `<section class="cmd-other-help"><b>Lainnya</b><div>
           <button type="button" onclick="cmdFill('preset ')"><b>preset &lt;nama&gt;</b><small>Pindah ke preset yang sudah ada. Contoh: preset Utama.</small></button>
           <button type="button" onclick="cmdFill('reset')"><b>reset</b><small>Buka dialog simpan sebelum reset match.</small></button>
