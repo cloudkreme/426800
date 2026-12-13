@@ -2459,12 +2459,12 @@ td.tact{height:1px}
 .w .tails.wr.situation-table{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;border-color:var(--line);box-sizing:border-box;container-type:inline-size}
 .w.g .tails.wr.situation-table{border-color:color-mix(in srgb,var(--gc) 50%,var(--line))}
 .w.g .tails.wr + .tails.wr.situation-table{border-color:var(--line)}
-.situation-cell{display:flex;align-items:center;justify-content:space-between;gap:clamp(2px,1.5cqw,5px);min-width:0;min-height:30px;padding:4px clamp(3px,2.8cqw,10px);font-size:var(--fs-xs);white-space:nowrap}
+.situation-cell{display:flex;align-items:center;justify-content:space-between;gap:clamp(2px,1.5cqw,5px);min-width:0;min-height:30px;padding:4px clamp(3px,2.8cqw,10px);font-size:var(--fs-s);white-space:nowrap}
 .situation-cell>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .situation-cell>:nth-child(2){flex:none}
 .situation-cell+.situation-cell{border-left:1px solid}
 .situation-table>.situation-cell{border-left-color:inherit}
-.situation-cell svg{display:block;width:15px;height:auto;margin:0!important}
+.situation-cell svg{display:block;width:17px;height:auto;margin:0!important}
 .situation-solve{color:var(--situation-solve)}
 .situation-hit{color:var(--situation-hit)}
 .situation-counter{color:var(--situation-counter)}
@@ -3851,13 +3851,12 @@ dialog.modal:not([open]){display:none}
 .w .tails.wr.dp .tin{overflow:visible}
 .w .tails.wr.dp .tp.trap-route-pill{--gc:var(--trap-tone)}
 .w .tails.wr.dp .trap-route-pill.depleted{
-  --gc:#fff;border-color:color-mix(in srgb,var(--gc) 84%,var(--line));
+  --gc:#fff;border-color:var(--gc);
   box-shadow:0 2px 10px color-mix(in srgb,var(--gc) 42%,transparent)
 }
-.w .tails.wr.dp .trap-route-pill.adaptive{border-color:color-mix(in srgb,var(--gc) 68%,var(--line))}
+.w .tails.wr.dp .trap-route-pill.adaptive:is(.last-solve,.two-solves){border-color:var(--gc)}
 .w .tails.wr.dp .trap-route-pill.adaptive.last-solve{box-shadow:0 2px 9px color-mix(in srgb,var(--gc) 34%,transparent)}
-.w .tails.wr.dp .trap-route-pill.adaptive.two-solves{box-shadow:0 1px 5px color-mix(in srgb,var(--gc) 18%,transparent)}
-.netcol:has(>.net-candidate-table){display:block;width:100%;max-width:none;min-width:0;box-sizing:border-box}
+.netcol:has(>.net-candidate-table){display:block;width:100%;max-width:none;min-width:0;box-sizing:border-box;padding-top:0}
 .netcol.netsec{padding-inline:0}
 .net-candidate-table,.net-candidate-group,.net-candidate-grid{width:100%;min-width:0;box-sizing:border-box}
 .net-candidate-heading{position:sticky;top:0;z-index:1;padding:8px 12px;background:var(--card);color:var(--mute);font-size:var(--fs-s);border-bottom:1px solid var(--line)}
@@ -4204,13 +4203,13 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 .w .tails.wr.dp>.tin{align-items:center;margin-inline:6px}
 .w .tails.wr.combo-summary{display:grid;grid-template-columns:var(--solve-icon-size) repeat(var(--combo-columns),minmax(0,1fr))}
 .w .combo-summary .dpic{color:var(--ok);font-size:16px}
-.w .combo-cell{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;padding:0 6px;border:0;border-left:1px solid var(--solve-divider,var(--line));border-radius:0;background:transparent;color:var(--text);font-size:var(--fs-xs)}
+.w .combo-cell{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;padding:0 8px;border:0;border-left:1px solid var(--solve-divider,var(--line));border-radius:0;background:transparent;color:var(--text);font-size:var(--fs-s)}
 .w .combo-cell:nth-child(2){border-left:0}
 .w .combo-cell:hover,.w .combo-cell:focus-visible{background:var(--card)}
 .combo-name{display:flex;align-items:center;gap:2px;min-width:0}
 .combo-name b{color:var(--combo-strength);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.combo-adaptive{color:#e879f9;flex:none}
-.combo-cell svg{flex:none;display:block;width:15px;height:auto;margin:0!important;color:var(--combo-strength)}
+.combo-adaptive{color:var(--combo-strength);flex:none}
+.combo-cell svg{flex:none;display:block;width:17px;height:auto;margin:0!important;color:var(--combo-strength)}
 .combo-level-4{--combo-strength:#fff}
 .combo-level-3{--combo-strength:#e879f9}
 .combo-level-2{--combo-strength:#43ed96}

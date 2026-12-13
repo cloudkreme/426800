@@ -2067,19 +2067,27 @@ function dpList(ts) {      // daftar trap defensif Trap Untukku (dipakai dpills 
     const rem = Math.max(solvesLeft(u), 0), tot = startCount(u);
     const dg = trapDanger(u, SM, rem);      // 5 tingkat: Habis (putih, pri 6-7) > Adaptif Sisa 1 (ungu, pri 5) > Kritis 1 solve (merah, pri 4) > lainnya (pri 0-3)
     const p = pMap.get(u) || 0, hi = p >= cut ? 1 : 0;
-    return { u, w, p, hi, bo, m, pri: dg.pri, col: dg.col, lbl: dg.lbl, rem, tot };
+    return { u, w, p, hi, bo, m, adaptive: !!(m && m.gi < 0 && m.gi !== -5), pri: dg.pri, col: dg.col, lbl: dg.lbl, rem, tot };
   }).sort((a, b) => b.p - a.p || b.bo - a.bo || b.pri - a.pri || b.hi - a.hi || a.rem - b.rem || b.w - a.w || b.u.length - a.u.length).filter(x => x.bo || x.p >= minP);
   ts._dp = tr; ts._dpA = CURA;
   return tr;
 }
-const trapPillLevel = (remaining, adaptive) => remaining <= 0 ? ' depleted' :
-  adaptive ? ' adaptive' + (remaining === 1 ? ' last-solve' : remaining === 2 ? ' two-solves' : '') : '';
+function counterPillStyle(remaining, adaptive, chance) {
+  if (remaining <= 0) return { level:' depleted', color:'#fff' };
+  if (adaptive && remaining <= 3) {
+    const level = remaining === 1 ? ' last-solve' : remaining === 2 ? ' two-solves' : '';
+    return { level:' adaptive' + level, color:ADC };
+  }
+  return { level:'', color:chance >= .65 ? '#ff4769' : chance >= .40 ? '#ff9f43' :
+    chance >= .25 ? '#ffcc44' : '#9aa3b8' };
+}
 function dpills(ts) {
   const tr = dpList(ts);
   if (!tr.length) return '';
-  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 12).map(({ u, bo, m, col, lbl, rem, tot, p }) => {
-    const tip = `${lbl} · ${tot === 0 ? '0 di kamus' : (rem === tot ? tot : rem + '/' + tot) + ' solve'} · peluang ${pc(p)}`;
-    const level = trapPillLevel(rem, col === ADC);
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 12).map(({ u, bo, m, adaptive, rem, tot, p }) => {
+    const label = rem <= 0 ? 'Habis' : adaptive ? 'Adaptif' : 'Trap balik';
+    const tip = `${label} · ${tot === 0 ? '0 di kamus' : (rem === tot ? tot : rem + '/' + tot) + ' solve'} · peluang ${pc(p)}`;
+    const {level,color:col} = counterPillStyle(rem,adaptive,p);
     if (bo) return `<i class="tp trap-route-pill${level} bounce" oncontextmenu="return false" style="--trap-tone:${col}" title="Bolak-balik (trap yang sama) · ${tip}"><span class="ms">all_inclusive</span>${u}</i>`;
     return `<i class="tp trap-route-pill${level}" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--trap-tone:${col}" title="${tip}">${u}</i>`;
   }).join('')}${tr.length > 1 ? `<i class="tp more">+${tr.length}</i>` : ''}</div></div>`;      // jumlah pil yang tampil menyesuaikan lebar kotak (fitTails); sisanya jadi +N
@@ -2228,7 +2236,7 @@ function cardInfoPreviewStats() {
     _dpA: CURA,
     _dp: [...counters].filter(([,p]) => p >= .05).map(([u,p]) => {
       const [rem, tot] = traps[u];
-      return { u, p, rem, tot, m: true, ...trapDanger(u, adaptive, rem) };
+      return { u, p, rem, tot, m: true, adaptive:adaptive.has(u), ...trapDanger(u, adaptive, rem) };
     }).sort((a,b) => b.p - a.p),
     combos: [...combos.values()].sort((a,b) => b.chance - a.chance)
   };
@@ -3150,6 +3158,14 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.155",
+      [
+        "Warna Trap Untukku mengikuti peluang, dengan aksen khusus untuk Adaptif dan trap yang habis.",
+        "Sparkle Adaptif mengikuti warna sinyal Jalur Kombo. Teks dan sinyal ringkasan lebih jelas.",
+        "Jarak kosong di atas kelompok Beberapa Sumber dihilangkan."
+      ]
+    ],
     [
       "1.1.154",
       [
