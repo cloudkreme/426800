@@ -1434,9 +1434,9 @@ function markAddedTraps(traps) {
 const validSave = () => { EVV++; recordTrapChanges(); lsSet('wh_valid_v1', [...VALIDM]); };
 const CTC = new Map();
 function autoTraps() {                                  // trap yang dianggap sistem sendiri (aturan sama dengan tailBase), di luar grup dan blacklist
-  const M = MAXLEN[GM], c = CFG[GM], O = effOdds(), SM = getSM(), out = [];
+  const M = MAXLEN[GM], c = CFG[GM], O = effOdds(), SM = getSM(), ban = banSet(), out = [];
   for (const [t, ec] of ENDC) {
-    const L = t.length; if (L < 1 || L > M || BL.has(t) || banSet().has(t) || SM.has(t) || !((+O[L] || 0) > 0)) continue;
+    const L = t.length; if (L < 1 || L > M || BL.has(t) || ban.has(t) || SM.has(t) || !((+O[L] || 0) > 0)) continue;
     if (ec < CFG.minEnd && !trapSeen(t)) continue;
     const tot = startCount(t); if (tot <= 1) continue;
     const rem = solvesLeft(t), e = endCount(t), few = rem <= CFG.maxSolve, ratio = few ? e / Math.max(rem, 0.5) : 0;
@@ -1645,9 +1645,9 @@ function comboTargets() {
   autoTraps().forEach(({t}) => add(t, 'candidate'));
   return out;
 }
-function comboTailChance(w, targetL, O, M, ban, SM) {
-  const n = w.length, mx = Math.min(M, n - 1);
-  let sum = 0, tb = 0, has2 = false;
+function comboTailChances(w, O, M, ban, SM) {
+  const n = w.length, mx = Math.min(M, n - 1), weights = new Float64Array(mx + 1);
+  let sum = 0, has2 = false;
   for (let L = mx; L >= 1; L--) {
     if (L === 1 && has2) continue;
     const b = (+O[L] || 0); if (b <= 0) continue;
@@ -1657,15 +1657,15 @@ function comboTailChance(w, targetL, O, M, ban, SM) {
     if (L === 2) has2 = true;
     const wgt = b * evF(t); if (wgt <= 0) continue;
     sum += wgt;
-    if (L === targetL) tb = wgt;
+    weights[L] = wgt;
   }
-  return sum > 0 ? tb / sum : 0;
+  if (sum) for (let i = 1; i <= mx; i++) weights[i] /= sum;
+  return weights;
 }
 function cachedComboTailChance(w, targetL, O, M, ban, SM) {
-  const k = w + '|' + targetL;
-  let v = TOKC.get(k);
-  if (v === undefined) { v = comboTailChance(w, targetL, O, M, ban, SM); TOKC.set(k, v); }
-  return v;
+  let weights = TOKC.get(w);
+  if (!weights) { weights = comboTailChances(w, O, M, ban, SM); TOKC.set(w, weights); }
+  return weights[targetL] || 0;
 }
 function getKillerMap() {      // peta awalan u -> { [T]: [y1..y8] }, diisi on-demand per awalan u via binary search (0 ms cold start, tanpa pindai 800k kata)
   if (KMC.signature === SIG && KMC.words === WORDS) return KMC.tset.size ? KMC : null;
@@ -1716,10 +1716,10 @@ function killerForU(u, kmObj) {
 }
 function trapComboOf(t) {      // analisis balasan untuk ekor dengan 1–15 solve tersisa
   if (CBC.has(t)) return CBC.get(t);
-  const kmObj = getKillerMap();
-  if (!kmObj) { CBC.set(t, null); return null; }
   const remT = solvesLeft(t);
   if (remT < 1 || remT > 15) { CBC.set(t, null); return null; }
+  const kmObj = getKillerMap();
+  if (!kmObj) { CBC.set(t, null); return null; }
   const lo = bsearchStart(t), xs = [];
   for (let i = lo; i < WORDS.length && WORDS[i].startsWith(t); i++) { const x = WORDS[i]; if (x !== t && !used.has(x)) xs.push(x); }
   if (!xs.length) { CBC.set(t, null); return null; }
@@ -3144,6 +3144,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.146",
+      [
+        "Scan beruntun menampilkan awalan sebelum menilai saran. Saran yang tampil sudah diurutkan, perhitungan kombo dipakai ulang, dan hasil tambahan bisa dimuat bila pencarian besar."
+      ]
+    ],
     [
       "1.1.145",
       [
@@ -9385,7 +9391,7 @@ function searchSuffixWords(suffix) {
   return (suffixSearchIndex.get(suffix.slice(-2)) || []).filter(word =>
     word.length > suffix.length && word.endsWith(suffix) && !used.has(word));
 }
-function search() {
+function search(fromScan = false) {
   if (SRCH_TMR) { clearTimeout(SRCH_TMR); SRCH_TMR = 0; }
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
@@ -9401,7 +9407,7 @@ function search() {
   } else {
     res = searchSuffixWords(b);
   }
-  render(res, wantA ? a : '', wantB ? b : '');
+  render(res, wantA ? a : '', wantB ? b : '', fromScan === true);
 }
 
 // layout adaptif info di samping kata: sejajar di kanan kata kalau muat, kalau tidak turun ke bawah dengan garis pemisah
@@ -9640,7 +9646,7 @@ function blockedRecommendation(word) {
   for (let len = 1; len <= Math.min(MAXLEN[GM], word.length - 1); len++) if (BL.has(word.slice(-len))) return true;
   return false;
 }
-function render(res, a, b) {
+function render(res, a, b, fromScan = false) {
   const out = $('out'); CURA = a; CUR_END = b;
   if (!res.length) { if (!a || !b) { out.className = 'empty'; out.textContent = 'Tidak ada kata cocok di kamus.'; deferCandidateSources(a, b, false); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
 
@@ -9687,7 +9693,8 @@ function render(res, a, b) {
   }
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
-    if (todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
+    if ((fromScan && nDone >= 4 && performance.now() - _p0 > 70) ||
+        (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
     let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
     if (blockedRecommendation(w)) { nr.push({ w, ts, why: 'kata atau akhiran diblacklist' }); continue; }
@@ -10478,7 +10485,11 @@ function onBridgeMsg(m) {
   {
     if (m.type === 'desktop_input_key') { desktopInputKey(m); return; }
     if (m.type === 'scanning') {
-      if (m.what === 'ocr') { pendingSamePrompt = null; cancelCandidateSources(); }
+      if (m.what === 'ocr') {
+        pendingSamePrompt = null;
+        cancelCandidateSources();
+        cancelAnimationFrame(ocrSearchFrame);
+      }
       scanPill(m.what);
       return;
     }
@@ -10567,10 +10578,12 @@ function onBridgeMsg(m) {
       ocrGroupsDirty ||= needGrp;
       cancelAnimationFrame(ocrSearchFrame);
       ocrSearchFrame = requestAnimationFrame(() => {
-        search();
-        requestAnimationFrame(() => {
-          if (ocrGroupsDirty) { ocrGroupsDirty = false; renderGroups(); }
-          if (document.body.classList.contains('v-db')) dbScan((mode === 'end' ? $('b') : $('a')).value);
+        ocrSearchFrame = requestAnimationFrame(() => {
+          search(true);
+          requestAnimationFrame(() => {
+            if (ocrGroupsDirty) { ocrGroupsDirty = false; renderGroups(); }
+            if (document.body.classList.contains('v-db')) dbScan((mode === 'end' ? $('b') : $('a')).value);
+          });
         });
       });
       if (!m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
