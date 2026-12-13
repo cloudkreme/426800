@@ -3138,6 +3138,13 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.142",
+      [
+        "Scan awalan memakai hasil OCR sebelumnya jika piksel crop identik dan hasilnya meyakinkan. Prompt berubah tetap dibaca ulang.",
+        "Tombol Scan langsung mengirim permintaan ke Bridge dan indikator tidak digambar ulang saat Bridge mulai."
+      ]
+    ],
+    [
       "1.1.141",
       [
         "Indikator scan muncul lebih awal. Bridge mengirim hasil pembacaan awal tanpa menunggu pemeriksaan pergantian giliran.",
@@ -10423,7 +10430,9 @@ const BRIDGE_LATEST = 22;
 let SCANP_T = 0, pendingSamePrompt = null;
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang; ikut tumpukan toast supaya tidak saling menimpa
   const h = $('toast'); let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; el.className = 'tst'; h.appendChild(el); }
+  if (what && el.dataset.what === what && el.classList.contains('on')) return;
   clearTimeout(SCANP_T);
+  el.dataset.what = what || '';
   if (!what) { el.classList.remove('on'); toastLayout(); return; }
   el.innerHTML = '<span class="spin"></span>' + (text || (what === 'ban' ? 'Memindai ban…' : 'Memindai awalan…'));
   h.appendChild(el); el.classList.add('on'); toastLayout(); SCANP_T = setTimeout(() => { el.classList.remove('on'); toastLayout(); }, ms || 30000);
@@ -10436,7 +10445,7 @@ function onBridgeMsg(m) {
       scanPill(m.what);
       return;
     }
-    if (m.type === 'ocr_result' || m.type === 'ban_result' || m.type === 'toast' || m.type === 'custom_words' || m.type === 'dict_reload') scanPill(null);
+    if (m.type === 'ban_result' || m.type === 'toast' || m.type === 'custom_words' || m.type === 'dict_reload') scanPill(null);
     if (m.type === 'version') {
       window.BRV = +m.version || 0;
       renderBridgeTooltip();
@@ -10475,6 +10484,7 @@ function onBridgeMsg(m) {
     if (m.type === 'ocr_result') {
       const prevAt = INF.prev, BR = window.BRV || 0, rawFirst = clean(m.prefix || '');
       if (!m.deep && !m.replace && rawFirst) (mode === 'end' ? $('b') : $('a')).value = rawFirst;
+      scanPill(null);
       const seenClear = rawFirst && !BL.has(rawFirst) && ((CONF[rawFirst] || 0) > 0 || VALIDM.has(rawFirst)) && (m.conf || 0) >= 0.75 && (m.min_conf == null || m.min_conf >= 0.75);
       const rawBl = !!rawFirst && BL.has(rawFirst);
       if (!m.deep && !m.replace && BR >= 6 && rawFirst && ((rawBl && !blBypass(m, rawFirst)) || (!rawBl && !ocrOk(rawFirst) && !ocrSure(m, rawFirst) && !seenClear && !(prevAt && linked(prevAt, rawFirst))))) {
@@ -10572,8 +10582,9 @@ function onBridgeMsg(m) {
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); else toast('Bridge belum jalan'); }
 function scan() {
   pendingSamePrompt = null;
-  if (ws?.readyState === 1) scanPill('ocr');
+  if (ws?.readyState !== 1) return toast('Bridge belum jalan');
   send({type:'trigger_ocr'});
+  scanPill('ocr');
 }
 function reselect() { send({ type: 'reselect_region' }); }
 if (DESKTOP_WINDOW) {

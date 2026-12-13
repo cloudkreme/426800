@@ -1,4 +1,4 @@
 [
-  "Indikator scan muncul lebih awal. Bridge mengirim hasil pembacaan awal tanpa menunggu pemeriksaan pergantian giliran.",
-  "Untuk awalan berulang, Bridge memeriksa tulisan di layar selama 2,5 detik sebelum mempertimbangkan eliminasi satu kandidat."
+  "Scan awalan memakai hasil OCR sebelumnya jika piksel crop identik dan hasilnya meyakinkan. Prompt berubah tetap dibaca ulang.",
+  "Tombol Scan langsung mengirim permintaan ke Bridge dan indikator tidak digambar ulang saat Bridge mulai."
 ]

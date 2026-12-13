@@ -1520,7 +1520,7 @@ def _gray_diff(a, b):
     return float(np.abs(a.astype(np.int16) - b.astype(np.int16)).mean())
 
 
-_last_scan = {"text": "", "t": 0.0, "gray": None}
+_last_scan = {"text": "", "gray": None, "reading": None}
 
 
 def _readable_prompt(gray):
@@ -1533,7 +1533,7 @@ def _publish_prompt(scan_id, gray, reading, *, replace=None, repeat_pending=Fals
     if scan_id != _scan_seq or not text:
         return
     _last_gray = gray
-    _last_scan.update(text=text, t=time.time(), gray=gray)
+    _last_scan.update(text=text, gray=gray, reading=reading)
     result = {"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2),
               "min_conf": round(minimum, 2), "agree": round(agreement, 2), "scan_id": scan_id}
     if replace:
@@ -1580,7 +1580,9 @@ def do_scan(from_hotkey=False):
     broadcast({"type": "scanning", "what": "ocr", "scan_id": my_id})
     try:
         with mss.mss() as sct:
-            previous, previous_gray = _last_scan["text"], _last_scan["gray"]
+            previous, previous_gray, previous_reading = (
+                _last_scan["text"], _last_scan["gray"], _last_scan["reading"]
+            )
             gray = find_prompt(sct)
             for _ in range(3):
                 if my_id != _scan_seq or _readable_prompt(gray):
@@ -1592,10 +1594,13 @@ def do_scan(from_hotkey=False):
             if not _readable_prompt(gray):
                 broadcast({"type": "toast", "message": "Kotak awalan game tidak terdeteksi. Periksa area OCR."})
                 return
-            if previous and _gray_diff(gray, previous_gray) < 3.5:
-                broadcast({"type": "ocr_preview", "prefix": previous, "scan_id": my_id})
             _last_gray = gray
-            reading = _ocr_gray(gray)
+            # An identical crop can reuse a confident reading; a changed crop must go through OCR.
+            if (previous_reading and previous_reading[2] >= .85 and
+                    previous_reading[3] >= .75 and np.array_equal(gray, previous_gray)):
+                reading = previous_reading
+            else:
+                reading = _ocr_gray(gray)
             text = reading[0]
             if my_id != _scan_seq:
                 return
