@@ -1523,6 +1523,53 @@ def _gray_diff(a, b):
 _last_scan = {"text": "", "t": 0.0, "gray": None}
 
 
+def _readable_prompt(gray):
+    return not _prompt_ink_at_edge(gray) and (not ONLY_ROBLOX or _is_prompt_box(gray))
+
+
+def _publish_prompt(scan_id, gray, reading, *, replace=None, repeat_pending=False):
+    global _last_gray
+    text, alts, conf, minimum, agreement = reading
+    if scan_id != _scan_seq or not text:
+        return
+    _last_gray = gray
+    _last_scan.update(text=text, t=time.time(), gray=gray)
+    result = {"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2),
+              "min_conf": round(minimum, 2), "agree": round(agreement, 2), "scan_id": scan_id}
+    if replace:
+        result["replace"] = replace
+    if repeat_pending:
+        result["repeat_pending"] = True
+    broadcast(result)
+
+
+def _watch_repeat(sct, scan_id, prefix, anchor):
+    """Look for a different prompt without delaying the initial search result."""
+    deadline = time.monotonic() + 2.5
+    while scan_id == _scan_seq:
+        time.sleep(max(0, min(.12, deadline - time.monotonic())))
+        if scan_id != _scan_seq:
+            return None
+        gray = find_prompt(sct)
+        final = time.monotonic() >= deadline
+        if _readable_prompt(gray) and (final or _gray_diff(gray, anchor) >= 3.5):
+            reading = _ocr_gray(gray)
+            if scan_id != _scan_seq:
+                return None
+            word, _, conf, minimum, _ = reading
+            if word and conf >= .85 and minimum >= .75:
+                if word != prefix:
+                    _publish_prompt(scan_id, gray, reading)
+                    return gray, word
+                anchor = gray
+                if final:
+                    broadcast({"type": "ocr_repeat_verified", "scan_id": scan_id, "prefix": word,
+                               "conf": conf, "min_conf": minimum})
+                    return gray, word
+        if final:
+            return None
+
+
 def do_scan(from_hotkey=False):
     global _scan_seq, _last_gray
     if not _scan_allowed(from_hotkey):
@@ -1530,112 +1577,48 @@ def do_scan(from_hotkey=False):
     with _scan_seq_lock:
         _scan_seq += 1
         my_id = _scan_seq
+    broadcast({"type": "scanning", "what": "ocr", "scan_id": my_id})
     try:
         with mss.mss() as sct:
+            previous, previous_gray = _last_scan["text"], _last_scan["gray"]
             gray = find_prompt(sct)
+            for _ in range(3):
+                if my_id != _scan_seq or _readable_prompt(gray):
+                    break
+                time.sleep(.025)
+                gray = find_prompt(sct)
             if my_id != _scan_seq:
                 return
-            if _prompt_ink_at_edge(gray) or (ONLY_ROBLOX and not _is_prompt_box(gray)):
-                # beri 3 kesempatan singkat (3x40ms) jika hotkey ditekan tepat saat kotak baru muncul/fade-in
-                found = False
-                if from_hotkey:
-                    for _ in range(3):
-                        time.sleep(0.04)
-                        if my_id != _scan_seq:
-                            return
-                        g_try = find_prompt(sct)
-                        if _is_prompt_box(g_try) and not _prompt_ink_at_edge(g_try):
-                            gray = g_try
-                            found = True
-                            break
-                if not found:
-                    log("i", "Abaikan scan: kotak awalan game tidak terdeteksi")
-                    broadcast({"type": "toast", "message": "Kotak awalan game tidak terdeteksi. Periksa area OCR."})
-                    return
-            broadcast({"type": "scanning", "what": "ocr"})
-            now = time.time()
-            dt = now - _last_scan["t"]
-            prev_text = _last_scan["text"]
-            prev_gray = _last_scan["gray"]
-            # 1) Jika layar masih sama dengan scan sebelumnya (termasuk jeda > 4 dtk saat baru ganti giliran),
-            #    tunggu sebentar lewat selisih piksel sampai layar berganti, lalu beri 1 jeda singkat (~40 ms) agar animasi selesai.
-            waited_same = False
-            if prev_text and dt < 30.0 and _gray_diff(gray, prev_gray) < 3.5:
-                broadcast({"type": "ocr_preview", "prefix": prev_text})
-                waited_same = True
-                tries = 14 if dt < 2.0 else 8           # maks ~350 ms untuk scan beruntun, ~200 ms untuk scan biasa
-                for _ in range(tries):
-                    time.sleep(0.025)
-                    if my_id != _scan_seq:
-                        return
-                    g2 = find_prompt(sct)
-                    if _gray_diff(g2, prev_gray) >= 3.5:
-                        time.sleep(0.03)                # beri waktu untuk animasi giliran
-                        if my_id != _scan_seq:
-                            return
-                        g_new = find_prompt(sct)
-                        if not _prompt_ink_at_edge(g_new) and (not ONLY_ROBLOX or _is_prompt_box(g_new)):
-                            gray = g_new
-                            waited_same = False
-                            break
+            if not _readable_prompt(gray):
+                broadcast({"type": "toast", "message": "Kotak awalan game tidak terdeteksi. Periksa area OCR."})
+                return
+            if previous and _gray_diff(gray, previous_gray) < 3.5:
+                broadcast({"type": "ocr_preview", "prefix": previous, "scan_id": my_id})
             _last_gray = gray
-            text, alts, conf, min_c, agree = _ocr_gray(gray)
+            reading = _ocr_gray(gray)
+            text = reading[0]
             if my_id != _scan_seq:
                 return
-            # 2) Jika piksel berubah tipis (mis. fade/timer) tapi OCR masih membaca awalan sebelumnya,
-            #    tunggu sebentar lalu baca ulang bila layar benar-benar berganti (tidak ditumpuk bila tahap 1 sudah memastikan layar tetap sama).
-            if not waited_same and text and prev_text and text == prev_text and dt < 30.0:
-                broadcast({"type": "ocr_preview", "prefix": text})
-                tries2 = 10 if dt < 2.0 else 6          # maks ~250 ms / ~150 ms
-                for _ in range(tries2):
-                    time.sleep(0.025)
-                    if my_id != _scan_seq:
-                        return
-                    g2 = find_prompt(sct)
-                    if _gray_diff(g2, gray) >= 3.5:
-                        time.sleep(0.04)
-                        if my_id != _scan_seq:
-                            return
-                        g3 = find_prompt(sct)
-                        if _prompt_ink_at_edge(g3) or (ONLY_ROBLOX and not _is_prompt_box(g3)):
-                            continue
-                        t2, a2, c2, mc2, ag2 = _ocr_gray(g3)
-                        if my_id != _scan_seq:
-                            return
-                        if t2:
-                            gray, text, alts, conf, min_c, agree = g3, t2, a2, c2, mc2, ag2
-                            _last_gray = gray
-                            if t2 != prev_text:
-                                log("ok", f"Layar baru berganti: {prev_text} -> {t2}")
-                                break
-            _last_scan["text"] = text or ""
-            _last_scan["t"] = time.time()
-            _last_scan["gray"] = gray
-            log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
-            if text:
-                broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2), "repeat_elapsed": dt if text == prev_text else None})
-            else:
+            if not text:
                 broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
-            # 3) Pengaman terakhir: bila animasi layar baru selesai ~0,14 dtk sesudah scan,
-            #    kirim sebagai koreksi ("replace") supaya tidak dihitung double scan atau menghapus kata.
-            #    Lewati jika tahap 1 sudah menunggu penuh dan layar memang tetap sama (mis. ensis -> ensisensis -> ensis).
-            if text and text != prev_text and not waited_same:
-                time.sleep(0.14)
+                return
+            repeated = text == previous
+            _publish_prompt(my_id, gray, reading, repeat_pending=repeated)
+            log("ok", f"OCR: {text}")
+            if repeated:
+                change = _watch_repeat(sct, my_id, text, gray)
+                if change:
+                    gray, text = change
+            else:
+                time.sleep(.14)
                 if my_id != _scan_seq:
                     return
-                g2 = find_prompt(sct)
-                if _is_prompt_box(g2) and not _prompt_ink_at_edge(g2) and _gray_diff(g2, gray) >= 4.0 and my_id == _scan_seq:
-                    t2, a2, c2, mc2, ag2 = _ocr_gray(g2)
-                    if my_id == _scan_seq and t2 and t2 != text:
-                        _last_gray = g2
-                        _last_scan["text"] = t2
-                        _last_scan["t"] = time.time()
-                        _last_scan["gray"] = g2
-                        log("ok", f"Layar selesai berganti (koreksi): {text} -> {t2}")
-                        previous = text
-                        gray, text = g2, t2
-                        broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2), "min_conf": round(mc2, 2), "agree": round(ag2, 2), "replace": previous})
-            # Publish the result and any handoff correction before writing diagnostics.
+                fresh = find_prompt(sct)
+                if _readable_prompt(fresh) and _gray_diff(fresh, gray) >= 4.0:
+                    correction = _ocr_gray(fresh)
+                    if correction[0] and correction[0] != text and my_id == _scan_seq:
+                        _publish_prompt(my_id, fresh, correction, replace=text)
+                        gray, text = fresh, correction[0]
             if my_id == _scan_seq:
                 save_scan_preview("scan", sct, region)
                 if my_id == _scan_seq:
@@ -1643,9 +1626,8 @@ def do_scan(from_hotkey=False):
                     if image:
                         threading.Thread(target=_save_log_async, args=(image, text), daemon=True).start()
     except Exception as e:  # noqa: BLE001
-        broadcast({"type": "toast", "message": f"OCR error: {e}"})
-        return
-
+        if my_id == _scan_seq:
+            broadcast({"type": "toast", "message": f"OCR error: {e}"})
 
 
 def _focus_hwnd(hwnd: int):

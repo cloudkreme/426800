@@ -3138,6 +3138,13 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.141",
+      [
+        "Indikator scan muncul lebih awal. Bridge mengirim hasil pembacaan awal tanpa menunggu pemeriksaan pergantian giliran.",
+        "Untuk awalan berulang, Bridge memeriksa tulisan di layar selama 2,5 detik sebelum mempertimbangkan eliminasi satu kandidat."
+      ]
+    ],
+    [
       "1.1.140",
       [
         "Bacaan awal OCR langsung mengisi kolom pencarian sementara Bridge memeriksa pergantian awalan.",
@@ -10163,7 +10170,7 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasi
 // Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
 function samePromptCandidate(prefix, reading) {
   if (AD.inf === false || INF.prev !== prefix || AD_LAST.v !== prefix || reading.deep || reading.replace ||
-      !(reading.repeat_elapsed >= 1.5 && reading.repeat_elapsed < 30) ||
+      reading.type !== 'ocr_repeat_verified' ||
       (reading.conf ?? 0) < .85 || (reading.min_conf ?? reading.conf ?? 0) < .75) return '';
   let candidate = '';
   for (let i = bsearchStart(prefix); i < WORDS.length && WORDS[i].startsWith(prefix); i++) {
@@ -10188,7 +10195,7 @@ function infScan(v, samePromptWord = '') {
   INF.pending.set(entry, setTimeout(() => {
     INF.pending.delete(entry);
     infRun(prev, v, entry, pick, samePromptWord);
-  }, 300));
+  }, samePromptWord ? 0 : 300));
 }
 let INF_ONL = 0;
 async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tidak ada kandidat kamus
@@ -10413,7 +10420,7 @@ function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang a
   return first;
 }
 const BRIDGE_LATEST = 22;
-let SCANP_T = 0;
+let SCANP_T = 0, pendingSamePrompt = null;
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang; ikut tumpukan toast supaya tidak saling menimpa
   const h = $('toast'); let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; el.className = 'tst'; h.appendChild(el); }
   clearTimeout(SCANP_T);
@@ -10424,7 +10431,11 @@ function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridg
 function onBridgeMsg(m) {
   {
     if (m.type === 'desktop_input_key') { desktopInputKey(m); return; }
-    if (m.type === 'scanning') { scanPill(m.what); return; }
+    if (m.type === 'scanning') {
+      if (m.what === 'ocr') pendingSamePrompt = null;
+      scanPill(m.what);
+      return;
+    }
     if (m.type === 'ocr_result' || m.type === 'ban_result' || m.type === 'toast' || m.type === 'custom_words' || m.type === 'dict_reload') scanPill(null);
     if (m.type === 'version') {
       window.BRV = +m.version || 0;
@@ -10443,6 +10454,17 @@ function onBridgeMsg(m) {
           }).catch(e => why((e && e.message) || 'gagal mengunduh update.json'));
         }; tryUpd();
       }
+      return;
+    }
+    if (m.type === 'ocr_repeat_verified') {
+      const pending = pendingSamePrompt;
+      if (!pending || pending.id !== m.scan_id) return;
+      pendingSamePrompt = null;
+      const v = clean(m.prefix || '');
+      if (mode === 'end' || pending.entry !== AD.log.at(-1) || $('a').value !== v || pending.prefix !== v) return;
+      const word = samePromptCandidate(v,m);
+      if (!word) return;
+      blHitSeen(v); confSeen(v); adSeen(v,word); rndTick(v); infScan(v,word);
       return;
     }
     if (m.type === 'ocr_preview') {
@@ -10480,9 +10502,11 @@ function onBridgeMsg(m) {
       else {
         $('a').value = v;
         const pickedLoop = adSelfLoop(v);
-        const samePromptWord = pickedLoop || v !== rawFirst ? '' : samePromptCandidate(v,m);
-        if (v !== prevAt || pickedLoop || samePromptWord) {
-          blHitSeen(v); confSeen(v); adSeen(v,samePromptWord); rndTick(v); infScan(v,samePromptWord); needGrp = true;
+        if (!m.deep) pendingSamePrompt = null;
+        if (v !== prevAt || pickedLoop) {
+          blHitSeen(v); confSeen(v); adSeen(v); rndTick(v); infScan(v); needGrp = true;
+        } else if (m.repeat_pending && v === rawFirst) {
+          pendingSamePrompt = {id:m.scan_id,prefix:v,entry:AD.log.at(-1)};
         }
       }
       if (document.body.classList.contains('v-db')) dbScan(v);
@@ -10546,7 +10570,11 @@ function onBridgeMsg(m) {
   }
 }
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); else toast('Bridge belum jalan'); }
-function scan() { send({ type: 'trigger_ocr' }); }
+function scan() {
+  pendingSamePrompt = null;
+  if (ws?.readyState === 1) scanPill('ocr');
+  send({type:'trigger_ocr'});
+}
 function reselect() { send({ type: 'reselect_region' }); }
 if (DESKTOP_WINDOW) {
   fetch('/api/app-release', { cache: 'no-store' })

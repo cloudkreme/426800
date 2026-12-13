@@ -1,5 +1,4 @@
 [
-  "Bacaan awal OCR langsung mengisi kolom pencarian sementara Bridge memeriksa pergantian awalan.",
-  "Awalan sama dapat menandai satu kandidat terpakai jika jeda scan dan keyakinan OCR memenuhi syarat.",
-  "Kata Baru pada tinjauan match memakai kolom Aksi yang selaras dengan tabel Inbox lainnya."
+  "Indikator scan muncul lebih awal. Bridge mengirim hasil pembacaan awal tanpa menunggu pemeriksaan pergantian giliran.",
+  "Untuk awalan berulang, Bridge memeriksa tulisan di layar selama 2,5 detik sebelum mempertimbangkan eliminasi satu kandidat."
 ]
