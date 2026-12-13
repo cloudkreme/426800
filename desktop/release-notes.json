@@ -1,6 +1,5 @@
 [
-  "Normal dan Brutal punya pilihan Meja 2, 4, 8, dan Tim. Ranked tetap berdua.",
-  "Filter Trap kini tersedia di Eksplor Trap → Trapku. Status kelengkapan solve tersedia di Eksplor Trap, Validitas Trap, dan Inbox Trap.",
-  "Trap bisa ditambahkan ke Inbox Solve satu per satu atau sekaligus dari tabel dan tinjauan match.",
-  "Pengurutan Solve dan Trigger bisa memakai data Kamus atau Bot. Konektor juga bisa mengubah posisi trap di dalam grup."
+  "Ukuran heading Aksi diseragamkan di seluruh tabel.",
+  "Heading Trapku tetap berada di atas baris hasil. Tombol salin di footer tampil dengan ikon dan angka halaman.",
+  "Tiga kategori kelengkapan Solve di Trapku kini menampilkan jumlah trap."
 ]

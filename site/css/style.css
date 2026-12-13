@@ -4065,14 +4065,15 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 #disc .dtable td.rn .trap-count{white-space:nowrap}
 #discBulk>.inbox-solve-add{flex:0 0 var(--disc-action-size);padding-inline:4px}
 #discMine{display:flex;flex-direction:column;min-width:0}
-#discMine .ctable{max-height:none}
+#discMine .ctable{max-height:none;overflow:clip}
 #discMine #clnList{overflow:visible}
 #discMine .chead{position:sticky;top:var(--sh,80px);z-index:2}
 #discMine .cfoot{position:sticky;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);grid-template-columns:auto 38px minmax(0,1fr) repeat(3,38px)}
 #discMine .cfoot>button{width:38px;min-width:0;height:40px;padding:0;border-radius:0}
 #discMine #clnCopy{display:flex;min-width:0}
 #discMine #clnCopy:not(:empty){border-right:1px solid var(--line)}
-#discMine #clnCopy>button{min-width:40px;padding-inline:8px}
+#discMine #clnCopy>button{min-width:40px;padding-inline:8px;white-space:nowrap;gap:4px;font-variant-numeric:tabular-nums}
+#discMine #clnCopy>button>.ms{margin:0}
 #discMine .cfoot label{min-width:0;padding:0;border:0}
 #discMine .cfoot label>select{height:100%;border:0;border-radius:0}
 #discMine :is(.chead,.crow){
@@ -4111,3 +4112,6 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
   #discMine :is(.chead,.crow){grid-template-columns:30px minmax(40px,1fr) 34px minmax(88px,1fr) minmax(64px,.7fr) 32px;column-gap:4px;padding-left:0}
   #discMine .trap-count{font-size:12px}
 }
+
+/* Action headers use the same compact type as adjacent column labels. */
+.table-action-heading{font-size:11px!important;font-weight:500!important;line-height:1.25}

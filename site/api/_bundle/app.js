@@ -834,7 +834,7 @@ function msdRender() {
     else main = `${t ? gb : '<span class="msp wd none">—</span>'}${cand.length ? `<span class="mspd" data-tip="Lihat tebakan kata" onclick="msdPred(event,${r.i})">…</span>` : `<span class="mspd off" data-tip="Belum ada tebakan. Klik untuk cari online" onclick="msdOnline(event,${r.i})">…</span>`}`;
     return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}"><span class="msmain">${main}</span>${sol}</div>`;
   };
-  const head = sides ? '<th class="g" scope="col">Urut</th><th class="n">#</th><th>Aku</th><th class="r">Lawan</th><th class="x msd-actions-heading" colspan="2" scope="colgroup">Aksi</th>' : '<th class="g" scope="col">Urut</th><th class="n">#</th><th>Scan</th><th class="x msd-actions-heading" colspan="2" scope="colgroup">Aksi</th>';
+  const head = sides ? '<th class="g" scope="col">Urut</th><th class="n">#</th><th>Aku</th><th class="r">Lawan</th><th class="table-action-heading x msd-actions-heading" colspan="2" scope="colgroup">Aksi</th>' : '<th class="g" scope="col">Urut</th><th class="n">#</th><th>Scan</th><th class="table-action-heading x msd-actions-heading" colspan="2" scope="colgroup">Aksi</th>';
   const NC = sides ? 6 : 5;
   const isU = r => !r.a.w && r.e.t, unfilled = rows.filter(isU).length, ctxI = new Set();
   if (MSDF) rows.forEach(r => { if (isU(r) && r.i + 1 < rows.length) ctxI.add(r.i + 1); });      // baris SESUDAH yang belum terisi ikut tampil sebagai konteks
@@ -1201,7 +1201,7 @@ function adLogValid(i) {      // awalan yang dianggap tidak valid ditandai valid
 }
 function adDismiss(t) { AD.manual = AD.manual.filter(prefix => prefix !== t); ADS.add(t); adSave(); renderGroups(); search(); }
 function msInboxRender(host = $('adBody')) {
-  host.innerHTML = MATCH_INBOX.length ? `<table class="inbox-table"><thead><tr><th>Match</th><th class="inbox-actions-heading">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap · ${item.research?.length ?? 0} solve</small></td><td class="inbox-cell-action"><button type="button" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}">Tinjau</button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
+  host.innerHTML = MATCH_INBOX.length ? `<table class="inbox-table"><thead><tr><th>Match</th><th class="table-action-heading inbox-actions-heading">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap · ${item.research?.length ?? 0} solve</small></td><td class="inbox-cell-action"><button type="button" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}">Tinjau</button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
 }
 function msReviewInbox(id) {
   const item = MATCH_INBOX.find(x => x.id === id);
@@ -3131,6 +3131,14 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.132",
+      [
+        "Ukuran heading Aksi diseragamkan di seluruh tabel.",
+        "Heading Trapku tetap berada di atas baris hasil. Tombol salin di footer tampil dengan ikon dan angka halaman.",
+        "Tiga kategori kelengkapan Solve di Trapku kini menampilkan jumlah trap."
+      ]
+    ],
+    [
       "1.1.131",
       [
         "Normal dan Brutal punya pilihan Meja 2, 4, 8, dan Tim. Ranked tetap berdua.",
@@ -4272,7 +4280,7 @@ function trapClipboardState(scope, list) {
 function trapClipboardButton(scope, list) {
   const { index } = trapClipboardState(scope, list);
   const count = kbCopyPageLabel(index, Math.ceil(list.length / 5));
-  return `<button type="button" onclick="copySelectedTraps('${scope}')" aria-label="Salin ke Bot (${count})">${botCopyContent(count)}</button>`;
+  return `<button type="button" onclick="copySelectedTraps('${scope}')" aria-label="Salin ke Bot (${count})" title="Salin ke Bot (${count})">${scope === 'mine' ? `<span class="ms" aria-hidden="true">content_copy</span><span>${count}</span>` : botCopyContent(count)}</button>`;
 }
 async function copySelectedTraps(scope) {
   const list = scope === 'validity' ? blPicked() : scope === 'mine' ? cleanPicked() : [...DISC.sel];
@@ -4459,7 +4467,7 @@ function renderBl() {
   const signalMetric = BLF.sort.startsWith('solve') ? 'solve' : BLF.sort.startsWith('trigger') ? 'trigger' : 'ratio';
   if (BLT === 'bl') {
     BL_VIS = a.slice();
-    $('blList').innerHTML = a.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear')}${blth('r','Kekuatan','n bl-metric','Rasio trigger terhadap sisa solve')}<th scope="col" class="tact">Aksi</th></tr></thead><tbody>${a.map(t => {
+    $('blList').innerHTML = a.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear')}${blth('r','Kekuatan','n bl-metric','Rasio trigger terhadap sisa solve')}<th scope="col" class="table-action-heading tact">Aksi</th></tr></thead><tbody>${a.map(t => {
       const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = CONF[t] || 0;
       return `<tr class="blr${BLOPEN === t ? ' open' : ''}" onclick="blTog('${t}')">${blSelTd(t)}<td class="tn">${t}${trapDateCell(t, 'blacklist')}</td><td class="n">${trapCountLabel(t,'sol','Sisa solve: ' + rem + '/' + tot)}</td><td class="n bl-trigger">${trapCountLabel(t,'trig')}</td><td class="n bl-appear" title="Berapa kali muncul di scan">${n ? n + '×' : '—'}</td><td class="n rsg bl-metric" title="${esc(stTip(endCount(t), rem, tot))}"><span class="bl-stat-value">${fmtR(blVal(t,'r'))}${strength(endCount(t), rem, tot)}</span></td><td class="tact" onclick="event.stopPropagation()"><div class="tacts">${blAct(t, 'new')}${blAct(t, 'seen')}${inboxSolveButton(`queueInboxSolve(['${t}'])`)}</div></td></tr>${BLOPEN === t ? blDetail(t, 7) : ''}`;
     }).join('')}</tbody></table>` : `<div class="status">${q ? 'Tidak ada yang cocok.' : 'Belum ada trap di blacklist.'}</div>`;
@@ -4468,7 +4476,7 @@ function renderBl() {
     const showN = BLT === 'seen', rows = list.slice(0, CAPN);
     const baseline = showN ? null : sortBaseline || blPredictionBaseline(rows);
     BL_VIS = rows.map(x => x.t);
-    $('blList').innerHTML = list.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n bl-metric', showN ? 'Kata berakhiran dibagi sisa solve' : 'Peluang muncul per kata pemicu')}<th scope="col" class="tact">Aksi</th></tr></thead><tbody>${rows.map(x =>
+    $('blList').innerHTML = list.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n bl-metric', showN ? 'Kata berakhiran dibagi sisa solve' : 'Peluang muncul per kata pemicu')}<th scope="col" class="table-action-heading tact">Aksi</th></tr></thead><tbody>${rows.map(x =>
       `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}"` : ''}>${x.t}${showN ? trapDateCell(x.t, 'valid') : ''}</td><td class="n">${trapCountLabel(x.t,'sol','Sisa solve: ' + x.rem + '/' + x.tot)}</td><td class="n bl-trigger">${trapCountLabel(x.t,'trig')}</td><td class="n bl-appear" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg bl-metric" title="${esc(stTip(x.e, x.rem, x.tot))}"><span class="bl-stat-value">${fmtR(x.r)}${strength(x.e, x.rem, x.tot)}</span></td>` : blPredictionCell(x.t, baseline)}<td class="tact" onclick="event.stopPropagation()"><div class="tacts">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}${inboxSolveButton(`queueInboxSolve(['${x.t}'])`)}</div></td></tr>${BLOPEN === x.t ? blDetail(x.t, 7) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi — klik untuk tampilkan.</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
@@ -5101,13 +5109,19 @@ function cleanPreset(p) {
   CLN.off = new Set(); cleanFiltUi(); cleanRender();
 }
 function cleanFiltUi() {
-  const rows = cleanRows(), cnt = [0, 0, 0, 0]; rows.forEach(r => cnt[r.cat]++);
+  const cnt = [0, 0, 0, 0], statusCounts = {incomplete:0, complete:0, unchecked:0};
+  for (const row of cleanRows()) {
+    cnt[row.cat]++;
+    statusCounts[trapSolveStatus(row.s)]++;
+  }
+  const statusOptions = Object.entries(SOLVE_STATUS_LABELS).map(([key,label]) =>
+    [key, `${label} (${statusCounts[key].toLocaleString('id-ID')})`]);
   const sel = (t, k, opts, cur) => `<label>${t}<select class="num${opts.some(o => o[2]) ? ' gcol' : ''}" onchange="cleanSet('${k}',this.value)">${opts.map(([v, n, c]) => `<option value="${v}"${c ? ` data-c="${c}"` : ''}${String(cur) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
   const inp = (t, k, ph) => `<label>${t}<input class="num" type="number" step="any" placeholder="${ph}" value="${esc(String(CLN[k]))}" oninput="cleanSet('${k}',this.value)"></label>`;
   const rg1 = (lab, k, ph) => `<span class="rf"><b>${lab}</b><input type="number" step="any" placeholder="${ph}" value="${esc(String(CLN[k]))}" oninput="cleanSet('${k}',this.value)"></span>`;
   const rg = (t, k1, p1, k2, p2) => `<label class="lr">${t}<span class="rng">${rg1('Min', k1, p1)}<i></i>${rg1('Maks', k2, p2)}</span></label>`;
   const lens = [[0, 'Semua']]; for (let L = 2; L <= MAXABS[GM]; L++) lens.push([L, L + ' huruf', TRC[L]]);
-  const fbody = `<div class="frow">${sel('Kategori', 'cat', [[-1, 'Semua'], [0, `0 solve (${cnt[0]})`], [1, `1 solve (${cnt[1]})`], [2, `Valid (${cnt[2]})`], [3, `Terlalu banyak (${cnt[3]})`], ...Object.entries(SOLVE_STATUS_LABELS)], CLN.cat)}${sel('Grup', 'grp', [[-1, 'Semua'], ...GROUPS.map((g, k) => [k, `#${k + 1}${g.name ? ' ' + esc(g.name) : ''}`, gcolor(k)])], CLN.grp)}${sel('Panjang', 'len', lens, CLN.len)}${sel('Urutkan','lsort',[['','Sesuai kolom'],['short','Terpendek dulu'],['long','Terpanjang dulu'],['derived','Turunan dulu']],CLN.lsort)}</div>
+  const fbody = `<div class="frow">${sel('Kategori', 'cat', [[-1, 'Semua'], [0, `0 solve (${cnt[0]})`], [1, `1 solve (${cnt[1]})`], [2, `Valid (${cnt[2]})`], [3, `Terlalu banyak (${cnt[3]})`], ...statusOptions], CLN.cat)}${sel('Grup', 'grp', [[-1, 'Semua'], ...GROUPS.map((g, k) => [k, `#${k + 1}${g.name ? ' ' + esc(g.name) : ''}`, gcolor(k)])], CLN.grp)}${sel('Panjang', 'len', lens, CLN.len)}${sel('Urutkan','lsort',[['','Sesuai kolom'],['short','Terpendek dulu'],['long','Terpanjang dulu'],['derived','Turunan dulu']],CLN.lsort)}</div>
     <div class="frow">${sel('Solve 1','one',[[true,'Tampilkan'],[false,'Sembunyikan']],CLN.one)}
     ${sel('Belum Terverifikasi','hideUnv',[[false,'Perlihatkan'],[true,'Sembunyikan']],CLN.hideUnv)}
     ${sel('Asal','derived',[[false,'Semua'],[true,'Turunan trapku']],CLN.derived)}</div>
@@ -5124,7 +5138,7 @@ function cleanRender(vis = cleanVis()) {
   $('clnWhere').textContent = '';
   { const th = $('clnTrapTh'); if (th) { th.classList.toggle('on', CLN.sk === 'w'); th.innerHTML = 'Trap' + (CLN.sk === 'w' ? `<span class="ms">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''); } }
   $('clnCols').innerHTML = [['g', 'Grup'], ['e', 'Trigger'], ['s', 'Solve'], ['r', 'Rasio']].map(([k, t]) => k === 'e' || k === 's' ?
-    trapMetricHead(t,{key:CLN.sk,dir:CLN.sd},'cleanSort','cth cr cln-col-' + k) : `<button class="cth cr cln-col-${k}${CLN.sk === k ? ' on' : ''}" onclick="cleanSort('${k}')">${CLN.sk === k ? `<span class="ms" aria-hidden="true">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}<span class="sort-label">${t}</span></button>`).join('') + '<span class="clean-action-head">Aksi</span>';
+    trapMetricHead(t,{key:CLN.sk,dir:CLN.sd},'cleanSort','cth cr cln-col-' + k) : `<button class="cth cr cln-col-${k}${CLN.sk === k ? ' on' : ''}" onclick="cleanSort('${k}')">${CLN.sk === k ? `<span class="ms" aria-hidden="true">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}<span class="sort-label">${t}</span></button>`).join('') + '<span class="clean-action-head table-action-heading">Aksi</span>';
   $('clnStats').textContent = `${vis.length.toLocaleString('id-ID')} trap cocok · ${sel.length.toLocaleString('id-ID')} dipilih`;
   $('clnList').innerHTML = vis.length ? vis.map(r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
       <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}<span class="clean-group-name">${GROUPS[r.gi]?.name ? ' ' + esc(GROUPS[r.gi].name) : ''}</span></span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" aria-label="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${trapCountLabel(r.s,'trig')}</span><span class="bd cr" style="color:${tone[r.cat]}">${trapCountLabel(r.s,'sol','Sisa solve: ' + r.rem + '/' + r.tot)}</span><span class="rcw cln-col-r"><span class="rv">${fmtR(r.r)}</span><span class="rbar">${discSignal(r.r, mlog)}</span></span>${inboxSolveButton(`queueInboxSolve(['${r.s}'])`,'','trap-row-square')}</div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
@@ -5499,7 +5513,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
           <div class="seg">${tabBtn('mine', 'Trapku', cleanMatch)}${tabBtn('cand', 'Kandidat', matchCand)}${tabBtn('all', 'Semua', matchMine.concat(matchCand))}</div>
         </div>${mineTab ? '' : filtersBlock}</div>
         ${mineTab ? '' : `<div class="dscroll"><table class="dtable">
-          <thead><tr><th class="sel"><input type="checkbox" onclick="discSelAll(this.checked)" aria-label="Pilih semua"${shown.length && shown.every(d => DISC.sel.has(d.s)) ? ' checked' : ''}></th>${th('w', 'Potongan')}${th('e', 'Trigger', 'rn')}${th('s', 'Solve', 'rn disc-solve')}${th('r', 'Rasio', 'rn disc-ratio')}${th('g', 'Grup', 'disc-group')}<th scope="col" class="trap-inbox-cell">Aksi</th></tr></thead>
+          <thead><tr><th class="sel"><input type="checkbox" onclick="discSelAll(this.checked)" aria-label="Pilih semua"${shown.length && shown.every(d => DISC.sel.has(d.s)) ? ' checked' : ''}></th>${th('w', 'Potongan')}${th('e', 'Trigger', 'rn')}${th('s', 'Solve', 'rn disc-solve')}${th('r', 'Rasio', 'rn disc-ratio')}${th('g', 'Grup', 'disc-group')}<th scope="col" class="table-action-heading trap-inbox-cell">Aksi</th></tr></thead>
           <tbody>${shown.map(d => {
             const g = d.gi >= 0 ? GROUPS[d.gi] : null;
             return `<tr data-s="${d.s}" class="${g && g.off ? 'dim ' : ''}drt${DISC.open === d.s ? ' open' : ''}" onclick="discToggle('${d.s}')"><td class="sel" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Pilih ${d.s}"${DISC.sel.has(d.s) ? ' checked' : ''} onchange="discSelTog('${d.s}',this.checked)"></td><td class="pw"><i>…</i>${d.s}${CONF[d.s] > 0 ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[d.s]}×)">check_circle</span>` : ''}${discFrom(d) ? `<small class="from">↑ ${discFrom(d)}</small>` : ''}</td>
@@ -6464,7 +6478,7 @@ function solveTableContent(rows, review = false) {
   const selected = review ? OOD_UI.researchSelected : SOLVE_INBOX_UI.selected;
   const header = (label,key,cls) => sortableInboxHead(label,key,sort,review ? 'oodResearchSort' : 'researchSort',cls);
   const selectAll = review ? '<input type="checkbox" id="oodResearchAll" onchange="oodResearchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat">' : '<input type="checkbox" id="researchAll" onchange="researchToggleAll(this.checked)" aria-label="Pilih semua awalan yang terlihat">';
-  const head = `<thead><tr><th class="sel">${selectAll}</th>${header('Awalan','t')}${header('Solve','local','inbox-solve-count')}${header('Trigger','trigger','ood-trap-trigger')}${header('Rasio','ratio','ood-trap-ratio')}${header('Grup','group','inbox-group-col')}<th class="inbox-row-action">Aksi</th></tr></thead>`;
+  const head = `<thead><tr><th class="sel">${selectAll}</th>${header('Awalan','t')}${header('Solve','local','inbox-solve-count')}${header('Trigger','trigger','ood-trap-trigger')}${header('Rasio','ratio','ood-trap-ratio')}${header('Grup','group','inbox-group-col')}<th class="table-action-heading inbox-row-action">Aksi</th></tr></thead>`;
   const body = rows.map(({t,initial,ratioTrigger,ratioSolve,group}) => `<tr>
     <td class="sel"><input type="checkbox" aria-label="Pilih ${t}" ${selected.has(t) ? 'checked' : ''} onchange="${review ? 'oodResearchToggle' : 'researchToggle'}('${t}',this.checked)"></td>
     <td><button type="button" class="oodtn" onclick="researchFind('${t}')" aria-label="Eksplor kata berawalan ${t}">${t}</button></td>
@@ -6768,7 +6782,7 @@ function discordRenderRows(kind) {
   const scroll = list.scrollTop;
   list.innerHTML = !rows.length ? '<div class="inbox-empty status">Tidak ada hasil yang cocok.</div>' :
     `<table class="bltab inbox-table${word ? '' : ' discord-trap-table'}"><thead><tr><th class="sel"><input type="checkbox" aria-label="Pilih semua hasil yang cocok" onchange="discordSelectAll('${kind}',this.checked)"></th>
-    ${sortableInboxHead(word ? 'Kata' : 'Trap', 't', view.sort, handler)}${(word ? [['Status','status','discord-result-status']] : discordTrapHead).map(([label,key,cls])=>sortableInboxHead(label,key,view.sort,handler,cls)).join('')}${word ? '' : '<th class="bot-row-action">Aksi</th>'}</tr></thead><tbody>` +
+    ${sortableInboxHead(word ? 'Kata' : 'Trap', 't', view.sort, handler)}${(word ? [['Status','status','discord-result-status']] : discordTrapHead).map(([label,key,cls])=>sortableInboxHead(label,key,view.sort,handler,cls)).join('')}${word ? '' : '<th class="table-action-heading bot-row-action">Aksi</th>'}</tr></thead><tbody>` +
     rows.map(({ key, row, type }) => `<tr class="${type}"><td class="sel"><input type="checkbox" aria-label="Pilih ${key}" ${row.selected ? 'checked' : ''} onchange="discordSelect('${kind}','${key}',this.checked)"></td>
       <td>${word ? `<button type="button" class="discord-word-link" aria-expanded="${discordOpenWord === key}" onclick="discordToggleWord('${key}')"><strong>${key}</strong></button>` : `<button type="button" class="discord-word-link" aria-expanded="${discordExpandedTrap === key}" onclick="discordToggleTrap('${key}')"><strong>${key}</strong></button>`}</td>${word ? '' : discordTrapCells(key,row)}
       ${word ? `<td class="discord-result-status ${type}">${discordResultLabels[type]}</td>` : `<td class="bot-row-action">${botRowActions(true,{t:key,dictionary:discordTrapInfo(key,row).dictionary},'discordApplyTraps')}</td>`}</tr>` + (word && discordOpenWord === key ? `<tr class="discord-word-detail"><td colspan="3">${dbDetailHtml(key, { review:true })}</td></tr>` : !word && discordExpandedTrap === key ? blDetail(key,9) : '')).join('') + '</tbody></table>';
@@ -6991,7 +7005,7 @@ function inboxOpen(tab = 'words') {
   }
   if (tab === 'words') {
     const words = Object.entries(queue.words).filter(([w]) => /^[a-z]{2,}$/.test(w)).sort((a, b) => b[1].ts - a[1].ts || a[0].localeCompare(b[0]));
-    body.innerHTML = words.length ? `<table class="inbox-table"><thead><tr><th>Kata</th><th>Status</th><th colspan="2" class="inbox-actions-heading">Aksi</th></tr></thead><tbody>${words.map(([w, item]) => `<tr>
+    body.innerHTML = words.length ? `<table class="inbox-table"><thead><tr><th>Kata</th><th>Status</th><th colspan="2" class="table-action-heading inbox-actions-heading">Aksi</th></tr></thead><tbody>${words.map(([w, item]) => `<tr>
       <td><strong>${esc(w)}</strong><small>${msDate(item.ts)}</small></td><td class="${item.ok === false ? 'invalid' : item.ok === true ? 'valid' : 'muted'}">${item.ok === false ? 'Tidak Valid' : item.ok === true ? 'Valid' : 'Unchecked'}</td>
       <td class="inbox-cell-action"><button type="button" onclick="inboxWord(this.dataset.word,true)" data-word="${w}">${item.ok === false ? 'Hapus dari Kamus' : 'Tambah'}</button></td>
       <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${w} dari Inbox" onclick="inboxWord(this.dataset.word,false)" data-word="${w}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada kata di Inbox.');
@@ -7285,7 +7299,7 @@ function oodRender() {
     const headers = [['Awalan','t'],['Solve','tot','inbox-solve-count'],['Trigger','ec','ood-trap-trigger'],['Rasio','ratio','ood-trap-ratio'],['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-group-col']];
     const head = $('oodTrapHead');
     while (head.children.length > 1) head.lastElementChild.remove();
-    head.insertAdjacentHTML('beforeend', headers.map(([label,key,cls]) => heading(label,key,cls)).join('') + '<th class="inbox-row-action">Aksi</th>');
+    head.insertAdjacentHTML('beforeend', headers.map(([label,key,cls]) => heading(label,key,cls)).join('') + '<th class="table-action-heading inbox-row-action">Aksi</th>');
     const page = ts.slice(0, OOD_UI.trapLimit), remaining = ts.length - page.length;
     const more = $('oodTrapMore');
     more.hidden = !remaining;
@@ -7530,7 +7544,7 @@ function kbIgnoredTable(words, {managed = false, prefix = '', more = ''} = {}) {
   const picked = words.filter(word=>selection?.has(word)).length;
   const table = lane => `<table class="bltab kb-ignored-table">
     <colgroup><col class="kb-ignored-square"><col class="kb-ignored-word-col"><col class="kb-ignored-date-col"><col class="kb-ignored-square"></colgroup>
-    <thead><tr><th scope="col" class="sel"><input type="checkbox" ${all} ${picked === words.length ? 'checked' : ''} aria-label="Pilih semua kata yang cocok"></th>${managed ? sortableInboxHead('Kata','t',{key:['az','za'].includes(KBI.sort) ? 't' : '',dir:KBI.sort === 'za' ? -1 : 1},'kbIgnSortBy') + sortableInboxHead('Diabaikan','date',{key:['new','old'].includes(KBI.sort) ? 'date' : '',dir:KBI.sort === 'new' ? -1 : 1},'kbIgnSortBy') : '<th scope="col">Kata</th><th scope="col">Diabaikan</th>'}<th scope="col">Aksi</th></tr></thead>
+    <thead><tr><th scope="col" class="sel"><input type="checkbox" ${all} ${picked === words.length ? 'checked' : ''} aria-label="Pilih semua kata yang cocok"></th>${managed ? sortableInboxHead('Kata','t',{key:['az','za'].includes(KBI.sort) ? 't' : '',dir:KBI.sort === 'za' ? -1 : 1},'kbIgnSortBy') + sortableInboxHead('Diabaikan','date',{key:['new','old'].includes(KBI.sort) ? 'date' : '',dir:KBI.sort === 'new' ? -1 : 1},'kbIgnSortBy') : '<th scope="col">Kata</th><th scope="col">Diabaikan</th>'}<th class="table-action-heading" scope="col">Aksi</th></tr></thead>
     <tbody>${lane.map(word => {
       const ts = KBIGN_AT[word], date = Number.isSafeInteger(ts) && ts > 0 && ts <= 8640000000000000 ? ENTRY_DATE.format(ts) : ENTRY_BASELINE_LABEL;
       const label = esc(word);
@@ -7654,7 +7668,7 @@ function kbCandidateTable(prefix, mode, groups, highlight) {
       <td class="kb-candidate-icon">${controls(w,'add','add','Tambah')}</td>
       <td class="kb-candidate-icon">${controls(w,'ignore','close','Abaikan')}</td></tr>`).join('')}</tbody>`;
   const table = list => `<table class="bltab kb-candidate-table"><colgroup><col class="kb-candidate-square"><col class="kb-candidate-text-col"><col class="kb-candidate-square"><col class="kb-candidate-square"></colgroup>
-    <thead><tr><th class="sel"><input type="checkbox" class="kb-candidate-all" aria-label="Pilih semua kandidat" onchange="kbCandidateCheck(this)" ${picked === total ? 'checked' : ''}></th><th scope="col">Kata</th><th scope="col" class="kb-candidate-actions-heading" colspan="2">Aksi</th></tr></thead>
+    <thead><tr><th class="sel"><input type="checkbox" class="kb-candidate-all" aria-label="Pilih semua kandidat" onchange="kbCandidateCheck(this)" ${picked === total ? 'checked' : ''}></th><th scope="col">Kata</th><th scope="col" class="table-action-heading kb-candidate-actions-heading" colspan="2">Aksi</th></tr></thead>
     ${list.map(body).join('')}</table>`;
   let left = Math.ceil(visible.length / 2);
   const lanes = [[],[]];
@@ -8228,7 +8242,7 @@ function botCheckTable(trap, allRows) {
     return `<span class="trap-count" title="Kamus: ${local} · Bot: ${bot ?? 'belum ada data'}">${local}${bot === undefined ? '' : ` <small>(${bot})</small>`}</span>`;
   };
   $(prefix + 'List').innerHTML = !rows.length ? (!state.done ? '<div class="status bot-hint">Belum ada hasil.</div>' : '') :
-    `<table class="bltab bot-result-table${trap ? ' ood-trap-table' : ''}"><thead><tr><th class="sel bot-select"><input type="checkbox" aria-label="Pilih semua di tab ini" ${!selectable.length ? 'disabled' : ''} ${selected.length && selected.length === selectable.length ? 'checked' : ''} onchange="botCheckToggle(${trap},'',this.checked)"></th>${columns.map(([label,key,cls])=>sortableInboxHead(label,key,state.sort,prefix+'Sort',cls)).join('')}<th class="bot-row-action">Aksi</th></tr></thead><tbody>` +
+    `<table class="bltab bot-result-table${trap ? ' ood-trap-table' : ''}"><thead><tr><th class="sel bot-select"><input type="checkbox" aria-label="Pilih semua di tab ini" ${!selectable.length ? 'disabled' : ''} ${selected.length && selected.length === selectable.length ? 'checked' : ''} onchange="botCheckToggle(${trap},'',this.checked)"></th>${columns.map(([label,key,cls])=>sortableInboxHead(label,key,state.sort,prefix+'Sort',cls)).join('')}<th class="table-action-heading bot-row-action">Aksi</th></tr></thead><tbody>` +
     rows.map(row => `<tr class="${row.category === 'existing' ? 'bot-unavailable' : ''}"><td class="sel bot-select"><input type="checkbox" aria-label="Pilih ${row.t}" ${row.available ? '' : 'disabled'} ${state.sel.has(row.t) ? 'checked' : ''} onchange="botCheckToggle(${trap},'${row.t}',this.checked)"></td><td>${trap ? `<button class="bot-trap-detail" type="button" aria-expanded="${CT.open === row.t}" onclick="ctToggleDetail('${row.t}')">${row.t}</button>` : `<button class="discord-word-link" type="button" aria-expanded="${CEK.open === row.t}" onclick="cekToggleWord('${row.t}')"><b>${row.t}</b></button>`}</td>${trap ?
       `<td>${count(row,'sol',row.tot)}</td><td class="ood-trap-trigger">${count(row,'trig',row.ec)}</td>${inboxRatioCell(row.ec,row.tot)}<td class="ood-trap-status ${botStatusClass(row.dictionary)}">${row.dictionary}</td><td class="ood-trap-status ${botStatusClass(row.bot)}">${row.bot}</td>${inboxGroupPicker(row.t,PRE[GM].list.find(p=>p.id === CT.preset)?.groups || GROUPS,'ctMoveRowGroup',row.t.length > MAXABS[GM])}` :
       `<td class="bot-result-status">${row.dictionary}</td><td class="bot-result-status ${botStatusClass(row.bot)}">${row.bot}</td>`}<td class="bot-row-action">${botRowActions(trap,row)}</td></tr>`).join('') + '</tbody></table>';
@@ -9621,7 +9635,7 @@ function renderBackup() {
   let h = row('Trap', 'Sidebar trap, beberapa format', nTrap, 'closeBackup();openExport()', 'closeBackup();openImport()') + row('Kamus', 'Database Kata', BASE.length.toLocaleString('id-ID'), "bkExportMenu(event,'dict')", 'closeBackup();openDict()');
   h += Object.keys(BK_ITEMS).map(k => row(BK_ITEMS[k].name, BK_ITEMS[k].sub, BK_ITEMS[k].get().length.toLocaleString('id-ID'), "bkExportMenu(event,'" + k + "')", "bkPick('" + k + "')")).join('');
   h += row('Match Tersimpan', 'Match', MATCHES.length.toLocaleString('id-ID'), 'bkMatchMenu(event)', "bkPick('matches')");
-  $('bkBody').innerHTML = '<div class="atw"><table class="atb" style="min-width:0"><thead><tr><th>Data</th><th style="text-align:right">Jumlah</th><th class="tact">Aksi</th></tr></thead><tbody>' + h + '</tbody></table></div>';
+  $('bkBody').innerHTML = '<div class="atw"><table class="atb" style="min-width:0"><thead><tr><th>Data</th><th style="text-align:right">Jumlah</th><th class="table-action-heading tact">Aksi</th></tr></thead><tbody>' + h + '</tbody></table></div>';
 }
 function bkMatchMenu(ev) { showMenu(ev, [{ t: '<span class="ms">data_object</span> JSON (.json)', fn: "bkExportMatches('json')" }, { t: '<span class="ms">table_chart</span> CSV Ringkasan (.csv)', fn: "bkExportMatches('csv')" }], { left: true, gap: 4, compact: true }); }
 function bkExportMatches(fmt) {
@@ -10692,7 +10706,7 @@ function renderNotes() {
     list.innerHTML = `<div class="status" style="padding:18px 8px;text-align:center">${NOTES.length ? 'Tidak ada catatan yang cocok.' : 'Belum ada catatan. Ketik di atas atau tekan Ctrl+K.'}</div>`;
     return;
   }
-  list.innerHTML = `<table class="notes-table"><thead><tr><th scope="col" class="note-select"><input id="noteSelectAll" type="checkbox" aria-label="Pilih semua catatan yang tampil" onchange="noteSelectAll(this.checked)"${rows.every(note => noteSelected.has(note.id)) ? ' checked' : ''}></th><th scope="col">Catatan</th><th scope="col" class="note-action-title">Aksi</th></tr></thead><tbody>` + rows.map((n, index) => {
+  list.innerHTML = `<table class="notes-table"><thead><tr><th scope="col" class="note-select"><input id="noteSelectAll" type="checkbox" aria-label="Pilih semua catatan yang tampil" onchange="noteSelectAll(this.checked)"${rows.every(note => noteSelected.has(note.id)) ? ' checked' : ''}></th><th scope="col">Catatan</th><th scope="col" class="table-action-heading note-action-title">Aksi</th></tr></thead><tbody>` + rows.map((n, index) => {
     const att = attSet.has(n.id);
     return `<tr class="noteit${n.done ? ' done' : ''}">
       <td class="note-select"><input type="checkbox" aria-label="Pilih catatan" onchange="noteSelect(visibleNoteIds[${index}],this.checked)"${noteSelected.has(n.id) ? ' checked' : ''}></td>
