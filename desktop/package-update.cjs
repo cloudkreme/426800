@@ -7,6 +7,7 @@ const { UPDATE_FILES } = require('./update.cjs');
 const root = path.resolve(__dirname, '..');
 const version = require('./package.json').version;
 const notes = require('./release-notes.json');
+require('../site/archive-release-notes.cjs').archiveReleaseNotes({ version, notes });
 const files = Object.fromEntries(UPDATE_FILES.map(name => {
   const source = name === 'bridge.py' ? 'bridge/bridge.py' : name.startsWith('site/') ? name : 'desktop/' + name;
   return [name, fs.readFileSync(path.join(root, source)).toString('base64')];

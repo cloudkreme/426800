@@ -1994,7 +1994,7 @@ function dpills(ts) {
 
 function comboPills(ts) {
   const list = ts.combos || [];
-  if (!list.length) return '';
+  if (!list.length) return '<div class="tails wr btm dp cb"><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Belum ada jalur kombo</span></div>';
   return `<div class="tails wr btm dp cb"><span class="ms dpic" title="Jalur Kombo" aria-label="Jalur Kombo">route</span>
     <div class="tin" data-all="${list.length}">${list.slice(0,12).map(z => {
       const color = SIG4[cls4(tier(z.tot ? endCount(z.T) : 0,z.rem))];
@@ -2806,24 +2806,32 @@ function infoRowTables(container, name, current, options, action) {
   }).join('');
 }
 
-function solveInfoPickers(options) {
-  return answerInfo.map((selected,index) => {
-    const [label,description] = options.find(([key])=>key === selected)?.slice(1) || ['Kosong',''];
-    return `<div class="solve-info-row"><span>Baris ${index + 1}</span><details><summary>
+const SOLVE_INFO_OPTIONS = [
+  ['sum', 'Baca Situasi', 'Sisa jawaban dan peluang\nmenjebak atau dibalas.'],
+  ['def', 'Trap Untukku', 'Trap yang bisa dikirim\nbalik oleh lawan.'],
+  ['new', 'Jalur Kombo', 'Target yang bisa dicapai\ndalam dua langkah.'],
+  ['none', 'Kosong', 'Sembunyikan info\ndi posisi ini.']
+];
+function openSolveInfo(event, index) {
+  const items = SOLVE_INFO_OPTIONS.map(([key, title, detail]) => ({
+    t: `<span><b>${esc(title)}</b><small>${esc(detail)}</small></span>`,
+    cls: 'solve-info-option',
+    disabled: key === answerInfo[index] || (key !== 'none' && key === answerInfo[1 - index]),
+    fn: `setInfo(${index},'${key}');$('solveInfo${index}').focus()`
+  }));
+  showMenu(event, items, { divided:true, matchWidth:true, flip:true });
+}
+function solveInfoPickers() {
+  return answerInfo.map((selected, index) => {
+    const [, label, description] = SOLVE_INFO_OPTIONS.find(([key]) => key === selected);
+    return `<div class="solve-info-row"><span class="solve-info-index">#${index + 1}</span>
+      <button type="button" id="solveInfo${index}" onclick="openSolveInfo(event,${index})" aria-haspopup="true">
       <span><b>${esc(label)}</b><small>${esc(description)}</small></span><span class="ms ch" aria-hidden="true">expand_more</span>
-      </summary><div class="solve-info-options">${[...options,['none','Kosong','']].map(([key,title,detail]) =>
-        `<button type="button" onclick="setInfo(${index},'${key}');document.querySelectorAll('#infoBody summary')[${index}]?.focus()" ${key === selected || (key !== 'none' && answerInfo[1-index] === key) ? 'disabled' : ''}><b>${esc(title)}</b><small>${esc(detail)}</small></button>`
-      ).join('')}</div></details></div>`;
+      </button></div>`;
   }).join('');
 }
 function renderView() {
-  const descriptions = {
-    sum: 'Sisa jawaban, peluang lawan kena trap, dan risiko dibalas.',
-    def: 'Trap yang bisa dikirim balik oleh lawan.',
-    new: 'Target kombo dua langkah.'
-  };
-  const options = INFO_OPTS.map(([key, label]) => [key, label, descriptions[key]]);
-  $('infoBody').innerHTML = solveInfoPickers(options);
+  $('infoBody').innerHTML = solveInfoPickers();
   const SP = [['def', 'Utamakan Defensif', 'Hybrid paling atas, lalu kata yang paling aman dari balasan lawan.'], ['off', 'Utamakan Ofensif', 'Hybrid paling atas, lalu kata dengan combo 2 langkah / menjebak.']];
   $('stratPick').innerHTML = settingChoiceTable('strategy-choice', CFG.strategy, SP, 'setStrat(this.value)');
   if ($('viewModal').style.display === 'flex') irowFit();
@@ -2964,8 +2972,971 @@ function syncDlProgress() {
   if (visible) pill.querySelector('.downloadProgress').textContent = desktopDlStatus;
 }
 const DOWNLOAD_HISTORY = {
-  app: [["1.1.108",["Eksplor Akhiran tampil lebih cepat. Tabel Trap dan Solve membandingkan angka Kamus dan Bot. Panel Sinkron Discord menampilkan ringkasan kata dan status trap sejajar."]],["1.1.109",["Yang Baru menampilkan pembaruan Discord Userscript beserta tombol pemasangan manual lewat Tampermonkey."]],["1.1.110",["Tinjau Hasil Discord, Cek Kata, dan Cek Trap memakai tab status dan tabel yang bisa diurutkan. Aksi mengikuti pilihan, dengan pemilih Preset dan Grup untuk trap."]],["1.1.111",["Popup update memakai baris tabel dan konfirmasi Update Berhasil tampil sendiri.","Tinjau Hasil Discord, Cek Kata, dan Cek Trap merapikan tabel, pilihan, serta aksi per baris."]],["1.1.112",["Tinjau Hasil Discord menghitung aksi berdasarkan isi kamus dan mendukung pindah grup per baris.","Cek Kata dan Cek Trap merapikan tabel, aksi, serta tampilan di layar sempit."]],["1.1.44",["Bantuan Command Palette mencantumkan perintah tambahan dan contoh.","Bridge memeriksa jendela aktif untuk scan awalan dan ban, termasuk saat Command Palette terbuka."]],["1.1.43",["Preset baru, duplikat, ganti nama, dan hapus memakai popup aplikasi. Sidebar menggulir ke grup yang baru dibuat.","Eksplor Trap dan Validitas Trap bisa menyalin trap pilihan ke bot dalam batch lima.","Reset Sementara menampilkan kembali kandidat yang diabaikan. Hasil bot dan info kata memakai tampilan yang lebih konsisten.","Pengaturan, Database Kata, sumber kata dan detail match mendapat perapian tabel serta kontrol."]],["1.1.42",["Arsip mempertahankan pencarian dan filter saat daftar digulir. Profil lawan merapikan tab statistik, rekomendasi ban, dan riwayat.","Unduh menampilkan riwayat versi aplikasi dan userscript.","Footer simpan match, Pengaturan layar kecil, serta jarak teks dan kontrol diselaraskan."]],["1.1.41",["Pilihan grup di Filter Trap mengikuti tampilan ringkas Eksplor Trap.","Tombol kategori hasil Cek Trap mengubah centangan kategorinya tanpa menghapus pilihan kategori lain."]],["1.1.40",["Pengaturan memakai pencarian di footer, satu judul per bagian di layar kecil, dan scrollbar di atas konten.","Sumber Kata, Bridge, impor dan ekspor, serta popup tambah kata dan trap mengikuti tata letak panel lain.","Cek Trap dapat menyimpan hasil Valid ke Valid dan hasil Invalid ke Blacklist dalam satu langkah.","Filter Trap, riwayat match, panel Ban, dan kartu pratinjau disesuaikan untuk layar kecil."]],["1.1.39",["Memperbaiki startup yang berhenti di Memuat kata. Kamus, pencarian, dan grup Trap bisa dibuka kembali."]],["1.1.38",["Popup update lebih lebar dan tingginya mengikuti panjang catatan."]],["1.1.37",["Setting memakai pencarian selebar panel. Pratinjau Game menutupi konten dengan gradien tanpa mengubah area gulir.","Eksplor Trap memakai pencarian lintas tab, sinyal horizontal, dan kolom yang menyesuaikan lebar panel.","Arsip, profil pemain, Inbox, dan Catatan memakai kontrol yang lebih rapat dan menampilkan jumlah pilihan.","Ban Awalan memakai tabel per sisi dan bar pilihan Eksperimen di luar area gulir."]],["1.1.36",["Daftar Database Kata mengisi ruang yang tersedia dan memakai centang yang lebih ringkas.","Tab dan tombol Unduh memenuhi lebar popup. Detail Eksplor Kata memakai dua kolom sama lebar di desktop.","Validitas Trap menyembunyikan kolom berprioritas rendah saat ruang terbatas."]],["1.1.35",["Toolbar Trap kini selebar panel dengan Preset, Cari, Tambah Grup, dan menu Trap.","Popup update dipersempit dan memakai satu tombol aksi di bawah.","Aksi simpan urutan Trap menempel di bawah daftar, di luar area gulir."]],["1.1.34",["Ban tampil sebagai tabel selebar sidebar. Pemilih dan menu Preset pindah ke baris tombol trap."]],["1.1.33",["Lainnya lebih ringkas, header Match sejajar, dan tab Inbox serta Ban menempel ke header.","Match, Eksplor Trap, dan Validitas Trap menampilkan aksi pilihan di footer terpisah dari area scroll.","Catatan memakai filter overlay dan kolom aksi rata kanan. Header utama memakai satu tombol Pallette."]],["1.1.32",["Validitas Trap memakai satu pencarian untuk semua tab, kontrol tambah menyatu, dan aksi massal setinggi baris."]],["1.1.31",["Baca Situasi tampil sebagai tabel tiga kolom dengan intensitas sesuai sisa solve dan peluang.","Bridge, Game, Pintasan Keyboard, dan popup Eksplor Trap mengikuti pola header dan baris Setting.","Eksplor Kata mengelola unggahan pribadi. Publikasi sumber bersama dilakukan dari Admin → Berkas."]],["1.1.30",["Bridge mengambil satu gambar layar saat mulai memilih area. Tab Awalan dan Ban menampilkan gambar serta kotak pilihan masing-masing."]],["1.1.29",["Merapikan Setting, pratinjau kartu, dan tabel Eksplor Kata. Tambah reset sementara tanda dicek.","Catatan punya pilihan massal dan menu aksi. Database Kata memakai popup Tambah Kata.","Bridge desktop dapat mengambil pratinjau layar untuk peta Area saat diminta."]],["1.1.28",["Spawn & Trap memakai tabel rapat. Pintasan Keyboard dikelompokkan dan Setting punya pencarian.","Admin dapat mengunggah userscript dan installer di tab Berkas.","Sumber Eksplor Kata bisa diedit. Admin dapat menerbitkan sumber agar anggota bisa memilih untuk mengunduhnya."]],["1.1.27",["Menu Game menampilkan pratinjau kartu yang mengikuti pilihan info.","Eksplor Trap membuka popup dengan sinyal bergradasi. Eksplor Kata memakai dua kolom di layar lebar dan pengaturan tersendiri.","Ranked menampilkan sugesti ban dari riwayat lawan hingga ban dipindai."]],["1.1.26",["Merapikan header, pemisah tabel, dan pilihan Bridge serta Adaptif.","Pilihan info yang dipakai di satu baris dinonaktifkan di baris lainnya."]],["1.1.25",["Header pembaruan, Match, Profil Pemain, dan tombol Unduh mengikuti ukuran kontrol yang konsisten.","Menu Lainnya dan sidebar Setting memakai baris sampai tepi. Tab aktif ditandai garis bawah.","Strategi dan Bridge memakai sel centang setinggi baris. Contoh info Solve dan Rasio tampil di bagian yang bisa dilipat."]],["1.1.24",["Tampilan dan urutan Trap dikembalikan ke versi 1.1.22."]],["1.1.23",["Tombol Tutup dan Simpan di Match kini persegi dan sejajar.","Chevron Unduh di Database Kata rata tengah. Kotak centang Eksplor Trap tetap persegi.","Trap yang sudah habis dipakai tampil setelah semua trap yang masih aktif dalam kartu Adaptif."]],["1.1.22",["Filter Trap dan header Match memakai garis dan ukuran aksi yang konsisten.","Eksplor Trap menampilkan pilihan grup bernama dalam satu kolom berlebar tetap.","Coinflip Ranked tampil putih redup. Trap yang sudah terpakai tetap berpindah ke bawah."]],["1.1.21",["Jendela desktop bisa diperkecil sampai 512 px. Popup menyisakan jarak lebih lebar dari tepi jendela.","Match kembali ke home dan tetap ada di Lainnya. Unduh kembali ke header Lainnya.","Pilihan Strategi memakai tabel. Info di kartu jawaban dan kolom trap masing-masing punya dua baris dengan contoh.","Serangan Dari Ban dihapus. Trap Adaptif 0 solve tampil putih dan coinflip Ranked tetap ungu redup.","Bridge memakai kotak centang. Sinyal Prediksi dan Rasio tampil bersama metriknya."]],["1.1.20",["Header popup memakai pembatas vertikal dan scrollbar lebih tipis. Match serta Unduh pindah ke Lainnya.","Tab Match memenuhi lebar popup. Filter Arsip terbuka sebagai overlay.","Catatan tampil dalam tabel dengan filter lawan dan mode serta urutan tanggal.","Panel trap pindah ke bawah saat jendela sempit. Pencarian akhiran memakai indeks dan menampilkan saran dari dataset.","Tempel hasil bot Discord untuk membuka popup tinjauan secara langsung."]],["1.1.19",["Match memakai ikon penyimpanan dan tab Arsip.","Adaptasi per ronde selalu aktif. Tab mode di Spawn & Trap juga mengatur bagian Syarat Jadi Trap.","Eliminasi Kata Terpakai dan Peringatan Trap Balik pindah ke Mode Adaptif.","Tabel trap punya kolom Sinyal. Command Palette mendukung afk dan hide.","Info di kartu jawaban bisa ditampilkan dalam dua baris dan dipilih terpisah dari pengurutan."]],["1.1.18",["Jendela bisa diperkecil sampai lebar 575 px. Tekan F11 untuk masuk atau keluar fullscreen.","Setting kembali ke halaman terpisah. Pengaturan peluang spawn dan syarat trap digabung di Spawn & Trap.","Pengurutan trap ada di menu titik tiga Preset. Lainnya dibagi menjadi Alat dan Kata & Trap.","Prediksi tampil sejak awal. Blacklist dan Valid menampilkan trigger serta tanggal, dan Database Kata menampilkan waktu saat disorot."]],["1.1.17",["Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.","Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.","Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.","Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.","Bridge mengenali jendela 426800 berdasarkan proses aplikasi."]],["1.1.16",["Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.","Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.","Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.","Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.","Bridge mengenali jendela 426800 berdasarkan proses aplikasi."]],["1.1.15",["Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.","Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.","Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.","Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.","Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.","Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.14",["Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.","Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.","Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.","Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.","Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.","Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.13",["Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.","Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.12",["Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.11",["Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih dan tombol minimalkan di bar atas.","Teks Pilih aksi Bridge dihapus.","Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.10",["Popup pembaruan dan muat ulang menunggu reset match selesai.","Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.9",["Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.","Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.8",["Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.","Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."]],["1.1.6",["Admin bisa membuat dan menyalin tautan pendaftaran dalam satu klik. Undangan yang tidak berlaku menampilkan 403 Access Denied.","Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.","Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.5",["Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.","Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.4",["Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.","Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.","Tombol Periksa di desktop menampilkan status Bridge bawaan."]],["1.1.3",["Simpan nama lawan untuk match saat ini dengan p atau player di Command Palette.","Saat reset, nama lawan langsung terisi di dialog Simpan game.","Kata Baru dan Trap Baru dapat ditinjau melalui akordion di dialog yang sama."]],["1.1.2",["Menu Unduh menampilkan catatan versi aplikasi dan Userscript.","Progres unduhan tetap terlihat saat popup ditutup.","Setelah patch terpasang, Yang Baru menampilkan konfirmasi Update berhasil."]],["1.1.1",[]],["1.1.0",[]],["1.0.0",[]]],
-  us: [["2.7.6",["Sinkron Discord menyimpan penanda pesan terbaru dan terlama per pencarian. Arahkan kursor ke panah untuk melihat pesan, atau klik untuk mencari halamannya."]],["2.7.7",["Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid. Panah pesan terlama berada di kanan Salin untuk Aplikasi."]],["2.7.8",["Angka Sinkron Discord dipudarkan. Penanda pesan bisa memakai ID dari isi hasil pencarian saat tautan pesan tidak ditampilkan."]],["2.7.9",["Pratinjau penanda Discord menampilkan isi embed bot. Tombol terbaru dan terlama tetap terpisah saat menunjuk pesan yang sama."]],["2.7.10",["Pratinjau penanda menampilkan tanggal dan waktu di bawah nama pengirim. Tombol Salin untuk Aplikasi diberi aksen hijau."]]]
+  "app": [
+    [
+      "1.1.127",
+      [
+        "Menu Unduh memulihkan catatan rilis yang terlewat dan mengarsipkan catatan versi saat membuat update.",
+        "Kandidat tunggal memenuhi lebar tabel. Info Kartu Solve memakai dropdown overlay, dan Jalur Kombo tetap terlihat saat belum ada jalur."
+      ]
+    ],
+    [
+      "1.1.126",
+      [
+        "Validitas Trap merapikan tanggal, metrik, dan aksi Blacklist. Sinyal tabel memakai ukuran seragam.",
+        "Aksi kandidat Eksplor Kata tetap terlihat selama tabel digulir dan menampilkan jumlah pilihan."
+      ]
+    ],
+    [
+      "1.1.125",
+      [
+        "Strategi menggabungkan Urutan dan Info Kartu Solve dalam satu pengaturan.",
+        "Solve di Inbox dan Tinjau Match bisa menambahkan pilihan ke preset dan grup. Eksplor Trap menata ulang lebar kolom dan perataan Solve serta Trigger."
+      ]
+    ],
+    [
+      "1.1.124",
+      [
+        "Kartu jawaban dan trap berbagi pengaturan info. Jalur Kombo menampilkan target dari grupmu lebih dulu.",
+        "Kandidat kata tampil dalam dua atau tiga kolom. Hasil pencarian bisa digulir di atas sidebar pada layar kecil."
+      ]
+    ],
+    [
+      "1.1.123",
+      [
+        "Pemilih warna grup dibuka di popup tersendiri. Label grup di Target Kombo tampil tanpa tanda kurung."
+      ]
+    ],
+    [
+      "1.1.122",
+      [
+        "Dialog konfirmasi kembali di tengah. Popup nama preset dan grup memakai header dan footer yang seragam.",
+        "Grup baru terlihat lewat gulir halus. Label Duplikat Preset dipersingkat."
+      ]
+    ],
+    [
+      "1.1.121",
+      [
+        "Hasil Cek Trap lebih lebar, punya pemilih Preset dan Grup terpisah, serta pemindahan grup langsung dari tabel."
+      ]
+    ],
+    [
+      "1.1.120",
+      [
+        "Cek Kata memisahkan status Kamus dan Bot. Kata invalid yang memang tidak ada di kamus masuk Sesuai Kamus."
+      ]
+    ],
+    [
+      "1.1.119",
+      [
+        "Detail Validitas Trap tetap selebar tabel saat kolom disembunyikan. Baris Unchecked lebih rapat.",
+        "Eksplor Kata merapikan urutan angka dan ikon. Dialog Abaikan Kata tampil di tengah dengan tombol yang sesuai."
+      ]
+    ],
+    [
+      "1.1.118",
+      [
+        "Eksplor Trap memberi pilihan preset tujuan, menampilkan nama grup di layar lebar, dan merapikan tombol aksi.",
+        "Inbox menampilkan grup di Solve layar kecil dan jumlah Solve di daftar Match. Aksi Kata Baru berada di atas Trap Baru."
+      ]
+    ],
+    [
+      "1.1.117",
+      [
+        "Tabel Trap dan Solve memberi lebih banyak ruang untuk Awalan dan menyembunyikan Grup di layar sempit.",
+        "Trap Baru menampilkan status sebagai ikon dan membandingkan angka Kamus dengan Bot. Judul Solve muncul di bawah aksi Trap Baru."
+      ]
+    ],
+    [
+      "1.1.116",
+      [
+        "Memulihkan isi Inbox Trap, Solve, dan Tinjau Match. Lebar Inbox di layar kecil diselaraskan dengan popup lain."
+      ]
+    ],
+    [
+      "1.1.115",
+      [
+        "Inbox Trap dan Solve menampilkan grup saat ruang cukup, dengan pemilih berwarna dan nama grup pada layar lebar. Rasio menampilkan sinyal di kiri angka."
+      ]
+    ],
+    [
+      "1.1.114",
+      [
+        "Pengaturan sempit mengikuti tinggi menu. Target Kombo memilih grup pertama saat belum ada pilihan grup.",
+        "Tabel Trap dan Solve Inbox lebih rapi. Aksi akordion Tinjau Match tetap terlihat di atas Simpan."
+      ]
+    ],
+    [
+      "1.1.113",
+      [
+        "Menu Unduh mengurutkan catatan dari versi terbaru ke terlama dan menampilkan versi pada tombol Pasang Userscript."
+      ]
+    ],
+    [
+      "1.1.112",
+      [
+        "Tinjau Hasil Discord menghitung aksi berdasarkan isi kamus dan mendukung pindah grup per baris.",
+        "Cek Kata dan Cek Trap merapikan tabel, aksi, serta tampilan di layar sempit."
+      ]
+    ],
+    [
+      "1.1.111",
+      [
+        "Popup update memakai baris tabel dan konfirmasi Update Berhasil tampil sendiri.",
+        "Tinjau Hasil Discord, Cek Kata, dan Cek Trap merapikan tabel, pilihan, serta aksi per baris."
+      ]
+    ],
+    [
+      "1.1.110",
+      [
+        "Tinjau Hasil Discord, Cek Kata, dan Cek Trap memakai tab status dan tabel yang bisa diurutkan. Aksi mengikuti pilihan, dengan pemilih Preset dan Grup untuk trap."
+      ]
+    ],
+    [
+      "1.1.109",
+      [
+        "Yang Baru menampilkan pembaruan Discord Userscript beserta tombol pemasangan manual lewat Tampermonkey."
+      ]
+    ],
+    [
+      "1.1.108",
+      [
+        "Eksplor Akhiran tampil lebih cepat. Tabel Trap dan Solve membandingkan angka Kamus dan Bot. Panel Sinkron Discord menampilkan ringkasan kata dan status trap sejajar."
+      ]
+    ],
+    [
+      "1.1.107",
+      [
+        "Pilih grup prioritas combo per preset. Arsip Match lebih rapat, Eksplor Trap menampilkan nomor grup, dan sinyal Prediksi mengikuti persentasenya."
+      ]
+    ],
+    [
+      "1.1.105",
+      [
+        "Solve dan Trap punya sort di header, menu aksi per baris, dan tombol keluarkan dari Inbox. Pengaturan layar kecil lebih tinggi. Bridge menyimpan pratinjau terbaru dan potongan scan."
+      ]
+    ],
+    [
+      "1.1.104",
+      [
+        "Eksplor Kata memakai panel sama lebar, ikon sejajar, dan aksi massal dari centang. Kolom tanggal Kata Diabaikan dirapikan dan tabel dapat tampil dalam dua kolom."
+      ]
+    ],
+    [
+      "1.1.103",
+      [
+        "Inbox lebih lebar, status Kamus dan Bot tampil sebagai ikon di layar kecil, dan sinyal mengikuti perataan kolom. Tombol Salin ke Bot tetap satu baris. Kolom Kata Ditemukan tetap sejajar pada layar sempit."
+      ]
+    ],
+    [
+      "1.1.102",
+      [
+        "Kata Diabaikan memakai tanggal default kamus. Aksi Inbox tetap terlihat pada layar sempit, dan hover serta pengelompokan sumber Eksplor Kata diselaraskan."
+      ]
+    ],
+    [
+      "1.1.101",
+      [
+        "Kotak centang dan aksi, tabel Eksplor Kata, riwayat match, dan kontrol bawah diselaraskan. Kata Diabaikan bisa disalin ke bot dalam batch."
+      ]
+    ],
+    [
+      "1.1.100",
+      [
+        "Database Kata menampilkan seluruh hasil secara bertahap. Garis detail Database Kata dan Validitas Trap dirapikan, dan kolom Rasio di Eksplor Trap sejajar dengan Solve serta Trigger pada layar lebar."
+      ]
+    ],
+    [
+      "1.1.99",
+      [
+        "Tinjau Match kembali ke Inbox saat ditutup. Eksplor Kata memakai satu baris ringkas dan tabel rekomendasi dengan Tambah atau Abaikan terpilih."
+      ]
+    ],
+    [
+      "1.1.98",
+      [
+        "Kata Diabaikan memakai tabel dengan tanggal dan aksi Pulihkan. Heading Pengaturan dan detail trap dirapikan. Jumlah Pemain memakai tombol 2 sampai 8, dan tiga kontrol grup rata lebar."
+      ]
+    ],
+    [
+      "1.1.97",
+      [
+        "Inbox Trap menampilkan trap bertahap dan menyesuaikan kolom dengan lebar panel. Tiga kontrol grup sama lebar. Bridge menyimpan pratinjau area Awalan dan Ban serta menyelaraskan gambar dengan tombol."
+      ]
+    ],
+    [
+      "1.1.96",
+      [
+        "Tombol Delete berbentuk persegi. Tombol Reset mengisi sisa ruang agar Delete sejajar dengan Command Palette."
+      ]
+    ],
+    [
+      "1.1.95",
+      [
+        "Tombol hapus otomatis tampil sebagai ikon. Tombol hapus otomatis dan Reset sama lebar dan sejajar dengan Command Palette."
+      ]
+    ],
+    [
+      "1.1.94",
+      [
+        "Form match mendukung 2, 4, atau 8 pemain dan saran Bot per tingkat. Tampilan Eksplor Kata, Eksplor Trap, filter match, Bridge, dan Pengaturan dirapikan."
+      ]
+    ],
+    [
+      "1.1.93",
+      [
+        "Inbox Trap punya aksi Valid, Blacklist, Keluarkan, dan pilih grup per baris. Match yang masuk Inbox juga mengantrekan kata, trap, dan solve ke tab masing-masing. Tinjau Match menampilkan Solve Bot dan memakai chevron serta kontrol grup yang seragam."
+      ]
+    ],
+    [
+      "1.1.92",
+      [
+        "Tombol Auto menggantikan label Instant. Inbox Trap lebih lebar dan mendukung filter serta urutan Status di Kamus dan Status di Bot. Kolom Rasio tersembunyi di layar kecil."
+      ]
+    ],
+    [
+      "1.1.91",
+      [
+        "Command Palette tampil sebagai ikon dan sejajar dengan tepi kiri Instant. Undo Trap muncul saat ada posisi yang bisa dikembalikan. Aksi pengaturan grup dipisahkan garis."
+      ]
+    ],
+    [
+      "1.1.90",
+      [
+        "Eksplor Kata memiliki ringkasan dua baris, salin batch langsung, dan bilah cari tanpa celah.",
+        "Hasil sumber tampil sebagai tabel dengan heading kategori sticky."
+      ]
+    ],
+    [
+      "1.1.89",
+      [
+        "Tombol Instant sejajar dengan Pallette dan pencarian Arsip Match memenuhi lebar.",
+        "Sumber tampil sebagai teks ringkas dan kartu trap menamai awalan yang bisa kena.",
+        "Penambahan manual ke Adaptif dapat melewati syarat otomatis."
+      ]
+    ],
+    [
+      "1.1.88",
+      [
+        "Grafik peluang menyatu dengan tabel dan angka ronde rata kanan.",
+        "Nama grup responsif dan menu dropdown memakai divider.",
+        "Dialog konfirmasi serta edit memakai tampilan 426800."
+      ]
+    ],
+    [
+      "1.1.87",
+      [
+        "Kolom centang Penyaring Game diselaraskan.",
+        "Urutan sumber memakai drag-and-drop tanpa panah.",
+        "Panel Pengaturan dan teks batas awalan dirapikan."
+      ]
+    ],
+    [
+      "1.1.86",
+      [
+        "Filter Inbox tampil sebagai overlay. Aksi pilihan tetap di footer.",
+        "Command Palette menerima akhiran inbox.",
+        "Catatan, Match Inbox, dan tampilan grup Eksplor Trap dirapikan."
+      ]
+    ],
+    [
+      "1.1.85",
+      [
+        "Inbox Solve mengikuti tabel, filter, dan footer Inbox Trap. Popup menggunakan tata letak responsif Eksplor Kata."
+      ]
+    ],
+    [
+      "1.1.84",
+      [
+        "Inbox Solve menyalin sk trap dan membuka Eksplor Kata Baru untuk awalan yang dipilih."
+      ]
+    ],
+    [
+      "1.1.83",
+      [
+        "Inbox Solve memiliki pilihan massal, Salin ke Bot, filter 1–2 solve, dan penanda perbedaan Kamus dan Bot."
+      ]
+    ],
+    [
+      "1.1.82",
+      [
+        "Inbox memiliki tab Solve. Pilih awalan di dialog reset dan simpan langsung ke Inbox."
+      ]
+    ],
+    [
+      "1.1.81",
+      [
+        "OCR menjaga huruf di tepi kotak agar awalan seperti IA tidak terbaca hanya sebagai I."
+      ]
+    ],
+    [
+      "1.1.80",
+      [
+        "Label Kamus dan Bot tampil di Adaptif.",
+        "Inbox, Sumber Kata, userscript Discord, pintasan hapus, dan pratinjau kartu diperbarui."
+      ]
+    ],
+    [
+      "1.1.79",
+      [
+        "OCR mencoba memperlebar area saat huruf terpotong dan menolak koreksi dari potongan gambar yang tidak utuh."
+      ]
+    ],
+    [
+      "1.1.78",
+      [
+        "Awalan baru setelah lawan gagal jawab tidak lagi mengurangi sisa solve trap sebelumnya."
+      ]
+    ],
+    [
+      "1.1.77",
+      [
+        "OCR tetap membaca awalan saat latar game bersalju.",
+        "Tempel hasil bot langsung di Command Palette.",
+        "Tampilan Bridge dan Pengaturan dirapikan."
+      ]
+    ],
+    [
+      "1.1.76",
+      [
+        "Tombol Kelola Izin Konektor tampil utuh di heading Chatbot. Label tombol salin diubah menjadi Salin ID."
+      ]
+    ],
+    [
+      "1.1.75",
+      [
+        "URL dan Client ID Chatbot tampil dalam satu tabel. Tombol Kelola izin konektor ada di heading Chatbot."
+      ]
+    ],
+    [
+      "1.1.74",
+      [
+        "Tab Chatbot selebar panel pengaturan dan Antrean Konektor pindah ke tab Antrean. Izin konektor dikelompokkan per platform dengan centang setinggi baris."
+      ]
+    ],
+    [
+      "1.1.73",
+      [
+        "Pengaturan Chatbot punya tab Claude dan ChatGPT dengan petunjuk pemasangan masing-masing."
+      ]
+    ],
+    [
+      "1.1.72",
+      [
+        "Pengaturan Chatbot menampilkan URL konektor dan Client ID publik yang bisa disalin."
+      ]
+    ],
+    [
+      "1.1.71",
+      [
+        "Antrean Konektor tersedia di menu Lainnya untuk perintah yang perlu dijalankan di aplikasi. Konektor juga bisa mengedit kamus, ban, dan status Trap serta menganalisis strategi."
+      ]
+    ],
+    [
+      "1.1.70",
+      [
+        "Tinjau Hasil Discord memakai filter status, panjang Trap, serta rentang solve dan trigger. Hasil dibagi per halaman dan dropdown grup tampil di atas dialog.",
+        "Di Brutal, Trap dengan 0 solve tetap menampilkan trigger sampai kesempatan terakhir terpakai."
+      ]
+    ],
+    [
+      "1.1.69",
+      [
+        "Tinjau Hasil Discord memakai filter status, panjang trap, serta rentang solve dan trigger. Hasil dibagi per halaman dan dropdown grup tampil di atas dialog."
+      ]
+    ],
+    [
+      "1.1.68",
+      [
+        "Adaptif memakai awalan yang tercatat dari scan atau ditambahkan manual. Potongan dari akhir kata terpakai tidak ditambahkan otomatis."
+      ]
+    ],
+    [
+      "1.1.67",
+      [
+        "Adaptif menyaring awalan tanpa solve sejak awal, awalan yang dinyatakan tidak bisa spawn, dan awalan di Blacklist."
+      ]
+    ],
+    [
+      "1.1.66",
+      [
+        "Adaptif memakai sisa solve terendah dari kamus dan bot untuk menentukan apakah Trap memenuhi ambang."
+      ]
+    ],
+    [
+      "1.1.65",
+      [
+        "Adaptif hanya menampilkan Trap yang memenuhi batas sisa solve. Perbandingan solve bot dan kamus mengikuti aturan yang sama."
+      ]
+    ],
+    [
+      "1.1.64",
+      [
+        "Seret file .426800patch ke aplikasi Windows untuk memverifikasi dan menyiapkan pembaruan."
+      ]
+    ],
+    [
+      "1.1.63",
+      [
+        "Unduh Update menampilkan pilihan Update Lewat Aplikasi dan Unduh Manual.",
+        "Buka file .426800patch langsung dari Windows untuk menyiapkan update tanpa membuka situs."
+      ]
+    ],
+    [
+      "1.1.62",
+      [
+        "Pasang Userscript membuka tautan instalasi Tampermonkey di browser."
+      ]
+    ],
+    [
+      "1.1.61",
+      [
+        "Kirim ke Web dan Ctrl+V dari Discord langsung membuka popup Tinjau Hasil Discord.",
+        "Masukkan ke Inbox tersedia sebagai aksi pilihan di popup tinjauan."
+      ]
+    ],
+    [
+      "1.1.60",
+      [
+        "Filter Trap kembali bisa memindahkan pilihan ke grup yang sudah ada.",
+        "Inbox menampilkan kata, match, dan trap dengan tata letak konsisten. Hasil Discord bisa ditempel dari userscript.",
+        "Pencarian Wikimedia memakai cache dan menampilkan detail sumber yang gagal sebagai teks kecil."
+      ]
+    ],
+    [
+      "1.1.59",
+      [
+        "Adaptif mengurutkan trap dari solve yang tersisa di kamus dan tetap menampilkan angka dari bot.",
+        "Grup baru langsung terlihat. Pemindahan trap, nama grup, dan tombol kembalikan posisi dirapikan.",
+        "Match mempertahankan Urutan Scan. Filter, pemilih grup, dan heading sortir dirapikan.",
+        "Pencarian Wikimedia memberi jeda saat menerima HTTP 429."
+      ]
+    ],
+    [
+      "1.1.58",
+      [
+        "Unduh menawarkan patch manual dan update lewat aplikasi. Konfirmasi berhasil tampil setelah versi baru aktif.",
+        "Tutup match memakai konfirmasi 426800. Hasil tambah kata membungkus teks panjang.",
+        "Sumber Kata Pribadi dan Sumber Online bisa diurutkan.",
+        "Ketikan di kolom terpilih tidak kedaluwarsa. Bridge mengenali kursor di atas 426800 saat scan tanpa pindah fokus."
+      ]
+    ],
+    [
+      "1.1.57",
+      [
+        "Detail Match dan bagian tinjauan memakai akordeon yang hanya membuka satu bagian.",
+        "Kata Baru dan Inventory Solve memakai sel centang penuh. Filter Trap dan pemilih tujuan grup ditata ulang."
+      ]
+    ],
+    [
+      "1.1.56",
+      [
+        "Backspace dan Delete langsung menghapus teks di kolom yang dipilih.",
+        "Pintasan scan tombol tunggal tetap berjalan saat kolom dipilih. Bridge memberi pesan saat jendela atau area OCR tidak cocok."
+      ]
+    ],
+    [
+      "1.1.55",
+      [
+        "Kolom yang dipilih menerima ketikan saat Klik Tanpa Pindah Fokus aktif.",
+        "Bridge memeriksa jendela aktif untuk baca ulang OCR juga."
+      ]
+    ],
+    [
+      "1.1.54",
+      [
+        "Eliminasi kata terpakai tetap memproses setiap pasangan scan OCR yang masuk berdekatan."
+      ]
+    ],
+    [
+      "1.1.53",
+      [
+        "Jarak label dan angka menyesuaikan lebar kartu jawaban agar tetap satu baris.",
+        "Command Palette tetap menangkap ketikan saat pintasan Bridge dijeda."
+      ]
+    ],
+    [
+      "1.1.52",
+      [
+        "Simpan dan Ubah Match memakai header serta footer penuh dengan isi yang bisa digulir.",
+        "Trap Baru menata ulang pilihan grup, kontrol urutan, tabel, dan baris aksi.",
+        "Heading Kamu dan Lawan di Ban Awalan lebih ringkas.",
+        "Progres installer tampil di atas popup. Tooltip Bridge menunjukkan versi aplikasi. Bantuan Command Palette memakai baris Lainnya selebar panel."
+      ]
+    ],
+    [
+      "1.1.51",
+      [
+        "Progres unduhan installer tampil di atas popup dan mengikuti data yang diterima.",
+        "Tooltip Bridge menunjukkan versi Bridge dan aplikasi.",
+        "Tombol bantuan di Command Palette Bridge memenuhi tinggi baris dan Lainnya memenuhi lebarnya."
+      ]
+    ],
+    [
+      "1.1.50",
+      [
+        "Pratinjau dan dropdown Pengaturan sejajar.",
+        "Unduhan installer kembali mencoba sumber cadangan bila sumber pertama gagal.",
+        "Bridge mengenali overlay miliknya saat pembatasan scan aktif."
+      ]
+    ],
+    [
+      "1.1.49",
+      [
+        "Kotak Pilih Semua kini sejajar dengan kotak kata di bawahnya.",
+        "Baris Installer Windows dan tombol Unggah membuka pemilih berkas."
+      ]
+    ],
+    [
+      "1.1.48",
+      [
+        "Pratinjau kartu tetap terlihat saat menggulir dan punya ruang sendiri di akhir Pengaturan.",
+        "Ikon plus pada pratinjau Trap Baru berwarna hijau."
+      ]
+    ],
+    [
+      "1.1.47",
+      [
+        "Lebar chevron, centang, dan tombol Keluar di Pengaturan layar sempit diselaraskan.",
+        "Kotak Pilih Semua di Database Kata menempel ke tepi kiri baris."
+      ]
+    ],
+    [
+      "1.1.46",
+      [
+        "Kotak Pilih Semua di Database Kata menempel ke tepi kiri baris."
+      ]
+    ],
+    [
+      "1.1.45",
+      [
+        "Kartu jawaban menampilkan awalan target trap dan sinyal kekuatannya.",
+        "Ikon Trap Baru berwarna hijau. Fokus pencarian dan jarak teks di Pengaturan dirapikan.",
+        "Menu preset punya pintasan Trap Baru. Ringkasan cek bot memakai ukuran teks yang konsisten."
+      ]
+    ],
+    [
+      "1.1.44",
+      [
+        "Bantuan Command Palette mencantumkan perintah tambahan dan contoh.",
+        "Bridge memeriksa jendela aktif untuk scan awalan dan ban, termasuk saat Command Palette terbuka."
+      ]
+    ],
+    [
+      "1.1.43",
+      [
+        "Preset baru, duplikat, ganti nama, dan hapus memakai popup aplikasi. Sidebar menggulir ke grup yang baru dibuat.",
+        "Eksplor Trap dan Validitas Trap bisa menyalin trap pilihan ke bot dalam batch lima.",
+        "Reset Sementara menampilkan kembali kandidat yang diabaikan. Hasil bot dan info kata memakai tampilan yang lebih konsisten.",
+        "Pengaturan, Database Kata, sumber kata dan detail match mendapat perapian tabel serta kontrol."
+      ]
+    ],
+    [
+      "1.1.42",
+      [
+        "Arsip mempertahankan pencarian dan filter saat daftar digulir. Profil lawan merapikan tab statistik, rekomendasi ban, dan riwayat.",
+        "Unduh menampilkan riwayat versi aplikasi dan userscript.",
+        "Footer simpan match, Pengaturan layar kecil, serta jarak teks dan kontrol diselaraskan."
+      ]
+    ],
+    [
+      "1.1.41",
+      [
+        "Pilihan grup di Filter Trap mengikuti tampilan ringkas Eksplor Trap.",
+        "Tombol kategori hasil Cek Trap mengubah centangan kategorinya tanpa menghapus pilihan kategori lain."
+      ]
+    ],
+    [
+      "1.1.40",
+      [
+        "Pengaturan memakai pencarian di footer, satu judul per bagian di layar kecil, dan scrollbar di atas konten.",
+        "Sumber Kata, Bridge, impor dan ekspor, serta popup tambah kata dan trap mengikuti tata letak panel lain.",
+        "Cek Trap dapat menyimpan hasil Valid ke Valid dan hasil Invalid ke Blacklist dalam satu langkah.",
+        "Filter Trap, riwayat match, panel Ban, dan kartu pratinjau disesuaikan untuk layar kecil."
+      ]
+    ],
+    [
+      "1.1.39",
+      [
+        "Memperbaiki startup yang berhenti di Memuat kata. Kamus, pencarian, dan grup Trap bisa dibuka kembali."
+      ]
+    ],
+    [
+      "1.1.38",
+      [
+        "Popup update lebih lebar dan tingginya mengikuti panjang catatan."
+      ]
+    ],
+    [
+      "1.1.37",
+      [
+        "Setting memakai pencarian selebar panel. Pratinjau Game menutupi konten dengan gradien tanpa mengubah area gulir.",
+        "Eksplor Trap memakai pencarian lintas tab, sinyal horizontal, dan kolom yang menyesuaikan lebar panel.",
+        "Arsip, profil pemain, Inbox, dan Catatan memakai kontrol yang lebih rapat dan menampilkan jumlah pilihan.",
+        "Ban Awalan memakai tabel per sisi dan bar pilihan Eksperimen di luar area gulir."
+      ]
+    ],
+    [
+      "1.1.36",
+      [
+        "Daftar Database Kata mengisi ruang yang tersedia dan memakai centang yang lebih ringkas.",
+        "Tab dan tombol Unduh memenuhi lebar popup. Detail Eksplor Kata memakai dua kolom sama lebar di desktop.",
+        "Validitas Trap menyembunyikan kolom berprioritas rendah saat ruang terbatas."
+      ]
+    ],
+    [
+      "1.1.35",
+      [
+        "Toolbar Trap kini selebar panel dengan Preset, Cari, Tambah Grup, dan menu Trap.",
+        "Popup update dipersempit dan memakai satu tombol aksi di bawah.",
+        "Aksi simpan urutan Trap menempel di bawah daftar, di luar area gulir."
+      ]
+    ],
+    [
+      "1.1.34",
+      [
+        "Ban tampil sebagai tabel selebar sidebar. Pemilih dan menu Preset pindah ke baris tombol trap."
+      ]
+    ],
+    [
+      "1.1.33",
+      [
+        "Lainnya lebih ringkas, header Match sejajar, dan tab Inbox serta Ban menempel ke header.",
+        "Match, Eksplor Trap, dan Validitas Trap menampilkan aksi pilihan di footer terpisah dari area scroll.",
+        "Catatan memakai filter overlay dan kolom aksi rata kanan. Header utama memakai satu tombol Pallette."
+      ]
+    ],
+    [
+      "1.1.32",
+      [
+        "Validitas Trap memakai satu pencarian untuk semua tab, kontrol tambah menyatu, dan aksi massal setinggi baris."
+      ]
+    ],
+    [
+      "1.1.31",
+      [
+        "Baca Situasi tampil sebagai tabel tiga kolom dengan intensitas sesuai sisa solve dan peluang.",
+        "Bridge, Game, Pintasan Keyboard, dan popup Eksplor Trap mengikuti pola header dan baris Setting.",
+        "Eksplor Kata mengelola unggahan pribadi. Publikasi sumber bersama dilakukan dari Admin → Berkas."
+      ]
+    ],
+    [
+      "1.1.30",
+      [
+        "Bridge mengambil satu gambar layar saat mulai memilih area. Tab Awalan dan Ban menampilkan gambar serta kotak pilihan masing-masing."
+      ]
+    ],
+    [
+      "1.1.29",
+      [
+        "Merapikan Setting, pratinjau kartu, dan tabel Eksplor Kata. Tambah reset sementara tanda dicek.",
+        "Catatan punya pilihan massal dan menu aksi. Database Kata memakai popup Tambah Kata.",
+        "Bridge desktop dapat mengambil pratinjau layar untuk peta Area saat diminta."
+      ]
+    ],
+    [
+      "1.1.28",
+      [
+        "Spawn & Trap memakai tabel rapat. Pintasan Keyboard dikelompokkan dan Setting punya pencarian.",
+        "Admin dapat mengunggah userscript dan installer di tab Berkas.",
+        "Sumber Eksplor Kata bisa diedit. Admin dapat menerbitkan sumber agar anggota bisa memilih untuk mengunduhnya."
+      ]
+    ],
+    [
+      "1.1.27",
+      [
+        "Menu Game menampilkan pratinjau kartu yang mengikuti pilihan info.",
+        "Eksplor Trap membuka popup dengan sinyal bergradasi. Eksplor Kata memakai dua kolom di layar lebar dan pengaturan tersendiri.",
+        "Ranked menampilkan sugesti ban dari riwayat lawan hingga ban dipindai."
+      ]
+    ],
+    [
+      "1.1.26",
+      [
+        "Merapikan header, pemisah tabel, dan pilihan Bridge serta Adaptif.",
+        "Pilihan info yang dipakai di satu baris dinonaktifkan di baris lainnya."
+      ]
+    ],
+    [
+      "1.1.25",
+      [
+        "Header pembaruan, Match, Profil Pemain, dan tombol Unduh mengikuti ukuran kontrol yang konsisten.",
+        "Menu Lainnya dan sidebar Setting memakai baris sampai tepi. Tab aktif ditandai garis bawah.",
+        "Strategi dan Bridge memakai sel centang setinggi baris. Contoh info Solve dan Rasio tampil di bagian yang bisa dilipat."
+      ]
+    ],
+    [
+      "1.1.24",
+      [
+        "Tampilan dan urutan Trap dikembalikan ke versi 1.1.22."
+      ]
+    ],
+    [
+      "1.1.23",
+      [
+        "Tombol Tutup dan Simpan di Match kini persegi dan sejajar.",
+        "Chevron Unduh di Database Kata rata tengah. Kotak centang Eksplor Trap tetap persegi.",
+        "Trap yang sudah habis dipakai tampil setelah semua trap yang masih aktif dalam kartu Adaptif."
+      ]
+    ],
+    [
+      "1.1.22",
+      [
+        "Filter Trap dan header Match memakai garis dan ukuran aksi yang konsisten.",
+        "Eksplor Trap menampilkan pilihan grup bernama dalam satu kolom berlebar tetap.",
+        "Coinflip Ranked tampil putih redup. Trap yang sudah terpakai tetap berpindah ke bawah."
+      ]
+    ],
+    [
+      "1.1.21",
+      [
+        "Jendela desktop bisa diperkecil sampai 512 px. Popup menyisakan jarak lebih lebar dari tepi jendela.",
+        "Match kembali ke home dan tetap ada di Lainnya. Unduh kembali ke header Lainnya.",
+        "Pilihan Strategi memakai tabel. Info di kartu jawaban dan kolom trap masing-masing punya dua baris dengan contoh.",
+        "Serangan Dari Ban dihapus. Trap Adaptif 0 solve tampil putih dan coinflip Ranked tetap ungu redup.",
+        "Bridge memakai kotak centang. Sinyal Prediksi dan Rasio tampil bersama metriknya."
+      ]
+    ],
+    [
+      "1.1.20",
+      [
+        "Header popup memakai pembatas vertikal dan scrollbar lebih tipis. Match serta Unduh pindah ke Lainnya.",
+        "Tab Match memenuhi lebar popup. Filter Arsip terbuka sebagai overlay.",
+        "Catatan tampil dalam tabel dengan filter lawan dan mode serta urutan tanggal.",
+        "Panel trap pindah ke bawah saat jendela sempit. Pencarian akhiran memakai indeks dan menampilkan saran dari dataset.",
+        "Tempel hasil bot Discord untuk membuka popup tinjauan secara langsung."
+      ]
+    ],
+    [
+      "1.1.19",
+      [
+        "Match memakai ikon penyimpanan dan tab Arsip.",
+        "Adaptasi per ronde selalu aktif. Tab mode di Spawn & Trap juga mengatur bagian Syarat Jadi Trap.",
+        "Eliminasi Kata Terpakai dan Peringatan Trap Balik pindah ke Mode Adaptif.",
+        "Tabel trap punya kolom Sinyal. Command Palette mendukung afk dan hide.",
+        "Info di kartu jawaban bisa ditampilkan dalam dua baris dan dipilih terpisah dari pengurutan."
+      ]
+    ],
+    [
+      "1.1.18",
+      [
+        "Jendela bisa diperkecil sampai lebar 575 px. Tekan F11 untuk masuk atau keluar fullscreen.",
+        "Setting kembali ke halaman terpisah. Pengaturan peluang spawn dan syarat trap digabung di Spawn & Trap.",
+        "Pengurutan trap ada di menu titik tiga Preset. Lainnya dibagi menjadi Alat dan Kata & Trap.",
+        "Prediksi tampil sejak awal. Blacklist dan Valid menampilkan trigger serta tanggal, dan Database Kata menampilkan waktu saat disorot."
+      ]
+    ],
+    [
+      "1.1.17",
+      [
+        "Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.",
+        "Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.",
+        "Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.",
+        "Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.",
+        "Bridge mengenali jendela 426800 berdasarkan proses aplikasi."
+      ]
+    ],
+    [
+      "1.1.16",
+      [
+        "Setting menjadi satu halaman dengan navigasi scroll dan dropdown di jendela sempit.",
+        "Urutkan trap menurut rasio, sisa solve, atau jumlah trigger. Ikon sinyal mengikuti pilihan.",
+        "Inbox menggabungkan Kata, Match, dan Trap. Menu Match tetap menampilkan antrean match.",
+        "Adaptif mengikuti total dari bot dan menampilkan perbedaan dengan kamus lokal.",
+        "Bridge mengenali jendela 426800 berdasarkan proses aplikasi."
+      ]
+    ],
+    [
+      "1.1.15",
+      [
+        "Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.",
+        "Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.",
+        "Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.",
+        "Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.",
+        "Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.",
+        "Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.",
+        "Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.",
+        "Teks Pilih aksi Bridge dihapus.",
+        "Popup pembaruan dan muat ulang menunggu reset match selesai.",
+        "Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.",
+        "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+        "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+      ]
+    ],
+    [
+      "1.1.14",
+      [
+        "Popup pembaruan boleh muncul saat Reset netral dan ditunda saat Reset kuning.",
+        "Simpan Match, Inbox, dan Inventory Solve terpisah dari perubahan kamus yang masih ditinjau.",
+        "Trap Baru punya filter, tujuan grup yang dipilih sendiri, dan salinan bot berisi lima trap.",
+        "Adaptif membedakan nol solve, coinflip Ranked, dan trap yang sudah terpakai.",
+        "Setting memakai dropdown di jendela sempit. Lebar jendela desktop dibatasi 1.440 piksel.",
+        "Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.",
+        "Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.",
+        "Teks Pilih aksi Bridge dihapus.",
+        "Popup pembaruan dan muat ulang menunggu reset match selesai.",
+        "Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.",
+        "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+        "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+      ]
+    ],
+    [
+      "1.1.13",
+      [
+        "Setting menggabungkan pengaturan dalam satu popup. Pintasan Strategi dan Bridge langsung membuka bagian yang sesuai.",
+        "Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.",
+        "Teks Pilih aksi Bridge dihapus.",
+        "Popup pembaruan dan muat ulang menunggu reset match selesai.",
+        "Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.",
+        "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+        "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+      ]
+    ],
+    [
+      "1.1.12",
+      [
+        "Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih.",
+        "Teks Pilih aksi Bridge dihapus.",
+        "Popup pembaruan dan muat ulang menunggu reset match selesai.",
+        "Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.",
+        "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+        "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+      ]
+    ],
+    [
+      "1.1.11",
+      [
+        "Mode Klik Tanpa Pindah Fokus mendukung ketikan di kolom yang dipilih dan tombol minimalkan di bar atas.",
+        "Teks Pilih aksi Bridge dihapus.",
+        "Popup pembaruan dan muat ulang menunggu reset match selesai.",
+        "Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.",
+        "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+        "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+      ]
+    ],
+    [
+      "1.1.10",
+      [
+        "Popup pembaruan dan muat ulang menunggu reset match selesai.",
+        "Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.",
+        "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+        "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+      ]
+    ],
+    [
+      "1.1.9",
+      [
+        "Saat Klik Tanpa Pindah Fokus aktif, jendela 426800 tetap terlihat di atas game.",
+        "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+        "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+      ]
+    ],
+    [
+      "1.1.8",
+      [
+        "Pembaruan diunduh dan disiapkan di dalam aplikasi. Versi baru aktif setelah memilih Mulai Ulang.",
+        "Bridge ikut diperbarui bersama aplikasi. Panel Admin kini berisi Pengguna dan Kamus."
+      ]
+    ],
+    [
+      "1.1.6",
+      [
+        "Admin bisa membuat dan menyalin tautan pendaftaran dalam satu klik. Undangan yang tidak berlaku menampilkan 403 Access Denied.",
+        "Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.",
+        "Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.",
+        "Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.",
+        "Tombol Periksa di desktop menampilkan status Bridge bawaan."
+      ]
+    ],
+    [
+      "1.1.5",
+      [
+        "Kartu Database Kata mengikuti tinggi kata panjang, termasuk kata yang membutuhkan tiga baris atau lebih.",
+        "Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.",
+        "Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.",
+        "Tombol Periksa di desktop menampilkan status Bridge bawaan."
+      ]
+    ],
+    [
+      "1.1.4",
+      [
+        "Popup Unduh menyesuaikan tinggi dengan isi, dan dialog pembaruan memakai tampilan yang sama.",
+        "Pembaruan memeriksa runtime Bridge sebelum mengalihkan shortcut ke versi baru.",
+        "Tombol Periksa di desktop menampilkan status Bridge bawaan."
+      ]
+    ],
+    [
+      "1.1.3",
+      [
+        "Simpan nama lawan untuk match saat ini dengan p atau player di Command Palette.",
+        "Saat reset, nama lawan langsung terisi di dialog Simpan game.",
+        "Kata Baru dan Trap Baru dapat ditinjau melalui akordion di dialog yang sama."
+      ]
+    ],
+    [
+      "1.1.2",
+      [
+        "Menu Unduh menampilkan catatan versi aplikasi dan Userscript.",
+        "Progres unduhan tetap terlihat saat popup ditutup.",
+        "Setelah patch terpasang, Yang Baru menampilkan konfirmasi Update berhasil."
+      ]
+    ],
+    [
+      "1.1.1",
+      []
+    ],
+    [
+      "1.1.0",
+      []
+    ],
+    [
+      "1.0.0",
+      []
+    ]
+  ],
+  "us": [
+    [
+      "2.7.11",
+      [
+        "Panah kiri dan kanan mengapit tombol Kirim ke Web untuk pesan terbaru dan terlama.",
+        "Pratinjau penanda menampilkan tanggal dan waktu di bawah nama pengirim. Tombol Salin untuk Aplikasi diberi aksen hijau.",
+        "Pratinjau penanda Discord menampilkan isi embed bot. Tombol terbaru dan terlama tetap terpisah saat menunjuk pesan yang sama.",
+        "Angka Sinkron Discord dipudarkan. Penanda pesan bisa memakai ID dari isi hasil pencarian saat tautan pesan tidak ditampilkan.",
+        "Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid.",
+        "Sinkron Discord menyimpan penanda pesan terbaru dan terlama per pencarian. Arahkan kursor ke panah untuk melihat pesan, atau klik untuk mencari halamannya."
+      ]
+    ],
+    [
+      "2.7.10",
+      [
+        "Pratinjau penanda menampilkan tanggal dan waktu di bawah nama pengirim. Tombol Salin untuk Aplikasi diberi aksen hijau."
+      ]
+    ],
+    [
+      "2.7.9",
+      [
+        "Pratinjau penanda Discord menampilkan isi embed bot. Tombol terbaru dan terlama tetap terpisah saat menunjuk pesan yang sama."
+      ]
+    ],
+    [
+      "2.7.8",
+      [
+        "Angka Sinkron Discord dipudarkan. Penanda pesan bisa memakai ID dari isi hasil pencarian saat tautan pesan tidak ditampilkan."
+      ]
+    ],
+    [
+      "2.7.7",
+      [
+        "Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid. Panah pesan terlama berada di kanan Salin untuk Aplikasi."
+      ]
+    ],
+    [
+      "2.7.6",
+      [
+        "Sinkron Discord menyimpan penanda pesan terbaru dan terlama per pencarian. Arahkan kursor ke panah untuk melihat pesan, atau klik untuk mencari halamannya."
+      ]
+    ]
+  ]
 };
 function renderReleaseNotes(id, notes) {
   const body = $(id);
@@ -2979,7 +3950,7 @@ function renderReleaseNotes(id, notes) {
 function releaseHistoryHtml(type, ...updates) {
   const releases = new Map(DOWNLOAD_HISTORY[type]);
   for (const release of updates) {
-    if (release?.version && Array.isArray(release.notes) && release.notes.length) releases.set(release.version, release.notes);
+    if (release?.version && !releases.has(release.version) && Array.isArray(release.notes) && release.notes.length) releases.set(release.version, release.notes);
   }
   const history = [...releases].filter(([, changes]) => changes.length)
     .sort(([a], [b]) => b.localeCompare(a, 'en', {numeric:true}));

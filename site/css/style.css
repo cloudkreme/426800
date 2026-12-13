@@ -3890,13 +3890,16 @@ dialog.modal:not([open]){display:none}
 #viewModal .strategy-section{padding:0}
 #viewModal .strategy-section+.strategy-section{margin-top:14px}
 .solve-info-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.solve-info-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);font-size:var(--fs-s)}
-.solve-info-row>span{padding:8px 7px;align-self:stretch;border-right:1px solid var(--line);color:var(--mute);white-space:nowrap}
-.solve-info-row summary{list-style:none;display:flex;justify-content:space-between;gap:5px;cursor:pointer;padding:7px 8px}
-.solve-info-row summary::-webkit-details-marker{display:none}
-.solve-info-row summary .ch{align-self:center;margin:0;color:var(--mute)}
-.solve-info-row small{display:block;color:var(--mute);font-size:var(--fs-xs);line-height:1.3}
-.solve-info-options>button{display:block;width:100%;margin:0;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 8px}
+.net-candidate-grid>.net-candidate-cell:only-child{grid-column:1/-1}
+.strategy-section>.adolab{margin-bottom:4px}
+.solve-info-row{--info-height:62px;display:grid;grid-template-columns:var(--info-height) minmax(0,1fr);align-items:center;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);font-size:var(--fs-s)}
+.solve-info-index{display:grid;place-items:center;aspect-ratio:1;border-right:1px solid var(--line);color:var(--mute);font-weight:600}
+.solve-info-row>button{min-width:0;border:0;border-radius:0;background:transparent;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px;text-align:left}
+.solve-info-row .ch{margin:0;color:var(--mute)}
+.solve-info-row small,#ctx .solve-info-option small{display:block;color:var(--mute);font-size:var(--fs-xs);line-height:1.25;white-space:pre-line}
+#ctx .solve-info-option{display:block;text-align:left;white-space:normal}
+.combo-empty{color:var(--mute);font-size:var(--fs-xs)}
+@media(max-width:480px){.solve-info-row{--info-height:40px}}
 #inboxBody .solve-inbox-table :is(th,td).inbox-group-col,#msModal #oodResearchTable.solve-inbox-table :is(th,td).inbox-group-col{display:table-cell}
 @media(max-width:700px){#inboxBody .solve-inbox-table :is(th,td).inbox-group-col,#msModal #oodResearchTable.solve-inbox-table :is(th,td).inbox-group-col{width:44px}}
 .ood-ratio-value .ratio-infinite{align-self:center;font-size:15px;width:15px;margin:0}
