@@ -3865,3 +3865,23 @@ dialog.modal:not([open]){display:none}
 #groupColorChoices button{height:auto;aspect-ratio:1;min-width:0;padding:0;margin:0;background:var(--swatch);border:2px solid transparent;border-radius:var(--r-s)}
 #groupColorChoices button[aria-pressed=true]{border-color:var(--text)}
 #groupColorChoices button:focus-visible{outline:1px solid var(--text);outline-offset:2px}
+
+.w .tails.wr:is(.dp,.cb) .tin>.more{margin-inline-start:auto;padding-inline-start:6px;flex:none}
+.w .tails.cb .dpic{color:var(--ok)}
+.netcol.netsec{padding-inline:0}
+.net-candidate-table{grid-column:1/-1;width:100%;min-width:0}
+.net-candidate-heading{position:sticky;top:0;z-index:1;padding:8px 12px;background:var(--card);color:var(--mute);font-size:var(--fs-s);border-bottom:1px solid var(--line)}
+.net-candidate-heading small{font-size:inherit}
+.net-candidate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.net-candidate-cell{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;align-items:stretch;min-width:0;background:var(--bg)}
+.net-candidate-cell.oodused{opacity:.6}
+.net-candidate-cell .net-word{min-width:0;text-align:left;overflow-wrap:anywhere;padding:5px 9px;border:0;border-radius:0;background:transparent}
+.net-candidate-cell .net-word b{color:var(--ok)}
+.net-source-count{align-self:center;padding-inline:6px;color:var(--mute);font-size:var(--fs-s);font-variant-numeric:tabular-nums}
+.net-candidate-cell .netadd{width:100%;height:100%;min-height:34px;margin:0;border-left:1px solid var(--line);border-radius:0}
+.net-candidate-group>.status,.netcol>.netft{padding-inline:12px}
+@container (min-width:700px){.net-candidate-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){
+ body:not(.v-disc,.v-db,.v-kb) main{margin-bottom:var(--sidebh,0px);min-height:0}
+ #side:not(.hide):not(.sized){height:min(32dvh,320px)}
+}
