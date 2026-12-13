@@ -167,14 +167,10 @@ function setKeepGameFocus(window, enabled) {
     if (focusMode) return;
     const wasAlwaysOnTop = window.isAlwaysOnTop();
     window.setAlwaysOnTop(true);
-    window.setFocusable(false);
-    if (window.isFocused()) window.blur();
-    window.showInactive();
     focusMode = { wasAlwaysOnTop };
     return;
   }
   if (!focusMode) return;
-  window.setFocusable(true);
   window.setAlwaysOnTop(focusMode.wasAlwaysOnTop);
   focusMode = null;
 }
@@ -338,6 +334,12 @@ function openWindow() {
     event.preventDefault();
     mainWindow.setFullScreen(!mainWindow.isFullScreen());
   });
+  mainWindow.webContents.on('render-process-gone', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) setKeepGameFocus(mainWindow,false);
+  });
+  mainWindow.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace && mainWindow && !mainWindow.isDestroyed()) setKeepGameFocus(mainWindow,false);
+  });
   mainWindow.webContents.on('will-navigate', (event, target) => {
     const url = new URL(target);
     if (url.protocol !== 'app:' || url.host !== 'desktop' || url.pathname !== '/index.html') event.preventDefault();
@@ -364,9 +366,8 @@ if (!app.requestSingleInstanceLock()) {
       mainWindow?.webContents.executeJavaScript('window.checkDesktopUpdateWhenIdle?.(true)').catch(() => {});
     }
     if (focusMode && mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.showInactive();
-      return;
+      setKeepGameFocus(mainWindow,false);
+      mainWindow.webContents.executeJavaScript('window.resetKeepGameFocus?.()').catch(() => {});
     }
     if (mainWindow?.isMinimized()) mainWindow.restore();
     mainWindow?.focus();

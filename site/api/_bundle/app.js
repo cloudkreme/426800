@@ -3151,6 +3151,13 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.153",
+      [
+        "Klik Tanpa Pindah Fokus membiarkan tombol dan kontrol jendela tetap bisa diklik.",
+        "Klik kolom pencarian mengembalikan fokus ke Roblox. Bridge meneruskan ketikan, Backspace, dan Delete ke kolom selama Roblox menerima fokus."
+      ]
+    ],
+    [
       "1.1.152",
       [
         "Warna nama target Jalur Kombo mengikuti warna sinyalnya."
@@ -10297,6 +10304,10 @@ function connect() {
   socket.onclose = () => {
     if (ws !== socket) return;
     bridgeReady = false;
+    if (BR_KEEP_FOCUS) {
+      window.resetKeepGameFocus();
+      void setDesktopWindowOption({keepGameFocus:false}).catch(() => {});
+    }
     if ($('scModal').style.display === 'flex') { ocrCancel(); renderShortcuts(); }
     renderBridgePending(socket);
     try { matchNoteSync(); } catch (_) {}
@@ -10450,19 +10461,23 @@ function adInfToggle() { AD.inf = AD.inf === false; adSave(); renderAds(); rende
 const OCR_LV = [[0, 'Tidak Ada', 'Catat semua scan tanpa filter keyakinan.'], [0.7, 'Normal', 'Scan ragu dibaca ulang; jika tetap ragu tidak dicatat (tetap tampil).'], [0.9, 'Ekstrem', 'Hanya catat scan sangat pasti (scan normal bisa terlewat).']];
 let BR_ONLY_RBX = true, BR_HIDE_CAP = true, BR_KEEP_FOCUS = false;
 let desktopInput = null;
-function setDesktopInput(field) {
-  if (field === desktopInput) return;
+function setDesktopInput(field, returnFocus = false) {
+  if (field === desktopInput && !returnFocus) return;
   desktopInput?.classList.remove('bridge-input-active');
   desktopInput = field;
   desktopInput?.classList.add('bridge-input-active');
-  if (ws?.readyState === 1) send({ type: 'desktop_input', active: Boolean(field) });
+  if (ws?.readyState === 1) send({ type: 'desktop_input', active: Boolean(field), return_focus: returnFocus });
 }
 document.addEventListener('pointerdown', event => {
   if (!BR_KEEP_FOCUS) return;
   const field = event.target.closest('textarea,input[type="text"],input[type="search"],input[type="url"]');
   if (!field || field.disabled || field.readOnly || field.selectionStart == null) return setDesktopInput(null);
-  setDesktopInput(field);
 }, true);
+document.addEventListener('click', event => {
+  if (!BR_KEEP_FOCUS || !event.isTrusted || event.button !== 0) return;
+  const field = event.target.closest('textarea,input[type="text"],input[type="search"],input[type="url"]');
+  if (field && !field.disabled && !field.readOnly && field.selectionStart != null) setDesktopInput(field,true);
+});
 document.addEventListener('focusout', event => {
   if (event.target === desktopInput && event.relatedTarget) setDesktopInput(null);
 });
@@ -10520,13 +10535,39 @@ async function setDesktopWindowOption(option) {
   if (!response.ok) throw Error('Pengaturan jendela gagal diubah');
 }
 
-async function setKeepGameFocus(on) {
-  try { await setDesktopWindowOption({ keepGameFocus: on }); }
-  catch { $('brKeepFocus').checked = BR_KEEP_FOCUS; return toast('Pengaturan fokus gagal diubah'); }
+let focusModeRequest = 0;
+function applyKeepGameFocus(on) {
   BR_KEEP_FOCUS = on;
   if (!on) setDesktopInput(null);
-  const button = $('brKeepFocus');
-  button.checked = on;
+  $('brKeepFocus').checked = on;
+}
+window.resetKeepGameFocus = () => {
+  focusModeRequest++;
+  applyKeepGameFocus(false);
+};
+async function setKeepGameFocus(on) {
+  const request = ++focusModeRequest;
+  if (on && (!DESKTOP_WINDOW || ws?.readyState !== 1)) {
+    applyKeepGameFocus(false);
+    toast('Hubungkan Bridge desktop untuk memakai mode ini.');
+    return;
+  }
+  if (!on) applyKeepGameFocus(false);
+  try { await setDesktopWindowOption({ keepGameFocus:on }); }
+  catch {
+    if (request === focusModeRequest) {
+      $('brKeepFocus').checked = BR_KEEP_FOCUS;
+      toast('Pengaturan fokus gagal diubah');
+    }
+    return;
+  }
+  if (request !== focusModeRequest) return;
+  if (on && ws?.readyState !== 1) {
+    applyKeepGameFocus(false);
+    void setDesktopWindowOption({keepGameFocus:false}).catch(() => {});
+    return;
+  }
+  applyKeepGameFocus(on);
 }
 function brOnlyRbxRender() { const b = $('brOnlyRbx'); if (!b) return; b.checked = BR_ONLY_RBX; }
 function setOnlyRoblox(on) { BR_ONLY_RBX = !!on; brOnlyRbxRender(); send({ type: 'set_bridge_opts', only_roblox: BR_ONLY_RBX }); }

@@ -383,9 +383,9 @@ def _desktop_input_key(raw, nm, ctrl, alt, shift, win):
         return False
     if not _pointer_on_desktop():
         return False
-    _exe, _title, pid = _foreground_info()
-    if pid and str(pid) == os.environ.get("WH_DESKTOP_PID", str(os.getppid())):
-        # Aplikasi sudah fokus: Windows mengirim ketikan langsung.
+    exe, title, _ = _foreground_info()
+    if not _is_roblox_window(exe, title):
+        # Input native tetap berjalan jika Roblox belum mendapatkan fokus.
         return False
     if not (hk_paused or ctrl or shift):
         for action in ("scan", "scan_ban"):
@@ -1663,6 +1663,11 @@ def _focus_hwnd(hwnd: int):
         import ctypes
         u32 = ctypes.windll.user32
         k32 = ctypes.windll.kernel32
+        from ctypes import wintypes
+        u32.GetForegroundWindow.restype = wintypes.HWND
+        u32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        u32.BringWindowToTop.argtypes = [wintypes.HWND]
+        u32.SetForegroundWindow.argtypes = [wintypes.HWND]
         fg = u32.GetForegroundWindow()
         cur_tid = k32.GetCurrentThreadId()
         fg_tid = u32.GetWindowThreadProcessId(fg, None) if fg else 0
@@ -3676,7 +3681,15 @@ async def ws_handler(ws):
             elif msg.get("type") == "reselect_ban_region":
                 threading.Thread(target=do_reselect_ban, daemon=True).start()
             elif msg.get("type") == "desktop_input" and DESKTOP and _desktop_app_hwnd:
-                _desktop_input_peer = ws if msg.get("active") is True else None
+                if msg.get("active") is True:
+                    _ensure_cmd_key_hook()
+                    _desktop_input_peer = ws if _cmd_key_hooked else None
+                    if _desktop_input_peer and msg.get("return_focus") is True and _pointer_on_desktop():
+                        _, _, pid = _foreground_info()
+                        if str(pid) == os.environ.get("WH_DESKTOP_PID", ""):
+                            _focus_hwnd(_find_roblox_hwnd())
+                elif _desktop_input_peer is ws:
+                    _desktop_input_peer = None
             elif msg.get("type") == "set_bridge_opts":
                 changed = False
                 if "only_roblox" in msg:
