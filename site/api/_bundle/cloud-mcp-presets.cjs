@@ -4,6 +4,8 @@ const { randomUUID } = require('node:crypto');
 const mode = { type:'string', enum:['normal','brutal'] };
 const presetId = { type:'string', pattern:'^[A-Za-z0-9_-]{1,64}$' };
 const group = { type:'integer', minimum:1, maximum:10000, description:'One-based group position in presets_list.' };
+const position = {type:'integer',minimum:1,maximum:10000,description:'New one-based position.'};
+const color = {type:'string',pattern:'^#[0-9a-fA-F]{6}$',description:'Group color in #RRGGBB format.'};
 const name = { type:'string', minLength:1, maxLength:80 };
 const revision = { type:'string', pattern:'^[a-f0-9]{32}$', description:'Copy the revision from the latest presets_list.' };
 const prefixes = { type:'array', minItems:1, maxItems:100, items:{type:'string',pattern:'^[a-z]{1,7}$'} };
@@ -19,12 +21,12 @@ const presetTools = [
   makeTool('preset_create','Create an empty preset in the specified mode.',{mode,name},['mode','name']),
   makeTool('preset_update','Rename a preset or make it active for its mode.',{...target,name,activate:{type:'boolean'}},['mode','presetId']),
   makeTool('preset_delete','Delete one preset with its groups. Each mode keeps at least one preset.',target,['mode','presetId'],true),
-  makeTool('preset_group_create','Create an empty group at the end of a preset.',{...target,name},['mode','presetId','name']),
-  makeTool('preset_group_update','Rename or enable/disable a group.',{...target,group,name,enabled:{type:'boolean'}},['mode','presetId','group']),
+  makeTool('preset_group_create','Create an empty group at the requested position, or append when position is omitted. Color is optional.',{...target,name,position,color},['mode','presetId','name']),
+  makeTool('preset_group_update','Rename, enable or disable, recolor, reset the color to the default palette, or move a group to a numbered position.',{...target,group,name,enabled:{type:'boolean'},color,resetColor:{type:'boolean'},position},['mode','presetId','group']),
   makeTool('preset_group_delete','Delete one group and its trap memberships from the preset.',{...target,group},['mode','presetId','group'],true),
   makeTool('preset_traps_add','Add trap prefixes to a group. Reject prefixes already in another group; use preset_traps_move to move them.',{...target,group,prefixes},['mode','presetId','group','prefixes']),
   makeTool('preset_trap_reorder','Move one trap to a numbered position within its existing group.',{
-    ...target,group,prefix:prefixes.items,position:{type:'integer',minimum:1,maximum:10000,description:'New one-based position within the group.'}
+    ...target,group,prefix:prefixes.items,position
   },['mode','presetId','group','prefix','position']),
   makeTool('preset_traps_move','Move trap prefixes between groups in the same preset.',{...target,group,toGroup:group,prefixes},['mode','presetId','group','toGroup','prefixes'],true),
   makeTool('preset_traps_remove','Remove prefixes from the specified presets. Set blacklistedOnly when the user only wants blacklisted prefixes removed. Omit group to remove the matching prefixes from all groups in that preset.',{
@@ -109,15 +111,31 @@ function editPresets(source, operation, args, blacklist = []) {
     return {presets,result:{deletedPreset:item.id,activePreset:set.active}};
   }
   if (operation === 'preset_group_create') {
-    item.groups.push({name:args.name.trim(),color:palette[item.groups.length % palette.length],suffixes:[]});
-    return {presets,result:{group:item.groups.length,name:args.name.trim()}};
+    const index = (args.position ?? item.groups.length + 1) - 1;
+    if (index > item.groups.length) throw Error('Nomor posisi grup di luar rentang.');
+    const colors = new Set(item.groups.map((group,index) => (group.color || palette[index % palette.length]).toLowerCase()));
+    const color = args.color?.toLowerCase() ?? palette.find(candidate => !colors.has(candidate)) ?? palette[index % palette.length];
+    const created = {name:args.name.trim(),color,suffixes:[]};
+    item.groups.splice(index,0,created);
+    return {presets,result:{group:index + 1,name:created.name,color}};
   }
   const group = findGroup(item,args.group);
   if (operation === 'preset_group_update') {
-    if (!args.name && args.enabled === undefined) throw Error('Tentukan nama atau status grup.');
+    const position = args.position ?? args.group;
+    if (position > item.groups.length) throw Error('Nomor posisi grup di luar rentang.');
+    if (args.color && args.resetColor) throw Error('Pilih warna baru atau reset warna.');
+    if (!args.name && args.enabled === undefined && !args.color && !args.resetColor && args.position === undefined) {
+      throw Error('Tentukan nama, status, warna, atau posisi grup.');
+    }
     if (args.name) group.name = args.name.trim();
     if (args.enabled !== undefined) group.off = !args.enabled;
-    return {presets,result:{group:args.group,name:group.name,enabled:!group.off}};
+    if (args.color) group.color = args.color.toLowerCase();
+    if (args.resetColor) delete group.color;
+    if (position !== args.group) {
+      item.groups.splice(args.group - 1,1);
+      item.groups.splice(position - 1,0,group);
+    }
+    return {presets,result:{group:position,previousPosition:args.group,name:group.name,enabled:!group.off,color:group.color ?? null}};
   }
   if (operation === 'preset_group_delete') {
     item.groups.splice(args.group - 1,1);
