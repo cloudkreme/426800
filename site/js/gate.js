@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  function askInApp(message, value) {
+  function askInApp(message, value, options = {}) {
     if (document.getElementById('appQuestion')?.open) return Promise.resolve(null);
     const dialog = document.createElement('dialog');
     const editing = value !== undefined;
@@ -13,13 +13,13 @@
     dialog.className = 'modal md';
     dialog.setAttribute('aria-labelledby','appQuestionTitle');
     dialog.innerHTML = '<form method="dialog"><div class="mhead"><b class="mtitle" id="appQuestionTitle"></b><button class="sm sq" value="cancel" aria-label="Tutup"><span class="ms">close</span></button></div><div class="app-question-body"><p></p><input aria-label="Nilai baru" type="text"></div><div class="bulk-action-row"><button value="cancel">Batal</button><button class="bt-seen" value="accept">Lanjutkan</button></div></form>';
-    dialog.querySelector('b').textContent = editing ? message : 'Konfirmasi';
+    dialog.querySelector('b').textContent = editing ? message : options.title || 'Konfirmasi';
     dialog.querySelector('p').textContent = editing ? '' : message;
     dialog.querySelector('p').hidden = editing;
     const input = dialog.querySelector('input');
     input.hidden = !editing;
     input.value = editing ? value : '';
-    dialog.querySelector('[value="accept"]').textContent = editing ? 'Simpan' : 'Lanjutkan';
+    dialog.querySelector('[value="accept"]').textContent = editing ? 'Simpan' : options.acceptLabel || 'Lanjutkan';
     dialog.addEventListener('keydown', event => {
       if (event.key !== 'Escape' && !(editing && event.target === input && event.key === 'Enter')) return;
       event.preventDefault();
@@ -35,7 +35,7 @@
       dialog.remove();
     }, { once:true }));
   }
-  window.whConfirm = async message => (await askInApp(message)) === true;
+  window.whConfirm = async (message, options) => (await askInApp(message, undefined, options)) === true;
   window.whPrompt = (message, value = '') => askInApp(message, value);
 
   const CFG = window.WH_CONFIG || {};

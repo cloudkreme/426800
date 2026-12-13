@@ -3802,3 +3802,19 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 #discBulk>button:is(#discBulkAddBtn,.bulk-danger){flex:0 0 var(--disc-action-size);width:var(--disc-action-size);height:var(--disc-action-size);padding:0}
 #discBulk>label+button{border-left:1px solid var(--line)}
 #discBulk>button:first-child{flex:0 1 110px;min-width:48px;padding-inline:4px}
+
+#blList .bltab{width:100%;min-width:0}
+#blList .bltab-new{--validity-square:38px}
+#blList .bltab-new tr.blr>td{padding-block:2px}
+#blList .bltab-new tr.blr>td:is(.sel,.tact){padding:0}
+#kb .kbh .kb-summary-counts{padding-inline-end:2px;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1fr)}
+#kb .kb-summary-counts>span,#kb .kb-summary-counts>.kb-row-copy{justify-content:flex-end;text-align:right}
+#kb .kb-summary-counts>span>.ms,#kb .kb-row-copy .bot-copy-short>.ms{order:1}
+#kb .kb-row-copy bot-copy-label{justify-items:end}
+#appQuestion{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0}
+#appQuestion::backdrop{background:#0009}
+#appQuestion .mhead{min-height:44px;align-items:stretch;border-bottom:1px solid var(--line)}
+#appQuestion .mhead .mtitle{align-self:center;font-size:var(--fs-m)}
+#appQuestion .mhead .sq{height:auto;width:44px;margin:0;border:0;border-left:1px solid var(--line);border-radius:0}
+#appQuestion .app-question-body{font-size:var(--fs-m);line-height:1.5}
+#appQuestion .bulk-action-row{border-top:1px solid var(--line)}

@@ -3242,6 +3242,12 @@ function blDetail(t, cols) {      // kata yang memicu trap (berakhiran t) dan ka
   return `<tr class="bldet"><td colspan="${cols}"><div class="bldg"><div class="blhd"><b>${t}</b>${bladdBtn(t)}</div>${sec('Kata Yang Memicu', trig.concat(trigX), nt, nt + ntx, 'end', w => `<span class="bw${fade(w, 'Sudah terpakai, tidak bisa memicu trap ini')}" onclick="blWord('${w}')">${w.slice(0, w.length - t.length)}<b>${t}</b></span>`)}${sec('Solve', sol.concat(solX), ns, ns + nsx, 'start', w => `<span class="bw${fade(w, 'Sudah terpakai, tidak bisa dijawab')}" onclick="blWord('${w}')"><b>${t}</b>${w.slice(t.length)}</span>`)}</div></td></tr>`;
 }
 function blFitDet() {
+  const table = $('blList')?.querySelector('.bltab');
+  const detail = table?.querySelector('.bldet>td');
+  if (detail) {
+    const visibleColumns = [...table.tHead.rows[0].cells].filter(cell=>getComputedStyle(cell).display !== 'none').length;
+    if (visibleColumns) detail.colSpan = visibleColumns;
+  }
   document.querySelectorAll('#blList .blch[data-total],#clnList .blch[data-total],#msdBody .blch[data-total],#msprBody .blch[data-total],#adBody .blch[data-total],#banBody .blch[data-total]').forEach(c => {
     const chips = [...c.querySelectorAll('.bw')], more = c.querySelector('.blmore'), total = +c.dataset.total; let k = chips.length;
     const apply = () => { chips.forEach((x, i) => x.style.display = i < k ? '' : 'none'); if (more) { more.style.display = total > k ? '' : 'none'; more.textContent = `+${(total - k).toLocaleString('id-ID')}`; } };
@@ -4919,9 +4925,9 @@ function kbWriteClipboard(text, done) {
 }
 async function kbIgnoreWords(p, ws) {
   if (!ws.length) return;
-  if (ws.length > 30 && !await window.whConfirm(`Hapus ${ws.length.toLocaleString('id-ID')} kata dari daftar? (bisa dipulihkan lewat panel Diabaikan)`)) return;
+  if (ws.length > 30 && !await window.whConfirm(`Abaikan ${ws.length.toLocaleString('id-ID')} kata terpilih? Kamu bisa memulihkannya dari daftar Kata yang Diabaikan.`, {title:'Abaikan Kata',acceptLabel:'Abaikan'})) return;
   ws.forEach(kbRememberIgnored); kbSaveIgn(); kbMark(p, true, 'abaikan kandidat'); KB.cc = new Map(); kbRender(true);
-  toast(`${ws.length.toLocaleString('id-ID')} kata dihapus (bisa dipulihkan)`);
+  toast(`${ws.length.toLocaleString('id-ID')} kata diabaikan.`);
   return true;
 }
 // Wiktionary Indonesia memuat entri banyak bahasa. Buang yang jelas bahasa lain (kategori "fr:", "en:", dst. tanpa "id:")
