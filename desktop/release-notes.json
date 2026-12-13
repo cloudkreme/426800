@@ -1,5 +1,6 @@
 [
-  "Jalur Kombo memakai ambang sorotan 40%, tooltip dua baris, dan warna putih untuk target tanpa sisa solve.",
-  "Preview Info Kartu Solve memperlihatkan semua warna Jalur Kombo dan Trap Untukku.",
-  "Nama grup terlihat di layar lebar. Sidebar menampilkan sisa solve Kamus (Bot), dan tabel serta footer dirapikan."
+  "Jalur Kombo diurutkan berdasarkan peluang. Jalur yang tidak muat bisa dibuka lewat +N.",
+  "Border dan bayangan penanda bahaya dipulihkan. Preview memakai satu contoh ronde lanjut.",
+  "Akordion Solve dan Trap Baru diselaraskan. Angka Trigger mendapat lebih banyak ruang dan data bot kosong tidak ditampilkan.",
+  "Hitungan kandidat mendapat padding lebih lega. Judul kelompok berikutnya memiliki garis atas."
 ]
