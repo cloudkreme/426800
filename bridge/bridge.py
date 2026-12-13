@@ -598,6 +598,12 @@ def _fire(fn, name=""):
     if _cmd_open:
         if name not in ("scan", "scan_ban"):
             return
+    if name == "scan":
+        started = time.perf_counter()
+        scan_id = _start_scan(True)
+        if scan_id is not None:
+            threading.Thread(target=do_scan, args=(True, scan_id, started), daemon=True).start()
+        return
     threading.Thread(target=fn, daemon=True).start()
 
 
@@ -1570,14 +1576,24 @@ def _watch_repeat(sct, scan_id, prefix, anchor):
             return None
 
 
-def do_scan(from_hotkey=False):
-    global _scan_seq, _last_gray
+def _start_scan(from_hotkey):
+    global _scan_seq
     if not _scan_allowed(from_hotkey):
         return
     with _scan_seq_lock:
         _scan_seq += 1
         my_id = _scan_seq
     broadcast({"type": "scanning", "what": "ocr", "scan_id": my_id})
+    return my_id
+
+
+def do_scan(from_hotkey=False, scan_id=None, started=None):
+    global _last_gray
+    started = time.perf_counter() if started is None else started
+    my_id = _start_scan(from_hotkey) if scan_id is None else scan_id
+    if my_id is None or my_id != _scan_seq:
+        return
+    capture_start = time.perf_counter()
     try:
         with mss.mss() as sct:
             previous, previous_gray, previous_reading = (
@@ -1595,6 +1611,7 @@ def do_scan(from_hotkey=False):
                 broadcast({"type": "toast", "message": "Kotak awalan game tidak terdeteksi. Periksa area OCR."})
                 return
             _last_gray = gray
+            captured = time.perf_counter()
             # An identical crop can reuse a confident reading; a changed crop must go through OCR.
             if (previous_reading and previous_reading[2] >= .85 and
                     previous_reading[3] >= .75 and np.array_equal(gray, previous_gray)):
@@ -1609,7 +1626,10 @@ def do_scan(from_hotkey=False):
                 return
             repeated = text == previous
             _publish_prompt(my_id, gray, reading, repeat_pending=repeated)
-            log("ok", f"OCR: {text}")
+            finished = time.perf_counter()
+            log("ok", f"OCR #{my_id}: {text} | start={(capture_start-started)*1000:.0f} ms, "
+                f"capture={(captured-capture_start)*1000:.0f} ms, read={(finished-captured)*1000:.0f} ms, "
+                f"publish={(finished-started)*1000:.0f} ms")
             if repeated:
                 change = _watch_repeat(sct, my_id, text, gray)
                 if change:
@@ -3559,7 +3579,11 @@ async def ws_handler(ws):
                 msg = json.loads(raw)
             except Exception:
                 continue
-            if msg.get("type") == "set_dictionary":
+            if msg.get("type") == "ocr_display_timing":
+                scan_id, elapsed = msg.get("scan_id"), msg.get("elapsed_ms")
+                if type(scan_id) is int and type(elapsed) is int and 0 <= elapsed <= 30000:
+                    log("i", f"OCR #{scan_id}: browser result to paint={elapsed} ms")
+            elif msg.get("type") == "set_dictionary":
                 incoming = {w for w in msg.get("words", []) if isinstance(w, str) and re.fullmatch(r"[a-z]{2,}", w)}
                 if not incoming:
                     await ws.send(json.dumps({"type": "toast", "message": "Tidak ada kata valid di file"}))

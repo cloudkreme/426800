@@ -1,4 +1,4 @@
 [
-  "Scan awalan memakai hasil OCR sebelumnya jika piksel crop identik dan hasilnya meyakinkan. Prompt berubah tetap dibaca ulang.",
-  "Tombol Scan langsung mengirim permintaan ke Bridge dan indikator tidak digambar ulang saat Bridge mulai."
+  "Hotkey memberi tanda scan sebelum memulai tangkapan layar. Kolom pencarian tampil sebelum kartu rekomendasi diproses.",
+  "Log Bridge mencatat waktu persiapan, tangkapan, OCR, dan waktu tampilan di aplikasi Windows."
 ]

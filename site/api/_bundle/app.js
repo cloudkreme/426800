@@ -3138,6 +3138,13 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.143",
+      [
+        "Hotkey memberi tanda scan sebelum memulai tangkapan layar. Kolom pencarian tampil sebelum kartu rekomendasi diproses.",
+        "Log Bridge mencatat waktu persiapan, tangkapan, OCR, dan waktu tampilan di aplikasi Windows."
+      ]
+    ],
+    [
       "1.1.142",
       [
         "Scan awalan memakai hasil OCR sebelumnya jika piksel crop identik dan hasilnya meyakinkan. Prompt berubah tetap dibaca ulang.",
@@ -10427,7 +10434,7 @@ function pickOcr(m, prev) {      // prev = awalan scan sebelumnya. Bacaan yang a
   return first;
 }
 const BRIDGE_LATEST = 22;
-let SCANP_T = 0, pendingSamePrompt = null;
+let SCANP_T = 0, pendingSamePrompt = null, ocrSearchFrame = 0, ocrGroupsDirty = false;
 function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang; ikut tumpukan toast supaya tidak saling menimpa
   const h = $('toast'); let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; el.className = 'tst'; h.appendChild(el); }
   if (what && el.dataset.what === what && el.classList.contains('on')) return;
@@ -10483,7 +10490,15 @@ function onBridgeMsg(m) {
     }
     if (m.type === 'ocr_result') {
       const prevAt = INF.prev, BR = window.BRV || 0, rawFirst = clean(m.prefix || '');
-      if (!m.deep && !m.replace && rawFirst) (mode === 'end' ? $('b') : $('a')).value = rawFirst;
+      if (!m.deep && !m.replace && rawFirst) {
+        const received = performance.now(), field = mode === 'end' ? $('b') : $('a');
+        field.value = rawFirst;
+        if (DESKTOP_WINDOW && Number.isInteger(m.scan_id)) requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (field.value && ws?.readyState === 1) send({type:'ocr_display_timing', scan_id:m.scan_id, elapsed_ms:Math.round(performance.now() - received)});
+          });
+        });
+      }
       scanPill(null);
       const seenClear = rawFirst && !BL.has(rawFirst) && ((CONF[rawFirst] || 0) > 0 || VALIDM.has(rawFirst)) && (m.conf || 0) >= 0.75 && (m.min_conf == null || m.min_conf >= 0.75);
       const rawBl = !!rawFirst && BL.has(rawFirst);
@@ -10519,9 +10534,16 @@ function onBridgeMsg(m) {
           pendingSamePrompt = {id:m.scan_id,prefix:v,entry:AD.log.at(-1)};
         }
       }
-      if (document.body.classList.contains('v-db')) dbScan(v);
-      search();      // tampilkan hasil dulu secepat mungkin sebelum menggambar ulang sidebar
-      if (needGrp) { cancelAnimationFrame(window.__rgRaf || 0); window.__rgRaf = requestAnimationFrame(() => renderGroups()); }
+      ocrGroupsDirty ||= needGrp;
+      cancelAnimationFrame(ocrSearchFrame);
+      ocrSearchFrame = requestAnimationFrame(() => {
+        // Let the input paint before generating recommendation cards.
+        ocrSearchFrame = requestAnimationFrame(() => {
+          if (document.body.classList.contains('v-db')) dbScan((mode === 'end' ? $('b') : $('a')).value);
+          search();
+          if (ocrGroupsDirty) { ocrGroupsDirty = false; renderGroups(); }
+        });
+      });
       if (!m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
     } else if (m.type === 'hotkeys') {
       const was = OCR_PEND; OCR_PEND = false; clearTimeout(OCR_T);
