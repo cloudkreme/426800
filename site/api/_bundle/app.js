@@ -375,10 +375,11 @@ function adRecordAnswer(entry, next, minimumPickTime) {
   entry.answered = entry.c === 'seen' && Boolean(chosen || (prev !== next && linked(prev, next, true)));
   answeredScans = null;
 }
-function adSeen(v) {
-  if (!v || adIsDup(v)) return false;
+function adSeen(v, samePromptWord = '') {
+  if (!v || (!samePromptWord && adIsDup(v))) return false;
   const prevE = AD.log.at(-1);
   adRecordAnswer(prevE, v, AD_LAST.t);
+  if (samePromptWord && prevE?.c === 'seen') prevE.answered = true;
   AD_LAST = { v, t: Date.now() };   // scan ganda dalam 1,5 dtk diabaikan agar tidak salah menghapus kata
   const c = AD.on ? adApply(v) : 'off';
   AD.log.push({ t: v, c, scannedAt: AD_LAST.t, initialSolve: AD.log.find(e => e.t === v)?.initialSolve ?? startCount(v) }); if (AD.log.length > 500) { AD.log.shift(); AD.off = (AD.off || 0) + 1; }
@@ -3136,6 +3137,14 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.140",
+      [
+        "Bacaan awal OCR langsung mengisi kolom pencarian sementara Bridge memeriksa pergantian awalan.",
+        "Awalan sama dapat menandai satu kandidat terpakai jika jeda scan dan keyakinan OCR memenuhi syarat.",
+        "Kata Baru pada tinjauan match memakai kolom Aksi yang selaras dengan tabel Inbox lainnya."
+      ]
+    ],
     [
       "1.1.139",
       [
@@ -7378,10 +7387,10 @@ function oodRender() {
     const sel = OOD_UI.sel, allOn = ws.length > 0 && sel.size === ws.length;
     $('oodTogBtn').textContent = allOn ? 'Hapus pilihan' : 'Pilih semua';
     $('oodSelInfo').textContent = `${sel.size}/${ws.length} dipilih`;
-    $('oodList').innerHTML = ws.map(w => {
+    $('oodList').innerHTML = '<table class="bltab ood-trap-table"><thead><tr><th class="sel" scope="col" aria-label="Pilihan"></th><th scope="col">Kata</th><th class="table-action-heading inbox-row-action" scope="col">Aksi</th></tr></thead><tbody>' + ws.map(w => {
       const on = sel.has(w), n = (OOD[w] && OOD[w].n) || 1;
-      return `<div class="ood-word-entry"><label class="choice-row ood-word-choice"><input type="checkbox"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"><span><b>${esc(w)}</b></span>${n > 1 ? `<small>${n}× terscan</small>` : ''}</label><button type="button" class="trap-row-square" aria-label="Ke Inbox Kata: ${esc(w)}" title="${Object.hasOwn(queuedWords,w) ? 'Sudah di Inbox Kata' : 'Ke Inbox Kata'}" onclick="oodQueueWords(this.dataset.word)" data-word="${esc(w)}"${Object.hasOwn(queuedWords,w) ? ' disabled' : ''}><span class="ms" aria-hidden="true">inbox</span></button></div>`;
-    }).join('');
+      return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${esc(w)}"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"></td><td><span><b>${esc(w)}</b></span>${n > 1 ? `<small>${n}× terscan</small>` : ''}</td><td class="inbox-row-action"><button type="button" class="trap-row-square" aria-label="Ke Inbox Kata: ${esc(w)}" title="${Object.hasOwn(queuedWords,w) ? 'Sudah di Inbox Kata' : 'Ke Inbox Kata'}" onclick="oodQueueWords(this.dataset.word)" data-word="${esc(w)}"${Object.hasOwn(queuedWords,w) ? ' disabled' : ''}><span class="ms" aria-hidden="true">inbox</span></button></td></tr>`;
+    }).join('') + '</tbody></table>';
     const ab = $('oodAddBtn');
     ab.disabled = !sel.size;
     ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
@@ -10152,7 +10161,20 @@ function ocrCorrect(v, v2) {      // ganti bacaan cepat / layar lama dengan hasi
 }
 // Kata terpakai otomatis: scan berurutan A lalu B. Bila hanya SATU kata (yang belum terpakai) berawalan A dan berakhiran B, itu kata yang dimainkan.
 // Lebih dari satu kandidat = tidak menyimpulkan apa-apa; tanpa kandidat (awalan baru karena tidak ada yang bisa menjawab) = diabaikan. Berjalan saat browser menganggur, terpisah dari OCR.
-function infScan(v) {
+function samePromptCandidate(prefix, reading) {
+  if (AD.inf === false || INF.prev !== prefix || AD_LAST.v !== prefix || reading.deep || reading.replace ||
+      !(reading.repeat_elapsed >= 1.5 && reading.repeat_elapsed < 30) ||
+      (reading.conf ?? 0) < .85 || (reading.min_conf ?? reading.conf ?? 0) < .75) return '';
+  let candidate = '';
+  for (let i = bsearchStart(prefix); i < WORDS.length && WORDS[i].startsWith(prefix); i++) {
+    const word = WORDS[i];
+    if (word.length <= prefix.length || !word.endsWith(prefix) || used.has(word)) continue;
+    if (candidate) return '';
+    candidate = word;
+  }
+  return candidate;
+}
+function infScan(v, samePromptWord = '') {
   const prev = INF.prev; INF.beforePrev = prev; INF.prev = v;
   clearTimeout(INF.pvT);
   if (prev && v) INF.pvT = setTimeout(() => { try { pvRound(prev, v); } catch (e) { } }, 350);
@@ -10165,7 +10187,7 @@ function infScan(v) {
   const pick = PVPICK;
   INF.pending.set(entry, setTimeout(() => {
     INF.pending.delete(entry);
-    infRun(prev, v, entry, pick);
+    infRun(prev, v, entry, pick, samePromptWord);
   }, 300));
 }
 let INF_ONL = 0;
@@ -10182,13 +10204,13 @@ async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tid
     usedChanged(); toast(`Ditandai terpakai (di luar kamus): ${w}`);
   } catch (e) { }
 }
-function infRun(prev, v, entry, pick) {
+function infRun(prev, v, entry, pick, samePromptWord = '') {
   if (AD.inf === false || !AD.log.includes(entry) || entry.t !== v) return;
   if (pick && Date.now() - pick.t < 120000 && pick.w.startsWith(prev) && pick.w.endsWith(v) && used.has(pick.w)) {
     if (!entry.w) { entry.w = pick.w; adSave(); }
     return;
   }
-  if (prev === v) return; // Awalan yang sama bisa berasal dari scan ulang prompt yang sama.
+  if (prev === v && (!samePromptWord || used.has(samePromptWord))) return;
   const C = [];
   for (let i = bsearchStart(prev); i < WORDS.length && WORDS[i].startsWith(prev); i++) { const w = WORDS[i]; if (w !== prev && w.length >= prev.length && w.endsWith(v) && !used.has(w)) { C.push(w); if (C.length > 12) return; } }      // terlalu banyak kandidat: tidak menyimpulkan apa-apa
   if (!C.length) { infOnline(prev, v, entry); return; }
@@ -10423,8 +10445,14 @@ function onBridgeMsg(m) {
       }
       return;
     }
+    if (m.type === 'ocr_preview') {
+      const preview = clean(m.prefix || '');
+      if (preview) (mode === 'end' ? $('b') : $('a')).value = preview;
+      return;
+    }
     if (m.type === 'ocr_result') {
       const prevAt = INF.prev, BR = window.BRV || 0, rawFirst = clean(m.prefix || '');
+      if (!m.deep && !m.replace && rawFirst) (mode === 'end' ? $('b') : $('a')).value = rawFirst;
       const seenClear = rawFirst && !BL.has(rawFirst) && ((CONF[rawFirst] || 0) > 0 || VALIDM.has(rawFirst)) && (m.conf || 0) >= 0.75 && (m.min_conf == null || m.min_conf >= 0.75);
       const rawBl = !!rawFirst && BL.has(rawFirst);
       if (!m.deep && !m.replace && BR >= 6 && rawFirst && ((rawBl && !blBypass(m, rawFirst)) || (!rawBl && !ocrOk(rawFirst) && !ocrSure(m, rawFirst) && !seenClear && !(prevAt && linked(prevAt, rawFirst))))) {
@@ -10448,7 +10476,15 @@ function onBridgeMsg(m) {
       }
       AOS = mode === 'end' ? null : { a: v };
       let needGrp = false;
-      if (mode === 'end') $('b').value = v; else { $('a').value = v; if (!adIsDup(v)) { blHitSeen(v); confSeen(v); adSeen(v); rndTick(v); infScan(v); needGrp = true; } }
+      if (mode === 'end') $('b').value = v;
+      else {
+        $('a').value = v;
+        const pickedLoop = adSelfLoop(v);
+        const samePromptWord = pickedLoop || v !== rawFirst ? '' : samePromptCandidate(v,m);
+        if (v !== prevAt || pickedLoop || samePromptWord) {
+          blHitSeen(v); confSeen(v); adSeen(v,samePromptWord); rndTick(v); infScan(v,samePromptWord); needGrp = true;
+        }
+      }
       if (document.body.classList.contains('v-db')) dbScan(v);
       search();      // tampilkan hasil dulu secepat mungkin sebelum menggambar ulang sidebar
       if (needGrp) { cancelAnimationFrame(window.__rgRaf || 0); window.__rgRaf = requestAnimationFrame(() => renderGroups()); }

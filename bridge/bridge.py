@@ -1561,6 +1561,7 @@ def do_scan(from_hotkey=False):
             #    tunggu sebentar lewat selisih piksel sampai layar berganti, lalu beri 1 jeda singkat (~40 ms) agar animasi selesai.
             waited_same = False
             if prev_text and dt < 30.0 and _gray_diff(gray, prev_gray) < 3.5:
+                broadcast({"type": "ocr_preview", "prefix": prev_text})
                 waited_same = True
                 tries = 14 if dt < 2.0 else 8           # maks ~350 ms untuk scan beruntun, ~200 ms untuk scan biasa
                 for _ in range(tries):
@@ -1584,6 +1585,7 @@ def do_scan(from_hotkey=False):
             # 2) Jika piksel berubah tipis (mis. fade/timer) tapi OCR masih membaca awalan sebelumnya,
             #    tunggu sebentar lalu baca ulang bila layar benar-benar berganti (tidak ditumpuk bila tahap 1 sudah memastikan layar tetap sama).
             if not waited_same and text and prev_text and text == prev_text and dt < 30.0:
+                broadcast({"type": "ocr_preview", "prefix": text})
                 tries2 = 10 if dt < 2.0 else 6          # maks ~250 ms / ~150 ms
                 for _ in range(tries2):
                     time.sleep(0.025)
@@ -1611,13 +1613,13 @@ def do_scan(from_hotkey=False):
             _last_scan["gray"] = gray
             log("ok", f"OCR: {text or '(kosong)'}" + (f"  {_C(90)}alternatif: {', '.join(alts)}{_C(0)}" if alts else ""))
             if text:
-                broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2)})
+                broadcast({"type": "ocr_result", "prefix": text, "alts": alts, "conf": round(conf, 2), "min_conf": round(min_c, 2), "agree": round(agree, 2), "repeat_elapsed": dt if text == prev_text else None})
             else:
                 broadcast({"type": "toast", "message": "Tidak ada teks terbaca"})
             # 3) Pengaman terakhir: bila animasi layar baru selesai ~0,14 dtk sesudah scan,
             #    kirim sebagai koreksi ("replace") supaya tidak dihitung double scan atau menghapus kata.
             #    Lewati jika tahap 1 sudah menunggu penuh dan layar memang tetap sama (mis. ensis -> ensisensis -> ensis).
-            if text and not waited_same:
+            if text and text != prev_text and not waited_same:
                 time.sleep(0.14)
                 if my_id != _scan_seq:
                     return
@@ -1630,8 +1632,9 @@ def do_scan(from_hotkey=False):
                         _last_scan["t"] = time.time()
                         _last_scan["gray"] = g2
                         log("ok", f"Layar selesai berganti (koreksi): {text} -> {t2}")
+                        previous = text
                         gray, text = g2, t2
-                        broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2), "min_conf": round(mc2, 2), "agree": round(ag2, 2), "replace": text})
+                        broadcast({"type": "ocr_result", "prefix": t2, "alts": a2, "conf": round(c2, 2), "min_conf": round(mc2, 2), "agree": round(ag2, 2), "replace": previous})
             # Publish the result and any handoff correction before writing diagnostics.
             if my_id == _scan_seq:
                 save_scan_preview("scan", sct, region)
