@@ -3136,6 +3136,14 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.135",
+      [
+        "Footer Trapku menempatkan Urungkan, Inbox, Salin ke Bot, Pilih Grup, dan Pindahkan dengan tombol ikon berbentuk persegi.",
+        "Kolom angka di Inbox Trap dan Tinjau Match Inbox lebih lega. Lebar kolom Grup dibatasi pada layar lebar.",
+        "Filter Jumlah Solve dan Jumlah Huruf menggunakan lebar penuh. Awalan dan Akhiran berganti langsung saat judul mode diklik."
+      ]
+    ],
+    [
       "1.1.134",
       [
         "Tabel Inbox dan Tinjau Match Inbox punya ruang lebih lega untuk angka. Heading, rincian dan footer Trapku diselaraskan.",
@@ -6143,7 +6151,7 @@ async function kbGbifCheck(o) {
 const KBCP = {};
 const KB_COPY_BATCH = 15;
 function kbCopyPageLabel(index, pages) { return (pages ? index + 1 : 0) + '/' + pages; }
-function kbCopyList(p) { const cs = kbCands(p, false, p === solveExplorePrefix ? $('solveExploreMode').value : KB.mode), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
+function kbCopyList(p) { const cs = kbCands(p, false, p === solveExplorePrefix ? $('solveExploreMode').dataset.mode : KB.mode), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
 function kbCopyBot(p) {
   const all = kbCopyList(p); if (!all.length) { toast('Tidak ada kata untuk disalin'); return; }
   const SZ = KB_COPY_BATCH, total = Math.ceil(all.length / SZ); let i = (KBCP[p] || 0) % total;
@@ -6641,7 +6649,7 @@ let solveExplorePrefix = '';
 function researchFind(t) {
   if (!/^[a-z]{1,7}$/.test(t)) return;
   solveExplorePrefix = t;
-  $('solveExploreMode').value = 'start';
+  $('solveExploreMode').dataset.mode = 'start';
   $('solveExploreTitle').textContent = t;
   $('solveExploreModal').style.display = 'flex';
   renderSolveExplore();
@@ -6652,10 +6660,18 @@ function closeSolveExplore() {
   solveExplorePrefix = '';
   $('solveExploreModal').style.display = 'none';
 }
+function toggleSolveExploreMode() {
+  const button = $('solveExploreMode');
+  button.dataset.mode = button.dataset.mode === 'start' ? 'end' : 'start';
+  renderSolveExplore();
+  $('solveExploreBody').scrollTop = 0;
+}
 function renderSolveExplore() {
   const s = solveExplorePrefix;
   if (!s) return;
-  const mode = $('solveExploreMode').value;
+  const button = $('solveExploreMode'), mode = button.dataset.mode;
+  button.textContent = mode === 'end' ? 'Akhiran' : 'Awalan';
+  button.setAttribute('aria-label',mode === 'end' ? 'Akhiran. Ganti ke Awalan' : 'Awalan. Ganti ke Akhiran');
   $('solveExploreBody').innerHTML = mode === 'end' ? kbDetailEnd({s,e:localEndCount(s)}) : kbDetail({s,tot:localStartCount(s)});
   kbFitLines();
 }
@@ -7056,7 +7072,7 @@ function inboxOpen(tab = 'words') {
   if (tab === 'match') msInboxRender(body);
   if (tab === 'solve') {
     body.innerHTML = inboxFilterMarkup('solve', `
-      <label class="ood-length">Jumlah Solve di Kamus <select class="num" id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
+      <label class="ood-length filter-span-two">Jumlah Solve di Kamus <select class="num" id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
       <label class="ood-length">Status Bot <select class="num" id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
       ${solveStatusFilter('researchFilter()',SOLVE_INBOX_UI.triggerStatus,true,'id="researchTriggerStatus"')}`) + '<div id="researchList"></div>';
     $('researchCount').value = SOLVE_INBOX_UI.count;
@@ -7837,7 +7853,7 @@ function kbDetailEnd(r) {
   const ignored = [...KBIGN].filter(word=>word.length > r.s.length && word.endsWith(r.s) && kbIgnored(word) && !WSET.has(word)).sort();
   return `<div class="kbdet">
     <section class="kbsec kb-found">
-      <div class="kbsh"><h4>Kata Ditemukan</h4>${solveExplorePrefix === r.s && $('solveExploreMode').value === 'end' ? `<div class="kbacts"><button type="button" class="kbbtn" onclick="kbCopyBot('${r.s}')" aria-label="Salin ke Bot"${cs.length ? '' : ' disabled'}>${botCopyContent(kbCopyPageLabel((KBCP[r.s] || 0) % Math.max(1,Math.ceil(cs.length / KB_COPY_BATCH)),Math.ceil(cs.length / KB_COPY_BATCH)))}</button></div>` : ''}</div>
+      <div class="kbsh"><h4>Kata Ditemukan</h4>${solveExplorePrefix === r.s && $('solveExploreMode').dataset.mode === 'end' ? `<div class="kbacts"><button type="button" class="kbbtn" onclick="kbCopyBot('${r.s}')" aria-label="Salin ke Bot"${cs.length ? '' : ' disabled'}>${botCopyContent(kbCopyPageLabel((KBCP[r.s] || 0) % Math.max(1,Math.ceil(cs.length / KB_COPY_BATCH)),Math.ceil(cs.length / KB_COPY_BATCH)))}</button></div>` : ''}</div>
       <div class="kbbox">${table || '<div class="kbmute">Belum ada kandidat dari file unggahan.</div>'}${ignored.length ? '<div class="kbgh kb-inline-heading">Diabaikan</div>' + kbExploreIgnored(r.s, ignored) : ''}<div class="kbmute">Untuk mencari akhiran baru, unggah daftar kata dari panel Sumber Kata.</div></div>
     </section>
     <section class="kbsec kb-existing">

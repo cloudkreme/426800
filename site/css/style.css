@@ -4068,8 +4068,11 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 #discMine .ctable{max-height:none;overflow:clip}
 #discMine #clnList{overflow:visible}
 #discMine .clean-sticky{position:sticky;top:var(--sh,80px);z-index:4;background:var(--card)}
-#discMine .cfoot{position:sticky;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);grid-template-columns:auto 38px minmax(0,1fr) repeat(3,38px)}
-#discMine .cfoot>button{width:38px;min-width:0;height:40px;padding:0;border-radius:0}
+#discMine .cfoot{position:sticky;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);grid-template-columns:44px 44px auto minmax(0,1fr) 44px 44px}
+#discMine .cfoot>button{width:44px;min-width:0;height:44px;padding:0;border-radius:0}
+#discMine .cfoot>button[onclick="undoUsed()"]{width:44px;border-right:1px solid var(--line)}
+#discMine .cfoot>button[onclick="undoUsed()"]+button{border-left:0}
+#discMine .cfoot>#clnMove{border-left:1px solid var(--line)}
 #discMine .cfoot>#clnCopy{width:auto;min-width:56px;padding-inline:8px;border-right:1px solid var(--line)}
 #discMine #clnCopy bot-copy-label{width:100%}
 #discMine .cfoot label{min-width:0;padding:0;border:0}
@@ -4121,12 +4124,12 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 #discMine #clnList>.crow{content-visibility:auto;contain-intrinsic-height:41px}
 #discMine .ctable{border-top:0}
 #disc .dtable th.disc-ratio>button{justify-content:flex-end;text-align:right}
-#solveExploreMode{width:auto;min-height:44px;border-block:0;border-radius:0}
+#solveExploreMode{min-width:92px;min-height:44px;padding-inline:14px;border-block:0;border-radius:0;white-space:nowrap}
 #blTriggerFilter{display:contents}
 #discBulk>.inbox-solve-add{padding-inline:8px}
 #discBulk>.inbox-solve-add bot-copy-label,.bl-bulk-action bot-copy-label,#oodTrapActionDock bot-copy-label{width:100%}
 #oodTrapActionDock .ood-trap-actions>button{padding-inline:8px}
-#solveFilterOverlay>label:last-child{grid-column:auto}
+#solveFilterOverlay>.filter-span-two,#blModal .blt>.filter-span-two{grid-column:1/-1}
 @media(min-width:701px){
   #msModal.match-inbox-review .ms-save-dialog{width:min(880px,100%)}
   #msReview #oodTrapPane .ood-trap-table :is(th,td):not(.sel,.inbox-row-action){padding-inline:12px}
@@ -4142,3 +4145,26 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
   #discMine .cdet .bldg{grid-template-columns:minmax(0,1fr)}
   #discMine .cdet .bldg>section+section{border-left:0;border-top:1px solid var(--line)}
 }
+
+@media(min-width:701px){
+  #msReview :is(#oodTrapPane,#oodResearchSection) .ood-trap-table{table-layout:fixed}
+  #msReview :is(#oodTrapPane,#oodResearchSection) .ood-trap-table th:is(.inbox-solve-count,.ood-trap-trigger){width:clamp(96px,13vw,130px)}
+  #msReview :is(#oodTrapPane,#oodResearchSection) .ood-trap-table th.ood-trap-ratio{width:100px}
+  #msReview :is(#oodTrapPane,#oodResearchSection) .ood-trap-table th.ood-trap-status{width:78px}
+  #msReview :is(#oodTrapPane,#oodResearchSection) .ood-trap-table th.inbox-group-col{width:124px}
+  #msReview #oodResearchTable :is(th,td):is(.inbox-solve-count,.ood-trap-trigger,.ood-trap-ratio){padding-inline:12px}
+}
+@container(min-width:701px){
+  #inboxBody #oodTrapPane .ood-trap-table{table-layout:fixed}
+  #inboxBody #oodTrapPane .ood-trap-table th:is(.inbox-solve-count,.ood-trap-trigger){width:12%}
+  #inboxBody #oodTrapPane .ood-trap-table th.ood-trap-ratio{width:10%}
+  #inboxBody #oodTrapPane .ood-trap-table th.ood-trap-status{width:11%}
+  #inboxBody #oodTrapPane .ood-trap-table th.inbox-group-col{width:14%}
+  #inboxBody #oodTrapPane .ood-trap-table :is(th,td):not(.sel,.inbox-row-action){padding-inline:12px}
+}
+@media(min-width:420px) and (max-width:700px){
+  #msReview #oodResearchSection .solve-inbox-table th.inbox-solve-count{width:72px}
+  #msReview #oodResearchSection .solve-inbox-table th.ood-trap-trigger{width:86px}
+}
+#solveFilterOverlay,#blModal .blt{align-items:start}
+#solveFilterOverlay>.ood-length{margin:0}
