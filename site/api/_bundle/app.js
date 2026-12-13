@@ -3177,6 +3177,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.161",
+      [
+        "Nama bot tampil dengan kapitalisasi yang benar. Kandidat luar kamus tetap tertutup jika kamus sudah punya saran."
+      ]
+    ],
+    [
       "1.1.160",
       [
         "Popup dan dropdown tampil langsung dengan latar sekitar 90% opak. Command Palette bebas blur dan kandidat luar kamus muncul tanpa animasi."
@@ -7843,7 +7849,7 @@ function refreshCandidateSources(query, suffix) {
       return;
     }
     const section = view.embedded ? $('netSec') : null;
-    if (view.embedded && !section) return;
+    if (view.embedded && !section?.closest('details')?.open) return;
     const target = section || $('out');
     if (target.contains(document.activeElement)) {
       if (view.focusTarget !== target) {
@@ -7857,6 +7863,9 @@ function refreshCandidateSources(query, suffix) {
     }
     renderOnlineRec(query, section, suffix);
   }, Math.max(300, view.readyAt - performance.now()));
+}
+function toggleCandidateSources(panel) {
+  if (panel.open) deferCandidateSources(CURA, CUR_END, true);
 }
 function renderOnlineRec(a, box, suffix = false) {       // cari online & dataset otomatis; box = elemen #netSec di bawah hasil pencarian (atau null jika menggantikan seluruh #out saat tidak ada solve)
   const target = box || $('out'), embedded = !!box;
@@ -10175,16 +10184,19 @@ function render(res, a, b, fromScan = false, quick = false) {
   const _p3 = performance.now(); window.__prof = { classify: _p1 - _p0, sort: _p2 - _p1, html: _p3 - _p2 };
   const columns = `<div class="col"><div class="list">${left || '<div class="more">—</div>'}</div></div>
     <div class="col"><div class="list">${right}</div></div>`;
-  const sources = sameSources && sourceView.embedded && $('netSec');
+  const sourceKey = a + '|' + b;
+  const sourcePanel = $('netSec')?.closest('details');
+  const sources = sourcePanel?.dataset.query === sourceKey && sourcePanel;
   if (sources) {
     while (out.firstElementChild !== sources) out.firstElementChild.remove();
     sources.insertAdjacentHTML('beforebegin',columns);
   } else {
-    out.innerHTML = columns + (!a || !b ? '<div id="netSec" class="netcol netsec"></div>' : '');
+    out.innerHTML = columns + (!a || !b ? `<details class="net-sources netsec" data-query="${esc(sourceKey)}" ontoggle="toggleCandidateSources(this)"><summary>Luar Kamus <span class="ms" aria-hidden="true">expand_more</span></summary><div id="netSec" class="netcol"></div></details>` : '');
   }
   $('count').textContent = res.length.toLocaleString('id-ID') + ' cocok';
   fitTails(true); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => fitTails(false));
-  deferCandidateSources(a, b, true);
+  if (sources?.open) deferCandidateSources(a, b, true);
+  else if (sameSources && sourceView.embedded) cancelCandidateSources();
 }
 
 // ---------- kata terpakai + undo/redo (Ctrl+Z / Ctrl+Y) ----------

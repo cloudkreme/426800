@@ -4223,3 +4223,8 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 /* Keep overlays responsive while Roblox is drawing. Fade only the surface, never its text. */
 :is(.modal,.ctx,.selmenu,.cmdpal){background-color:color-mix(in srgb,var(--card) 90%,transparent);animation:none;transition:none}
 :is(.scrim,.ctx,.selmenu,.cmdpal,dialog) :is(button,select,input,textarea){transition:none}
+
+#msOpp{text-transform:none}
+.net-sources>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;padding:8px 12px;color:var(--mute);font-size:var(--fs-s);border-top:1px solid var(--line)}
+.net-sources>summary::-webkit-details-marker{display:none}
+.net-sources[open]>summary .ms{transform:rotate(180deg)}
