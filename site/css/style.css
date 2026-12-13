@@ -3830,16 +3830,18 @@ dialog.modal:not([open]){display:none}
 #presetActionModal :is(#presetActionLabel,#presetActionText){margin:0;padding:14px;font-size:var(--fs-m)}
 #presetActionModal .bulk-action-row{margin:0;border-top:1px solid var(--line)}
 
-#groupColorDialog{width:min(190px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;overflow:hidden}
+#groupColorDialog{width:min(246px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;overflow:hidden}
 #groupColorDialog::backdrop{background:rgba(0,0,0,.9)}
 #groupColorDialog form{display:flex;flex-direction:column;margin:0;width:100%;max-height:inherit}
 #groupColorDialog .mhead{min-height:42px;align-items:stretch;padding-inline-start:12px;border-bottom:1px solid var(--line)}
 #groupColorDialog .mtitle{align-self:center;font-size:var(--fs-m)}
 #groupColorDialog .sq{width:42px;height:auto;margin:0;border:0;border-radius:0;border-left:1px solid var(--line)}
-#groupColorChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:8px;padding:12px;min-height:0;overflow-y:auto}
-#groupColorChoices button{height:auto;aspect-ratio:1;min-width:0;padding:0;margin:0;background:var(--swatch);border:2px solid transparent;border-radius:var(--r-s)}
-#groupColorChoices button[aria-pressed=true]{border-color:var(--text)}
-#groupColorChoices button:focus-visible{outline:1px solid var(--text);outline-offset:2px}
+#groupColorChoices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(24px,calc((100vw - 34px) / 6),41px);gap:0;min-height:0;overflow-y:auto}
+#groupColorChoices button{height:100%;min-width:0;padding:0;margin:0;background:var(--swatch);border:0;border-right:1px solid #0004;border-bottom:1px solid #0004;border-radius:0}
+#groupColorChoices button:nth-child(6n){border-right:0}
+#groupColorChoices button:nth-last-child(-n+6){border-bottom:0}
+#groupColorChoices button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #111,inset 0 0 0 3px #fff}
+#groupColorChoices button:focus-visible{outline:1px dashed #111;outline-offset:-5px}
 
 .w .tails.wr:is(.dp,.cb) .tin>.more{margin-inline-start:auto;padding-inline-start:6px;flex:none}
 .w .tails.wr.cb .dpic{color:var(--ok)}
