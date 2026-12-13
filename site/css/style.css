@@ -4189,3 +4189,16 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 @container(max-width:380px){
   #discMine :is(.chead,.crow){grid-template-columns:30px minmax(32px,1fr) 38px minmax(81px,1fr) minmax(60px,.8fr) 32px;column-gap:6px}
 }
+
+#plModal>.modal{padding:0;gap:0;overflow:hidden;width:min(480px,100%)}
+#plModal .mhead{padding-inline-start:14px}
+#plModal .pl-search{display:flex;flex:none;align-items:center;gap:8px;padding-inline:14px;border-bottom:1px solid var(--line);background:var(--bg);color:var(--mute)}
+#plModal .pl-search>.ms{font-size:17px;margin:0}
+#plModal .pl-search:focus-within{box-shadow:inset 0 -1px var(--ok)}
+#plModal #plQ{flex:1;min-width:0;min-height:42px;padding:0;border:0;border-radius:0;background:transparent;font-size:13px;outline:none}
+#plModal #plList{border:0;border-radius:0;max-height:min(58dvh,420px);overflow:auto}
+#plModal #plList .mssg{border-radius:0;min-height:38px;padding:7px 14px;gap:10px}
+#plModal #plList .mssg.on{box-shadow:inset 2px 0 var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--card))}
+#plModal .pl-name{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
+#plModal .pl-name>.ms{margin:0;font-size:15px;color:var(--mute);flex:none}
+#plModal #plList small{flex:none;font-variant-numeric:tabular-nums}

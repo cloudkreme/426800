@@ -742,7 +742,7 @@ let PLSEL = 0;
 function plMatches() { const v = $('plQ').value.trim().toLowerCase(); return msNames().filter(e => !v || e.n.toLowerCase().includes(v)).sort((x, y) => (v ? (y.n.toLowerCase().startsWith(v) - x.n.toLowerCase().startsWith(v)) : 0) || y.c - x.c).slice(0, 8); }
 function plRender() {
   const v0 = $('plQ').value.trim().toLowerCase(), L = plMatches(); if (MATCHES.length && (!v0 || 'semua lawan'.includes(v0))) L.unshift({ n: '*', l: 'Semua lawan', c: MATCHES.length }); PLSEL = Math.min(PLSEL, Math.max(L.length - 1, 0));
-  $('plList').innerHTML = L.length ? L.map((e, i) => `<button type="button" class="mssg${i === PLSEL ? ' on' : ''}" data-n="${esc(e.n)}" onclick="plPick(this.dataset.n)" onmousemove="PLSEL=${i};plMark()"><span>${esc(e.l || e.n)}</span><small>${e.c.toLocaleString('id-ID')} match</small></button>`).join('') : `<div class="status" style="padding:10px 12px">${MATCHES.length ? 'Tidak ada player yang cocok.' : 'Belum ada match tersimpan.'}</div>`;
+  $('plList').innerHTML = L.length ? L.map((e, i) => `<button type="button" class="mssg${i === PLSEL ? ' on' : ''}" data-n="${esc(e.n)}" onclick="plPick(this.dataset.n)" onmousemove="PLSEL=${i};plMark()"><span class="pl-name"><span class="ms" aria-hidden="true">${e.n === '*' ? 'group' : msBotInput(e.n) ? 'smart_toy' : 'person'}</span><span>${esc(e.l || e.n)}</span></span><small>${e.c.toLocaleString('id-ID')} match</small></button>`).join('') : `<div class="status" style="padding:10px 12px">${MATCHES.length ? 'Tidak ada pemain yang cocok.' : 'Belum ada match tersimpan.'}</div>`;
 }
 function plMark() { document.querySelectorAll('#plList .mssg').forEach((b, i) => b.classList.toggle('on', i === PLSEL)); }
 function plOpen() { const m = $('plModal'); if (m.style.display === 'flex') { plClose(); return; } $('plQ').value = ''; PLSEL = 0; plRender(); m.style.display = 'flex'; setTimeout(() => $('plQ').focus(), 30); }
@@ -2565,7 +2565,6 @@ const SC_DEFS = [
   { id: 'len5', label: 'Ranked Normal (5 Huruf)', def: 'Alt+5', run: () => setLen(5) },
   { id: 'len6', label: 'Ranked Legend (6 Huruf)', def: 'Alt+6', run: () => setLen(6) },
   { id: 'len7', label: 'Ranked Mythic (7 Huruf)', def: 'Alt+7', run: () => setLen(7) },
-  { id: 'newstart', label: 'Awalan Baru Dari Game (Putus Rantai Scan)', def: 'Alt+N', run: () => { INF.prev = ''; INF.at = 0; toast('Rantai scan diputus. Scan berikutnya dihitung awalan baru'); } },
   { id: 'reset', label: 'Reset Terpakai', def: 'Alt+R', run: () => resetUsed() },
   { id: 'savematch', label: 'Simpan Match', def: 'Alt+S', run: () => msOpenSave() },
   { id: 'player', label: 'Cari Pemain', def: 'Alt+P', run: () => plOpen() },
@@ -2638,16 +2637,18 @@ function applyShortcutTitles() {
 function renderShortcuts() {
   const groups = [
     ['Navigasi & Pencarian', ['cmd', 'focus', 'sidebar', 'notes', 'player']],
-    ['Match & Mode Game', ['savematch', 'reset', 'newstart', 'mode', 'len5', 'len6', 'len7']],
+    ['Match & Mode Game', ['savematch', 'reset', 'mode', 'len5', 'len6', 'len7']],
     ['Kata & Trap', ['addWord', 'addTrap', 'blacklist', 'validtrap']]
   ];
   const table = (heading, rows) => `<section class="shortcut-group"><h3 class="stt">${heading}</h3>${rows}</section>`;
   const row = (label, binding) => `<div class="srow"><span>${label}</span>${binding}</div>`;
   const hotkey = (id, value, current, handler) => `<button type="button" class="kbd${current === id ? ' rec' : ''}" onclick="${handler}('${id}')">${current === id ? 'Tekan tombol…' : value}</button>`;
   const defs = new Map(SC_DEFS.map(item => [item.id, item]));
+  const bridgeOwnsPalette = ws?.readyState === 1;
+  const bridgeKey = id => hotkey(id, OCR_PEND ? 'Menyimpan…' : ocrFmt(OCR[id]), OCR_REC, 'ocrRecord');
   $('scList').innerHTML = groups.map(([heading, ids]) => table(heading, ids.map(id =>
-    row(defs.get(id).label, hotkey(id, SC[id] || '— kosong —', SC_REC, 'scRecord'))).join(''))).join('') +
-    table('Bridge & OCR', OCR_DEFS.map(item => row(item.label, hotkey(item.id, OCR_PEND ? 'Menyimpan…' : ocrFmt(OCR[item.id]), OCR_REC, 'ocrRecord'))).join('')) +
+    row(defs.get(id).label, id === 'cmd' && bridgeOwnsPalette ? bridgeKey(id) : hotkey(id, SC[id] || '— kosong —', SC_REC, 'scRecord'))).join(''))).join('') +
+    table('Bridge & OCR', OCR_DEFS.filter(item=>item.id !== 'cmd').map(item => row(item.label, bridgeKey(item.id))).join('')) +
     table('Pintasan Tetap', SC_FIXED.map(([label, key]) => row(label, `<span class="kbd off">${key}</span>`)).join(''));
 }
 function openShortcuts() { SC_REC = null; renderShortcuts(); showSettingPanel('scModal'); }
@@ -2672,7 +2673,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {                              // menjalankan pintasan
   if (SC_REC) return;
   const c = comboOf(e); if (!c) return;
-  const d = SC_DEFS.find(x => SC[x.id] && SC[x.id] === c);
+  const d = SC_DEFS.find(x => SC[x.id] && SC[x.id] === c && (x.id !== 'cmd' || ws?.readyState !== 1));
   if (d && !(ocrAlt() && /^Alt\+/.test(c))) { e.preventDefault(); d.run(); }
 });
 (function () {                                          // Alt+S milik Simpan match: pintasan lain yang memakai kombinasi itu dipindah ke kombinasi bebas
@@ -3135,6 +3136,14 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.138",
+      [
+        "Pintasan Command Palette muncul sekali dan mengikuti Bridge saat tersambung.",
+        "Pintasan Alt+N untuk Putus Rantai Scan dihapus.",
+        "Popup Cari Pemain memakai pencarian dan daftar yang selaras dengan tampilan aplikasi."
+      ]
+    ],
     [
       "1.1.137",
       [
@@ -10069,6 +10078,7 @@ function connect() {
   socket.onclose = () => {
     if (ws !== socket) return;
     bridgeReady = false;
+    if ($('scModal').style.display === 'flex') { ocrCancel(); renderShortcuts(); }
     renderBridgePending(socket);
     try { matchNoteSync(); } catch (_) {}
     setTimeout(connect, 2000);

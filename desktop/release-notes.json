@@ -1,4 +1,5 @@
 [
-  "Jarak kolom Grup, Trigger, dan Solve di Trapku dibuat lebih seimbang.",
-  "Command Palette menerima l untuk Limit dan menampilkan contoh perintah Inbox di web dan desktop."
+  "Pintasan Command Palette muncul sekali dan mengikuti Bridge saat tersambung.",
+  "Pintasan Alt+N untuk Putus Rantai Scan dihapus.",
+  "Popup Cari Pemain memakai pencarian dan daftar yang selaras dengan tampilan aplikasi."
 ]
