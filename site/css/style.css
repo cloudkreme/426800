@@ -3927,3 +3927,13 @@ dialog.modal:not([open]){display:none}
  #discModal #disc .dtable th.disc-ratio{width:15%;min-width:0}
  #discModal #disc .dtable th:nth-child(2){width:32%;min-width:0}
 }
+
+#blList .bltab :is(th,td).n:not(.bl-appear,.bl-metric){width:clamp(66px,18%,98px);text-align:left;white-space:nowrap}
+#blList .bltab :is(th,td).n:not(.bl-appear,.bl-metric) .trap-count{white-space:nowrap}
+#blList .bltab th.n:not(.bl-appear,.bl-metric)>button{justify-content:flex-start;text-align:left}
+table :is(td,th) :is(svg.table-signal,svg.disc-signal){width:24px;min-width:24px;height:13px;flex-shrink:0}
+#blBar .bt-bl:not(:disabled),#blBar .bt-bl:not(:disabled) .ms{color:#ff6582}
+#kb .kb-summary-counts>.kb-row-copy{padding-inline-end:6px}
+.kbbox:has(.kb-candidate-box){overflow:clip}
+.kb-candidate-box[data-prefix]>.kb-candidate-bulk:not([hidden]){position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line)}
+.kb-ignored-table :is(th:nth-child(3),.kb-ignored-date){text-align:right}

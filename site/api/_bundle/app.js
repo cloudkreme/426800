@@ -1352,10 +1352,11 @@ function entryDateLabel(kind, word) {
   if (!entry?.ts) return ENTRY_BASELINE_LABEL;
   return (ENTRY_ACTIONS[entry.action] || 'Diubah') + ' · ' + ENTRY_DATE.format(entry.ts);
 }
+const TRAP_ENTRY_DATE = new Intl.DateTimeFormat('en-GB', {day:'2-digit',month:'2-digit',year:'2-digit',timeZone:'Asia/Makassar'});
 function trapDateCell(t, action) {
   const entry = ENTRY_CHANGES['trap:' + t];
   const ts = entry?.history?.[action] || (entry?.action === action ? entry.ts : 0);
-  return `<small class="trap-entry-date" title="${esc(ENTRY_ACTIONS[action])}">${ts ? ENTRY_DATE.format(ts) : ENTRY_BASELINE_LABEL}</small>`;
+  return `<small class="trap-entry-date" title="${esc(ENTRY_ACTIONS[action])}">${TRAP_ENTRY_DATE.format(ts || ENTRY_BASELINE)}</small>`;
 }
 let previousValid = new Set(VALIDM), previousBlacklist = new Set(BL);
 function recordTrapChanges() {
@@ -2049,7 +2050,7 @@ const CNT4 = ['#4ade80', '#fbbf24', '#f97316', '#ef4444'];     // Bahaya (counte
 const TRAP5 = ['#fb7185', '#fb7185', '#fb7185', '#fb7185', '#fb7185'], CNT5 = ['#4ade80', '#4ade80', '#4ade80', '#4ade80', '#4ade80'];     // satu warna per jenis (Trap merah, Counter hijau); tingkat dibaca dari panjang isiannya
 const SIG4 = ['#fb7185', '#fbbf24', '#a3e635', '#22c55e'];      // empat tingkat sinyal: Lemah (merah), Sedang (kuning), Kuat (hijau muda), Ganas (hijau)
 const cls4 = t => t <= 1 ? 0 : t === 2 ? 1 : t === 3 ? 2 : 3;     // tier 0-5 -> 4 kelas
-const sigSvg = (n, pre) => `<svg viewBox="0 0 19 9" width="19" height="9" aria-hidden="true" style="margin:${pre ? '0 5px 0 -1px' : '0 0 0 5px'};vertical-align:-1px">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg>`;
+const sigSvg = (n, pre) => `<svg class="table-signal" viewBox="0 0 19 9" width="19" height="9" aria-hidden="true" style="margin:${pre ? '0 5px 0 -1px' : '0 0 0 5px'};vertical-align:-1px">${[0, 5.25, 10.5, 15.75].map((x, i) => `<rect x="${x}" y="0.5" width="3.25" height="8" rx="1" fill="currentColor"${n > i ? '' : ' opacity="0.22"'}/>`).join('')}</svg>`;
 function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awalan trap untuk lawan diberi warna yang sama dengan pil "Kena"
   const tr = ts.tails.filter(x => x.ok && x.trap); if (!tr.length || !(ts.pAny > 0)) return null;
   const L = Math.min(w.length, Math.max(...tr.map(x => x.t.length))), c = 'var(--situation-hit)';
@@ -6457,8 +6458,8 @@ function kbCandidateTable(prefix, mode, groups, highlight) {
   return `<div class="kb-candidate-box" data-candidate-scope="${esc(scope)}" data-prefix="${esc(prefix)}"><div class="kb-candidate-lanes">${lanes.filter(lane=>lane.length).map(table).join('')}</div>
     ${visible.length < total ? `<button type="button" class="more kb-table-more" onclick="kbExp('table-${mode}')">+${(total - visible.length).toLocaleString('id-ID')} tampilkan</button>` : ''}
     <div class="bulk-action-row kb-candidate-bulk" ${picked ? '' : 'hidden'}>
-      <button type="button" class="bt-seen" onclick="kbCandidateAct(this,'add')"><span class="ms" aria-hidden="true">add</span> Tambah Terpilih</button>
-      <button type="button" class="bulk-danger" onclick="kbCandidateAct(this,'ignore')"><span class="ms" aria-hidden="true">close</span> Abaikan Terpilih</button>
+      <button type="button" class="bt-seen" onclick="kbCandidateAct(this,'add')"><span class="ms" aria-hidden="true">add</span> <span data-kb-bulk-label="Tambah">Tambah (${picked.toLocaleString('id-ID')})</span></button>
+      <button type="button" class="bulk-danger" onclick="kbCandidateAct(this,'ignore')"><span class="ms" aria-hidden="true">close</span> <span data-kb-bulk-label="Abaikan">Abaikan (${picked.toLocaleString('id-ID')})</span></button>
     </div></div>`;
 }
 function kbCandidateCheck(input) {
@@ -6497,6 +6498,9 @@ function kbCandidateCheck(input) {
   });
   const count = kbSelectedCandidates(input).length;
   box.querySelector('.kb-candidate-bulk').hidden = !count;
+  box.querySelectorAll('[data-kb-bulk-label]').forEach(label => {
+    label.textContent = label.dataset.kbBulkLabel + ' (' + count.toLocaleString('id-ID') + ')';
+  });
   const restore = box.querySelector('[data-restore-selected]');
   if (restore) restore.textContent = 'Pulihkan (' + count.toLocaleString('id-ID') + ')';
 }
