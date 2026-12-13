@@ -2094,22 +2094,14 @@ function comboPills(ts) {
       const level = comboStrength(route);
       const effect = route.selfKill || route.rem <= 0 ? 'Lawan kehabisan solve' :
         route.y.startsWith(route.T) ? 'Pakai satu solve lalu kirim target ke lawan' : 'Arahkan lawan untuk memakai solve';
-      return `<button type="button" class="combo-cell combo-level-${level}" onclick="openComboRoute(event)"
-        data-tail="${esc(route.tail)}" data-reply="${esc(route.x)}" data-prefix="${esc(route.u)}"
-        data-answer="${esc(route.y)}" data-target="${esc(route.T)}" data-effect="${esc(effect)}"
-        title="${esc(route.T)} · ${COMBO_LEVEL_LABELS[level]}"
-        aria-label="Jalur ke ${esc(route.T)}, kekuatan ${COMBO_LEVEL_LABELS[level]}">
-        <span class="combo-name"><b>${esc(route.T)}</b>${route.src === 'ad' ? '<span class="combo-adaptive" title="Adaptif" aria-label="Adaptif">✦</span>' : ''}</span>
-        ${sigSvg(level, true)}</button>`;
+      const tip = `${route.T} · ${COMBO_LEVEL_LABELS[level]}
+Jika lawan dapat ${route.tail} dan main ${route.x}
+Jika kamu dapat ${route.u}, mainkan ${route.y}
+${effect}`;
+      return `<div class="combo-cell combo-level-${level}" data-tip="${esc(tip)}">
+        <span class="combo-name"><b>${esc(route.T)}</b>${route.src === 'ad' ? '<span class="combo-adaptive" aria-label="Adaptif">✦</span>' : ''}</span>
+        ${sigSvg(level, true)}</div>`;
     }).join('')}</div>`;
-}
-function openComboRoute(event) {
-  const { tail, reply, prefix, answer, target, effect } = event.currentTarget.dataset;
-  showMenu(event, [{html:`<div class="combo-route-detail">
-    <small>Jika lawan dapat <b>${esc(tail)}</b> dan main ${esc(reply)}</small>
-    <div>Jika kamu dapat <b>${esc(prefix)}</b>, mainkan <b>${esc(answer)}</b></div>
-    <small><b>${esc(target)}</b> · ${esc(effect)}</small>
-  </div>`}], {left:true, flip:true});
 }
 const INFO_OPTS = [
   ['sum', 'Baca Situasi'],
@@ -3158,6 +3150,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.151",
+      [
+        "Detail Jalur Kombo ada di tooltip. Ukuran sinyal mengikuti Baca Situasi dan pemisah kolom mengikuti warna kartu."
+      ]
+    ],
     [
       "1.1.150",
       [

@@ -4200,21 +4200,22 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 #oodList td small{margin-inline-start:8px;color:var(--mute)}
 
 .w .tails.wr:is(.dp,.combo-summary){--solve-icon-size:32px;min-height:var(--solve-icon-size);padding:0;align-items:stretch;gap:0}
-.w .tails.wr:is(.dp,.combo-summary)>.dpic{display:grid;place-items:center;box-sizing:border-box;width:var(--solve-icon-size);min-height:var(--solve-icon-size);border-right:1px solid var(--line);margin:0}
+.w .tails.wr:is(.dp,.combo-summary)>.dpic{display:grid;place-items:center;box-sizing:border-box;width:var(--solve-icon-size);min-height:var(--solve-icon-size);border-right:1px solid var(--solve-divider,var(--line));margin:0}
 .w .tails.wr.dp>.tin{align-items:center;margin-inline:6px}
 .w .tails.wr.combo-summary{display:grid;grid-template-columns:var(--solve-icon-size) repeat(var(--combo-columns),minmax(0,1fr))}
 .w .combo-summary .dpic{color:var(--ok);font-size:16px}
-.w button.combo-cell{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;padding:0 4px;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);font-size:var(--fs-xs)}
-.w button.combo-cell:nth-child(2){border-left:0}
-.w button.combo-cell:hover,.w button.combo-cell:focus-visible{background:var(--card)}
+.w .combo-cell{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;padding:0 6px;border:0;border-left:1px solid var(--solve-divider,var(--line));border-radius:0;background:transparent;color:var(--text);font-size:var(--fs-xs)}
+.w .combo-cell:nth-child(2){border-left:0}
+.w .combo-cell:hover,.w .combo-cell:focus-visible{background:var(--card)}
 .combo-name{display:flex;align-items:center;gap:2px;min-width:0}
 .combo-name b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .combo-adaptive{color:#e879f9;flex:none}
-.combo-cell svg{flex:none;width:clamp(10px,1vw,17px);height:9px;margin:0!important;color:var(--combo-strength)}
+.combo-cell svg{flex:none;display:block;width:15px;height:auto;margin:0!important;color:var(--combo-strength)}
 .combo-level-4{--combo-strength:#fff}
 .combo-level-3{--combo-strength:#e879f9}
 .combo-level-2{--combo-strength:#43ed96}
 .combo-level-1{--combo-strength:#64977e}
-.combo-route-detail{display:grid;gap:6px;padding:7px 9px;font-size:var(--fs-s)}
-.combo-route-detail small{color:var(--mute)}
-.combo-route-detail b{color:var(--text)}
+
+.w.g{--solve-divider:color-mix(in srgb,var(--gc) 55%,var(--line))}
+.w.g:hover,.w.g.bncw{--solve-divider:var(--gc)}
+.w.g.live:not(:hover){--solve-divider:color-mix(in srgb,var(--gc) 72%,var(--line))}
