@@ -477,12 +477,22 @@ function adRk(g) {      // peringkat urutan: slot k = disisipkan sebelum grup ke
 }
 function closeAds() { closeView(); }
 function adsFit() {      // daftar kata di blok grup: hanya kata yang muat utuh, sisanya diganti titik-titik supaya terlihat masih banyak isinya
+  const position = document.querySelector('#viewModal [data-acc="pos"]');
+  if (!position?.classList.contains('open')) return;
   document.querySelectorAll('#adsBody .adb small.adws').forEach(el => {
+    const width = el.clientWidth;
+    if (!width) return;
     const w = (el.dataset.w || '').split('|').filter(Boolean); if (!w.length) return;
     const ws = w.slice(0, 60), more = w.length > 60, txt = k => ws.slice(0, k).join(', ') + (more || k < ws.length ? ', …' : '');
-    el.textContent = txt(ws.length); if (el.scrollWidth <= el.clientWidth + 1) return;
-    for (let k = ws.length - 1; k >= 1; k--) { el.textContent = txt(k); if (el.scrollWidth <= el.clientWidth + 1) return; }
-    el.textContent = ws[0] + ', …';
+    el.textContent = txt(ws.length); if (el.scrollWidth <= width + 1) return;
+    let low = 1, high = ws.length;
+    while (low + 1 < high) {
+      const mid = (low + high) >> 1;
+      el.textContent = txt(mid);
+      if (el.scrollWidth <= width + 1) low = mid;
+      else high = mid;
+    }
+    el.textContent = txt(low);
   });
 }
 addEventListener('resize', () => { if ($('viewModal').style.display === 'flex') adsFit(); });
@@ -3167,6 +3177,7 @@ const DOWNLOAD_HISTORY = {
       [
         "Scan dengan banyak hasil langsung menampilkan kandidat awal. Peringkat berikutnya menyusul, dan hasil sumber tambahan masuk bertahap dengan animasi singkat.",
         "Trapku menampilkan 48 baris dulu. Hitungan seluruh tab dan baris berikutnya dimuat bertahap. Validitas Trap hanya mengurutkan tab yang terbuka.",
+        "Pengaturan Game, Database Kata, dan Eksplor Kata mengurangi pengukuran tata letak dan penghitungan ulang saat dibuka.",
         "Baris grup dan Adaptif selalu punya garis bawah. Di Eksplor Trap yang sempit, chevron hanya terlihat pada potongan yang belum masuk grup."
       ]
     ],
@@ -8034,6 +8045,7 @@ async function kbIgnClear() { if (!KBIGN.size || !await window.whConfirm(`Pulihk
 // ---- pengaturan & tampilan ----
 async function openKbSettings() {
   showSettingPanel('kbSettingsModal');
+  renderKbSettings();
   await kbEnsure();
   kbRender(true);
   if (!window.WH_CLOUD?.isAdmin) await kbRefreshShared();
@@ -8215,24 +8227,27 @@ function kbDetailEnd(r) {
   </div>`;
 }
 function kbStat(s) { if (!ENDC.has(s)) return null; return { s, e: endCount(s), tot: startCount(s), seen: CONF[s] > 0, c: -1 }; }
-function kbRows(md) {
+function kbRows(md, other = null) {
   md = md || KB.mode; const M = MAXLEN[GM], ban = banSet(), q = KB.q.trim().toLowerCase(), rows = [];
   let hasQ = false;
   for (const [s] of ENDC) {
-    if (q && s === q) { rows.push({ s, e: endCount(s), tot: startCount(s), seen: CONF[s] > 0, c: -1 }); hasQ = true; continue; }   // awalan yang diketik persis selalu tampil, apa pun filternya
+    if (q && s === q) { rows.push({ s, e: endCount(s), tot: startCount(s), seen: CONF[s] > 0, c: -1 }); hasQ = true; if (other) other.count++; continue; }
     const L = s.length; if (L < 2 || L > M || (KBCFG.len && L !== KBCFG.len) || ban.has(s)) continue;
     if (q && !s.includes(q)) continue;
     const e = endCount(s); if (e < KBCFG.minE || (KBCFG.maxE && e > KBCFG.maxE)) continue;
     if (KBCFG.chk === 'hide' && KBCHK.has(s)) continue;            // sudah dicek: disembunyikan kecuali filter diubah
     if (KBCFG.chk === 'only' && !KBCHK.has(s)) continue;
     const tot = startCount(s), seen = CONF[s] > 0;
-    if (md === 'end') { if ((KBCFG.sf === 'seen' && !seen) || (KBCFG.sf === 'unseen' && seen)) continue; rows.push({ s, e, tot, seen, c: -1 }); continue; }      // mode Akhiran: yang dihitung kata berakhiran, jadi syarat jumlah kata berawalan tidak berlaku
-    if ((KBCFG.sf === 'seen' && !seen) || (KBCFG.sf === 'unseen' && seen)) continue;          // filter muncul di game
-    if (tot > KBCFG.maxS || tot < KBCFG.minS) continue;
-    if (tot < 1 && (KBCFG.zero === 'none' || (KBCFG.zero === 'seen' && !seen))) continue;   // 0 solve: tampilkan semua / hanya yang pernah terlihat di game / sembunyikan
-    rows.push({ s, e, tot, seen, c: -1 });
+    if ((KBCFG.sf === 'seen' && !seen) || (KBCFG.sf === 'unseen' && seen)) continue;
+    const start = tot <= KBCFG.maxS && tot >= KBCFG.minS &&
+      (tot >= 1 || (KBCFG.zero !== 'none' && (KBCFG.zero !== 'seen' || seen)));
+    if (other && (md === 'start' || start)) other.count++;
+    if (md === 'end' || start) rows.push({ s, e, tot, seen, c: -1 });
   }
-  if (q && !hasQ && /^[a-z]{2,8}$/.test(q) && !ban.has(q)) rows.push({ s: q, e: 0, tot: startCount(q), seen: CONF[q] > 0, c: -1 });   // awalan yang belum punya kata berakhiran itu pun tetap bisa dieksplor
+  if (q && !hasQ && /^[a-z]{2,8}$/.test(q) && !ban.has(q)) {
+    rows.push({ s: q, e: 0, tot: startCount(q), seen: CONF[q] > 0, c: -1 });
+    if (other) other.count++;
+  }
   return rows;
 }
 function kbSourceFailure(o, name, error) {
@@ -8496,11 +8511,15 @@ function renderKbSettings() {
 function kbRender(keep, focusId) {
   renderSolveExplore();
   const el = $('kb');
-  if (!ENDC.size) { el.innerHTML = '<div class="empty">Belum ada kata di kamus.</div>'; renderKbSettings(); return; }
+  const settingsOpen = $('kbSettingsModal').style.display === 'flex';
+  if (settingsOpen) renderKbSettings();
+  if (!document.body.classList.contains('v-kb')) return;
+  if (!ENDC.size) { el.innerHTML = '<div class="empty">Belum ada kata di kamus.</div>'; return; }
   const M = MAXLEN[GM], mainEl = document.querySelector('main'), keepTop = keep ? mainEl.scrollTop : 0;
   const keepFil = el.querySelector('.dfilters'), keepFilL = keepFil ? keepFil.scrollLeft : 0;
   const frozen = !!KB.order;                      // urutan & isi daftar dibekukan sampai filter/urutan/pencarian diubah pengguna
-  let rows = frozen ? KB.order.map(kbStat).filter(Boolean) : kbRows();
+  const other = {count:0};
+  let rows = frozen ? KB.order.map(kbStat).filter(Boolean) : kbRows(KB.mode, other);
   KB.gm = GM;
   const needsAllCounts = !frozen && (KBCFG.sort === 'c' || KBCFG.only);
   const waitingOnCounts = needsAllCounts && KB.mode === 'end' && kbRequestEndCounts(rows);
@@ -8522,7 +8541,8 @@ function kbRender(keep, focusId) {
   }
   const shown = waitingOnCounts ? [] : rows.slice(0, KB.show);
   if (KB.mode === 'end') kbRequestEndCounts(shown);
-  const nMode = { [KB.mode]: rows.length, [KB.mode === 'end' ? 'start' : 'end']: kbRows(KB.mode === 'end' ? 'start' : 'end').length };
+  const opposite = KB.mode === 'end' ? 'start' : 'end';
+  const nMode = { [KB.mode]:rows.length, [opposite]:frozen ? kbRows(opposite).length : other.count };
   const opt = (v, t, cur, c) => `<option value="${v}"${c ? ` data-c="${c}"` : ''}${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
   const lens = [0]; for (let L = 2; L <= M; L++) lens.push(L);
   el.innerHTML = `
@@ -8579,8 +8599,8 @@ function kbRender(keep, focusId) {
       </div>
 
     </div>`;
-  renderKbSettings();
-  fitSh(el); kbFitLines(); $('kbSettingsBody').querySelectorAll('select.gcol').forEach(gcolSync);
+  fitSh(el); kbFitLines();
+  if (settingsOpen) $('kbSettingsBody').querySelectorAll('select.gcol').forEach(gcolSync);
   if (keep) mainEl.scrollTop = keepTop;
   const nf = el.querySelector('.dfilters'); if (nf) nf.scrollLeft = keepFilL;
   discFade();
@@ -9406,7 +9426,14 @@ function dbRender() {
   $('dbList').innerHTML = vis.length ? vis.slice(0, DB.shown).map(dbRowHtml).join('') + dbMoreMarkup() : `<div class="more">${custom && !CUSTOM.length ? 'Belum ada kata tambahan. Tambahkan lewat panel Tambah kata.' : 'Tidak ada kata yang cocok.'}</div>`;
   $('dbList').scrollTop = sc;
   if (DB.editing) { const el = $('dbEditIn'); if (el) { el.focus(); el.select(); } }
-  dbFitWords(); dbFitDet(); dbSelInfo();
+  dbSelInfo();
+  const list = $('dbList'), first = list.firstElementChild;
+  const fit = () => {
+    if (!document.body.classList.contains('v-db') || list.firstElementChild !== first) return;
+    dbFitWords(); dbFitDet();
+  };
+  if (DB.open) fit();
+  else requestAnimationFrame(fit);
 }
 const DB_CHUNK = 120;
 function dbBreakAt(el, idx, hy) {
@@ -9448,7 +9475,6 @@ function dbFitWords(words) {                                                 // 
     const chunk = Math.ceil(len / n); for (let k = n - 1; k >= 1; k--) dbBreakAt(w, chunk * k);
   });
 }
-(function () { const L = $('dbList'); if (!L || !window.ResizeObserver) return; let tm; new ResizeObserver(() => { clearTimeout(tm); tm = setTimeout(() => { dbFitWords(); dbFitDet(); }, 80); }).observe(L); })();
 function dbToggle(ev, w) {
   if (ev.target.closest('button,input,textarea,select')) return;
   keepAnchor(() => document.querySelector(`#dbList .dbrow[onclick="dbToggle(event,'${w}')"]`), () => { DB.open = DB.open === w ? '' : w; dbRender(); });
