@@ -1629,7 +1629,7 @@ function tailScan(w) {
     if (x.reg) pReg += x.p; if (x.trap) pAny += x.p; if (x.risky && !x.reg) pNew += x.p; pBack += x.p * x.back; pSev += x.p * x.sev;
   });
   ts.pReg = pReg; ts.pAny = pAny; ts.pNew = pNew; ts.pBack = pBack; ts.pSev = pSev;
-  scanCombos(ts);
+  scanCombos(ts, w);
   return ts;
 }
 // ---- COMBO 2 LANGKAH (Ofensif): lacak mundur dari trap Adaptif atau grup pilihan ----
@@ -1790,12 +1790,13 @@ function trapComboOf(t) {      // analisis balasan untuk ekor dengan 1–15 solv
   CBC.set(t, res); return res;
 }
 const rankComboRoute = (a, b) => Number(b.grouped) - Number(a.grouped) || Number(b.strong) - Number(a.strong) || b.pri - a.pri || b.score - a.score || b.ratio - a.ratio || a.rem - b.rem || b.T.length - a.T.length;
-function scanCombos(ts) {
+function scanCombos(ts, word) {
   const map = new Map();
   ts.tails.forEach(x => {
     if (!x.ok || !(x.p > 0)) return;
     const list = trapComboOf(x.t); if (!list) return;
     list.forEach(z => {
+      if (z.x === word || z.y === word) return;
       const chance = x.p * z.chance;
       const strong = chance >= COMBO_COVERAGE;
       const score = chance * (z.pri === 3 ? 1.5 : z.pri === 2 ? 1.2 : 1);
@@ -1810,8 +1811,15 @@ function scanCombos(ts) {
   ts.cbScore = best?.score || 0;
   ts.combos = [...map.values()];
 }
+const COMBO_MIN_CHANCE = 0.12;
+const comboValue = route => route.chance * (route.selfKill || route.rem <= 0 ? 1.25 : route.y.startsWith(route.T) ? 1.12 : 1);
+function comboStrength(route) {
+  const value = comboValue(route);
+  return value >= .65 ? 4 : value >= .40 ? 3 : value >= .25 ? 2 : 1;
+}
 function comboDisplayOrder(ts) {
-  return ts.comboDisplay ||= [...(ts.combos || [])].sort((a, b) => b.chance - a.chance || rankComboRoute(a, b));
+  return ts.comboDisplay ||= (ts.combos || []).filter(route => route.chance >= COMBO_MIN_CHANCE)
+    .sort((a, b) => comboValue(b) - comboValue(a) || rankComboRoute(a, b)).slice(0, 3);
 }
 function cbWord(wordHtml) { return '<span>' + wordHtml + '</span>'; }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
@@ -2066,8 +2074,6 @@ function dpList(ts) {      // daftar trap defensif Trap Untukku (dipakai dpills 
 }
 const trapPillLevel = (remaining, adaptive) => remaining <= 0 ? ' depleted' :
   adaptive ? ' adaptive' + (remaining === 1 ? ' last-solve' : remaining === 2 ? ' two-solves' : '') : '';
-const comboTone = chance => chance >= COMBO_COVERAGE ? '#43ed96' : chance >= 0.25 ? '#36b578' :
-  chance >= 0.10 ? '#398760' : '#667c71';
 function dpills(ts) {
   const tr = dpList(ts);
   if (!tr.length) return '';
@@ -2079,35 +2085,31 @@ function dpills(ts) {
   }).join('')}${tr.length > 1 ? `<i class="tp more">+${tr.length}</i>` : ''}</div></div>`;      // jumlah pil yang tampil menyesuaikan lebar kotak (fitTails); sisanya jadi +N
 }
 
-const COMBO_PILL_LIMIT = 12;
-function comboPill(z) {
-  const rem = z.selfKill ? 0 : z.rem;
-  const adaptive = z.src === 'ad';
-  const chanceLabel = z.chance < 0.01 ? '<1%' : pc(z.chance);
-  const tip = `${z.tail} → ${z.x} → ${z.y} → ${z.T}\n${z.c}/${z.m} balasan · ${rem} sisa solve · ${chanceLabel} peluang`;
-  return `<i class="tp trap-route-pill combo-target${trapPillLevel(rem, adaptive)}" style="--trap-tone:${adaptive ? ADC : comboTone(z.chance)}" title="${esc(tip)}">${esc(z.T)}</i>`;
+const COMBO_LEVEL_LABELS = ['', 'Rendah', 'Sedang', 'Tinggi', 'Sangat tinggi'];
+function comboPills(ts) {
+  const targets = comboDisplayOrder(ts);
+  if (!targets.length) return '';
+  return `<div class="tails wr btm cb combo-summary" style="--combo-columns:${targets.length}">
+    <span class="ms dpic" title="Jalur Kombo" aria-label="Jalur Kombo">route</span>${targets.map(route => {
+      const level = comboStrength(route);
+      const effect = route.selfKill || route.rem <= 0 ? 'Lawan kehabisan solve' :
+        route.y.startsWith(route.T) ? 'Pakai satu solve lalu kirim target ke lawan' : 'Arahkan lawan untuk memakai solve';
+      return `<button type="button" class="combo-cell combo-level-${level}" onclick="openComboRoute(event)"
+        data-tail="${esc(route.tail)}" data-reply="${esc(route.x)}" data-prefix="${esc(route.u)}"
+        data-answer="${esc(route.y)}" data-target="${esc(route.T)}" data-effect="${esc(effect)}"
+        title="${esc(route.T)} · ${COMBO_LEVEL_LABELS[level]}"
+        aria-label="Jalur ke ${esc(route.T)}, kekuatan ${COMBO_LEVEL_LABELS[level]}">
+        <span class="combo-name"><b>${esc(route.T)}</b>${route.src === 'ad' ? '<span class="combo-adaptive" title="Adaptif" aria-label="Adaptif">✦</span>' : ''}</span>
+        ${sigSvg(level, true)}</button>`;
+    }).join('')}</div>`;
 }
-function comboPills(ts, word) {
-  const list = comboDisplayOrder(ts);
-  if (!list.length) return '<div class="tails wr btm dp cb" title="Tidak ditemukan jalur yang memenuhi aturan trap dan mode match saat ini."><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Belum Ada Jalur</span></div>';
-  return `<div class="tails wr btm dp cb"><span class="ms dpic" title="Jalur Kombo" aria-label="Jalur Kombo">route</span>
-    <div class="tin" data-all="${list.length}">${list.slice(0,COMBO_PILL_LIMIT).map(comboPill).join('')}${list.length > 1 ? `<button type="button" class="tp more" aria-expanded="false" aria-label="Lihat jalur kombo lainnya" data-word="${esc(word || '')}" onclick="event.stopPropagation();toggleComboRoutes(this)">+${list.length}</button>` : ''}</div></div>`;
-}
-function toggleComboRoutes(button) {
-  const { word } = button.dataset;
-  const list = button.parentElement;
-  const expanded = list.classList.toggle('combo-expanded');
-  button.setAttribute('aria-expanded', String(expanded));
-  button.setAttribute('aria-label', expanded ? 'Ringkas jalur kombo' : 'Lihat jalur kombo lainnya');
-  if (expanded) {
-    for (const child of list.children) child.style.display = '';
-    const routes = comboDisplayOrder(TSM.get(word) || tailScan(word));
-    button.insertAdjacentHTML('beforebegin', routes.slice(COMBO_PILL_LIMIT).map(comboPill).join(''));
-    button.textContent = 'Ringkas';
-  } else {
-    while (list.children.length > COMBO_PILL_LIMIT + 1) button.previousElementSibling.remove();
-    fitTails(false);
-  }
+function openComboRoute(event) {
+  const { tail, reply, prefix, answer, target, effect } = event.currentTarget.dataset;
+  showMenu(event, [{html:`<div class="combo-route-detail">
+    <small>Jika lawan dapat <b>${esc(tail)}</b> dan main ${esc(reply)}</small>
+    <div>Jika kamu dapat <b>${esc(prefix)}</b>, mainkan <b>${esc(answer)}</b></div>
+    <small><b>${esc(target)}</b> · ${esc(effect)}</small>
+  </div>`}], {left:true, flip:true});
 }
 const INFO_OPTS = [
   ['sum', 'Baca Situasi'],
@@ -2182,7 +2184,7 @@ function situationCounter(ts) {
 }
 function renderAnswerInfo(ts, key, word) {
   if (key === 'def') return dpills(ts);
-  if (key === 'new') return comboPills(ts, word);
+  if (key === 'new') return comboPills(ts);
   if (key !== 'sum') return '';
   const tails = (ts.tails || []).filter(t => t.ok && word.endsWith(t.t)).sort((a, b) => b.p - a.p);
   const target = tails.find(t => t.trap && t.p > 0)?.t ?? null;
@@ -3156,6 +3158,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.150",
+      [
+        "Jalur Kombo menampilkan maksimal tiga target dengan sinyal kekuatan dan detail langkah. Baris hanya tampil untuk jalur yang layak."
+      ]
+    ],
     [
       "1.1.149",
       [
@@ -9450,12 +9458,12 @@ function search(fromScan = false) {
 function fitTails(fresh, outEl = $('out')) {      // semua pembacaan ukuran dikumpulkan per tahap (bukan selang-seling dengan penulisan kelas), supaya browser hanya menghitung layout sekali
   if (!outEl || !outEl.offsetWidth) return;
   const ts = [...outEl.querySelectorAll('.w .tails')]; if (!ts.length) return;
-  const dpT = [...outEl.querySelectorAll('.w .tails.dp .tin:not(.combo-expanded)')];      // Trap Untukku & Combo: banyaknya pil mengikuti lebar kotak (layar lebar = lebih banyak pil)
+  const dpT = [...outEl.querySelectorAll('.w .tails.dp .tin')];      // Trap Untukku & Combo: banyaknya pil mengikuti lebar kotak (layar lebar = lebih banyak pil)
   if (!fresh) {
     for (let i = 0; i < ts.length; i++) {
       const t = ts[i];
       if (!t.classList.contains('btm')) t.classList.remove('wr');
-      const n = t.querySelector('.tin'); if (n && !n.classList.contains('combo-expanded')) { n.classList.remove('tt', 't2', 'ov'); for (const chip of n.children) chip.style.display = ''; }
+      const n = t.querySelector('.tin'); if (n) { n.classList.remove('tt', 't2', 'ov'); for (const chip of n.children) chip.style.display = ''; }
     }
     for (let i = 0; i < dpT.length; i++) {
       const n = dpT[i], kids = n.children, kn = kids.length;
