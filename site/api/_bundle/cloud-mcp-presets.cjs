@@ -23,6 +23,9 @@ const presetTools = [
   makeTool('preset_group_update','Rename or enable/disable a group.',{...target,group,name,enabled:{type:'boolean'}},['mode','presetId','group']),
   makeTool('preset_group_delete','Delete one group and its trap memberships from the preset.',{...target,group},['mode','presetId','group'],true),
   makeTool('preset_traps_add','Add trap prefixes to a group. Reject prefixes already in another group; use preset_traps_move to move them.',{...target,group,prefixes},['mode','presetId','group','prefixes']),
+  makeTool('preset_trap_reorder','Move one trap to a numbered position within its existing group.',{
+    ...target,group,prefix:prefixes.items,position:{type:'integer',minimum:1,maximum:10000,description:'New one-based position within the group.'}
+  },['mode','presetId','group','prefix','position']),
   makeTool('preset_traps_move','Move trap prefixes between groups in the same preset.',{...target,group,toGroup:group,prefixes},['mode','presetId','group','toGroup','prefixes'],true),
   makeTool('preset_traps_remove','Remove prefixes from the specified presets. Set blacklistedOnly when the user only wants blacklisted prefixes removed. Omit group to remove the matching prefixes from all groups in that preset.',{
     targets:{type:'array',minItems:1,maxItems:30,items:removeTarget}, prefixes, blacklistedOnly:{type:'boolean'}
@@ -119,6 +122,18 @@ function editPresets(source, operation, args, blacklist = []) {
   if (operation === 'preset_group_delete') {
     item.groups.splice(args.group - 1,1);
     return {presets,result:{deletedGroup:args.group,name:group.name,trapCount:group.suffixes.length}};
+  }
+  if (operation === 'preset_trap_reorder') {
+    const {prefix, position} = args;
+    const from = group.suffixes.indexOf(prefix);
+    if (from < 0) throw Error('Trap tidak ada di grup: ' + prefix);
+    if (position > group.suffixes.length) throw Error('Nomor melebihi jumlah trap dalam grup.');
+    if (from !== position - 1) {
+      group.suffixes.splice(from, 1);
+      group.suffixes.splice(position - 1, 0, prefix);
+      if (group.pin) delete group.pin[prefix];
+    }
+    return {presets,result:{group:args.group,prefix,previousPosition:from + 1,position}};
   }
   const requested = [...new Set(args.prefixes)];
   if (operation === 'preset_traps_add') {

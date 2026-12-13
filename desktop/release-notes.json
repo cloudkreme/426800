@@ -1,6 +1,6 @@
 [
-  "Jalur Kombo diurutkan berdasarkan peluang. Jalur yang tidak muat bisa dibuka lewat +N.",
-  "Border dan bayangan penanda bahaya dipulihkan. Preview memakai satu contoh ronde lanjut.",
-  "Akordion Solve dan Trap Baru diselaraskan. Angka Trigger mendapat lebih banyak ruang dan data bot kosong tidak ditampilkan.",
-  "Hitungan kandidat mendapat padding lebih lega. Judul kelompok berikutnya memiliki garis atas."
+  "Normal dan Brutal punya pilihan Meja 2, 4, 8, dan Tim. Ranked tetap berdua.",
+  "Filter Trap kini tersedia di Eksplor Trap → Trapku. Status kelengkapan solve tersedia di Eksplor Trap, Validitas Trap, dan Inbox Trap.",
+  "Trap bisa ditambahkan ke Inbox Solve satu per satu atau sekaligus dari tabel dan tinjauan match.",
+  "Pengurutan Solve dan Trigger bisa memakai data Kamus atau Bot. Konektor juga bisa mengubah posisi trap di dalam grup."
 ]

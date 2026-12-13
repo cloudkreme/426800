@@ -723,8 +723,8 @@ select{background-image:var(--chev)!important}
 .blch2 .blmore{all:unset;cursor:pointer;padding:2px 10px;border:1px dashed var(--ok);border-radius:var(--r-s);font-size:12px;color:var(--ok)}
 #clnFilters{display:block;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg);overflow:hidden}#clnFilters .azacc{width:100%}
 #clnFilters .cfbody{display:flex;flex-direction:column;gap:10px;padding:12px;border-top:1px solid var(--line)}
-#cleanModal .crow.open{background:rgba(255,255,255,.05)}
-#cleanModal .cdet{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,transparent);margin:0 0 4px}
+#discMine .crow.open{background:rgba(255,255,255,.05)}
+#discMine .cdet{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,transparent);margin:0 0 4px}
 .w .tails .tin.tt svg{margin-left:3px!important}
 .w .tails .tin.t2{gap:2px}.w .tails .tin.t2 .rp,.w .tails .tin.t2 .tp,.w .tails .tin.t2 .tc{font-size:10px;padding-left:4px;padding-right:4px}
 .w .tails .tin.t2 svg{width:15px;height:7px;margin-left:2px!important}
@@ -833,12 +833,12 @@ body .kpill.r.on.split{background:#ff5f7e;border-color:#ff5f7e;color:#2a0610}bod
 #toast{width:max-content;max-width:calc(100vw - 24px);text-align:center;line-height:1.35;box-sizing:border-box}
 .azfil{grid-template-columns:repeat(2,minmax(0,1fr))!important}.azfil label.azs,.azfil label.azm{grid-column:auto}.azfil label select{width:100%}.azfil .rng .rf{padding:0 8px;gap:6px}
 #gmDrop.bru,#gmSet.bru{border-color:var(--gmc,#ff5f7e);color:var(--gmc,#ff5f7e);background:color-mix(in srgb,var(--gmc,#ff5f7e) 10%,transparent)}
-#cleanModal .chead,#cleanModal .crow{grid-template-columns:34px minmax(54px,1fr) 58px 56px 44px minmax(96px,1.1fr);column-gap:12px}
-#cleanModal .crow select.cgs{width:100%;min-width:0;height:26px;font-size:11px;font-weight:500;padding-left:7px;border-radius:var(--r-s)}
-#cleanModal .chead>button:first-of-type,#cleanModal .crow>b{padding-left:3px}
-@media (max-width:420px){#cleanModal .chead,#cleanModal .crow{grid-template-columns:34px minmax(46px,1fr) 40px 48px 36px 84px;column-gap:8px}}
-#cleanModal .msplit select.gcol{border:none!important;border-radius:0!important}
-#cleanModal .msplit select.gcol.gcoln{background-color:transparent}
+#discMine .chead,#discMine .crow{grid-template-columns:34px minmax(54px,1fr) 58px 56px 44px minmax(96px,1.1fr);column-gap:12px}
+#discMine .crow select.cgs{width:100%;min-width:0;height:26px;font-size:11px;font-weight:500;padding-left:7px;border-radius:var(--r-s)}
+#discMine .chead>button:first-of-type,#discMine .crow>b{padding-left:3px}
+@media (max-width:420px){#discMine .chead,#discMine .crow{grid-template-columns:34px minmax(46px,1fr) 40px 48px 36px 84px;column-gap:8px}}
+#discMine .msplit select.gcol{border:none!important;border-radius:0!important}
+#discMine .msplit select.gcol.gcoln{background-color:transparent}
 #trapGrp.gcol.gcoln,#trapMode.gcol.gcoln,#trapPre.gcol.gcoln{background-color:transparent;border-color:var(--line)}
 #sideBtn.dis{opacity:.4}
 select.gcol.gcoln.ggrad{border-color:#ff7d6a;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8094' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"),linear-gradient(90deg,rgba(255,159,67,.2),rgba(255,95,126,.2))!important;background-repeat:no-repeat,no-repeat!important;background-position:right 9px center,0 0!important;background-size:13px,100% 100%!important}
@@ -867,9 +867,9 @@ main{padding-top:var(--mpt)}
 #disc .dsticky.stuck,#kb .dsticky.stuck{border-radius:0;box-shadow:0 -14px 22px -10px rgba(0,0,0,.85)}
 .dbd{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:500;font-size:13px;padding:0 14px;border-color:#ff5f7e;color:#ff8da3}.dbd .ms{font-size:18px;margin:0}
 @media (max-width:560px){.dbd{flex:1 1 0}}
-#cleanModal .cfoot{flex-wrap:nowrap!important}
-#cleanModal .cfoot .msplit{flex:1 1 auto;min-width:0}#cleanModal .cfoot .msplit select{flex:1;min-width:0;width:100%}
-#cleanModal .ctog{flex:none;height:32px;font-size:12px;padding:0 10px;display:inline-flex;align-items:center;gap:6px}
+#discMine .cfoot{flex-wrap:nowrap!important}
+#discMine .cfoot .msplit{flex:1 1 auto;min-width:0}#discMine .cfoot .msplit select{flex:1;min-width:0;width:100%}
+#discMine .ctog{flex:none;height:32px;font-size:12px;padding:0 10px;display:inline-flex;align-items:center;gap:6px}
 #clnStats{display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.2}#clnStats button{height:28px;display:inline-flex;align-items:center;line-height:1;padding:0 12px;text-transform:none}
 .chead label{white-space:nowrap}
 .bltab th.sel,.bltab td.sel{position:relative;width:42px;padding:0;border-right:1px solid var(--line)}
@@ -1117,7 +1117,7 @@ header #count{font-size:12px;color:var(--mute);white-space:nowrap}
 .ctable{border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden;display:flex;flex-direction:column;flex:1;min-height:120px}.chead .cr,.crow .cr{text-align:right}
 .cth{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:2px;text-align:right}.cth:hover,.cth.on{color:var(--text)}.cth .ms{font-size:14px}
 .chead{display:grid;grid-template-columns:20px minmax(0,1fr) 44px 60px 56px 150px;gap:10px;align-items:center;padding:8px 10px;background:#14151c;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);font-weight:500;cursor:pointer;flex:none}#clnList{overflow-y:auto;flex:1;min-height:0}#clnList .crow{border-bottom:1px solid var(--line);border-radius:0}#clnList .crow:last-child{border-bottom:none}#clnList .more{padding:14px;text-align:center}
-#cleanModal>div>*{flex-shrink:0}#cleanModal .ctable{flex-shrink:1}
+#discMine .ctable{min-height:0}
 .cfoot>*{height:38px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .ctog{padding:0 12px;border:1px solid var(--line);border-radius:var(--r-s);color:var(--mute);font-size:13px;cursor:pointer;background:var(--card);user-select:none}
 .ctog:hover{border-color:var(--mute)}.ctog:has(input:checked){border-color:var(--ok);color:var(--text);background:color-mix(in srgb,var(--ok) 8%,var(--card))}
@@ -1932,8 +1932,8 @@ header .srch>#idelBtn .ms{width:18px;margin:0;overflow:hidden}
 #side #grpList .grp:not(.ad) .sr:hover{background:color-mix(in srgb,var(--gc) 7%,transparent)}
 #banScanBtn,#banAreaBtn{width:34px;height:34px;padding:0!important}
 #dbpage .dhead>button:not(.splitb){width:36px;height:36px;padding:0}
-#cleanModal .cfoot>button[onclick="undoUsed()"],#cleanModal .cfoot>#clnApply{width:38px;padding:0;flex:none}
-#cleanModal .cfoot .msplit #clnMove{width:36px;padding:0;flex:none}
+#discMine .cfoot>button[onclick="undoUsed()"],#discMine .cfoot>#clnApply{width:38px;padding:0;flex:none}
+#discMine .cfoot .msplit #clnMove{width:36px;padding:0;flex:none}
 /* sel aksi tabel full-height dengan pemisah vertikal */
 th.tact,td.tact{padding:0!important;width:1%;white-space:nowrap;border-left:1px solid var(--line);vertical-align:middle}
 th.tact:not(:empty){text-align:center;padding:9px 10px!important}
@@ -2194,7 +2194,7 @@ td.tact{height:1px}
 
 #clnFilters{margin:0 -16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 #clnFilters .azacc{padding-inline:16px}
-#cleanModal #cleanDropEmpty{width:auto;font-size:12px}
+#discModal #cleanDropEmpty{width:auto;font-size:12px;padding-inline:12px}
 #adModal .modal{--match-cell:46px}
 #msdModal>.modal{gap:0;padding-top:0!important}
 #msdModal .ms-detail-head{padding-left:0!important;min-height:42px;border-bottom:1px solid var(--line)}
@@ -2260,9 +2260,6 @@ td.tact{height:1px}
 .info-row>.choice-table{border:0;border-top:1px solid var(--line);border-radius:0}
 .choice-sample .rp{gap:4px}
 
-#cleanModal .modal{gap:0}
-#cleanModal .mhead #cleanDropEmpty{padding-inline:18px}
-#cleanModal .mhead{border-bottom:1px solid var(--line)}
 #msprModal .modal>.ms-profile-head{padding:0!important;gap:0}
 #adminTabs{margin:-12px -16px 0;border-bottom:1px solid var(--line)}
 #adminTabs button{margin:0;border:0;border-radius:0;min-height:40px}
@@ -2874,24 +2871,22 @@ header .top>:is(#btnPalette,#sideBtn,#moreBtn){flex:none}
 }
 #sideStk{padding-bottom:8px}
 
-#cleanModal>.modal{padding:0;gap:0;overflow:hidden;container-type:inline-size}
-#cleanModal .mhead{padding-left:14px}
-#cleanModal #clnFilters{margin:0;border-bottom:1px solid var(--line);position:relative;z-index:4}
+#discMine #clnFilters{margin:0;border-bottom:1px solid var(--line);position:relative;z-index:4}
 #clnFilters .cfbody{position:absolute;inset:100% 0 auto;background:var(--card);max-height:48dvh;overflow:auto;box-shadow:0 12px 20px #0009;border-bottom:1px solid var(--line)}
-#cleanModal #clnStats{padding:12px 16px}
-#cleanModal .ctable{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
-#cleanModal :is(.chead,.crow)>input[type=checkbox]{border:0;border-radius:0;border-right:1px solid var(--line)}
-#cleanModal .rcw>.rbar{height:auto;background:transparent}
-#cleanModal .cfoot{margin:0;padding:0;display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px}
-#cleanModal .cfoot select{width:100%;min-width:0}
-#cleanModal #clnMove,#cleanModal #clnApply,#cleanModal .cfoot>button:first-child{height:44px;width:44px;border-radius:0}
+#discMine #clnStats{padding:12px 16px}
+#discMine .ctable{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
+#discMine :is(.chead,.crow)>input[type=checkbox]{border:0;border-radius:0;border-right:1px solid var(--line)}
+#discMine .rcw>.rbar{height:auto;background:transparent}
+#discMine .cfoot{margin:0;padding:0;display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px}
+#discMine .cfoot select{width:100%;min-width:0}
+#discMine #clnMove,#discMine #clnApply,#discMine .cfoot>button:first-child{height:44px;width:44px;border-radius:0}
 @container(max-width:470px){
-  #cleanModal :is(.chead,.crow){grid-template-columns:34px minmax(45px,1fr) 48px 64px 58px;column-gap:7px}
-  #cleanModal .cln-col-r{display:none}
+  #discMine :is(.chead,.crow){grid-template-columns:34px minmax(45px,1fr) 48px 64px 58px;column-gap:7px}
+  #discMine .cln-col-r{display:none}
 }
 @container(max-width:340px){
-  #cleanModal :is(.chead,.crow){grid-template-columns:34px minmax(45px,1fr) 48px 58px}
-  #cleanModal .cln-col-e{display:none}
+  #discMine :is(.chead,.crow){grid-template-columns:34px minmax(45px,1fr) 48px 58px}
+  #discMine .cln-col-e{display:none}
 }
 
 html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
@@ -2900,7 +2895,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .overlay-scroll-thumb[hidden]{display:none}
 .overlay-scroll-thumb:hover{background:var(--mute)}
 
-#cleanModal #clnFilters{overflow:visible}
+#discMine #clnFilters{overflow:visible}
 @media(max-width:690px){.modal.settings-hub{height:92dvh;max-height:calc(100dvh - 24px)}}
 :is(#impModal,#expModal,#dictModal) .modal{overflow:hidden}
 :is(#impModal,#expModal,#dictModal) .choice-row{min-height:44px}
@@ -3044,7 +3039,7 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .bot-summary [aria-pressed=false],.bot-result-table .bot-unselected{opacity:.7}
 .bot-result-table .bot-unavailable{opacity:.42}
 #disc .dtable .disc-group{padding-left:14px}
-#disc .dtable .disc-group select.gsel,#cleanModal .clean-group select.cgs{border:0!important;background-color:transparent!important;box-shadow:none}
+#disc .dtable .disc-group select.gsel,#discMine .clean-group select.cgs{border:0!important;background-color:transparent!important;box-shadow:none}
 #disc .dtable .disc-group-number{display:block;position:absolute;left:14px;top:50%;transform:translateY(-50%);width:auto;color:var(--gc);pointer-events:none}
 #disc .dtable .disc-group select.gsel{color:transparent!important}
 #disc .dtable .disc-group select.gsel option{color:var(--text);background:var(--bg)}
@@ -3073,18 +3068,18 @@ html,body,*{scrollbar-width:none;scrollbar-gutter:auto}
 .preset-select-menu>button+button{border-top:1px solid var(--line)}
 #discPreset:disabled{background-image:none}
 #discBulk #dbulkG{background-image:var(--chev)}
-.dtable th button,#cleanModal .cth{min-width:0;white-space:nowrap;overflow:hidden}
-#cleanModal .cth{gap:3px}
-#cleanModal .cth .ms{font-size:13px;margin:0;flex:none}
-#cleanModal .cth .sort-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dtable th button,#discMine .cth{min-width:0;white-space:nowrap;overflow:hidden}
+#discMine .cth{gap:3px}
+#discMine .cth .ms{font-size:13px;margin:0;flex:none}
+#discMine .cth .sort-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #disc .dtable th.rn:not(.disc-ratio){min-width:62px}
 #discBulk .bulk-danger,#discBulk>button{white-space:normal}
 
 #disc .dtable .disc-ratio,#disc .dtable th.disc-ratio>button{text-align:left;justify-content:flex-start}
-#cleanModal .clean-group{position:relative;min-width:0}
-#cleanModal .clean-group select.cgs{color:transparent!important}
-#cleanModal .clean-group select.cgs option{color:var(--text);background:var(--bg)}
-#cleanModal .clean-group-number{display:flex;align-items:center;position:absolute;inset:0 14px 0 7px;color:var(--gc);pointer-events:none;z-index:1}
+#discMine .clean-group{position:relative;min-width:0}
+#discMine .clean-group select.cgs{color:transparent!important}
+#discMine .clean-group select.cgs option{color:var(--text);background:var(--bg)}
+#discMine .clean-group-number{display:flex;align-items:center;position:absolute;inset:0 14px 0 7px;color:var(--gc);pointer-events:none;z-index:1}
 #settingsMobileActions>button{height:auto!important;min-height:0!important;margin:0!important}
 #discPreset:not(:disabled):focus{outline:0}
 
@@ -3203,9 +3198,9 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 .selmenu>button+button{border-top:1px solid var(--line)}
 .clean-group-name{display:none}
 @container (min-width:600px){
-  #cleanModal .chead,#cleanModal .crow{grid-template-columns:34px minmax(80px,1fr) minmax(110px,.72fr) 56px 44px minmax(96px,1fr)}
+  #discMine .chead,#discMine .crow{grid-template-columns:34px minmax(80px,1fr) minmax(110px,.72fr) 56px 44px minmax(96px,1fr)}
   .clean-group-name{display:inline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #cleanModal .clean-group-number{gap:4px;right:22px}
+  #discMine .clean-group-number{gap:4px;right:22px}
 }
 #appQuestion{padding:0;overflow:hidden}
 #appQuestion form{width:100%;margin:0}
@@ -3257,7 +3252,6 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 }
 
 #solveFilterOverlay{grid-template-columns:repeat(2,minmax(0,1fr))}
-#solveFilterOverlay>label:last-child{grid-column:1/-1}
 #oodTrapPane .inbox-trap-extra{display:none}
 #inboxBody #oodTrapPane .inbox-trap-extra{display:table-cell}
 #inboxBody .ood-trap-table{table-layout:fixed;min-width:0}
@@ -3296,7 +3290,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
   #inboxBody #oodTrapPane .ood-trap-table :is(th,td):not(.sel,.inbox-row-action){padding-inline:2px}
   #inboxBody .ood-trap-table th{font-size:10px}
 }
-#inboxTrapActions .ood-trap-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#oodTrapActionDock .ood-trap-actions:not(.ooddst){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 #oodTrapActionDock .ooddst{grid-template-columns:repeat(3,minmax(0,1fr))}
 #inboxTrapActions .ood-trap-actions.ooddst{grid-template-columns:repeat(3,minmax(0,1fr))}
 #inboxTrapActions .ooddst>:is(label,button),#inboxTrapActions .ooddst select{width:100%;min-width:0;box-sizing:border-box}
@@ -3426,7 +3420,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
   #kbSettingsBody{padding-inline:14px}
 }
 .settings-content :is(.kb-source-with-options,.kb-source-detail)>.kbchk>input[type=checkbox]{align-self:stretch;height:auto;border-right:1px solid var(--line)}
-#msPlayers{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+#msPlayers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
 #msPlayers>.dbt{min-width:0;margin:0;border:0;border-radius:0;padding:0;min-height:34px}
 #msPlayers>.dbt+.dbt{border-left:1px solid var(--line)}
 #oodTrapActionDock .ooddst{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
@@ -3473,12 +3467,12 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-repeat:
 .mspr-history-card .profile-filter>.msfil3{position:static;box-shadow:none}
 #msprBody .mspr-history-card .profile-filter:not([open])>.msfil3{display:none}
 
-#cleanModal .cln-col-g{justify-content:flex-start;text-align:left;padding-inline-start:7px}
-#cleanModal .rcw.cln-col-r{justify-content:flex-end;gap:6px}
-#cleanModal .rcw.cln-col-r>.rbar{flex:none;min-width:0}
-#cleanModal .rcw.cln-col-r>.rv{width:auto;min-width:0}
+#discMine .cln-col-g{justify-content:flex-start;text-align:left;padding-inline-start:7px}
+#discMine .rcw.cln-col-r{justify-content:flex-end;gap:6px}
+#discMine .rcw.cln-col-r>.rbar{flex:none;min-width:0}
+#discMine .rcw.cln-col-r>.rv{width:auto;min-width:0}
 @container(min-width:600px){
-  #cleanModal :is(.chead,.crow){grid-template-columns:42px minmax(100px,1fr) minmax(94px,.72fr) 60px 56px 86px}
+  #discMine :is(.chead,.crow){grid-template-columns:42px minmax(100px,1fr) minmax(94px,.72fr) 60px 56px 86px}
 }
 #blList .bltab{--validity-square:44px}
 #blList .bltab :is(th,td).sel{width:var(--validity-square);min-width:var(--validity-square)}
@@ -3593,14 +3587,14 @@ th[aria-sort]>.inbox-sort-head{color:var(--text)}
 }
 #blList .bltab{table-layout:fixed}
 #blList .bltab th.n{width:14%}
-#blList .bltab th.tact{width:calc(2 * var(--validity-square))}
+#blList .bltab th.tact{width:calc(3 * var(--validity-square))}
 #blList .bl-stat-value{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;white-space:nowrap}
 #blList .bl-stat-value svg{flex:none;margin:0!important}
 @container (max-width:530px){#blList .bltab th.n{width:16%}}
 
 :is(thead,.chead) input[type=checkbox]{background-color:transparent!important}
 #dbAll:is(:checked,:indeterminate){background-color:var(--bg);border-color:var(--line)}
-#cleanModal .crow>input[type=checkbox]{margin-block:-7px;border-right-color:var(--line)}
+#discMine .crow>input[type=checkbox]{margin-block:-7px;border-right-color:var(--line)}
 .trap-count{display:inline;font-variant-numeric:tabular-nums;white-space:normal}
 .trap-count>small{color:var(--mute);font-size:inherit;white-space:nowrap}
 #kb .kb-row-copy .bot-copy-short{min-width:0;max-width:100%}
@@ -4048,3 +4042,72 @@ table :is(td,th) :is(svg.table-signal,svg.disc-signal){width:24px;min-width:24px
 }
 :is(#inboxBody,#msReview) .ood-trap-table :is(th,td):nth-child(2){min-width:65px}
 #msModal .solve-inbox-table .inbox-sort-head{white-space:nowrap}
+
+.ms-table-settings{grid-template-columns:minmax(100px,1fr) minmax(0,3fr)}
+.ms-match-names{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ms-table-settings:has(#msTableField[hidden]),.ms-match-names:has(#msMateField[hidden]){grid-template-columns:minmax(0,1fr)}
+#msTableField[hidden],#msMateField[hidden],#cleanDropEmpty[hidden]{display:none}
+#msPlayers>.dbt{white-space:nowrap;font-size:clamp(10px,2.6vw,13px)}
+#ctx[popover]{margin:0;inset:auto}
+.trap-metric-sort .ms{font-size:13px;line-height:1;flex:none;margin:0}
+.trap-metric-sort{white-space:nowrap;gap:2px}
+.trap-metric-sort.on{color:var(--text)}
+.inbox-solve-add:not(:disabled):hover{color:var(--ok)}
+.trap-row-square{display:grid;place-items:center;align-self:stretch;width:100%;min-height:36px;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;color:var(--mute);cursor:pointer}
+.trap-row-square>.ms{margin:0;font-size:17px}
+.blh .inbox-solve-add{margin-left:auto;gap:4px;align-items:center;font-size:12px}
+#blModal .blt{grid-template-columns:repeat(2,minmax(0,1fr))}
+#blModal .blt .num{width:100%;height:36px;min-width:0}
+#blList .tacts>button+button{border-left:1px solid var(--line)}
+#disc .dtable{--trap-inbox-square:44px}
+body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min-width:var(--trap-inbox-square);padding:0;text-align:center}
+#disc .dtable .trap-inbox-cell>button{min-height:var(--trap-inbox-square)}
+#disc .dtable td.rn .trap-count{white-space:nowrap}
+#discBulk>.inbox-solve-add{flex:0 0 var(--disc-action-size);padding-inline:4px}
+#discMine{display:flex;flex-direction:column;min-width:0}
+#discMine .ctable{max-height:none}
+#discMine #clnList{overflow:visible}
+#discMine .chead{position:sticky;top:var(--sh,80px);z-index:2}
+#discMine .cfoot{position:sticky;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);grid-template-columns:auto 38px minmax(0,1fr) repeat(3,38px)}
+#discMine .cfoot>button{width:38px;min-width:0;height:40px;padding:0;border-radius:0}
+#discMine #clnCopy{display:flex;min-width:0}
+#discMine #clnCopy:not(:empty){border-right:1px solid var(--line)}
+#discMine #clnCopy>button{min-width:40px;padding-inline:8px}
+#discMine .cfoot label{min-width:0;padding:0;border:0}
+#discMine .cfoot label>select{height:100%;border:0;border-radius:0}
+#discMine :is(.chead,.crow){
+  grid-template-columns:40px minmax(68px,1fr) minmax(70px,.48fr) minmax(108px,.48fr) minmax(84px,.4fr) minmax(72px,.35fr) 40px;
+  column-gap:7px;padding-right:0;align-items:center;
+}
+#discMine .crow>.trap-row-square{margin-block:-7px;min-height:calc(100% + 14px)}
+#discMine .clean-action-head{text-align:center;font-size:11px}
+#discMine .trap-count{white-space:nowrap;font-size:inherit;overflow:visible}
+#discMine .chead .cth{justify-content:flex-start;text-align:left}
+#discMine .crow .cr{text-align:left;white-space:nowrap;overflow:visible;text-overflow:clip}
+@container(max-width:600px){
+  #discMine :is(.chead,.crow){grid-template-columns:34px minmax(50px,1fr) 46px minmax(84px,1fr) minmax(68px,.7fr) 34px;column-gap:5px}
+  #discMine .cln-col-r{display:none}
+  #discMine .cln-col-e{display:block}
+  #discMine .cth.cln-col-e{display:flex}
+  #discMine .clean-group-name{display:none}
+  #disc .dtable{--trap-inbox-square:34px}
+  #disc .dtable .trap-inbox-cell>button{min-height:36px}
+  #discBulk>.inbox-solve-add>span:not(.ms){display:none}
+}
+@container(min-width:600px){
+  #discModal #disc .dtable th:nth-child(2){width:auto}
+  #discModal #disc .dtable th:nth-child(3){width:15%}
+  #discModal #disc .dtable th.disc-solve{width:13%}
+  #discModal #disc .dtable :is(th,td).disc-group{width:18%}
+}
+@media(max-width:440px){
+  #msTableField .dbt{font-size:11px}
+  #discModal #cleanDropEmpty{max-width:92px;white-space:normal;padding-inline:5px;line-height:1.15}
+  #oodTrapQueueSolve>.ms{display:inline-block!important}
+  #oodTrapQueueSolve>span:not(.ms){display:none}
+  #blList .bltab{--validity-square:30px}
+}
+@container(max-width:380px){
+  #discMine :is(.chead,.crow){grid-template-columns:30px minmax(40px,1fr) 34px minmax(88px,1fr) minmax(64px,.7fr) 32px;column-gap:4px;padding-left:0}
+  #discMine .trap-count{font-size:12px}
+}

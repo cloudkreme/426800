@@ -395,7 +395,7 @@
 </div>
 <div id="discModal" class="scrim" style="display:none;z-index:26" onclick="if(event.target===this)setView('search')">
   <div class="modal disc-modal" role="dialog" aria-modal="true" aria-labelledby="discTitle">
-    <div class="mhead"><div class="mtitle ic"><span class="ms" aria-hidden="true">science</span><b id="discTitle">Eksplor Trap</b></div><select id="discPreset" class="num" onchange="setPreset(this.value)" aria-label="Preset"></select><button type="button" class="sm sq" onclick="setView('search')" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead"><div class="mtitle ic"><span class="ms" aria-hidden="true">science</span><b id="discTitle">Eksplor Trap</b></div><button type="button" class="sm hb" id="cleanDropEmpty" onclick="cleanDropEmpty()" hidden>Hapus Grup Kosong</button><select id="discPreset" class="num" onchange="setPreset(this.value)" aria-label="Preset"></select><button type="button" class="sm sq" onclick="setView('search')" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="disc"></div>
     <div id="discBulk" class="bulk-action-row"></div>
   </div>
@@ -467,8 +467,8 @@
       <details class="oodSection" id="msDetails" name="match-review" open>
         <summary>Detail Match<span class="ms ch" aria-hidden="true">expand_more</span></summary>
         <div class="ms-save-fields">
-    <div class="ms-save-pair"><div class="msf ms-opponent"><label for="msOpp">Lawan</label><input id="msOpp" type="text" placeholder="Username lawan" autocomplete="off" spellcheck="false" oninput="msOppInput(event)" onkeydown="msOppKey(event)"><div id="msSug" class="mssgl"></div></div><div class="msf"><span>Mode</span><button type="button" class="msdd" id="msModeBtn" onclick="msModeMenu(event)"></button></div></div>
-    <div class="msf"><span id="msPlayersLabel">Jumlah Pemain</span><div id="msPlayers" class="seg" role="group" aria-labelledby="msPlayersLabel"></div></div>
+    <div class="ms-save-pair ms-table-settings"><div class="msf"><span>Mode</span><button type="button" class="msdd" id="msModeBtn" onclick="msModeMenu(event)"></button></div><div class="msf" id="msTableField"><span id="msPlayersLabel">Meja</span><div id="msPlayers" class="seg" role="group" aria-labelledby="msPlayersLabel"></div></div></div>
+    <div class="ms-save-pair ms-match-names"><div class="msf" id="msMateField" hidden><label for="msMate">Timku</label><input id="msMate" type="text" placeholder="Username rekan" autocomplete="off" spellcheck="false" onkeydown="msOppKey(event)"></div><div class="msf ms-opponent"><label id="msOppLabel" for="msOpp">Lawan</label><input id="msOpp" type="text" placeholder="Username lawan" autocomplete="off" spellcheck="false" oninput="msOppInput(event)" onkeydown="msOppKey(event)"><div id="msSug" class="mssgl"></div></div></div>
     <div class="msf"><span>Status</span><div class="seg" id="msRes" style="display:flex"></div></div>
     <div class="msf"><span>Giliran Pertama</span><div class="seg" id="msFirst" style="display:flex"></div></div>
     <label class="msf">Deskripsi (Opsional)<textarea id="msDesc" rows="2" placeholder="Catatan tentang match ini" spellcheck="false"></textarea></label>
@@ -553,6 +553,7 @@
         <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>
         <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled><span class="ms">block</span> Blacklist</button>
         <button type="button" id="oodTrapDismiss" onclick="oodTrapBulk('dismiss')" title="Keluarkan trap terpilih dari Inbox"><span class="ms" aria-hidden="true">delete</span> Keluarkan</button>
+        <button type="button" class="inbox-solve-add" id="oodTrapQueueSolve" onclick="oodQueueSelectedSolve()" aria-label="Masukkan ke Inbox Solve" title="Masukkan ke Inbox Solve" disabled><span class="ms" aria-hidden="true">inbox</span><span>Solve</span></button>
       </div>
       <div class="bulk-action-row ood-trap-actions ooddst">
         <label><select id="oodPre" class="num destination-select" aria-label="Preset" onchange="oodSetPre(this.value)"></select></label>
@@ -590,15 +591,14 @@
       <label id="blInLbl" for="blIn"></label>
       <div class="bl-add-row"><div class="bl-add-field"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')blAdd()"><button type="button" onclick="blAdd()">Tambah</button></div><button type="button" class="sq" onclick="ctOpen('')" aria-label="Tempel Hasil Bot"><span class="ms">fact_check</span></button></div>
     </div>
-    <div class="blt"><label>Jumlah Huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label></div>
+    <div class="blt"><label>Jumlah Huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label><label>Status Solve<select class="num" onchange="BLF.solveStatus=this.value;renderBl()"><option value="">Semua</option><option value="incomplete">Solve Tidak Lengkap</option><option value="complete">Solve Lengkap</option><option value="unchecked">Solve Belum Dicek</option></select></label></div>
     <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
     <div id="blBar" class="bulk-action-row"></div>
   </div>
 </div>
-<div id="cleanModal" class="scrim" style="display:none;z-index:20" onclick="if(event.target===this)closeClean()">
-  <div class="modal xl">
-    <div class="mhead"><b class="mtitle">Filter Trap</b><button class="sm hb" id="cleanDropEmpty" onclick="cleanDropEmpty()">Hapus Grup Kosong</button><button class="sm sq" onclick="closeClean()" aria-label="Tutup"><span class="ms">close</span></button></div>
+<div id="discMineHome" hidden>
+  <div id="discMine">
     <div id="clnFilters" class="cfil"></div>
     <div class="status" id="clnStats"></div>
     <div class="ctable">
@@ -606,9 +606,11 @@
       <div id="clnList"></div>
     </div>
     <div class="bulk-action-row cfoot">
+      <div id="clnCopy"></div>
       <button type="button" onclick="undoUsed()" aria-label="Urungkan"><span class="ms">undo</span></button>
       <label><select id="clnMoveG" class="num gcol" aria-label="Grup tujuan" onchange="cleanMoveTarget()"></select></label>
       <button type="button" id="clnMove" onclick="cleanMove()" aria-label="Pindahkan trap"><span class="ms">drive_file_move</span></button>
+      <button type="button" id="clnQueueSolve" class="inbox-solve-add" onclick="queueInboxSolve(cleanPicked())" aria-label="Masukkan ke Inbox Solve" title="Masukkan ke Inbox Solve"><span class="ms" aria-hidden="true">inbox</span></button>
       <button type="button" id="clnApply" onclick="cleanApply()" class="bulk-danger" aria-label="Hapus trap"><span class="ms">delete</span></button>
     </div>
     <span id="clnWhere" style="display:none"></span>
