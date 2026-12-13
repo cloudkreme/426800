@@ -4067,13 +4067,11 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 #discMine{display:flex;flex-direction:column;min-width:0}
 #discMine .ctable{max-height:none;overflow:clip}
 #discMine #clnList{overflow:visible}
-#discMine .chead{position:sticky;top:var(--sh,80px);z-index:2}
+#discMine .clean-sticky{position:sticky;top:var(--sh,80px);z-index:4;background:var(--card)}
 #discMine .cfoot{position:sticky;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);grid-template-columns:auto 38px minmax(0,1fr) repeat(3,38px)}
 #discMine .cfoot>button{width:38px;min-width:0;height:40px;padding:0;border-radius:0}
-#discMine #clnCopy{display:flex;min-width:0}
-#discMine #clnCopy:not(:empty){border-right:1px solid var(--line)}
-#discMine #clnCopy>button{min-width:40px;padding-inline:8px;white-space:nowrap;gap:4px;font-variant-numeric:tabular-nums}
-#discMine #clnCopy>button>.ms{margin:0}
+#discMine .cfoot>#clnCopy{width:auto;min-width:56px;padding-inline:8px;border-right:1px solid var(--line)}
+#discMine #clnCopy bot-copy-label{width:100%}
 #discMine .cfoot label{min-width:0;padding:0;border:0}
 #discMine .cfoot label>select{height:100%;border:0;border-radius:0}
 #discMine :is(.chead,.crow){
@@ -4093,7 +4091,6 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
   #discMine .clean-group-name{display:none}
   #disc .dtable{--trap-inbox-square:34px}
   #disc .dtable .trap-inbox-cell>button{min-height:36px}
-  #discBulk>.inbox-solve-add>span:not(.ms){display:none}
 }
 @container(min-width:600px){
   #discModal #disc .dtable th:nth-child(2){width:auto}
@@ -4115,3 +4112,33 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 
 /* Action headers use the same compact type as adjacent column labels. */
 .table-action-heading{font-size:11px!important;font-weight:500!important;line-height:1.25}
+
+.solve-info-row>.solve-info-chevron{height:auto;align-self:stretch;border-left:1px solid var(--line)}
+#discMine .chead .cln-col-r{justify-content:flex-end;text-align:right}
+#discMine .cdet .bldg{grid-template-columns:repeat(2,minmax(0,1fr))}
+#discMine .cdet .bldg>section+section{border-left:1px solid var(--line);border-top:0}
+#discMine .cdet{margin:0}
+#discMine #clnList>.crow{content-visibility:auto;contain-intrinsic-height:41px}
+#discMine .ctable{border-top:0}
+#disc .dtable th.disc-ratio>button{justify-content:flex-end;text-align:right}
+#solveExploreMode{width:auto;min-height:44px;border-block:0;border-radius:0}
+#blTriggerFilter{display:contents}
+#discBulk>.inbox-solve-add{padding-inline:8px}
+#discBulk>.inbox-solve-add bot-copy-label,.bl-bulk-action bot-copy-label,#oodTrapActionDock bot-copy-label{width:100%}
+#oodTrapActionDock .ood-trap-actions>button{padding-inline:8px}
+#solveFilterOverlay>label:last-child{grid-column:auto}
+@media(min-width:701px){
+  #msModal.match-inbox-review .ms-save-dialog{width:min(880px,100%)}
+  #msReview #oodTrapPane .ood-trap-table :is(th,td):not(.sel,.inbox-row-action){padding-inline:12px}
+  #msReview #oodTrapPane .ood-trap-table th.inbox-group-col{width:clamp(90px,14vw,130px)}
+}
+@container(min-width:701px){
+  #inboxBody #researchList .solve-inbox-table th:is(.inbox-solve-count,.ood-trap-trigger){width:12%}
+  #inboxBody #researchList .solve-inbox-table th.ood-trap-ratio{width:11%}
+  #inboxBody #researchList .solve-inbox-table th.inbox-group-col{width:17%}
+  #inboxBody #researchList .solve-inbox-table :is(th,td).inbox-row-action{width:44px}
+}
+@container(max-width:500px){
+  #discMine .cdet .bldg{grid-template-columns:minmax(0,1fr)}
+  #discMine .cdet .bldg>section+section{border-left:0;border-top:1px solid var(--line)}
+}

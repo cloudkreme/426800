@@ -527,7 +527,7 @@
 </div>
 <div id="solveExploreModal" class="scrim" style="display:none;z-index:28" onclick="if(event.target===this)closeSolveExplore()">
   <div class="modal lg" data-hdr="1">
-    <div class="mhead mhd"><b class="mtitle" id="solveExploreTitle">Eksplor Kata Baru</b><button type="button" class="sm sq" onclick="closeSolveExplore()" aria-label="Tutup"><span class="ms">close</span></button></div>
+    <div class="mhead mhd"><b class="mtitle" id="solveExploreTitle">Eksplor Kata Baru</b><select class="num destination-select" id="solveExploreMode" aria-label="Cari awalan atau akhiran" onchange="renderSolveExplore();$('solveExploreBody').scrollTop=0"><option value="start">Awalan</option><option value="end">Akhiran</option></select><button type="button" class="sm sq" onclick="closeSolveExplore()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div id="solveExploreBody"></div>
   </div>
 </div>
@@ -550,10 +550,10 @@
       <div class="atw"><table class="bltab ood-trap-table"><thead><tr id="oodTrapHead"><th class="sel"><input type="checkbox" id="oodTrapTogBtn" onchange="oodTrapToggleAll()" aria-label="Pilih semua trap yang terlihat"></th></tr></thead><tbody id="oodTrapList"></tbody></table></div><button type="button" id="oodTrapMore" class="more" onclick="oodShowMoreTraps()" hidden></button>
       <div id="oodTrapActionDock"><div class="bulk-action-row ood-trap-actions">
         <button type="button" id="oodTrapCopyBtn" onclick="oodCopyTrapBot()" title="Salin “sk trap …” untuk bot"><span class="ms">content_copy</span> Salin ke Bot</button>
-        <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled><span class="ms">check</span> Valid</button>
-        <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled><span class="ms">block</span> Blacklist</button>
-        <button type="button" id="oodTrapDismiss" onclick="oodTrapBulk('dismiss')" title="Keluarkan trap terpilih dari Inbox"><span class="ms" aria-hidden="true">delete</span> Keluarkan</button>
-        <button type="button" class="inbox-solve-add" id="oodTrapQueueSolve" onclick="oodQueueSelectedSolve()" aria-label="Masukkan ke Inbox Solve" title="Masukkan ke Inbox Solve" disabled><span class="ms" aria-hidden="true">inbox</span><span>Solve</span></button>
+        <button type="button" id="oodTrapValBtn" onclick="oodTrapBulk('valid')" disabled aria-label="Valid"><bot-copy-label><span class="bot-copy-full" aria-hidden="true"><span class="ms" aria-hidden="true">check</span>Valid</span><span class="bot-copy-short" aria-hidden="true"><span class="ms" aria-hidden="true">check</span></span></bot-copy-label></button>
+        <button type="button" id="oodTrapBlBtn" onclick="oodTrapBulk('bl')" disabled aria-label="Blacklist"><bot-copy-label><span class="bot-copy-full" aria-hidden="true"><span class="ms" aria-hidden="true">block</span>Blacklist</span><span class="bot-copy-short" aria-hidden="true"><span class="ms" aria-hidden="true">block</span></span></bot-copy-label></button>
+        <button type="button" id="oodTrapDismiss" onclick="oodTrapBulk('dismiss')" title="Keluarkan trap terpilih dari Inbox" aria-label="Keluarkan"><bot-copy-label><span class="bot-copy-full" aria-hidden="true"><span class="ms" aria-hidden="true">delete</span>Keluarkan</span><span class="bot-copy-short" aria-hidden="true"><span class="ms" aria-hidden="true">delete</span></span></bot-copy-label></button>
+        <button type="button" class="inbox-solve-add" id="oodTrapQueueSolve" onclick="oodQueueSelectedSolve()" aria-label="Masukkan ke Inbox Solve" title="Masukkan ke Inbox Solve" disabled><bot-copy-label><span class="bot-copy-full" aria-hidden="true"><span class="ms" aria-hidden="true">inbox</span>Solve</span><span class="bot-copy-short" aria-hidden="true"><span class="ms" aria-hidden="true">inbox</span></span></bot-copy-label></button>
       </div>
       <div class="bulk-action-row ood-trap-actions ooddst">
         <label><select id="oodPre" class="num destination-select" aria-label="Preset" onchange="oodSetPre(this.value)"></select></label>
@@ -591,7 +591,7 @@
       <label id="blInLbl" for="blIn"></label>
       <div class="bl-add-row"><div class="bl-add-field"><input id="blIn" type="text" placeholder="Contoh: yl yn ii" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')blAdd()"><button type="button" onclick="blAdd()">Tambah</button></div><button type="button" class="sq" onclick="ctOpen('')" aria-label="Tempel Hasil Bot"><span class="ms">fact_check</span></button></div>
     </div>
-    <div class="blt"><label>Jumlah Huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label><label>Status Solve<select class="num" onchange="BLF.solveStatus=this.value;renderBl()"><option value="">Semua</option><option value="incomplete">Solve Tidak Lengkap</option><option value="complete">Solve Lengkap</option><option value="unchecked">Solve Belum Dicek</option></select></label></div>
+    <div class="blt"><label>Jumlah Huruf<span class="rng"><span class="rf"><b>Min</b><input type="number" id="blLmin" min="1" max="7" placeholder="1" onchange="BLF.lmin=this.value;renderBl()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="blLmax" min="1" max="7" placeholder="7" onchange="BLF.lmax=this.value;renderBl()"></span></span></label><label>Status Solve<select class="num" onchange="BLF.solveStatus=this.value;renderBl()"><option value="">Semua</option><option value="incomplete">Solve Tidak Lengkap</option><option value="complete">Solve Lengkap</option><option value="unchecked">Solve Belum Dicek</option></select></label><div id="blTriggerFilter"></div></div>
     <div id="blList" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
     <div id="blBar" class="bulk-action-row"></div>
@@ -599,14 +599,14 @@
 </div>
 <div id="discMineHome" hidden>
   <div id="discMine">
-    <div id="clnFilters" class="cfil"></div>
-    <div class="status" id="clnStats"></div>
-    <div class="ctable">
+    <div class="clean-sticky">
+      <div id="clnFilters" class="cfil"></div>
+      <div class="status" id="clnStats"></div>
       <div class="chead"><input type="checkbox" id="clnAll" onchange="cleanAll(this.checked)"><button class="cth" id="clnTrapTh" style="justify-content:flex-start;text-align:left" onclick="cleanSort('w')">Trap</button><span id="clnSelN" style="display:none"></span><span id="clnCols" style="display:contents"></span></div>
-      <div id="clnList"></div>
     </div>
+    <div class="ctable"><div id="clnList"></div></div>
     <div class="bulk-action-row cfoot">
-      <div id="clnCopy"></div>
+      <button type="button" id="clnCopy" onclick="copySelectedTraps('mine')" aria-label="Salin ke Bot"></button>
       <button type="button" onclick="undoUsed()" aria-label="Urungkan"><span class="ms">undo</span></button>
       <label><select id="clnMoveG" class="num gcol" aria-label="Grup tujuan" onchange="cleanMoveTarget()"></select></label>
       <button type="button" id="clnMove" onclick="cleanMove()" aria-label="Pindahkan trap"><span class="ms">drive_file_move</span></button>

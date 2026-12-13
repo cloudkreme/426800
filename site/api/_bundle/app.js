@@ -139,8 +139,12 @@ function trapSolveStatus(t) {
   const bot = botCount(t, 'sol');
   return bot === undefined ? 'unchecked' : localStartCount(t) < bot ? 'incomplete' : 'complete';
 }
-function solveStatusFilter(handler, value = '') {
-  return `<label>Status Solve<select class="num" onchange="${handler}"><option value="">Semua</option>${Object.entries(SOLVE_STATUS_LABELS).map(([key,label]) =>
+const TRIGGER_STATUS_LABELS = { incomplete:'Trigger Belum Lengkap', complete:'Trigger Lengkap', unchecked:'Trigger Belum Dicek' };
+function trapTriggerStatus(t, bot = botCount(t,'trig')) {
+  return bot === undefined ? 'unchecked' : localEndCount(t) < bot ? 'incomplete' : 'complete';
+}
+function solveStatusFilter(handler, value = '', trigger = false, attrs = '') {
+  return `<label>Status ${trigger ? 'Trigger' : 'Solve'}<select class="num" ${attrs}${handler ? ` onchange="${handler}"` : ''}><option value="">Semua</option>${Object.entries(trigger ? TRIGGER_STATUS_LABELS : SOLVE_STATUS_LABELS).map(([key,label]) =>
     `<option value="${key}"${key === value ? ' selected' : ''}>${label}</option>`).join('')}</select></label>`;
 }
 function trapCountLabel(prefix, metric, extra = '') {
@@ -1443,7 +1447,7 @@ let BLT = 'bl', BLQ = '';
 const BLF = { sort: 'def', dir: 1, lmin: '', lmax: '' };      // urutan dan filter panjang awalan di dialog Blacklist Trap
 const blFilterQuery = () => BLQ.trim().toLowerCase().replace(/[^a-z]/g, '');
 function blFilt(query = blFilterQuery()) {
-  return t => t.includes(query) && (!BLF.solveStatus || trapSolveStatus(t) === BLF.solveStatus) && (BLF.lmin === '' || t.length >= +BLF.lmin) && (BLF.lmax === '' || t.length <= +BLF.lmax);
+  return t => t.includes(query) && (!BLF.triggerStatus || trapTriggerStatus(t) === BLF.triggerStatus) && (!BLF.solveStatus || trapSolveStatus(t) === BLF.solveStatus) && (BLF.lmin === '' || t.length >= +BLF.lmin) && (BLF.lmax === '' || t.length <= +BLF.lmax);
 }
 function blVal(x, k) {
   const t = typeof x === 'string' ? x : x.t, o = typeof x === 'object';
@@ -2316,6 +2320,7 @@ function renderPresetBar() {
 }
 function setPreset(id) {
   if (!PRE[GM].list.some(preset => preset.id === id)) return;
+  if (PRE[GM].active !== id) DISC.bulkG = '';
   PRE[GM].active = id; GROUPS = GSTORE[GM]; saveGroups();
   $('grpNote').style.display = 'none'; renderPresetBar(); renderGroups(); search(); refreshDisc();
 }
@@ -3130,6 +3135,14 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.134",
+      [
+        "Tabel Inbox dan Tinjau Match Inbox punya ruang lebih lega untuk angka. Heading, rincian dan footer Trapku diselaraskan.",
+        "Eksplor Kata Baru dari Solve bisa beralih antara Awalan dan Akhiran. Filter kelengkapan Trigger tersedia di tampilan trap.",
+        "Eksplor Trap mengurangi pekerjaan saat merender daftar dan saat memilih satu baris."
+      ]
+    ],
     [
       "1.1.133",
       [
@@ -4253,6 +4266,11 @@ const blPicked = () => BL_VIS.filter(t => BLSEL.has(t));
 function blBulkDel() { const l = blPicked(); l.forEach(t => { BL.delete(t); delete BL_HIT[t]; }); blHitSave(); BLSEL.clear(); blRefresh(); toast(`${l.length} trap dihapus dari blacklist`); }
 function blBulkAdd() { const l = blPicked(); l.forEach(t => { BL.delete(t); BL.add(t); VALIDM.delete(t); delete BL_HIT[t]; }); blHitSave(); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap masuk blacklist`); }
 function blBulkOut() { const l = blPicked().filter(t => VALIDM.has(t)); l.forEach(t => VALIDM.delete(t)); BLSEL.clear(); validSave(); blRefresh(); toast(`${l.length} trap dikeluarkan dari valid`); }
+function compactActionLabel(icon, label, count = '') {
+  const symbol = `<span class="ms" aria-hidden="true">${icon}</span>`;
+  const number = count ? `<span class="bl-bulk-count">${count}</span>` : '';
+  return `<bot-copy-label><span class="bot-copy-full" aria-hidden="true">${symbol}${label}${number}</span><span class="bot-copy-short" aria-hidden="true">${symbol}${number}</span></bot-copy-label>`;
+}
 function botCopyContent(count) {
   const icon = '<span class="ms" aria-hidden="true">content_copy</span>';
   return `<bot-copy-label><span class="bot-copy-full" aria-hidden="true">${icon}Salin ke Bot (${count})</span><span class="bot-copy-short" aria-hidden="true">${icon}<span>${count}</span></span></bot-copy-label>`;
@@ -4286,7 +4304,7 @@ function trapClipboardState(scope, list) {
 function trapClipboardButton(scope, list) {
   const { index } = trapClipboardState(scope, list);
   const count = kbCopyPageLabel(index, Math.ceil(list.length / 5));
-  return `<button type="button" onclick="copySelectedTraps('${scope}')" aria-label="Salin ke Bot (${count})" title="Salin ke Bot (${count})">${scope === 'mine' ? `<span class="ms" aria-hidden="true">content_copy</span><span>${count}</span>` : botCopyContent(count)}</button>`;
+  return `<button type="button" onclick="copySelectedTraps('${scope}')" aria-label="Salin ke Bot (${count})" title="Salin ke Bot (${count})">${botCopyContent(count)}</button>`;
 }
 async function copySelectedTraps(scope) {
   const list = scope === 'validity' ? blPicked() : scope === 'mine' ? cleanPicked() : [...DISC.sel];
@@ -4302,7 +4320,7 @@ async function copySelectedTraps(scope) {
 function blBarRender() {
   const el = $('blBar'); if (!el) return; const sel = blPicked(); if (!sel.length) { el.innerHTML = ''; return; }
   const n = sel.length.toLocaleString('id-ID');
-  const bt = (d, l, i) => `<button type="button" class="bl-bulk-action bt-${d}" onclick="blMoveSel('${d}')"><span class="ms">${i}</span>${l}<span class="bl-bulk-count">${n}</span></button>`;
+  const bt = (d, l, i) => `<button type="button" class="bl-bulk-action bt-${d}" aria-label="${l} ${n}" title="${l} ${n}" onclick="blMoveSel('${d}')">${compactActionLabel(i,l,n)}</button>`;
   const acts = BLT === 'bl' ? bt('new', 'Unchecked', 'question_mark') + bt('seen', 'Valid', 'check') : BLT === 'new' ? bt('seen', 'Valid', 'check') + bt('bl', 'Blacklist', 'block') : bt('new', 'Unchecked', 'question_mark') + bt('bl', 'Blacklist', 'block');
   el.innerHTML = `${acts}${trapClipboardButton('validity', sel)}${inboxSolveButton('queueInboxSolve(blPicked())','Solve')}`;
 }
@@ -4323,7 +4341,7 @@ function blMove(ts, dest) {
 const blMoveSel = d => blMove(blPicked(), d);
 let BLOPEN = '';
 const BLEXP = new Set();
-const blRerender = () => { if ($('adModal') && $('adModal').style.display === 'flex') { adLogKeep(); return; } if ($('banModal') && $('banModal').style.display === 'flex' && typeof BANTAB !== 'undefined' && BANTAB === 'lab' && !($('msprModal').style.display === 'flex')) { banLabTog_keep(); return; } if ($('msprModal') && $('msprModal').style.display === 'flex') { msprKeep(); return; } if (MSD && $('msdModal').style.display === 'flex') { const b = $('msdBody'), y = b.scrollTop; msdRender(); b.scrollTop = y; return; } if (DISC.tab === 'mine' && $('discModal').style.display === 'flex') cleanRender(); else renderBl(); };
+const blRerender = () => { if ($('adModal') && $('adModal').style.display === 'flex') { adLogKeep(); return; } if ($('banModal') && $('banModal').style.display === 'flex' && typeof BANTAB !== 'undefined' && BANTAB === 'lab' && !($('msprModal').style.display === 'flex')) { banLabTog_keep(); return; } if ($('msprModal') && $('msprModal').style.display === 'flex') { msprKeep(); return; } if (MSD && $('msdModal').style.display === 'flex') { const b = $('msdBody'), y = b.scrollTop; msdRender(); b.scrollTop = y; return; } if ($('blModal').style.display !== 'flex' && DISC.tab === 'mine' && $('discModal').style.display === 'flex') cleanRender(); else renderBl(); };
 function blExpand(k) { BLEXP.add(k); blRerender(); }
 function blCollapse(k) { BLEXP.delete(k); blRerender(); }
 // ---- popup rincian kata: apa yang dipicu kata ini, solve tiap pemicu, serta kata berawalan dan berakhiran kata ini ----
@@ -4453,6 +4471,9 @@ function blPredictionCell(t, baseline) {
 }
 let BLCAP = 150;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
 function renderBl() {
+  if (!$('blTriggerFilter').firstElementChild) {
+    $('blTriggerFilter').innerHTML = solveStatusFilter('BLF.triggerStatus=this.value;renderBl()',BLF.triggerStatus,true);
+  }
   const q = blFilterQuery(), f = blFilt(q); $('blLmin').value = BLF.lmin; $('blLmax').value = BLF.lmax;
   const a = BLF.sort === 'def' ? [...BL].filter(f).reverse() : blOrder([...BL].filter(f).sort((x, y) => x.length - y.length || x.localeCompare(y)));
   const cand = autoTraps(), have = new Set(cand.map(x => x.t));
@@ -5076,7 +5097,7 @@ loadBase();
 // Kategori (solve = jumlah kata berawalan akhiran itu di kamus): 0 = tidak akan muncul, 1 = diabaikan game,
 // 2..maks = trap yang berlaku, di atas maks (default 15) = bukan trap karena solve-nya terlalu banyak.
 const cleanFilterDefaults = {cat:-1, grp:-1, len:0, rmin:'', rmax:'', emin:'', emax:'', smin:'', smax:'', remMin:'', remMax:'',
-  lsort:'', one:true, hideUnv:false, derived:false};
+  lsort:'', one:true, hideUnv:false, derived:false, triggerStatus:''};
 const CLN = { ...cleanFilterDefaults, off: new Set(), sk: 'r', sd: 1 };       // off = akhiran yang dicentang "jangan diproses"
 function cleanRows() {
   const rows = [];
@@ -5091,7 +5112,7 @@ const cleanN = v => (v === '' || v === null || v === undefined || !isFinite(+v))
 function cleanVis() {
   const rmin = cleanN(CLN.rmin), rmax = cleanN(CLN.rmax), emin = cleanN(CLN.emin), emax = cleanN(CLN.emax), smin = cleanN(CLN.smin), smax = cleanN(CLN.smax), remMin = cleanN(CLN.remMin), remMax = cleanN(CLN.remMax), q = DISC.q.trim().toLowerCase();
   const vis = cleanRows().filter(r => (typeof CLN.cat === 'number' ? CLN.cat < 0 || r.cat === CLN.cat : trapSolveStatus(r.s) === CLN.cat) && (CLN.grp < 0 || r.gi === CLN.grp) && (!CLN.len || r.s.length === CLN.len) && (!q || r.s.includes(q))
-    && (CLN.one || r.tot !== 1) && (!CLN.hideUnv || CONF[r.s] > 0) && (!CLN.derived || discFrom(r))
+    && (!CLN.triggerStatus || trapTriggerStatus(r.s) === CLN.triggerStatus) && (CLN.one || r.tot !== 1) && (!CLN.hideUnv || CONF[r.s] > 0) && (!CLN.derived || discFrom(r))
     && (remMin === null || r.rem >= remMin) && (remMax === null || r.rem <= remMax)
     && (rmin === null || r.r >= rmin) && (rmax === null || r.r < rmax) && (emin === null || r.e >= emin) && (emax === null || r.e <= emax) && (smin === null || r.tot >= smin) && (smax === null || r.tot <= smax));
   const val = r => Object.hasOwn(TRAP_METRIC_LABELS,CLN.sk) ? trapMetricValue(r,CLN.sk) : CLN.sk === 'w' ? r.s : CLN.sk === 'g' ? r.gi : CLN.sk === 'e' ? r.e : CLN.sk === 's' ? r.tot : r.r;       // bawaan: rasio paling jelek di atas
@@ -5106,7 +5127,7 @@ function openClean() {
 }
 function closeClean() { if (DISC.tab === 'mine' && $('discModal').style.display === 'flex') setView('search'); }
 function cleanSort(k) { CLN.lsort = ''; cleanFiltUi(); if (CLN.sk === k) CLN.sd = -CLN.sd; else { CLN.sk = k; CLN.sd = (k === 'g' || k === 'r' || k === 'w') ? 1 : -1; } cleanRender(); }
-function cleanSet(k, v) { CLN[k] = k === 'cat' ? (/^-?\d+$/.test(v) ? +v : v) : k === 'grp' || k === 'len' ? +v : ['one','hideUnv','derived'].includes(k) ? v === 'true' : v; CLN.off = new Set(); cleanRender(); }
+function cleanSet(k, v) { CLN[k] = k === 'cat' ? (/^-?\d+$/.test(v) ? +v : v) : k === 'grp' || k === 'len' ? +v : ['one','hideUnv','derived'].includes(k) ? v === 'true' : v; CLN.off = new Set(); $('clnFilters').querySelector('.azsum').textContent = Object.keys(cleanFilterDefaults).some(key=>CLN[key] !== cleanFilterDefaults[key]) ? 'Aktif' : 'Default'; cleanRender(); }
 function cleanPreset(p) {
   if (p === 'reset') Object.assign(CLN,cleanFilterDefaults);
   else if (p === 'rasio') { CLN.rmax = String(CFG.trap); CLN.rmin = ''; }
@@ -5114,7 +5135,15 @@ function cleanPreset(p) {
   else if (p === 'solve') { CLN.smax = '1'; CLN.smin = ''; }
   CLN.off = new Set(); cleanFiltUi(); cleanRender();
 }
+function cleanFilterHeading() {
+  const active = Object.keys(cleanFilterDefaults).some(key => CLN[key] !== cleanFilterDefaults[key]);
+  return `<button type="button" class="azacc${CLN.fOpen ? ' open' : ''}" aria-expanded="${CLN.fOpen}" onclick="cleanFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${active ? 'Aktif' : 'Default'}</span><span class="ms ch">expand_more</span></button>`;
+}
 function cleanFiltUi() {
+  if (!CLN.fOpen) {
+    $('clnFilters').innerHTML = cleanFilterHeading();
+    return;
+  }
   const cnt = [0, 0, 0, 0], statusCounts = {incomplete:0, complete:0, unchecked:0};
   for (const row of cleanRows()) {
     cnt[row.cat]++;
@@ -5130,13 +5159,13 @@ function cleanFiltUi() {
   const fbody = `<div class="frow">${sel('Kategori', 'cat', [[-1, 'Semua'], [0, `0 solve (${cnt[0]})`], [1, `1 solve (${cnt[1]})`], [2, `Valid (${cnt[2]})`], [3, `Terlalu banyak (${cnt[3]})`], ...statusOptions], CLN.cat)}${sel('Grup', 'grp', [[-1, 'Semua'], ...GROUPS.map((g, k) => [k, `#${k + 1}${g.name ? ' ' + esc(g.name) : ''}`, gcolor(k)])], CLN.grp)}${sel('Panjang', 'len', lens, CLN.len)}${sel('Urutkan','lsort',[['','Sesuai kolom'],['short','Terpendek dulu'],['long','Terpanjang dulu'],['derived','Turunan dulu']],CLN.lsort)}</div>
     <div class="frow">${sel('Solve 1','one',[[true,'Tampilkan'],[false,'Sembunyikan']],CLN.one)}
     ${sel('Belum Terverifikasi','hideUnv',[[false,'Perlihatkan'],[true,'Sembunyikan']],CLN.hideUnv)}
-    ${sel('Asal','derived',[[false,'Semua'],[true,'Turunan trapku']],CLN.derived)}</div>
+    ${sel('Asal','derived',[[false,'Semua'],[true,'Turunan trapku']],CLN.derived)}
+    ${sel('Status Trigger','triggerStatus',[['','Semua'],...Object.entries(TRIGGER_STATUS_LABELS)],CLN.triggerStatus)}</div>
     <div class="frow">${rg('Rasio', 'rmin', '0', 'rmax', String(CFG.trap))}${rg('Akhiran', 'emin', '0', 'emax', '∞')}${rg('Solve', 'smin', '0', 'smax', '∞')}${rg('Sisa Solve', 'remMin', '0', 'remMax', '∞')}</div>`;
-  const fact = Object.keys(cleanFilterDefaults).some(key => CLN[key] !== cleanFilterDefaults[key]);
-  $('clnFilters').innerHTML = `<button type="button" class="azacc${CLN.fOpen ? ' open' : ''}" aria-expanded="${CLN.fOpen}" onclick="cleanFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fact ? 'Aktif' : 'Default'}</span><span class="ms ch">expand_more</span></button>` + (CLN.fOpen ? `<div class="cfbody">${fbody}<div class="bulk-action-row"><button type="button" onclick="cleanPreset('reset')">Reset Filter</button></div></div>` : '');
+  $('clnFilters').innerHTML = cleanFilterHeading() + `<div class="cfbody">${fbody}<div class="bulk-action-row"><button type="button" onclick="cleanPreset('reset')">Reset Filter</button></div></div>`;
   $('clnFilters').querySelectorAll('select.gcol').forEach(gcolSync);
 }
-function cleanRender(vis = cleanVis()) {
+function cleanRender(vis = cleanVis(), selectionOnly = false) {
   const tabCount = $('discMineCount');
   if (tabCount) tabCount.textContent = vis.length.toLocaleString('id-ID');
   const sel = vis.filter(r => !CLN.off.has(r.s)), tone = ['#ff5f7e', '#ffcc44', '#22c55e', '#7b8094'];
@@ -5146,14 +5175,26 @@ function cleanRender(vis = cleanVis()) {
   $('clnCols').innerHTML = [['g', 'Grup'], ['e', 'Trigger'], ['s', 'Solve'], ['r', 'Rasio']].map(([k, t]) => k === 'e' || k === 's' ?
     trapMetricHead(t,{key:CLN.sk,dir:CLN.sd},'cleanSort','cth cr cln-col-' + k) : `<button class="cth cr cln-col-${k}${CLN.sk === k ? ' on' : ''}" onclick="cleanSort('${k}')">${CLN.sk === k ? `<span class="ms" aria-hidden="true">${CLN.sd > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}<span class="sort-label">${t}</span></button>`).join('') + '<span class="clean-action-head table-action-heading">Aksi</span>';
   $('clnStats').textContent = `${vis.length.toLocaleString('id-ID')} trap cocok · ${sel.length.toLocaleString('id-ID')} dipilih`;
-  $('clnList').innerHTML = vis.length ? vis.map(r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
-      <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}<span class="clean-group-name">${GROUPS[r.gi]?.name ? ' ' + esc(GROUPS[r.gi].name) : ''}</span></span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)}" title="Pindah ke grup" aria-label="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}"${k === r.gi ? ' selected' : ''}>#${k + 1}</option>`).join('')}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${trapCountLabel(r.s,'trig')}</span><span class="bd cr" style="color:${tone[r.cat]}">${trapCountLabel(r.s,'sol','Sisa solve: ' + r.rem + '/' + r.tot)}</span><span class="rcw cln-col-r"><span class="rv">${fmtR(r.r)}</span><span class="rbar">${discSignal(r.r, mlog)}</span></span>${inboxSolveButton(`queueInboxSolve(['${r.s}'])`,'','trap-row-square')}</div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
-  cleanFitDet();
+  if (!selectionOnly) {
+    const groupOptions = GROUPS.map((g,k) =>
+      `<option value="${k}" data-c="${gcolor(k)}" data-full="${esc('#' + (k + 1) + (g.name ? ' ' + g.name : ''))}">#${k + 1}</option>`);
+    const optionsByGroup = new Map();
+    const optionsFor = index => {
+      if (!optionsByGroup.has(index)) optionsByGroup.set(index,groupOptions.map((option,k) =>
+        k === index ? option.replace('<option ','<option selected ') : option).join(''));
+      return optionsByGroup.get(index);
+    };
+    $('clnList').innerHTML = vis.length ? vis.map(r => `<div class="crow${CLN.open === r.s ? ' open' : ''}" onclick="cleanTog('${r.s}')"><input type="checkbox" ${CLN.off.has(r.s) ? '' : 'checked'} onchange="cleanTick('${r.s}', this.checked)" onclick="event.stopPropagation()">
+        <b>${r.s}</b><span class="clean-group"><span class="clean-group-number" aria-hidden="true" style="--gc:${gcolor(r.gi)}">#${r.gi + 1}<span class="clean-group-name">${GROUPS[r.gi]?.name ? ' ' + esc(GROUPS[r.gi].name) : ''}</span></span><select class="gsel gcol gcoln cgs" style="--gc:${gcolor(r.gi)};--chev:${chevOf(gcolor(r.gi))}" title="Pindah ke grup" aria-label="Pindah ke grup" onchange="cleanMoveOne('${r.s}',this.value)" onclick="event.stopPropagation()">${optionsFor(r.gi)}<option value="new">+ Grup Baru</option></select></span><span class="bd cr cln-col-e">${trapCountLabel(r.s,'trig')}</span><span class="bd cr" style="color:${tone[r.cat]}">${trapCountLabel(r.s,'sol','Sisa solve: ' + r.rem + '/' + r.tot)}</span><span class="rcw cln-col-r"><span class="rv">${fmtR(r.r)}</span><span class="rbar">${discSignal(r.r, mlog)}</span></span>${inboxSolveButton(`queueInboxSolve(['${r.s}'])`,'','trap-row-square')}</div>${CLN.open === r.s ? cleanDetail(r.s) : ''}`).join('') : '<div class="more">Tidak ada trap dengan filter ini.</div>';
+    if (CLN.open) cleanFitDet();
+  }
   $('clnAll').checked = vis.length > 0 && sel.length === vis.length; $('clnAll').indeterminate = sel.length > 0 && sel.length < vis.length;
   $('clnSelN').textContent = `(${sel.length}/${vis.length})`;
   const mg = $('clnMoveG'), keep = mg.value;
   mg.innerHTML = '<option value="">Pilih Grup</option>' + GROUPS.map((g, k) => `<option value="${k}" data-c="${gcolor(k)}">#${k + 1}${g.name ? ' ' + esc(g.name) : ''}</option>`).join('') + '<option value="new">＋ Grup Baru</option>'; if ([...mg.options].some(o => o.value === keep)) mg.value = keep; gcolSync(mg);
-  $('clnCopy').innerHTML = sel.length ? trapClipboardButton('mine',sel.map(row=>row.s)) : '';
+  const copy = $('clnCopy');
+  copy.disabled = !sel.length;
+  setBotCopyLabel(copy,kbCopyPageLabel(trapClipboardState('mine',sel.map(row=>row.s)).index,Math.ceil(sel.length / 5)));
   $('clnQueueSolve').disabled = !sel.length;
   $('clnApply').innerHTML = '<span class="ms">delete</span>'; $('clnApply').setAttribute('data-tip', `Hapus ${sel.length} trap`); $('clnApply').disabled = !sel.length;
   $('clnMove').disabled = !sel.length || !mg.value; $('clnMove').innerHTML = '<span class="ms">drive_file_move</span>'; $('clnMove').setAttribute('data-tip', `Pindahkan ${sel.length} trap ke grup tujuan`);
@@ -5165,7 +5206,7 @@ function cleanTog(t) { keepAnchor(() => document.querySelector(`#clnList .crow[o
 function cleanDetail(t) { return `<div class="cdet">${blDetail(t, 1).replace(/^<tr class="bldet"><td colspan="1">/, '').replace(/<\/td><\/tr>$/, '').replace(/blGoSearch\(/g, 'cleanGoSearch(')}</div>`; }
 function cleanGoSearch(t, m) { closeClean(); if (m === 'end') discOpenEnd(t); else discOpen(t); }
 function cleanFitDet() { if (typeof blFitDet === 'function') blFitDet(); }
-function cleanTick(s, on) { on ? CLN.off.delete(s) : CLN.off.add(s); cleanRender(); }
+function cleanTick(s, on) { on ? CLN.off.delete(s) : CLN.off.add(s); cleanRender(cleanVis(),true); }
 function cleanPicked() { return cleanVis().filter(row => !CLN.off.has(row.s)).map(row => row.s); }
 function cleanAll(on) { const vis = cleanVis(); CLN.off = on ? new Set() : new Set(vis.map(r => r.s)); cleanRender(); }
 // hapus akhiran dari preset aktif; bisa diurungkan dengan Ctrl+Z (disimpan di riwayat yang sama dengan kata terpakai)
@@ -5215,7 +5256,7 @@ function restoreGroups(c, which) {
 }
 
 // ---------- Eksplor trap: tabel trap-ku + kandidat baru dari kamus (rasio = akhir ÷ awal) ----------
-const DISC = { tab: 'mine', q: '', key: 'r', dir: -1, len: 0, fOpen: !!lsGet('wh_discf', false), lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, derived: false, one: false, solveStatus:'', hideUnv: !!lsGet('wh_hideunv', false), open: '', show: 120 };
+const DISC = { tab: 'mine', q: '', key: 'r', dir: -1, len: 0, fOpen: !!lsGet('wh_discf', false), lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, derived: false, one: false, solveStatus:'', triggerStatus:'', hideUnv: !!lsGet('wh_hideunv', false), open: '', show: 120 };
 const DTIERS = [
   { min: 100, c: 'var(--t4)', n: 'Sangat Kuat', r: '100 ke atas' },
   { min: 30,  c: 'var(--t3)', n: 'Kuat',        r: '30 sampai 100' },
@@ -5348,11 +5389,17 @@ function stuckSync() {      // tandai header lengket yang sedang menempel supaya
   document.querySelectorAll('.dsticky').forEach(s => s.classList.toggle('stuck', m.scrollTop > 2 && s.getBoundingClientRect().top <= top + 1.5));
 }
 (function () { const m = document.querySelector('main'); if (m) m.addEventListener('scroll', stuckSync, { passive: true }); addEventListener('resize', stuckSync); })();
+const stickyHeaderObservers = new WeakMap();
 function fitSh(el) {
   sideGuard();      // tinggi header lengket selalu terukur ulang (tab/pencarian bisa membungkus), supaya header tabel tidak menyisakan celah
   const stk = el.querySelector('.dsticky'); if (!stk) return;
   const set = () => { el.style.setProperty('--sh', stk.offsetHeight + 'px'); stuckSync(); }; set();
-  if (window.ResizeObserver) new ResizeObserver(set).observe(stk);
+  if (window.ResizeObserver) {
+    stickyHeaderObservers.get(el)?.disconnect();
+    const observer = new ResizeObserver(set);
+    observer.observe(stk);
+    stickyHeaderObservers.set(el,observer);
+  }
 }
 function dbulkCol(sel) {
   DISC.bulkG = sel.value;
@@ -5361,10 +5408,10 @@ function dbulkCol(sel) {
   $('discBulkAddBtn').disabled = !sel.value || !DISC.sel.size;
 }
 function discFTog() { DISC.fOpen = !DISC.fOpen; lsSet('wh_discf', DISC.fOpen); renderDisc(); }
-function discFReset() { Object.assign(DISC, { len: 0, lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, one: false, hideUnv: false, derived: false, solveStatus:'', show: 120 }); lsSet('wh_hideunv', false); renderDisc(); }
+function discFReset() { Object.assign(DISC, { len: 0, lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, one: false, hideUnv: false, derived: false, solveStatus:'', triggerStatus:'', show: 120 }); lsSet('wh_hideunv', false); renderDisc(); }
 function discSet(k, v) { DISC[k] = v; DISC.show = 120; renderDisc(); }
 function discRg(k, v, d) { v = String(v).trim(); DISC[k] = v === '' || !isFinite(+v) ? d : Math.max(0, +v); DISC.show = 120; renderDisc(); }
-function discTab(t) { DISC.tab = t; DISC.show = 120; renderDisc(); }
+function discTab(t) { $('disc').scrollTop = 0; DISC.tab = t; DISC.show = 120; renderDisc(); }
 function discQ(v) { DISC.q = v; DISC.show = 120; renderDisc('dq'); }
 function discSort(k) { DISC.lsort = ''; if (DISC.key === k) DISC.dir = -DISC.dir; else { DISC.key = k; DISC.dir = k === 'w' || k === 'g' ? 1 : -1; } renderDisc(); }
 function discSelTog(s, on) { DISC.sel = DISC.sel || new Set(); on ? DISC.sel.add(s) : DISC.sel.delete(s); renderDisc(); }
@@ -5376,15 +5423,10 @@ async function discBulkDel() {      // hapus semua trap terpilih dari grupnya
   if (!await window.whConfirm(`Yakin hapus ${had} trap dari grupnya?`)) return;
   GROUPS.forEach(g => g.suffixes = g.suffixes.filter(x => !set.has(x))); DISC.sel = new Set(); changed(); toast(`${had} trap dihapus dari grup`);
 }
-function discBulkPresetChange(id) {
-  DISC.bulkPreset = id;
-  DISC.bulkG = '';
-  renderDisc();
-}
 function discBulkAdd() {         // semua trap yang dipilih masuk ke satu grup pilihan (satu akhiran hanya di satu grup)
   const v = $('dbulkG') ? $('dbulkG').value : ''; if (v === '' || !DISC.sel || !DISC.sel.size) { toast('Pilih grup tujuan dulu'); return; }
   const list = [...DISC.sel];
-  const preset = PRE[GM].list.find(item => item.id === DISC.bulkPreset) || activePreset(GM);
+  const preset = activePreset(GM);
   if (!preset || (v !== 'new' && !preset.groups[Number(v)])) return;
   if (!placeBotTraps(list,preset.id,v)) return;
   DISC.sel.clear();
@@ -5427,7 +5469,8 @@ function discMenu(ev, s) {
   showMenu(ev, items);
 }
 function discData() {
-  const M = MAXLEN[GM], mineMap = new Map(), mine = [], cand = [];
+  const M = MAXLEN[GM], mineMap = new Map(), mine = [], cand = [], banned = banSet();
+  const grouped = DISC.derived ? new Set(GROUPS.flatMap(g=>g.suffixes)) : null;
   GROUPS.forEach((g, gi) => g.suffixes.forEach(s => { if (!hiddenTrap(s)) mineMap.set(s, gi); }));
   const mk = (s, gi) => {
     const e = endCount(s), tot = startCount(s), rem = Math.max(solvesLeft(s), 0);
@@ -5435,25 +5478,29 @@ function discData() {
   };
   mineMap.forEach((gi, s) => mine.push(mk(s, gi)));
   for (const [s] of ENDC) {
-    const L = s.length; if (L < 2 || L > M || (DISC.len && L !== DISC.len) || mineMap.has(s) || BL.has(s) || banSet().has(s)) continue;   // akhiran 1 huruf tidak pernah jadi trap
+    const L = s.length; if (L < 2 || L > M || (DISC.len && L !== DISC.len) || mineMap.has(s) || BL.has(s) || banned.has(s)) continue;   // akhiran 1 huruf tidak pernah jadi trap
     const e = endCount(s); if (e < DISC.minE || e > DISC.maxE) continue;
     const tot = startCount(s), rem = solvesLeft(s);
     if (tot < 1 || (tot === 1 && !DISC.one)) continue;        // 0 solve tidak muncul di game; 1 solve hanya kalau opsinya dinyalakan
     if (rem < DISC.minS || rem > DISC.maxS) continue;
-    if (DISC.derived && !GROUPS.some(g => g.suffixes.some(t => L > t.length && s.endsWith(t)))) continue;
-    if ((DISC.hideUnv && !(CONF[s] > 0)) || (DISC.solveStatus && trapSolveStatus(s) !== DISC.solveStatus)) continue;                       // belum pernah muncul di scan = belum terverifikasi
+    if (grouped) {
+      let derived = false;
+      for (let start = 1; start < L && !derived; start++) derived = grouped.has(s.slice(start));
+      if (!derived) continue;
+    }
+    if ((DISC.hideUnv && !(CONF[s] > 0)) || (DISC.solveStatus && trapSolveStatus(s) !== DISC.solveStatus) || (DISC.triggerStatus && trapTriggerStatus(s) !== DISC.triggerStatus)) continue;                       // belum pernah muncul di scan = belum terverifikasi
     const c = mk(s, -1); if (c.r < DISC.rmin || c.r > DISC.rmax) continue;
     cand.push(c);
   }
   let mn = mine; if (DISC.derived) mn = mn.filter(d => discFrom(d)); if (DISC.len) mn = mn.filter(d => d.s.length === DISC.len);       // semua filter juga berlaku untuk trap-ku, bukan hanya kandidat
-  mn = mn.filter(d => (!DISC.solveStatus || trapSolveStatus(d.s) === DISC.solveStatus) && d.e >= DISC.minE && d.e <= DISC.maxE && d.r >= DISC.rmin && d.r <= DISC.rmax && d.rem >= DISC.minS && d.rem <= DISC.maxS && (DISC.one || d.tot !== 1) && (!DISC.hideUnv || CONF[d.s] > 0));
+  mn = mn.filter(d => (!DISC.triggerStatus || trapTriggerStatus(d.s) === DISC.triggerStatus) && (!DISC.solveStatus || trapSolveStatus(d.s) === DISC.solveStatus) && d.e >= DISC.minE && d.e <= DISC.maxE && d.r >= DISC.rmin && d.r <= DISC.rmax && d.rem >= DISC.minS && d.rem <= DISC.maxS && (DISC.one || d.tot !== 1) && (!DISC.hideUnv || CONF[d.s] > 0));
   return { mine: mn, cand };
 }
 function discLengthOrder(a,b,sort) {
   if (sort === 'derived') return Number(!!discFrom(b)) - Number(!!discFrom(a));
   return sort ? (a.s.length - b.s.length) * (sort === 'long' ? -1 : 1) : 0;
 }
-function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc select.gcol').forEach(gcolSync), 0);
+function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc select.gcol:not(.cgs)').forEach(gcolSync), 0);
   const el = $('disc'), footer = $('discBulk'), mineRoot = $('discMine'), mineTab = DISC.tab === 'mine';
   $('cleanDropEmpty').hidden = !mineTab;
   if (mineRoot.parentElement === el) $('discMineHome').append(mineRoot);
@@ -5494,19 +5541,20 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
         ${rg('Solve', 'minS', '0', 0, 'maxS', '∞')}
         ${rg('Rasio', 'rmin', '0', 0, 'rmax', '∞')}
         ${solveStatusFilter("discSet('solveStatus',this.value)",DISC.solveStatus)}
+        ${solveStatusFilter("discSet('triggerStatus',this.value)",DISC.triggerStatus,true)}
         <label>Solve 1<select class="num" onchange="discSet('one',this.value==='1')"><option value="0"${DISC.one ? '' : ' selected'}>Sembunyikan</option><option value="1"${DISC.one ? ' selected' : ''}>Tampilkan</option></select></label>
         <label>Belum Terverifikasi<select class="num" onchange="discSet('hideUnv',this.value==='1');lsSet('wh_hideunv',DISC.hideUnv)"><option value="0"${DISC.hideUnv ? '' : ' selected'}>Perlihatkan</option><option value="1"${DISC.hideUnv ? ' selected' : ''}>Sembunyikan</option></select></label>
         <label class="lr">Asal<select class="num" onchange="discSet('derived',this.value==='1')"><option value="0"${DISC.derived ? '' : ' selected'}>Semua</option><option value="1"${DISC.derived ? ' selected' : ''}>Turunan trapku</option></select></label>
       </div>`;
-  const fAct = Number(!!DISC.solveStatus) + (DISC.len ? 1 : 0) + (DISC.lsort ? 1 : 0) + (DISC.minE !== CFG.minEnd || isFinite(DISC.maxE) ? 1 : 0) + (DISC.minS > 0 || DISC.maxS !== 5 ? 1 : 0) + (DISC.rmin > 0 || isFinite(DISC.rmax) ? 1 : 0) + (DISC.one ? 1 : 0) + (DISC.hideUnv ? 1 : 0) + (DISC.derived ? 1 : 0);
+  const fAct = Number(!!DISC.solveStatus) + Number(!!DISC.triggerStatus) + (DISC.len ? 1 : 0) + (DISC.lsort ? 1 : 0) + (DISC.minE !== CFG.minEnd || isFinite(DISC.maxE) ? 1 : 0) + (DISC.minS > 0 || DISC.maxS !== 5 ? 1 : 0) + (DISC.rmin > 0 || isFinite(DISC.rmax) ? 1 : 0) + (DISC.one ? 1 : 0) + (DISC.hideUnv ? 1 : 0) + (DISC.derived ? 1 : 0);
   const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();discFReset()">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
   DISC.shownKeys = shown.map(d => d.s);
   const hasGrouped = GROUPS.some(group => group.suffixes.some(suffix => DISC.sel.has(suffix)));
-  const targetPreset = PRE[GM].list.find(item => item.id === DISC.bulkPreset) || activePreset(GM);
+  const targetPreset = activePreset(GM);
   const targetGroups = targetPreset?.groups || [];
   const groupChoice = DISC.bulkG === 'new' || targetGroups[DISC.bulkG] ? String(DISC.bulkG) : '';
   const targetColor = groupChoice && groupChoice !== 'new' ? botGroupColor(targetGroups[Number(groupChoice)],Number(groupChoice)) : '#858b98';
-  footer.innerHTML = !mineTab && DISC.sel.size ? `${trapClipboardButton('explore', [...DISC.sel])}${inboxSolveButton('queueInboxSolve([...DISC.sel])','Solve')}<label class="disc-bulk-preset"><select class="num destination-select" aria-label="Preset tujuan" onchange="discBulkPresetChange(this.value)">${PRE[GM].list.map(item=>`<option value="${esc(item.id)}"${item === targetPreset ? ' selected' : ''}>${esc(item.name)}</option>`).join('')}</select></label><label class="disc-bulk-group">
+  footer.innerHTML = !mineTab && DISC.sel.size ? `${trapClipboardButton('explore', [...DISC.sel])}${inboxSolveButton('queueInboxSolve([...DISC.sel])','Solve')}<label class="disc-bulk-group">
     <select id="dbulkG" class="num destination-select" aria-label="Grup tujuan" style="--gc:${esc(targetColor)};--chev:${chevOf(targetColor)}" onchange="dbulkCol(this)">
     <option value="">Pilih Grup</option>${botGroupOptions(targetGroups, groupChoice)}
     <option value="new"${groupChoice === 'new' ? ' selected' : ''}>+ Grup Baru</option></select></label>
@@ -6095,7 +6143,7 @@ async function kbGbifCheck(o) {
 const KBCP = {};
 const KB_COPY_BATCH = 15;
 function kbCopyPageLabel(index, pages) { return (pages ? index + 1 : 0) + '/' + pages; }
-function kbCopyList(p) { const cs = kbCands(p, false, p === solveExplorePrefix ? 'start' : KB.mode), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
+function kbCopyList(p) { const cs = kbCands(p, false, p === solveExplorePrefix ? $('solveExploreMode').value : KB.mode), ok = cs.filter(c => !c.bad), rej = cs.filter(c => c.bad); return ok.concat(rej).map(c => c.w); }
 function kbCopyBot(p) {
   const all = kbCopyList(p); if (!all.length) { toast('Tidak ada kata untuk disalin'); return; }
   const SZ = KB_COPY_BATCH, total = Math.ceil(all.length / SZ); let i = (KBCP[p] || 0) % total;
@@ -6341,9 +6389,9 @@ function queueInboxSolve(prefixes) {
   toast(`${added.length.toLocaleString('id-ID')} trap masuk Inbox Solve.`);
 }
 function inboxSolveButton(action, label = '', cls = '') {
-  return `<button type="button" class="inbox-solve-add ${cls}" aria-label="Masukkan ke Inbox Solve" title="Masukkan ke Inbox Solve" onclick="event.stopPropagation();${action}"><span class="ms" aria-hidden="true">inbox</span>${label ? `<span>${label}</span>` : ''}</button>`;
+  return `<button type="button" class="inbox-solve-add ${cls}" aria-label="Masukkan ke Inbox Solve" title="Masukkan ke Inbox Solve" onclick="event.stopPropagation();${action}">${label ? compactActionLabel('inbox',label) : '<span class="ms" aria-hidden="true">inbox</span>'}</button>`;
 }
-const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', sort: {key:'date',dir:-1}, copy: 0 };
+const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', triggerStatus:'', sort: {key:'date',dir:-1}, copy: 0 };
 function solveCounts(t) {
   const local = localStartCount(t), bot = botCount(t, 'sol');
   return { local, bot, same: bot !== undefined && bot === local, different: bot !== undefined && bot !== local };
@@ -6451,6 +6499,7 @@ function solveRows(entries, sort, review = false) {
     const ratioTrigger = endCount(t), ratioSolve = review ? item.initial : local;
     return {t,local,bot,different,trigger,initial:item.initial,ratioTrigger,ratioSolve,ratio:inboxRatio(ratioTrigger,ratioSolve),group:inboxGroup(t,groups),date:item.ts};
   }).filter(row => review || ((!SOLVE_INBOX_UI.count || row.local === Number(SOLVE_INBOX_UI.count)) &&
+    (!SOLVE_INBOX_UI.triggerStatus || trapTriggerStatus(row.t) === SOLVE_INBOX_UI.triggerStatus) &&
     (!SOLVE_INBOX_UI.bot || (SOLVE_INBOX_UI.bot === 'unknown' ? row.bot === undefined : row.different)))),sort);
 }
 function researchRows() {
@@ -6572,6 +6621,7 @@ function researchToggleAll(checked) {
 function researchFilter() {
   SOLVE_INBOX_UI.count = $('researchCount').value;
   SOLVE_INBOX_UI.bot = $('researchBot').value;
+  SOLVE_INBOX_UI.triggerStatus = $('researchTriggerStatus')?.value || '';
   SOLVE_INBOX_UI.copy = 0;
   researchRender();
 }
@@ -6591,6 +6641,7 @@ let solveExplorePrefix = '';
 function researchFind(t) {
   if (!/^[a-z]{1,7}$/.test(t)) return;
   solveExplorePrefix = t;
+  $('solveExploreMode').value = 'start';
   $('solveExploreTitle').textContent = t;
   $('solveExploreModal').style.display = 'flex';
   renderSolveExplore();
@@ -6604,7 +6655,8 @@ function closeSolveExplore() {
 function renderSolveExplore() {
   const s = solveExplorePrefix;
   if (!s) return;
-  $('solveExploreBody').innerHTML = kbDetail({ s, tot: localStartCount(s) });
+  const mode = $('solveExploreMode').value;
+  $('solveExploreBody').innerHTML = mode === 'end' ? kbDetailEnd({s,e:localEndCount(s)}) : kbDetail({s,tot:localStartCount(s)});
   kbFitLines();
 }
 const DISCORD_INBOX_KEY = 'wh_discord_inbox_v1';
@@ -6705,7 +6757,7 @@ function discordRenderRanges() {
   const lengths = Array.from({ length:7 }, (_, i) => '<option>' + (i + 1) + '</option>').join('');
   const range = (key, label) => trapRangeMarkup(key, label, name => 'name="' + name + '"');
   container.innerHTML = inboxFilterMarkup('discordTrap', '<label>Jumlah Huruf<select name="length" class="num"><option value="">Semua</option>' +
-    lengths + '</select></label>' + range('solve', 'Solve') + range('trigger', 'Trigger'));
+    lengths + '</select></label>' + range('solve', 'Solve') + range('trigger', 'Trigger') + solveStatusFilter('', '', true, 'name="triggerStatus"'));
 }
 function discordFilterChanged(kind) {
   discordReviewViews[kind].shown = discordReviewChunk;
@@ -6731,6 +6783,7 @@ function discordRenderSection(kind) {
     const type = discordResultStatus(kind, key, row, grouped);
     if (status && status !== type) continue;
     if (length && key.length !== length) continue;
+    if (filter.triggerStatus?.value && trapTriggerStatus(key,row.trig ?? botCount(key,'trig')) !== filter.triggerStatus.value) continue;
     if (ranges.some(([field, min, max]) =>
       (Number.isFinite(min) && !(row[field] >= min)) || (Number.isFinite(max) && !(row[field] <= max)))) continue;
     buckets[type].push({ key, row, type });
@@ -7004,7 +7057,8 @@ function inboxOpen(tab = 'words') {
   if (tab === 'solve') {
     body.innerHTML = inboxFilterMarkup('solve', `
       <label class="ood-length">Jumlah Solve di Kamus <select class="num" id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
-      <label class="ood-length">Status Bot <select class="num" id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>`) + '<div id="researchList"></div>';
+      <label class="ood-length">Status Bot <select class="num" id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
+      ${solveStatusFilter('researchFilter()',SOLVE_INBOX_UI.triggerStatus,true,'id="researchTriggerStatus"')}`) + '<div id="researchList"></div>';
     $('researchCount').value = SOLVE_INBOX_UI.count;
     $('researchBot').value = SOLVE_INBOX_UI.bot;
     researchRender();
@@ -7140,10 +7194,11 @@ function trapFilterMarkup(prefix) {
   const lengths = Array.from({ length: 7 }, (_, i) => `<option>${i + 1}</option>`).join('');
   const range = ([key,label]) => trapRangeMarkup(key, label, name => `oninput="${prefix}FilterValue('${name}',this.value)"`);
   const status = (key, label) => `<label>${label}<select class="num" aria-label="${label}" onchange="oodFilterStatus('${key}',this.value)"><option value="">Semua</option>${oodStatusOrder[key].map(value => `<option>${value}</option>`).join('')}</select></label>`;
-  return inboxFilterMarkup(prefix, `<label>Jumlah Huruf<select class="num" onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label>${trapFields.map(range).join('')}${status('dictionary', 'Status di Kamus')}${status('bot', 'Status di Bot')}${solveStatusFilter("oodFilterStatus('solveStatus',this.value)")}`);
+  return inboxFilterMarkup(prefix, `<label>Jumlah Huruf<select class="num" onchange="${prefix}FilterLength(this.value)"><option value="">Semua</option>${lengths}</select></label>${trapFields.map(range).join('')}${status('dictionary', 'Status di Kamus')}${status('bot', 'Status di Bot')}${solveStatusFilter("oodFilterStatus('solveStatus',this.value)")}${solveStatusFilter("oodFilterStatus('triggerStatus',this.value)",'',true)}`);
 
 }
 function trapMatchesFilters(item, filters) {
+  if (filters.triggerStatus && trapTriggerStatus(item.t) !== filters.triggerStatus) return false;
   if (filters.solveStatus && trapSolveStatus(item.t) !== filters.solveStatus) return false;
   if (filters.lengths.size && !filters.lengths.has(item.t.length)) return false;
   for (const source of Object.keys(oodStatusOrder)) {
@@ -7782,7 +7837,7 @@ function kbDetailEnd(r) {
   const ignored = [...KBIGN].filter(word=>word.length > r.s.length && word.endsWith(r.s) && kbIgnored(word) && !WSET.has(word)).sort();
   return `<div class="kbdet">
     <section class="kbsec kb-found">
-      <div class="kbsh"><h4>Kata Ditemukan</h4></div>
+      <div class="kbsh"><h4>Kata Ditemukan</h4>${solveExplorePrefix === r.s && $('solveExploreMode').value === 'end' ? `<div class="kbacts"><button type="button" class="kbbtn" onclick="kbCopyBot('${r.s}')" aria-label="Salin ke Bot"${cs.length ? '' : ' disabled'}>${botCopyContent(kbCopyPageLabel((KBCP[r.s] || 0) % Math.max(1,Math.ceil(cs.length / KB_COPY_BATCH)),Math.ceil(cs.length / KB_COPY_BATCH)))}</button></div>` : ''}</div>
       <div class="kbbox">${table || '<div class="kbmute">Belum ada kandidat dari file unggahan.</div>'}${ignored.length ? '<div class="kbgh kb-inline-heading">Diabaikan</div>' + kbExploreIgnored(r.s, ignored) : ''}<div class="kbmute">Untuk mencari akhiran baru, unggah daftar kata dari panel Sumber Kata.</div></div>
     </section>
     <section class="kbsec kb-existing">
