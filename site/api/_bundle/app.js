@@ -3177,6 +3177,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.162",
+      [
+        "Panel Luar Kamus memenuhi lebar kedua kolom hasil pencarian."
+      ]
+    ],
+    [
       "1.1.161",
       [
         "Nama bot tampil dengan kapitalisasi yang benar. Kandidat luar kamus tetap tertutup jika kamus sudah punya saran."

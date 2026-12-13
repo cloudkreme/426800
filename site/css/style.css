@@ -4228,3 +4228,5 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 .net-sources>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;padding:8px 12px;color:var(--mute);font-size:var(--fs-s);border-top:1px solid var(--line)}
 .net-sources>summary::-webkit-details-marker{display:none}
 .net-sources[open]>summary .ms{transform:rotate(180deg)}
+
+.cols>.net-sources{grid-column:1/-1;min-width:0}
