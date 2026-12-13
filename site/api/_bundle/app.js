@@ -1606,7 +1606,7 @@ function trapSolves(t) {                      // jumlah jawaban untuk awalan t y
   const sev = n ? b * (sSum / n) : 0;      // 0..1: seberapa mematikan trap balasan lawan (membedakan counter kuning/abu vs merah/adaptif)
   const r = { n, m, b, sev, ex }; DCACHE.set(t, r); return r;
 }
-function tailScan(w) {
+function tailScan(w, quick = false) {
   const ts = tailBase(w), SM = getSM();
   let pReg = 0, pAny = 0, pBack = 0, pSev = 0, pNew = 0;
   ts.tails.forEach(x => {
@@ -1617,7 +1617,8 @@ function tailScan(w) {
     if (x.reg) pReg += x.p; if (x.trap) pAny += x.p; if (x.risky && !x.reg) pNew += x.p; pBack += x.p * x.back; pSev += x.p * x.sev;
   });
   ts.pReg = pReg; ts.pAny = pAny; ts.pNew = pNew; ts.pBack = pBack; ts.pSev = pSev;
-  scanCombos(ts);
+  if (quick) { ts.cbScore = 0; ts.comboPending = true; }
+  else scanCombos(ts);
   return ts;
 }
 // ---- COMBO 2 LANGKAH (Ofensif): lacak mundur dari trap Adaptif atau grup pilihan ----
@@ -2069,6 +2070,7 @@ function comboPill(z) {
   return `<i class="tp trap-route-pill combo-target${trapPillLevel(rem, adaptive)}" style="--trap-tone:${adaptive ? ADC : comboTone(z.chance)}" title="${esc(tip)}">${esc(z.T)}</i>`;
 }
 function comboPills(ts, word) {
+  if (ts.comboPending) return '<div class="tails wr btm dp cb"><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Menghitung jalur…</span></div>';
   const list = ts.combos || [];
   if (!list.length) return '<div class="tails wr btm dp cb" title="Tidak ditemukan jalur yang memenuhi aturan trap dan mode match saat ini."><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Belum Ada Jalur</span></div>';
   return `<div class="tails wr btm dp cb"><span class="ms dpic" title="Jalur Kombo" aria-label="Jalur Kombo">route</span>
@@ -3137,6 +3139,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.144",
+      [
+        "Setelah scan, kandidat kamus mulai tampil bersama awalan. Peringkat lengkap dan Jalur Kombo menyusul setelah tampilan awal siap."
+      ]
+    ],
     [
       "1.1.143",
       [
@@ -9348,7 +9356,7 @@ function searchSuffixWords(suffix) {
   return (suffixSearchIndex.get(suffix.slice(-2)) || []).filter(word =>
     word.length > suffix.length && word.endsWith(suffix) && !used.has(word));
 }
-function search() {
+function search(quick = false) {
   if (SRCH_TMR) { clearTimeout(SRCH_TMR); SRCH_TMR = 0; }
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
@@ -9364,7 +9372,7 @@ function search() {
   } else {
     res = searchSuffixWords(b);
   }
-  render(res, wantA ? a : '', wantB ? b : '');
+  render(res, wantA ? a : '', wantB ? b : '', quick === true);
 }
 
 // layout adaptif info di samping kata: sejajar di kanan kata kalau muat, kalau tidak turun ke bawah dengan garis pemisah
@@ -9603,9 +9611,9 @@ function blockedRecommendation(word) {
   for (let len = 1; len <= Math.min(MAXLEN[GM], word.length - 1); len++) if (BL.has(word.slice(-len))) return true;
   return false;
 }
-function render(res, a, b) {
+function render(res, a, b, quick = false) {
   const out = $('out'); CURA = a; CUR_END = b;
-  if (!res.length) { if (!a || !b) { renderOnlineRec(a || b, null, !a); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
+  if (!res.length) { if (quick) { out.className = 'empty'; out.textContent = 'Mencari kata…'; return; } if (!a || !b) { renderOnlineRec(a || b, null, !a); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
 
   // klasifikasi tiap kata:
   //  trap  = berakhiran akhiran milik grupmu (kanan, per grup)
@@ -9618,7 +9626,10 @@ function render(res, a, b) {
   const off = CFG.strategy === 'off', ADL = adList(false), SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = BNC;
   const BIGN = 400, one = (!a || !b) && (a || b).length === 1 && res.length > 300; let todo = res, cut = 0;
   CMPF = one; if (!one) BTOT = {};
-  if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
+  if (quick) {
+    todo = res.slice(0, 24);
+    cut = res.length - todo.length;
+  } else if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
     const SM1 = SM, byBlk = new Map(), rest1 = []; BTOT = {};
     for (let i = 0, rn = res.length; i < rn; i++) { const w = res[i], ms1 = allMatches(w, SM1); if (ms1.length) { const bm = ms1.reduce((x, y) => rkOf(y) < rkOf(x) ? y : x); let e = byBlk.get(bm.gi); if (!e) byBlk.set(bm.gi, e = { rk: rkOf(bm), ws: [] }); e.ws.push(w); } else rest1.push(w); }
     const sel = []; let trapTot = 0;
@@ -9649,10 +9660,13 @@ function render(res, a, b) {
     cut = Math.max(tw.length - RBUD, 0) + Math.max(rest.length - samp.length, 0);
   }
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
+  const statsCache = quick ? new Map() : TSM;
   for (const w of todo) {
+    if (quick && nDone >= 4 && performance.now() - _p0 > 16) { cut += todo.length - nDone; break; }
     if (todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
-    let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
+    let ts = statsCache.get(w) || TSM.get(w);
+    if (!ts) { ts = tailScan(w, quick); statsCache.set(w, ts); }
     if (blockedRecommendation(w)) { nr.push({ w, ts, why: 'kata atau akhiran diblacklist' }); continue; }
     const sc = stratScore(ts);
     // akhiran grupmu yang benar-benar BISA muncul: ekor dengan solve >= 2 dan panjangnya punya peluang di ronde ini
@@ -9722,7 +9736,7 @@ function render(res, a, b) {
   if (live.length) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
     live.slice(0, Math.min(CAP, 120)).forEach(({ w, t, ec, p, bn }) => {
-      const lts = TSM.get(w) || tailScan(w);
+      const lts = statsCache.get(w) || TSM.get(w) || tailScan(w, quick);
       right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')">${cbWord(`${pre(w, w.length - t.length)}<span class="sfx">${t}</span>`, lts)}${trapCardInfo(w, lts)}</div>`;
     });
   }
@@ -9761,7 +9775,7 @@ function render(res, a, b) {
   $('count').textContent = res.length.toLocaleString('id-ID') + ' cocok';
   fitTails(true); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => fitTails(false));
   clearTimeout(window.__netDef);
-  if (!a || !b) {
+  if (!quick && (!a || !b)) {
     window.__netDef = setTimeout(() => {
       if (CURA !== a || CUR_END !== b) return;
       const section = $('netSec');
@@ -10536,6 +10550,7 @@ function onBridgeMsg(m) {
       }
       ocrGroupsDirty ||= needGrp;
       cancelAnimationFrame(ocrSearchFrame);
+      search(true);
       ocrSearchFrame = requestAnimationFrame(() => {
         // Let the input paint before generating recommendation cards.
         ocrSearchFrame = requestAnimationFrame(() => {
