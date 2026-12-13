@@ -1606,7 +1606,7 @@ function trapSolves(t) {                      // jumlah jawaban untuk awalan t y
   const sev = n ? b * (sSum / n) : 0;      // 0..1: seberapa mematikan trap balasan lawan (membedakan counter kuning/abu vs merah/adaptif)
   const r = { n, m, b, sev, ex }; DCACHE.set(t, r); return r;
 }
-function tailScan(w, quick = false) {
+function tailScan(w) {
   const ts = tailBase(w), SM = getSM();
   let pReg = 0, pAny = 0, pBack = 0, pSev = 0, pNew = 0;
   ts.tails.forEach(x => {
@@ -1617,8 +1617,7 @@ function tailScan(w, quick = false) {
     if (x.reg) pReg += x.p; if (x.trap) pAny += x.p; if (x.risky && !x.reg) pNew += x.p; pBack += x.p * x.back; pSev += x.p * x.sev;
   });
   ts.pReg = pReg; ts.pAny = pAny; ts.pNew = pNew; ts.pBack = pBack; ts.pSev = pSev;
-  if (quick) { ts.cbScore = 0; ts.comboPending = true; }
-  else scanCombos(ts);
+  scanCombos(ts);
   return ts;
 }
 // ---- COMBO 2 LANGKAH (Ofensif): lacak mundur dari trap Adaptif atau grup pilihan ----
@@ -1778,6 +1777,7 @@ function trapComboOf(t) {      // analisis balasan untuk ekor dengan 1–15 solv
   const res = out.length ? out.sort((a, b) => b.pri - a.pri || b.ratio - a.ratio || b.c - a.c || a.rem - b.rem) : null;
   CBC.set(t, res); return res;
 }
+const rankComboRoute = (a, b) => Number(b.grouped) - Number(a.grouped) || Number(b.strong) - Number(a.strong) || b.pri - a.pri || b.score - a.score || b.ratio - a.ratio || a.rem - b.rem || b.T.length - a.T.length;
 function scanCombos(ts) {
   const map = new Map();
   ts.tails.forEach(x => {
@@ -1791,9 +1791,15 @@ function scanCombos(ts) {
       if (!prev || score > prev.score) map.set(z.T, { ...z, tail: x.t, p: x.p, chance, strong, score });
     });
   });
-  const arr = [...map.values()].sort((a, b) => Number(b.grouped) - Number(a.grouped) || Number(b.strong) - Number(a.strong) || b.pri - a.pri || b.score - a.score || b.ratio - a.ratio || a.rem - b.rem || b.T.length - a.T.length);
-  ts.cbScore = arr.find(z => z.ratio >= COMBO_COVERAGE)?.score || 0;
-  ts.combos = arr.sort((a, b) => b.chance - a.chance);
+  let best;
+  for (const route of map.values()) {
+    if (route.ratio >= COMBO_COVERAGE && (!best || rankComboRoute(route, best) < 0)) best = route;
+  }
+  ts.cbScore = best?.score || 0;
+  ts.combos = [...map.values()];
+}
+function comboDisplayOrder(ts) {
+  return ts.comboDisplay ||= [...(ts.combos || [])].sort((a, b) => b.chance - a.chance || rankComboRoute(a, b));
 }
 function cbWord(wordHtml) { return '<span>' + wordHtml + '</span>'; }
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
@@ -2070,8 +2076,7 @@ function comboPill(z) {
   return `<i class="tp trap-route-pill combo-target${trapPillLevel(rem, adaptive)}" style="--trap-tone:${adaptive ? ADC : comboTone(z.chance)}" title="${esc(tip)}">${esc(z.T)}</i>`;
 }
 function comboPills(ts, word) {
-  if (ts.comboPending) return '<div class="tails wr btm dp cb"><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Menghitung jalur…</span></div>';
-  const list = ts.combos || [];
+  const list = comboDisplayOrder(ts);
   if (!list.length) return '<div class="tails wr btm dp cb" title="Tidak ditemukan jalur yang memenuhi aturan trap dan mode match saat ini."><span class="ms dpic" aria-hidden="true">route</span><span class="combo-empty">Belum Ada Jalur</span></div>';
   return `<div class="tails wr btm dp cb"><span class="ms dpic" title="Jalur Kombo" aria-label="Jalur Kombo">route</span>
     <div class="tin" data-all="${list.length}">${list.slice(0,COMBO_PILL_LIMIT).map(comboPill).join('')}${list.length > 1 ? `<button type="button" class="tp more" aria-expanded="false" aria-label="Lihat jalur kombo lainnya" data-word="${esc(word || '')}" onclick="event.stopPropagation();toggleComboRoutes(this)">+${list.length}</button>` : ''}</div></div>`;
@@ -2084,7 +2089,7 @@ function toggleComboRoutes(button) {
   button.setAttribute('aria-label', expanded ? 'Ringkas jalur kombo' : 'Lihat jalur kombo lainnya');
   if (expanded) {
     for (const child of list.children) child.style.display = '';
-    const routes = TSM.get(word)?.combos || tailScan(word).combos;
+    const routes = comboDisplayOrder(TSM.get(word) || tailScan(word));
     button.insertAdjacentHTML('beforebegin', routes.slice(COMBO_PILL_LIMIT).map(comboPill).join(''));
     button.textContent = 'Ringkas';
   } else {
@@ -3139,6 +3144,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.145",
+      [
+        "Saran kamus langsung tampil dengan peringkat lengkap. Pemrosesan kombo menghindari pengurutan yang berulang, dan pencarian web serta unggahan menunggu scan selesai."
+      ]
+    ],
     [
       "1.1.144",
       [
@@ -7564,11 +7575,29 @@ function oodAddSelected() {
 const NET_RANK = { 'Pernah Terscan': -1, GBIF: 0, Wikipedia: 1, Wiktionary: 2, 'Singkatan ID': 3, 'Wilayah ID': 3, 'Leksikon Jawa': 3, 'Google LR': 3, 'Kamus Alay': 3, PubChem: 4, ChEBI: 5, Imbuhan: 999 };
 const NET_COL = { 'Pernah Terscan': '#3dffb0', GBIF: '#22c55e', Wikipedia: '#38bdf8', Wiktionary: '#a78bfa', 'Singkatan ID': '#f43f5e', 'Wilayah ID': '#34d399', 'Leksikon Jawa': '#facc15', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
 var NET_TMR = null, CUR_END = '';
+let sourceRequest = 0;
+function cancelCandidateSources() {
+  sourceRequest++;
+  clearTimeout(NET_TMR);
+  clearTimeout(window.__netDef);
+}
+function deferCandidateSources(a, b, embedded) {
+  cancelCandidateSources();
+  if (a && b) return;
+  const request = sourceRequest;
+  window.__netDef = setTimeout(() => {
+    if (request !== sourceRequest || CURA !== a || CUR_END !== b) return;
+    const section = embedded ? $('netSec') : null;
+    if (!embedded || section) renderOnlineRec(a || b, section, !a);
+  }, 800);
+}
 function renderOnlineRec(a, box, suffix = false) {       // cari online & dataset otomatis; box = elemen #netSec di bawah hasil pencarian (atau null jika menggantikan seluruh #out saat tidak ada solve)
   const target = box || $('out'), embedded = !!box;
   if (!target || !a) return;
   const o = suffix ? null : KBO[a], isScan = !!(AOS && AOS.a === a);
+  const request = sourceRequest;
   const again = () => {
+    if (request !== sourceRequest) return;
     if ((suffix ? CUR_END : CURA) !== a) return;
     const b = embedded ? $('netSec') : null;
     if (embedded && !b) return;
@@ -9356,7 +9385,7 @@ function searchSuffixWords(suffix) {
   return (suffixSearchIndex.get(suffix.slice(-2)) || []).filter(word =>
     word.length > suffix.length && word.endsWith(suffix) && !used.has(word));
 }
-function search(quick = false) {
+function search() {
   if (SRCH_TMR) { clearTimeout(SRCH_TMR); SRCH_TMR = 0; }
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
@@ -9372,7 +9401,7 @@ function search(quick = false) {
   } else {
     res = searchSuffixWords(b);
   }
-  render(res, wantA ? a : '', wantB ? b : '', quick === true);
+  render(res, wantA ? a : '', wantB ? b : '');
 }
 
 // layout adaptif info di samping kata: sejajar di kanan kata kalau muat, kalau tidak turun ke bawah dengan garis pemisah
@@ -9611,9 +9640,9 @@ function blockedRecommendation(word) {
   for (let len = 1; len <= Math.min(MAXLEN[GM], word.length - 1); len++) if (BL.has(word.slice(-len))) return true;
   return false;
 }
-function render(res, a, b, quick = false) {
+function render(res, a, b) {
   const out = $('out'); CURA = a; CUR_END = b;
-  if (!res.length) { if (quick) { out.className = 'empty'; out.textContent = 'Mencari kata…'; return; } if (!a || !b) { renderOnlineRec(a || b, null, !a); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
+  if (!res.length) { if (!a || !b) { out.className = 'empty'; out.textContent = 'Tidak ada kata cocok di kamus.'; deferCandidateSources(a, b, false); return; } out.className = 'empty'; out.textContent = 'Tidak ada kata cocok.'; return; }
 
   // klasifikasi tiap kata:
   //  trap  = berakhiran akhiran milik grupmu (kanan, per grup)
@@ -9626,10 +9655,7 @@ function render(res, a, b, quick = false) {
   const off = CFG.strategy === 'off', ADL = adList(false), SM = getSM(), trap = [], live = [], safe = [], nr = [], bncN = [], bncA = [], bnOn = BNC;
   const BIGN = 400, one = (!a || !b) && (a || b).length === 1 && res.length > 300; let todo = res, cut = 0;
   CMPF = one; if (!one) BTOT = {};
-  if (quick) {
-    todo = res.slice(0, 24);
-    cut = res.length - todo.length;
-  } else if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
+  if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
     const SM1 = SM, byBlk = new Map(), rest1 = []; BTOT = {};
     for (let i = 0, rn = res.length; i < rn; i++) { const w = res[i], ms1 = allMatches(w, SM1); if (ms1.length) { const bm = ms1.reduce((x, y) => rkOf(y) < rkOf(x) ? y : x); let e = byBlk.get(bm.gi); if (!e) byBlk.set(bm.gi, e = { rk: rkOf(bm), ws: [] }); e.ws.push(w); } else rest1.push(w); }
     const sel = []; let trapTot = 0;
@@ -9660,13 +9686,10 @@ function render(res, a, b, quick = false) {
     cut = Math.max(tw.length - RBUD, 0) + Math.max(rest.length - samp.length, 0);
   }
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
-  const statsCache = quick ? new Map() : TSM;
   for (const w of todo) {
-    if (quick && nDone >= 4 && performance.now() - _p0 > 16) { cut += todo.length - nDone; break; }
     if (todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
-    let ts = statsCache.get(w) || TSM.get(w);
-    if (!ts) { ts = tailScan(w, quick); statsCache.set(w, ts); }
+    let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
     if (blockedRecommendation(w)) { nr.push({ w, ts, why: 'kata atau akhiran diblacklist' }); continue; }
     const sc = stratScore(ts);
     // akhiran grupmu yang benar-benar BISA muncul: ekor dengan solve >= 2 dan panjangnya punya peluang di ronde ini
@@ -9736,7 +9759,7 @@ function render(res, a, b, quick = false) {
   if (live.length) {
     right += `<div class="gh" style="--gc:#e5e7eb">Trap aktif <span>(${live.length})</span></div>`;
     live.slice(0, Math.min(CAP, 120)).forEach(({ w, t, ec, p, bn }) => {
-      const lts = statsCache.get(w) || TSM.get(w) || tailScan(w, quick);
+      const lts = TSM.get(w) || tailScan(w);
       right += `<div class="w g live" style="--gc:#e5e7eb" onclick="pick('${w}')">${cbWord(`${pre(w, w.length - t.length)}<span class="sfx">${t}</span>`, lts)}${trapCardInfo(w, lts)}</div>`;
     });
   }
@@ -9774,14 +9797,7 @@ function render(res, a, b, quick = false) {
     <div class="col"><div class="list">${right}</div></div>${!a || !b ? '<div id="netSec" class="netcol netsec"></div>' : ''}`;
   $('count').textContent = res.length.toLocaleString('id-ID') + ' cocok';
   fitTails(true); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => fitTails(false));
-  clearTimeout(window.__netDef);
-  if (!quick && (!a || !b)) {
-    window.__netDef = setTimeout(() => {
-      if (CURA !== a || CUR_END !== b) return;
-      const section = $('netSec');
-      if (section) renderOnlineRec(a || b, section, !a);
-    }, 0);
-  }
+  deferCandidateSources(a, b, true);
 }
 
 // ---------- kata terpakai + undo/redo (Ctrl+Z / Ctrl+Y) ----------
@@ -10462,7 +10478,7 @@ function onBridgeMsg(m) {
   {
     if (m.type === 'desktop_input_key') { desktopInputKey(m); return; }
     if (m.type === 'scanning') {
-      if (m.what === 'ocr') pendingSamePrompt = null;
+      if (m.what === 'ocr') { pendingSamePrompt = null; cancelCandidateSources(); }
       scanPill(m.what);
       return;
     }
@@ -10550,13 +10566,11 @@ function onBridgeMsg(m) {
       }
       ocrGroupsDirty ||= needGrp;
       cancelAnimationFrame(ocrSearchFrame);
-      search(true);
       ocrSearchFrame = requestAnimationFrame(() => {
-        // Let the input paint before generating recommendation cards.
-        ocrSearchFrame = requestAnimationFrame(() => {
-          if (document.body.classList.contains('v-db')) dbScan((mode === 'end' ? $('b') : $('a')).value);
-          search();
+        search();
+        requestAnimationFrame(() => {
           if (ocrGroupsDirty) { ocrGroupsDirty = false; renderGroups(); }
+          if (document.body.classList.contains('v-db')) dbScan((mode === 'end' ? $('b') : $('a')).value);
         });
       });
       if (!m.deep && BR >= 12 && !ocrSure(m, v) && m.conf != null && m.conf < 0.85 && mode !== 'end') { OCR_FIX = { v, t: Date.now(), p: prevAt }; send({ type: 'ocr_deep', silent: true }); }   // kurang yakin: periksa ulang di latar belakang, tanpa menunda hasil
