@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.183",
+      [
+        "Kotak status kini jadi feed naik maks 3 baris (Aku hijau, Lawan merah, makin ke atas makin redup, awalan lebih tebal), gradien bawah layar lembut, toast biasa selalu di bawah kotak, plus OCR awalan huruf besar agar geh tidak terbaca ceh."
+      ]
+    ],
+    [
       "1.1.182",
       [
         "Perbaikan auto-scan untuk awalan panjang 5-7 huruf (seperti anton/angsi/sokko): melonggarkan batas rasio lebar & tepi kotak Starts with serta mendukung awalan hingga 7 huruf."
@@ -10705,8 +10711,7 @@ function toast(t) {
   const h = $('toast'), vis = toastVis().filter(e => e.id !== 'scanPill' && e.id !== 'scanHud'), last = vis[vis.length - 1];
   if (last && last.textContent === t && !last._gone) { clearTimeout(last._t); last._t = setTimeout(() => toastGone(last), 2000); return; }      // pesan yang sama: cukup perpanjang
   const e = document.createElement('div'); e.className = 'tst'; e.textContent = t;
-  const hud = $('scanHud');
-  if (hud && hud.parentElement === h) h.insertBefore(e, hud); else h.appendChild(e);
+  h.appendChild(e);
   while (toastVis().filter(x => x.id !== 'scanHud').length > TOAST_OP.length) { const o = toastVis().find(x => x.id !== 'scanPill' && x.id !== 'scanHud'); if (!o) break; o.remove(); }
   toastLayout(); e._t = setTimeout(() => toastGone(e), 2000);
 }
@@ -11009,7 +11014,7 @@ async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tid
     entry.w = w; adSave();
     LAST_ELIM_TURN = { start: prev, word: w, t: Date.now() };
     oodRecord(w, true);
-    usedChanged(true); scanHudWord(w);
+    usedChanged(true); scanHudWord(w, prev);
   } catch (e) { }
 }
 function infRun(prev, v, entry, pick, samePromptWord = '') {
@@ -11296,7 +11301,8 @@ function scheduleOcrSearch(needGrp) {
     });
   });
 }
-const SCAN_HUD = { on: false, word: '', prefix: '', scanning: false, ban: false };
+const SCAN_HUD = { on: false, rows: [], lastNewId: 0 };
+let HUD_SEQ = 0;
 let LAST_AO_PREFIX = { v: '', t: 0 };
 let LAST_ELIM_TURN = { start: '', word: '', t: 0 };
 function aoHasTurnWord(start, next) {
@@ -11312,65 +11318,117 @@ function aoHasTurnWord(start, next) {
 }
 function scanHudRender() {
   const h = $('toast'); if (!h) return;
+  let bg = $('scanHudBackdrop');
+  if (!bg) { bg = document.createElement('div'); bg.id = 'scanHudBackdrop'; document.body.appendChild(bg); }
   let el = $('scanHud');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'scanHud';
-    el.innerHTML = '<div class="hud-r hud-word"><span class="hud-t"></span><span class="hud-ic"><span class="ms">check_circle</span></span></div><div class="hud-r"><span class="hud-turn"></span><span class="hud-scan-cell"><span class="hud-t"></span><span class="hud-ic"></span></span></div>';
-    h.appendChild(el);
-  }
-  if (!SCAN_HUD.on) { el.classList.remove('on'); return; }
-  const r1 = el.children[0], r2 = el.children[1];
-  r1.className = 'hud-r hud-word' + (SCAN_HUD.word ? '' : ' empty');
-  r1.children[0].textContent = SCAN_HUD.word || 'Belum ada kata';
-  r1.children[0].title = SCAN_HUD.word || '';
-  const tEl = r2.children[0], sEl = r2.children[1];
-  const owner = AO_STATE.owner === 'kamu' ? 'Aku' : AO_STATE.owner === 'lawan' ? 'Lawan' : '';
-  tEl.textContent = owner || 'Giliran';
-  tEl.className = 'hud-turn' + (AO_STATE.owner === 'kamu' ? ' me' : AO_STATE.owner === 'lawan' ? ' opp' : '');
-  if (SCAN_HUD.scanning) {
-    sEl.className = 'hud-scan-cell busy';
-    sEl.children[0].textContent = SCAN_HUD.ban ? 'Memindai ban…' : 'Memindai…';
-    sEl.children[1].innerHTML = '<span class="spin"></span>';
-  } else {
-    sEl.className = 'hud-scan-cell ok';
-    sEl.children[0].textContent = SCAN_HUD.prefix || '—';
-    sEl.children[1].innerHTML = '<span class="ms">sensors</span>';
-  }
-  h.appendChild(el);
+  if (!el) { el = document.createElement('div'); el.id = 'scanHud'; h.prepend(el); }
+  const active = SCAN_HUD.on && SCAN_HUD.rows.length > 0;
+  bg.classList.toggle('on', active);
+  if (!active) { el.classList.remove('on'); el.innerHTML = ''; return; }
+  const cur = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+  if (cur && !cur.word && AO_STATE.owner && !cur.owner) cur.owner = AO_STATE.owner;
+  const n = SCAN_HUD.rows.length;
+  el.innerHTML = SCAN_HUD.rows.map((r, i) => {
+    const age = n - 1 - i;
+    const ageCls = age === 1 ? ' age-1' : age >= 2 ? ' age-2' : '';
+    const entCls = r.id === SCAN_HUD.lastNewId ? ' enter' : '';
+    const who = r.owner === 'kamu' ? 'Aku' : r.owner === 'lawan' ? 'Lawan' : 'Giliran';
+    const whoCls = r.owner === 'kamu' ? ' me' : r.owner === 'lawan' ? ' opp' : '';
+    let valCls = 'pre', valHtml = esc(r.prefix || '—'), spin = '';
+    if (r.scanning) {
+      valCls = 'busy';
+      valHtml = r.ban ? 'Memindai ban…' : 'Memindai…';
+      spin = '<span class="spin"></span>';
+    } else if (r.word) {
+      valCls = 'word';
+      if (r.prefix && r.word.startsWith(r.prefix)) valHtml = `<b>${esc(r.prefix)}</b>${esc(r.word.slice(r.prefix.length))}`;
+      else valHtml = esc(r.word);
+    }
+    return `<div class="hud-r${ageCls}${entCls}"><span class="hud-turn${whoCls}">${who}</span><span class="hud-val ${valCls}"><span class="hud-t" title="${esc(r.word || r.prefix || '')}">${valHtml}</span>${spin}</span></div>`;
+  }).join('');
+  SCAN_HUD.lastNewId = 0;
+  if (h.firstElementChild !== el) h.prepend(el);
   el.classList.add('on');
 }
 function scanHudStart(what) {
   clearTimeout(SCANP_T);
   SCAN_HUD.on = true;
-  SCAN_HUD.scanning = true;
-  SCAN_HUD.ban = (what === 'ban');
+  const cur = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+  if (!cur || cur.word || cur.prefix) {
+    const id = ++HUD_SEQ;
+    SCAN_HUD.rows.push({ id, owner: AO_STATE.owner || '', prefix: '', word: '', scanning: true, ban: what === 'ban' });
+    if (SCAN_HUD.rows.length > 3) SCAN_HUD.rows = SCAN_HUD.rows.slice(-3);
+    SCAN_HUD.lastNewId = id;
+  } else {
+    cur.scanning = true; cur.ban = (what === 'ban');
+    if (AO_STATE.owner) cur.owner = AO_STATE.owner;
+  }
   scanHudRender();
-  SCANP_T = setTimeout(() => { if (SCAN_HUD.scanning) { SCAN_HUD.scanning = false; scanHudRender(); } }, 6000);
+  SCANP_T = setTimeout(() => {
+    const last = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+    if (last && last.scanning) {
+      last.scanning = false;
+      if (!last.prefix && !last.word) SCAN_HUD.rows.pop();
+      scanHudRender();
+    }
+  }, 6000);
 }
 function scanHudPrefix(v) {
   clearTimeout(SCANP_T);
+  if (!v) return;
   SCAN_HUD.on = true;
-  SCAN_HUD.scanning = false;
-  SCAN_HUD.ban = false;
-  if (v) SCAN_HUD.prefix = v;
+  const cur = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+  if (cur && cur.scanning) {
+    cur.scanning = false; cur.ban = false; cur.prefix = v;
+    if (AO_STATE.owner) cur.owner = AO_STATE.owner;
+  } else if (cur && !cur.word && cur.prefix === v) {
+    if (AO_STATE.owner) cur.owner = AO_STATE.owner;
+  } else {
+    const id = ++HUD_SEQ;
+    SCAN_HUD.rows.push({ id, owner: AO_STATE.owner || '', prefix: v, word: '', scanning: false, ban: false });
+    if (SCAN_HUD.rows.length > 3) SCAN_HUD.rows = SCAN_HUD.rows.slice(-3);
+    SCAN_HUD.lastNewId = id;
+  }
   scanHudRender();
 }
-function scanHudWord(w) {
+function scanHudWord(w, startHint = '', speaker = '') {
   if (!w) return;
   SCAN_HUD.on = true;
-  SCAN_HUD.word = w;
+  const st = clean(startHint || '');
+  let target = null;
+  for (let i = SCAN_HUD.rows.length - 1; i >= 0; i--) {
+    const r = SCAN_HUD.rows[i];
+    if (!r.word && (!st ? (!r.prefix || w.startsWith(r.prefix)) : (r.prefix === st || (!r.prefix && r.scanning)))) {
+      target = r; break;
+    }
+  }
+  if (target) {
+    target.word = w;
+    target.scanning = false;
+    if (!target.prefix && st) target.prefix = st;
+    if (speaker) target.owner = speaker;
+  } else {
+    const id = ++HUD_SEQ;
+    SCAN_HUD.rows.push({ id, owner: speaker || AO_STATE.owner || '', prefix: st, word: w, scanning: false, ban: false });
+    if (SCAN_HUD.rows.length > 3) SCAN_HUD.rows = SCAN_HUD.rows.slice(-3);
+    SCAN_HUD.lastNewId = id;
+  }
   scanHudRender();
 }
 function scanHudReset() {
   clearTimeout(SCANP_T);
-  SCAN_HUD.on = false; SCAN_HUD.word = ''; SCAN_HUD.prefix = ''; SCAN_HUD.scanning = false; SCAN_HUD.ban = false;
+  SCAN_HUD.on = false; SCAN_HUD.rows = []; SCAN_HUD.lastNewId = 0;
   scanHudRender();
 }
 function scanPill(what) {
   if (!what) {
     clearTimeout(SCANP_T);
-    if (SCAN_HUD.scanning) { SCAN_HUD.scanning = false; scanHudRender(); }
+    const last = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+    if (last && last.scanning) {
+      last.scanning = false;
+      if (!last.prefix && !last.word) SCAN_HUD.rows.pop();
+      scanHudRender();
+    }
     return;
   }
   scanHudStart(what);
@@ -11545,7 +11603,7 @@ function onBridgeMsg(m) {
           aoFindOrPushLog(st, w, null);
           if (!WSET.has(w)) oodRecord(w, true);
           adSave();
-          scanHudWord(w);
+          scanHudWord(w, st, m.speaker || '');
           if (isNew) usedChanged();
           if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
         }

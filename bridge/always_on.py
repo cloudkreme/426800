@@ -114,6 +114,7 @@ class SharedOCRAdapter:
         self._torch = None
         self._f = None
         self._inv_mask = None
+        self._inv_mask_upper = None
         self._img_h = 64
         try:
             import torch
@@ -126,20 +127,25 @@ class SharedOCRAdapter:
                 charset = getattr(reader.converter, "character", None)
                 if charset is not None:
                     inv = torch.ones(len(charset), dtype=torch.bool)
+                    inv_up = torch.ones(len(charset), dtype=torch.bool)
                     inv[0] = False
+                    inv_up[0] = False
                     for idx, ch in enumerate(charset):
                         if ch in ALLOWLIST:
                             inv[idx] = False
+                        if "A" <= ch <= "Z":
+                            inv_up[idx] = False
                     self._inv_mask = inv
+                    self._inv_mask_upper = inv_up
         except Exception:
             pass
 
-    def read_one(self, gray: np.ndarray, allow_single: bool = True) -> tuple[str, float, float]:
+    def read_one(self, gray: np.ndarray, allow_single: bool = True, upper_only: bool = False) -> tuple[str, float, float]:
         if gray is None or gray.size == 0:
             return "", 0.0, 0.0
         with self._lock:
             if self._torch is not None and self._reader is not None:
-                res = self._read_fast(gray)
+                res = self._read_fast(gray, upper_only=upper_only)
                 if res is not None:
                     txt, conf, weak = res
                     if txt and (allow_single or len(txt) >= 2):
@@ -147,7 +153,8 @@ class SharedOCRAdapter:
             if self._reader is None:
                 return "", 0.0, 0.0
             try:
-                out = self._reader.readtext(gray, detail=1, allowlist=ALLOWLIST, paragraph=False)
+                al = "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if upper_only else ALLOWLIST
+                out = self._reader.readtext(gray, detail=1, allowlist=al, paragraph=False)
             except Exception:
                 return "", 0.0, 0.0
             if not out:
@@ -164,7 +171,7 @@ class SharedOCRAdapter:
                 return "", 0.0, 0.0
             return txt, (sum(confs) / len(confs)), min(confs)
 
-    def _read_fast(self, gray: np.ndarray) -> tuple[str, float, float] | None:
+    def _read_fast(self, gray: np.ndarray, upper_only: bool = False) -> tuple[str, float, float] | None:
         try:
             torch = self._torch
             h, w = gray.shape[:2]
@@ -175,10 +182,11 @@ class SharedOCRAdapter:
             resized = cv2.resize(gray, (nw, nh), interpolation=cv2.INTER_LINEAR)
             arr = (resized.astype(np.float32) * (1.0 / 127.5)) - 1.0
             t = torch.from_numpy(arr).unsqueeze(0).unsqueeze(0)
+            mask = self._inv_mask_upper if upper_only else self._inv_mask
             with torch.inference_mode():
                 preds = self._reader.recognizer(t, torch.zeros((1, 26), dtype=torch.long)).softmax(dim=2)
-                if self._inv_mask is not None:
-                    preds[:, :, self._inv_mask] = 0.0
+                if mask is not None:
+                    preds[:, :, mask] = 0.0
                     preds = preds / preds.sum(dim=2, keepdim=True).clamp_min(1e-9)
                 vals, idxs = preds.max(dim=2)
                 idxs_np = idxs[0].tolist()
@@ -701,7 +709,7 @@ class AlwaysOnEngine:
             if not candidates and len(end) >= 2:
                 oov_matches: set[str] = set()
                 for _, (part, conf, _) in tail[-3:]:
-                    if conf < 0.80 or not part.startswith(start) or len(part) < max(len(start) + 3, 6):
+                    if conf < 0.78 or not part.startswith(start) or len(part) < max(len(start) + 2, 5):
                         continue
                     for k in range(min(len(part), len(end)) - 1, 0, -1):
                         if part.endswith(end[:k]) and 1 <= len(end) - k <= 2:
@@ -856,7 +864,7 @@ class AlwaysOnEngine:
                         last_ocr_ts = t0
                         _, norm = grab_starts_with_box(sct, sw_region)
                         if norm is not None:
-                            prefix, conf, _ = self._ocr.read_one(norm, allow_single=True)
+                            prefix, conf, _ = self._ocr.read_one(norm, allow_single=True, upper_only=True)
                             if _valid_prompt(prefix, conf):
                                 if prefix != last_emitted and (conf >= 0.90 or prefix == pending_cand):
                                     last_emitted = prefix
@@ -1044,7 +1052,7 @@ class AlwaysOnEngine:
                                         self._on_scanning()
                                     except Exception:
                                         pass
-                                prompt_read = scan_pool.submit(self._ocr.read_one, norm, True)
+                                prompt_read = scan_pool.submit(self._ocr.read_one, norm, True, True)
                         except Exception:
                             pass
 

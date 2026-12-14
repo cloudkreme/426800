@@ -1,3 +1,3 @@
 [
-  "Perbaikan auto-scan untuk awalan panjang 5-7 huruf (seperti anton/angsi/sokko): melonggarkan batas rasio lebar & tepi kotak Starts with serta mendukung awalan hingga 7 huruf."
+  "Kotak status kini jadi feed naik maks 3 baris (Aku hijau, Lawan merah, makin ke atas makin redup, awalan lebih tebal), gradien bawah layar lembut, toast biasa selalu di bawah kotak, plus OCR awalan huruf besar agar geh tidak terbaca ceh."
 ]

@@ -1743,22 +1743,26 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 
 #toast #scanPill{position:static;left:auto;bottom:auto;transform:none;z-index:auto;display:none;align-items:center;gap:8px}
 #toast #scanPill.on{display:flex}
-#toast #scanHud{display:none;flex-direction:column;width:min(216px,calc(100vw - 24px));background:var(--card);border:1px solid rgba(61,255,176,.45);border-radius:var(--r-m);overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.9),0 4px 12px rgba(0,0,0,.7);font-size:12px;line-height:1.3;box-sizing:border-box}
+#scanHudBackdrop{position:fixed;left:0;right:0;bottom:0;height:148px;background:linear-gradient(to top,rgba(0,0,0,.52),rgba(0,0,0,0));pointer-events:none;z-index:990;opacity:0;transition:opacity .2s ease}
+#scanHudBackdrop.on{opacity:1}
+#toast #scanHud{display:none;flex-direction:column;width:min(224px,calc(100vw - 24px));background:var(--card);border:1px solid rgba(61,255,176,.45);border-radius:var(--r-m);overflow:hidden;box-shadow:0 16px 42px rgba(0,0,0,.9),0 4px 18px rgba(0,0,0,.7);font-size:12px;line-height:1.3;box-sizing:border-box}
 #toast #scanHud.on{display:flex}
-#toast #scanHud .hud-r{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;min-height:28px;box-sizing:border-box}
-#toast #scanHud .hud-r+.hud-r{border-top:1px solid rgba(61,255,176,.32);padding:0}
-#toast #scanHud .hud-turn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:56px;min-height:28px;padding:0;font-size:11.5px;font-weight:500;color:var(--mute);border-right:1px solid rgba(61,255,176,.32);white-space:nowrap;box-sizing:border-box;text-align:center}
-#toast #scanHud .hud-turn.me{color:var(--ok);font-weight:600}
-#toast #scanHud .hud-turn.opp{color:var(--warn);font-weight:600}
-#toast #scanHud .hud-scan-cell{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;box-sizing:border-box}
+@keyframes hudRowIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#toast #scanHud .hud-r{display:flex;align-items:stretch;min-height:28px;box-sizing:border-box;transition:opacity .22s ease}
+#toast #scanHud .hud-r.enter{animation:hudRowIn .18s ease-out}
+#toast #scanHud .hud-r+.hud-r{border-top:1px solid rgba(61,255,176,.28)}
+#toast #scanHud .hud-r.age-1{opacity:.58}
+#toast #scanHud .hud-r.age-2{opacity:.30}
+#toast #scanHud .hud-turn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:54px;padding:0;font-size:11.5px;font-weight:600;color:var(--mute);border-right:1px solid rgba(61,255,176,.28);white-space:nowrap;box-sizing:border-box;text-align:center}
+#toast #scanHud .hud-turn.me{color:var(--ok)}
+#toast #scanHud .hud-turn.opp{color:#ff5f7e}
+#toast #scanHud .hud-val{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 10px;box-sizing:border-box}
 #toast #scanHud .hud-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-#toast #scanHud .hud-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px}
-#toast #scanHud .hud-ic .ms{font-size:15px;margin:0}
-#toast #scanHud .hud-word{color:var(--ok);font-weight:400}
-#toast #scanHud .hud-word.empty{color:var(--mute)}
-#toast #scanHud .hud-scan-cell.busy{color:var(--warn);font-weight:500}
-#toast #scanHud .hud-scan-cell.ok{color:var(--ok);font-weight:600}
-#toast #scanHud .hud-scan-cell.busy .spin{width:12px;height:12px;margin:0;border-color:color-mix(in srgb,var(--warn) 30%,transparent);border-top-color:var(--warn)}
+#toast #scanHud .hud-val.busy{color:var(--warn);font-weight:500}
+#toast #scanHud .hud-val.pre{color:var(--ok);font-weight:700}
+#toast #scanHud .hud-val.word{color:color-mix(in srgb,var(--ok) 58%,var(--mute));font-weight:400}
+#toast #scanHud .hud-val.word b{color:var(--ok);font-weight:700}
+#toast #scanHud .hud-val.busy .spin{flex:none;width:11px;height:11px;margin:0;border-color:color-mix(in srgb,var(--warn) 30%,transparent);border-top-color:var(--warn)}
 
 .adt td.tn .msin.t{width:auto;field-sizing:content;max-width:100%;vertical-align:baseline}
 .adt td.tn .unk{margin-left:6px}
