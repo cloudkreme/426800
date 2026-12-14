@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.182",
+      [
+        "Perbaikan auto-scan untuk awalan panjang 5-7 huruf (seperti anton/angsi/sokko): melonggarkan batas rasio lebar & tepi kotak Starts with serta mendukung awalan hingga 7 huruf."
+      ]
+    ],
+    [
       "1.1.181",
       [
         "Pindahkan kolom Giliran (lebar tetap) ke baris bawah kotak status (Giliran | awalan), tambah bayangan gelap & naikkan posisi, perbaiki warna/ikon kata terpakai, serta perbaiki konfirmasi giliran lokal saat lawan terlewat."

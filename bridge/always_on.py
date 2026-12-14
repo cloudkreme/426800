@@ -39,7 +39,7 @@ _USER32 = ctypes.windll.user32 if hasattr(ctypes, "windll") else None
 
 
 def _valid_prompt(text: str, confidence: float) -> bool:
-    return confidence >= 0.82 and 1 <= len(text) <= 5 and text.isascii() and text.isalpha()
+    return confidence >= 0.80 and 1 <= len(text) <= 7 and text.isascii() and text.isalpha()
 
 
 def _correct_tile_i(gray: np.ndarray, reading: tuple[str, float, float]) -> tuple[str, float, float]:
@@ -862,6 +862,7 @@ class AlwaysOnEngine:
                                     last_emitted = prefix
                                     pending_cand = ""
                                     self.notify_manual_scan(prefix)
+                                    self._log("i", f"[Always-On] Awalan: {prefix}")
                                     if callable(self._on_prefix):
                                         try:
                                             self._on_prefix(prefix)

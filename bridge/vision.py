@@ -768,30 +768,33 @@ def grab_starts_with_box(
     candidates = []
     for contour in contours:
         x, y, w, h = cv2.boundingRect(contour)
-        if not (max(18, .44 * height) <= h and .78 <= w / h <= 5):
+        if not (max(18, .40 * height) <= h and .75 <= w / h <= 12.0):
             continue
-        if cv2.contourArea(contour) < .80 * w * h:
+        if cv2.contourArea(contour) < .78 * w * h:
             continue
-        # The actual tile has a thin continuous outline. Snow and the white
-        # letters of the label can pass brightness checks but lack these sides.
-        if x < 2 or y < 2 or x + w + 2 > width or y + h + 2 > height:
-            continue
+        # The actual tile has a thin continuous outline. Wide 5-7 letter prompts
+        # can reach the left/right edge of the configured region, so check every
+        # side that lies inside the frame rather than rejecting edge-touching boxes.
         dx, dy = max(1, w // 4), max(1, h // 4)
-        sides = (
-            gray[y - 2:y, x + dx:x + w - dx],
-            gray[y + h:y + h + 2, x + dx:x + w - dx],
-            gray[y + dy:y + h - dy, x - 2:x],
-            gray[y + dy:y + h - dy, x + w:x + w + 2],
-        )
-        if sum((side < 150).mean() >= .55 for side in sides) < 3:
+        sides = []
+        if y >= 2:
+            sides.append(gray[y - 2:y, x + dx:x + w - dx])
+        if y + h + 2 <= height:
+            sides.append(gray[y + h:y + h + 2, x + dx:x + w - dx])
+        if x >= 2:
+            sides.append(gray[y + dy:y + h - dy, x - 2:x])
+        if x + w + 2 <= width:
+            sides.append(gray[y + dy:y + h - dy, x + w:x + w + 2])
+        min_sides = 2 if len(sides) <= 2 else 3
+        if len(sides) < 2 or sum((side < 150).mean() >= .50 for side in sides) < min_sides:
             continue
         crop = shot[y + 1:y + h - 1, x + 1:x + w - 1]
         ink = gray[y + 1:y + h - 1, x + 1:x + w - 1]
         if is_white_prompt_box(ink):
-            candidates.append((h, x, crop, ink))
+            candidates.append((h, w, crop, ink))
     if not candidates:
         return None, None
-    _, _, crop, ink = max(candidates, key=lambda item: (item[0], item[1]))
+    _, _, crop, ink = max(candidates, key=lambda item: (item[0] * item[1], item[0]))
     return crop, ink
 
 
