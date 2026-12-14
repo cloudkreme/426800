@@ -1,3 +1,3 @@
 [
-  "Percepat Command Palette: preview live tanpa drop saat mengetik cepat, hapus jeda sinkron kamus Discord 8MB di thread utama/WebSocket (kini delta ringan + background thread)."
+  "Perbaiki Always-On OCR (Bridge v49) yang salah membaca II/III menjadi I akibat CTC collapse, dengan deteksi geometris batang I murni dan pemulihan II pada awalan campuran."
 ]

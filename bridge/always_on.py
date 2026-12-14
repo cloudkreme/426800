@@ -207,6 +207,70 @@ class SharedOCRAdapter:
         return results
 
     @staticmethod
+    def _detect_pure_i(gray: np.ndarray) -> str:
+        """Deteksi geometris murni untuk awalan yang seluruh hurufnya 'I' (I, II, III, ...).
+        EasyOCR CTC sering menggabungkan batang vertikal 'II'/'III' menjadi 'I'; secara geometris hanya huruf kapital 'I' berupa batang vertikal penuh."""
+        if gray is None or gray.size == 0 or float(gray.mean()) < 140.0:
+            return ""
+        h, w = gray.shape[:2]
+        if h < 12 or w < 10:
+            return ""
+        ink = (gray <= 130).astype(np.uint8)
+        n, _, st, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+        comps = []
+        for i in range(1, n):
+            x, y, cw, ch, area = (int(v) for v in st[i])
+            if area < 15:
+                continue
+            if x <= 1 or y <= 1 or x + cw >= w - 1 or y + ch >= h - 1:
+                return ""
+            comps.append((x, y, cw, ch, area))
+        if not (1 <= len(comps) <= 7):
+            return ""
+        ws, hs, ys = [c[2] for c in comps], [c[3] for c in comps], [c[1] for c in comps]
+        if max(hs) - min(hs) > max(3, int(0.12 * h)) or max(ys) - min(ys) > max(3, int(0.12 * h)) or max(ws) - min(ws) > max(2, int(0.08 * h)):
+            return ""
+        for x, y, cw, ch, area in comps:
+            if ch < 0.34 * h or ch / max(cw, 1) < 2.2 or area / max(cw * ch, 1) < 0.80:
+                return ""
+        return "i" * len(comps)
+
+    @staticmethod
+    def _fix_double_i(gray: np.ndarray, text: str) -> str:
+        """Pulihkan 'ii' di dalam awalan campuran (mis. SII -> si, IIA -> ia) bila CTC menggabungkan dua batang 'I' terpisah."""
+        if not text or "i" not in text or len(text) >= 7 or float(gray.mean()) < 140.0:
+            return text
+        h, w = gray.shape[:2]
+        ink = (gray <= 130).astype(np.uint8)
+        n, _, st, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+        comps = []
+        for i in range(1, n):
+            x, y, cw, ch, area = (int(v) for v in st[i])
+            if ch >= max(8, int(h * 0.34)) and area >= 15:
+                comps.append((x, y, cw, ch, area))
+        if len(comps) != len(text) + 1:
+            return text
+        comps.sort(key=lambda c: c[0])
+        is_bar = [c[3] / max(c[2], 1) >= 2.2 and c[4] / max(c[2] * c[3], 1) >= 0.80 for c in comps]
+        if sum(is_bar) != text.count("i") + 1:
+            return text
+        # Cari satu posisi 'i' dalam text yang di komponennya muncul sebagai 2 batang I bersebelahan
+        out = []
+        ci = 0
+        expanded = False
+        for ch_pred in text:
+            if ci >= len(comps):
+                return text
+            if ch_pred == "i" and not expanded and ci + 1 < len(comps) and is_bar[ci] and is_bar[ci + 1]:
+                out.append("ii")
+                ci += 2
+                expanded = True
+            else:
+                out.append(ch_pred)
+                ci += 1
+        return "".join(out) if (expanded and ci == len(comps)) else text
+
+    @staticmethod
     def _disambiguate_cg(gray: np.ndarray, text: str) -> str:
         """Bedakan huruf kapital G vs C secara geometris pada kotak awalan putih (G punya palang kanan-tengah, C terbuka)."""
         if not text or ("c" not in text and "g" not in text):
@@ -258,6 +322,10 @@ class SharedOCRAdapter:
             h, w = gray.shape[:2]
             if h < 4 or w < 4:
                 return "", 0.0, 0.0
+            if upper_only:
+                pure_i = self._detect_pure_i(gray)
+                if pure_i:
+                    return pure_i, 1.0, 1.0
             nh = self._img_h
             nw = max(8, int(round(w * (nh / h))))
             resized = cv2.resize(gray, (nw, nh), interpolation=cv2.INTER_LINEAR)
@@ -285,7 +353,7 @@ class SharedOCRAdapter:
                     txt2, conf2, weak2 = self._decode_preds(preds2)[0]
                     if txt2 and (conf2 > conf + 0.04 or (len(txt2) == len(txt) and txt2.replace("g", "c") == txt.replace("g", "c") and "g" in txt2 and conf2 >= 0.72)):
                         txt, conf, weak = txt2, conf2, weak2
-                txt = self._disambiguate_cg(gray, txt)
+                txt = self._fix_double_i(gray, self._disambiguate_cg(gray, txt))
             return txt, conf, weak
         except Exception:
             return None
