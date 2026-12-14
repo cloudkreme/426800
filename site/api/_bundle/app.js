@@ -1097,15 +1097,18 @@ function aoFixOpen(scope, idx) {
   const left = `<span class="ao-fix-left"><span class="ao-fix-rn">#${idx + 1}</span>${e.t ? `<b class="ao-fix-pre${preCls}">${esc(e.t)}</b>` : ''}${nx ? `<span class="ms ao-fix-arr" aria-hidden="true">arrow_forward</span><b>${esc(nx)}</b>` : ''}</span>`;
   const right = u.preview ? `<span class="ao-fix-ocr"><b>${esc(u.preview)}</b> (OCR)</span>` : '';
   $('aoFixMeta').innerHTML = left + right;
-  const imgWrap = $('aoFixImgWrap'), img = $('aoFixImg');
-  if (u.img) { img.src = u.img; imgWrap.hidden = false; }
-  else { img.removeAttribute('src'); imgWrap.hidden = true; }
+  const img = $('aoFixImg'), empty = $('aoFixImgEmpty');
+  if (u.img) { img.src = u.img; img.hidden = false; if (empty) empty.hidden = true; }
+  else { img.removeAttribute('src'); img.hidden = true; if (empty) empty.hidden = false; }
   $('aoFixDismissBtn').hidden = !e.aoUnk;
   const inp = $('aoFixIn');
   inp.value = u.preview || e.t || '';
+  aoFixSugHide();
   $('aoFixModal').style.display = 'flex';
-  aoFixSugRender();
-  setTimeout(() => { inp.focus(); inp.select(); }, 20);
+}
+function aoFixSugHide() {
+  const box = $('aoFixSug');
+  if (box) box.innerHTML = '';
 }
 function aoFixSugRender() {
   const box = $('aoFixSug'); if (!box) return;
@@ -1134,9 +1137,9 @@ function aoFixSugRender() {
   const list = (filtered.length ? filtered : items).slice(0, 12);
   const rows = list.map(it => {
     const pre = t && it.w.startsWith(t) ? `<b>${esc(t)}</b>${esc(it.w.slice(t.length))}` : esc(it.w);
-    return `<button type="button" class="mssg" onclick="aoFixPick('${esc(it.w)}')"><span>${pre}${it.unv ? '<small class="ao-unv">Unverified</small>' : ''}</span><small>${esc(it.src)}</small></button>`;
+    return `<button type="button" class="mssg" onmousedown="event.preventDefault()" onclick="aoFixPick('${esc(it.w)}')"><span>${pre}${it.unv ? '<small class="ao-unv">Unverified</small>' : ''}</span><small>${esc(it.src)}</small></button>`;
   }).join('');
-  const onlineBtn = t ? `<button type="button" class="mssg" onclick="aoFixOnline()"><span><span class="ms" style="font-size:14px;vertical-align:-2px;margin-right:4px">travel_explore</span>Cari “${esc(t)}” di internet &amp; dataset…</span></button>` : '';
+  const onlineBtn = t ? `<button type="button" class="mssg" onmousedown="event.preventDefault()" onclick="aoFixOnline()"><span><span class="ms" style="font-size:14px;vertical-align:-2px;margin-right:4px">travel_explore</span>Cari “${esc(t)}” di internet &amp; dataset…</span></button>` : '';
   box.innerHTML = rows + onlineBtn;
 }
 function aoFixPick(w) {
@@ -3459,6 +3462,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.195",
+      [
+        "Perbaikan jarak & alignment vertikal ikon awalan belum dicek, placeholder foto bubble di popup Perbaiki Kata, dan dropdown rekomendasi kata hanya muncul saat kolom input diklik."
+      ]
+    ],
     [
       "1.1.194",
       [

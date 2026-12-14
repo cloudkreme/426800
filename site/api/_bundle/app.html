@@ -502,9 +502,8 @@
     <div class="mhead"><b class="mtitle" id="aoFixTitle">Perbaiki Kata</b><button type="button" class="sm sq" onclick="aoFixClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
     <div class="ao-fix-body">
       <div id="aoFixMeta" class="ao-fix-meta"></div>
-      <div id="aoFixImgWrap" class="ao-fix-img-wrap" hidden><img id="aoFixImg" alt="Bubble terakhir"></div>
-      <label class="msf">Kata yang dipakai<input id="aoFixIn" type="text" placeholder="Ketik kata lengkap…" autocomplete="off" spellcheck="false" oninput="aoFixSugRender()" onfocus="aoFixSugRender()" onkeydown="if(event.key==='Enter'){event.preventDefault();aoFixSave();}else if(event.key==='Escape')aoFixClose()"></label>
-      <div id="aoFixSug" class="mssgl ao-fix-sug"></div>
+      <div id="aoFixImgWrap" class="ao-fix-img-wrap"><img id="aoFixImg" alt="Bubble terakhir" hidden><div id="aoFixImgEmpty" class="ao-fix-img-empty" hidden><span class="ms" aria-hidden="true">image_not_supported</span><span>Tidak ada tangkapan bubble</span></div></div>
+      <div class="msf ao-fix-field"><label for="aoFixIn">Kata yang dipakai</label><input id="aoFixIn" type="text" placeholder="Ketik kata lengkap…" autocomplete="off" spellcheck="false" oninput="aoFixSugRender()" onfocus="aoFixSugRender()" onclick="aoFixSugRender()" onblur="setTimeout(()=>{if(!$('aoFixSug')?.matches(':hover'))aoFixSugHide()},120)" onkeydown="if(event.key==='Enter'){event.preventDefault();aoFixSave();}else if(event.key==='Escape'){if($('aoFixSug')?.innerHTML){aoFixSugHide();}else aoFixClose();}"><div id="aoFixSug" class="mssgl ao-fix-sug"></div></div>
     </div>
     <div class="bulk-action-row ao-fix-actions"><button type="button" id="aoFixDismissBtn" onclick="aoFixDismiss()">Abaikan</button><button type="button" class="bt-seen" onclick="aoFixSave()"><span class="ms">check</span> Simpan</button></div>
   </div>
