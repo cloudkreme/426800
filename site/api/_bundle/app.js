@@ -870,7 +870,7 @@ function msdRender() {
   const killers = []; rows.forEach(r => { if (r.kill && !killers.includes(r.e.t)) killers.push(r.e.t); }); const kshow = killers.slice(-3);      // asumsi: awalan yang solve-nya habis; tampilkan 3 terakhir
   const cell = r => {      // teks biasa: awalan hijau + sisa kata, lalu (sisa/total solve); kotak isian hanya saat baris diedit
     const e = r.e, w = r.a.w, ed = MSDE.has(r.i), t = e.t || '', L = t.length, cand = r.a.c.concat(r.a.p.filter(x => !r.a.c.includes(x)));
-    const sol = r.bad && t ? `<span class="unk">Unchecked (${r.rem}/${r.tot})</span><button type="button" class="mspen" onclick="msdValid(${r.i})" title="Tandai valid"><span class="ms">edit</span></button>` : (t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">(${r.rem}/${r.tot})</small>` : '');
+    const sol = r.bad && t ? `<button type="button" class="mspen unk-ic" onclick="event.stopPropagation();msdValid(${r.i})" title="Awalan belum dicek. Klik untuk tandai valid"><span class="ms">help_outline</span></button><small class="msrem" style="color:var(--mute)">(${r.rem}/${r.tot})</small>` : (t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">(${r.rem}/${r.tot})</small>` : '');
     const gbt = k => `<b class="dgr msp tl${MSDO.has(r.i) ? ' open' : ''}" onclick="event.stopPropagation();msdToggleT(${r.i})" data-tip="${k === 'start' ? 'Awalan ronde ini, di awal kata' : k === 'end' ? 'Awalan ronde ini, di akhir kata' : 'Awalan hasil scan ronde ini'}">${esc(t)}</b>`, gb = gbt('');
     const hl = x => !t ? esc(x) : x.startsWith(t) ? gbt('start') + `<span>${esc(x.slice(L))}</span>` : x.endsWith(t) && x.length > L ? `<span>${esc(x.slice(0, x.length - L))}</span>` + gbt('end') : esc(x);
     let main;
@@ -1001,6 +1001,17 @@ function aoFindOrPushLog(start, word, unk) {
 }
 let MS_SCAN_FILT = false;
 function msScanFiltTog() { MS_SCAN_FILT = !MS_SCAN_FILT; msAoUnkRender(); }
+function aoMarkValid(scope, idx) {
+  if (scope === 'live') { adLogValid(idx); msAoUnkRender(); return; }
+  const match = scope === 'inbox' ? MATCH_INBOX.find(x => x.id === MS_INBOX_ID)?.match : MATCHES.find(x => x.id === (scope === 'edit' ? MSEDIT : MSD));
+  const e = match && match.log && match.log[idx]; if (!e || !e.t) return;
+  VALIDM.add(e.t); validSave(); BL.delete(e.t); blSave();
+  e.c = 'seen';
+  if (scope === 'inbox') storeInbox(); else msPersist();
+  msAoUnkRender();
+  if ($('msdModal').style.display === 'flex') msdRender();
+  toast(`${e.t} ditandai valid`);
+}
 function msAoUnkRender() {
   const sec = $('msAoUnkSection'), list = $('msAoUnkList'), title = $('msAoUnkTitle');
   if (!sec || !list || !title) return;
@@ -1026,7 +1037,7 @@ function msAoUnkRender() {
   const cell = r => {
     const e = r.e, w = r.a.w, t = e.t || '', L = t.length;
     const cand = r.a.c.concat(r.a.p.filter(x => !r.a.c.includes(x)));
-    const sol = r.bad && t ? `<button type="button" class="mspen unk-ic" onclick="event.stopPropagation();adLogValid(${r.i});msAoUnkRender()" title="Awalan belum dicek. Klik untuk tandai valid"><span class="ms">help_outline</span></button><small class="msrem" style="color:var(--mute)">(${r.rem}/${r.tot})</small>` : (t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">(${r.rem}/${r.tot})</small>` : '');
+    const sol = r.bad && t ? `<button type="button" class="mspen unk-ic" onclick="event.stopPropagation();aoMarkValid('${scope}',${r.i})" title="Awalan belum dicek. Klik untuk tandai valid"><span class="ms">help_outline</span></button><small class="msrem" style="color:var(--mute)">(${r.rem}/${r.tot})</small>` : (t ? `<small class="msrem" style="color:${r.kill ? '#ff5f7e' : 'var(--mute)'}">(${r.rem}/${r.tot})</small>` : '');
     const hl = x => !t ? esc(x) : x.startsWith(t) ? `<b class="dgr msp tl">${esc(t)}</b><span>${esc(x.slice(L))}</span>` : esc(x);
     let main;
     if (w) main = `<span class="msp wd" onclick="wdOpen('${w}')">${hl(w)}</span>${r.a.auto ? '<small class="unc">(Prediksi)</small>' : ''}`;
@@ -3422,6 +3433,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.193",
+      [
+        "Menyelaraskan tampilan Urutan Scan, ikon awalan belum dicek (help_outline), filter Perlu Dicek, dan popup Perbaiki Kata di seluruh halaman: Simpan Match, Inbox, dan Arsip (Detail Match)."
+      ]
+    ],
     [
       "1.1.192",
       [
