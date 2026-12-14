@@ -1853,7 +1853,7 @@ function blOrderV(arr) {
 function blSortBy(k) { if (BLF.sort === k) BLF.dir = -BLF.dir; else { BLF.sort = k; BLF.dir = k === 'az' ? 1 : -1; } renderBl(); }
 const blth = (k, t, cls, tip) => t === 'Solve' || t === 'Trigger' ?
   `<th class="${cls}">${trapMetricHead(t,{key:BLF.sort,dir:BLF.dir},'blSortBy','bth')}</th>` : `<th class="${cls}"><button${tip ? ` data-tip="${tip}"` : ''} class="bth${BLF.sort === k ? ' on' : ''}" onclick="blSortBy('${k}')">${t}${BLF.sort === k ? `<span class="ms">${BLF.dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
-function blTab(t) { BLT = t; BLCAP = 150; BLOPEN = ''; BLSEL.clear(); renderBl(); }
+function blTab(t) { BLT = t; BLCAP = BL_PAGE; BLOPEN = ''; BLSEL.clear(); renderBl(); }
 function tailF(t, L, own, c, O, SM) {      // apakah t (panjang L) akan jadi trap bagi pemain berikutnya; own = kata yang dijawab juga berawalan t (satu solve ikut terpakai)
   const tot = startCount(t), rem = solvesLeft(t) - (own ? 1 : 0);
   if (!capHit(t) && !banSet().has(t) && !BL.has(t) && !adDead(t, rem) && !(tot <= 1 && !SM.has(t)) && (+O[L] || 0) > 0) {
@@ -3626,6 +3626,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.216",
+      [
+        "Percepat Eksplor Trap, Validitas Trap (termasuk tab Blacklist), dan modal tempel Hasil Cek Trap/Kata dengan pagination awal 50 baris (+100 per klik) serta lazy-load dropdown grup."
+      ]
+    ],
     [
       "1.1.215",
       [
@@ -5468,7 +5474,8 @@ function blPredictionCell(t, baseline) {
   const color = bars ? SIG4[bars - 1] : 'var(--mute)';
   return `<td class="n rsg bl-metric" data-tip="${esc(detail)}"><span class="bl-stat-value" style="color:${color}">${esc(percent)}${sigSvg(bars)}</span></td>`;
 }
-let BLCAP = 150;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
+const BL_PAGE = 50, BL_STEP = 100;
+let BLCAP = BL_PAGE;      // batas baris tampil di daftar trap; bisa ditambah lewat klik
 function renderBl() {
   if (!$('blTriggerFilter').firstElementChild) {
     $('blTriggerFilter').innerHTML = solveStatusFilter('BLF.triggerStatus=this.value;renderBl()',BLF.triggerStatus,true);
@@ -5502,18 +5509,19 @@ function renderBl() {
     : BLT === 'new' ? 'Tebakan belum terlihat di scan & awalan match solve 0–1 (belum pasti ada di game).' : 'Trap yang sudah pasti muncul di game. Ketik awalan di atas untuk tambah.';
   const signalMetric = BLF.sort.startsWith('solve') ? 'solve' : BLF.sort.startsWith('trigger') ? 'trigger' : 'ratio';
   if (BLT === 'bl') {
-    BL_VIS = a.slice();
-    $('blList').innerHTML = a.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear')}${blth('r','Kekuatan','n bl-metric','Rasio trigger terhadap sisa solve')}<th scope="col" class="table-action-heading tact">Aksi</th></tr></thead><tbody>${a.map(t => {
+    const CAPN = BLCAP, rows = a.slice(0, CAPN);
+    BL_VIS = rows.slice();
+    $('blList').innerHTML = a.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear')}${blth('r','Kekuatan','n bl-metric','Rasio trigger terhadap sisa solve')}<th scope="col" class="table-action-heading tact">Aksi</th></tr></thead><tbody>${rows.map(t => {
       const tot = startCount(t), rem = Math.max(solvesLeft(t), 0), n = CONF[t] || 0;
       return `<tr class="blr${BLOPEN === t ? ' open' : ''}" onclick="blTog('${t}')">${blSelTd(t)}<td class="tn">${t}${trapDateCell(t, 'blacklist')}</td><td class="n">${trapCountLabel(t,'sol','Sisa solve: ' + rem + '/' + tot)}</td><td class="n bl-trigger">${trapCountLabel(t,'trig')}</td><td class="n bl-appear" title="Berapa kali muncul di scan">${n ? n + '×' : '—'}</td><td class="n rsg bl-metric" title="${esc(stTip(endCount(t), rem, tot))}"><span class="bl-stat-value">${fmtR(blVal(t,'r'))}${strength(endCount(t), rem, tot)}</span></td><td class="tact" onclick="event.stopPropagation()"><div class="tacts">${blAct(t, 'new')}${blAct(t, 'seen')}${inboxSolveButton(`queueInboxSolve(['${t}'])`)}</div></td></tr>${BLOPEN === t ? blDetail(t, 7) : ''}`;
-    }).join('')}</tbody></table>` : `<div class="status">${q ? 'Tidak ada yang cocok.' : 'Belum ada trap di blacklist.'}</div>`;
+    }).join('')}</tbody></table>${a.length > CAPN ? `<div class="more" style="cursor:pointer" onclick="BLCAP+=BL_STEP;renderBl()">+${(a.length - CAPN).toLocaleString('id-ID')} · tampilkan</div>` : ''}` : `<div class="status">${q ? 'Tidak ada yang cocok.' : 'Belum ada trap di blacklist.'}</div>`;
   } else {
     const list = BLT === 'seen' ? seen : unseen, CAPN = BLCAP;
     const showN = BLT === 'seen', rows = list.slice(0, CAPN);
     const baseline = showN ? null : sortBaseline || blPredictionBaseline(rows);
     BL_VIS = rows.map(x => x.t);
     $('blList').innerHTML = list.length ? `<table class="bltab bltab-${BLT}"><thead><tr>${blSelTh()}${blth('az', 'Trap', '')}${blth('solve', 'Solve', 'n')}${blth('trigger', 'Trigger', 'n bl-trigger')}${blth('n', 'Muncul', 'n bl-appear', 'Berapa kali awalan ini muncul di scan')}${blth(showN ? 'r' : 'pr', showN ? 'Rasio' : 'Prediksi', 'n bl-metric', showN ? 'Kata berakhiran dibagi sisa solve' : 'Peluang muncul per kata pemicu')}<th scope="col" class="table-action-heading tact">Aksi</th></tr></thead><tbody>${rows.map(x =>
-      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}"` : ''}>${x.t}${showN ? trapDateCell(x.t, 'valid') : ''}</td><td class="n">${trapCountLabel(x.t,'sol','Sisa solve: ' + x.rem + '/' + x.tot)}</td><td class="n bl-trigger">${trapCountLabel(x.t,'trig')}</td><td class="n bl-appear" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg bl-metric" title="${esc(stTip(x.e, x.rem, x.tot))}"><span class="bl-stat-value">${fmtR(x.r)}${strength(x.e, x.rem, x.tot)}</span></td>` : blPredictionCell(x.t, baseline)}<td class="tact" onclick="event.stopPropagation()"><div class="tacts">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}${inboxSolveButton(`queueInboxSolve(['${x.t}'])`)}</div></td></tr>${BLOPEN === x.t ? blDetail(x.t, 7) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=300;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} lagi — klik untuk tampilkan.</div>` : ''}`
+      `<tr class="blr${BLOPEN === x.t ? ' open' : ''}" onclick="blTog('${x.t}')">${blSelTd(x.t)}<td class="tn"${BLT === 'seen' ? ` style="color:${SIG4[strengthLevel(x.e, x.rem, signalMetric)]}"` : ''}>${x.t}${showN ? trapDateCell(x.t, 'valid') : ''}</td><td class="n">${trapCountLabel(x.t,'sol','Sisa solve: ' + x.rem + '/' + x.tot)}</td><td class="n bl-trigger">${trapCountLabel(x.t,'trig')}</td><td class="n bl-appear" style="color:${x.n >= 2 ? SIG4[3] : x.n === 1 ? SIG4[1] : SIG4[0]}" title="${x.n >= 2 ? 'Sudah beberapa kali muncul' : x.n === 1 ? 'Baru sekali muncul, belum pasti' : 'Belum pernah muncul'}">${x.n}×</td>${showN ? `<td class="n rsg bl-metric" title="${esc(stTip(x.e, x.rem, x.tot))}"><span class="bl-stat-value">${fmtR(x.r)}${strength(x.e, x.rem, x.tot)}</span></td>` : blPredictionCell(x.t, baseline)}<td class="tact" onclick="event.stopPropagation()"><div class="tacts">${BLT === 'seen' ? blAct(x.t, 'new') + blAct(x.t, 'bl') : blAct(x.t, 'seen') + blAct(x.t, 'bl')}${inboxSolveButton(`queueInboxSolve(['${x.t}'])`)}</div></td></tr>${BLOPEN === x.t ? blDetail(x.t, 7) : ''}`).join('')}</tbody></table>${list.length > CAPN ? `<div class="status" style="cursor:pointer" onclick="BLCAP+=BL_STEP;renderBl()">+${(list.length - CAPN).toLocaleString('id-ID')} · tampilkan</div>` : ''}`
       : `<div class="status">${q ? 'Tidak ada yang cocok.' : BLT === 'seen' ? `Scan dengan ${ocrFmt(OCR.scan)} saat bermain.` : 'Tidak ada trap unchecked yang tersisa.'}</div>`;
   }
   $('blCount').textContent = ''; blBarRender(); blFitDet();
@@ -6261,6 +6269,16 @@ function cleanRender(vis = cleanVis(), selectionOnly = false) {
 }
 const CLN_OPEN_INIT = (CLN.open = CLN.open || '');
 CLN.fOpen = !!lsGet('wh_clnf', false);
+function discGroupOptions(select) {
+  if (select.options.length > 1) return;
+  const assigned = select.value;
+  select.replaceChildren(new Option('Tanpa Grup', ''), ...GROUPS.map((g, i) => {
+    const opt = new Option(`#${i + 1}${g.name ? ' ' + g.name : ''}`, String(i));
+    opt.dataset.c = gcolor(i);
+    return opt;
+  }), new Option('+ Grup Baru', 'new'));
+  select.value = assigned;
+}
 function cleanGroupOptions(select) {
   if (select.options.length > 1) return;
   const assigned = select.value;
@@ -6495,10 +6513,10 @@ function dbulkCol(sel) {
 }
 function discFTog() { DISC.fOpen = !DISC.fOpen; lsSet('wh_discf', DISC.fOpen); renderDisc(); }
 function discFReset() { Object.assign(DISC, { len: 0, lsort: '', minE: CFG.minEnd, maxE: Infinity, minS: 0, maxS: 5, rmin: 0, rmax: Infinity, one: false, hideUnv: false, derived: false, solveStatus:'', triggerStatus:'', show: 120 }); lsSet('wh_hideunv', false); renderDisc(); }
-function discSet(k, v) { DISC[k] = v; DISC.show = 120; renderDisc(); }
-function discRg(k, v, d) { v = String(v).trim(); DISC[k] = v === '' || !isFinite(+v) ? d : Math.max(0, +v); DISC.show = 120; renderDisc(); }
-function discTab(t) { cleanResetPage(); DISC.tab = t; DISC.show = 120; renderDisc(); }
-function discQ(v) { CLN.show = CLEAN_FIRST_PAGE; DISC.q = v; DISC.show = 120; renderDisc('dq'); }
+function discSet(k, v) { DISC[k] = v; DISC.show = 50; renderDisc(); }
+function discRg(k, v, d) { v = String(v).trim(); DISC[k] = v === '' || !isFinite(+v) ? d : Math.max(0, +v); DISC.show = 50; renderDisc(); }
+function discTab(t) { cleanResetPage(); DISC.tab = t; DISC.show = 50; renderDisc(); }
+function discQ(v) { CLN.show = CLEAN_FIRST_PAGE; DISC.q = v; DISC.show = 50; renderDisc('dq'); }
 function discSort(k) { DISC.lsort = ''; if (DISC.key === k) DISC.dir = -DISC.dir; else { DISC.key = k; DISC.dir = k === 'w' || k === 'g' ? 1 : -1; } renderDisc(); }
 function discSelTog(s, on) { DISC.sel = DISC.sel || new Set(); on ? DISC.sel.add(s) : DISC.sel.delete(s); renderDisc(); }
 function discSelAll(on) { DISC.sel = DISC.sel || new Set(); (DISC.shownKeys || []).forEach(s => on ? DISC.sel.add(s) : DISC.sel.delete(s)); renderDisc(); }
@@ -6699,11 +6717,11 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
             return `<tr data-s="${d.s}" class="${g && g.off ? 'dim ' : ''}drt${DISC.open === d.s ? ' open' : ''}" onclick="discToggle('${d.s}')"><td class="sel" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Pilih ${d.s}"${DISC.sel.has(d.s) ? ' checked' : ''} onchange="discSelTog('${d.s}',this.checked)"></td><td class="pw"><i>…</i>${d.s}${CONF[d.s] > 0 ? `<span class="ms vfy" title="Terverifikasi: pernah muncul di game (${CONF[d.s]}×)">check_circle</span>` : ''}${from ? `<small class="from">↑ ${from}</small>` : ''}</td>
               <td class="rn">${trapCountLabel(d.s,'trig')}</td><td class="rn disc-solve${d.tot <= 1 ? ' bad' : ''}">${trapCountLabel(d.s,'sol','Sisa solve: ' + d.rem + '/' + d.tot)}</td>
               <td class="rn disc-ratio"><div class="rcell">${discSignal(d.r, maxLog)}<span class="rv">${fmtR(d.r)}</span></div></td>
-              <td class="disc-group" onclick="event.stopPropagation()"><span class="disc-group-number" aria-hidden="true" style="--gc:${g ? gcolor(d.gi) : 'var(--mute)'}">${g ? '#' + (d.gi + 1) : '–'}</span><select aria-label="Grup untuk ${d.s}" title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Tanpa Grup'}" class="gsel${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)};--chev:${chevOf(gcolor(d.gi))}"` : ''} onchange="discGrp('${d.s}',this.value)">
-                <option value="">Tanpa Grup</option>${GROUPS.map((group, index) => `<option value="${index}" data-c="${gcolor(index)}"${index === d.gi ? ' selected' : ''}>#${index + 1}${group.name ? ' ' + esc(group.name) : ''}</option>`).join('')}<option value="new">+ Grup Baru</option>
+              <td class="disc-group" onclick="event.stopPropagation()"><span class="disc-group-number" aria-hidden="true" style="--gc:${g ? gcolor(d.gi) : 'var(--mute)'}">${g ? '#' + (d.gi + 1) : '–'}</span><select aria-label="Grup untuk ${d.s}" title="${g ? esc('#' + (d.gi + 1) + (g.name ? ' ' + g.name : '')) : 'Tanpa Grup'}" class="gsel cgs${g ? ' on' : ''}"${g ? ` style="--gc:${gcolor(d.gi)};--chev:${chevOf(gcolor(d.gi))}"` : ''} onfocus="discGroupOptions(this)" onpointerdown="discGroupOptions(this)" onchange="discGrp('${d.s}',this.value)">
+                <option value="${g ? d.gi : ''}" selected>${g ? '#' + (d.gi + 1) + (g.name ? ' ' + esc(g.name) : '') : 'Tanpa Grup'}</option>
               </select></td><td class="trap-inbox-cell">${inboxSolveButton(`queueInboxSolve(['${d.s}'])`,'','trap-row-square')}</td></tr>${DISC.open === d.s ? discDetail(d) : ''}`;
           }).join('') || `<tr><td colspan="7" class="emptyrow">${dataset ? 'Tidak ada yang cocok dengan filter ini.' : 'Memuat…'}</td></tr>`}</tbody>
-        </table></div>${rows.length > SHOW ? `<div class="more" style="cursor:pointer" onclick="DISC.show+=300;renderDisc()">+${(rows.length - SHOW).toLocaleString('id-ID')} · tampilkan</div>` : ''}`}`;
+        </table></div>${rows.length > SHOW ? `<div class="more" style="cursor:pointer" onclick="DISC.show+=100;renderDisc()">+${(rows.length - SHOW).toLocaleString('id-ID')} · tampilkan</div>` : ''}`}`;
   if (mineTab) {
     el.append(mineRoot);
     cleanFiltUi();
@@ -9768,11 +9786,19 @@ function botCheckToggle(trap, key, checked) {
   for (const {t} of rows) if (!key || key === t) checked ? state.sel.add(t) : state.sel.delete(t);
   trap ? ctRender() : cekRender();
 }
+const BOT_CHECK_PAGE = 50, BOT_CHECK_STEP = 100;
+function botCheckMore(trap) {
+  const state = trap ? CT : CEK;
+  state.limit = (state.limit || BOT_CHECK_PAGE) + BOT_CHECK_STEP;
+  trap ? ctRender() : cekRender();
+}
 function botCheckTable(trap, allRows) {
   const state = trap ? CT : CEK, prefix = trap ? 'ct' : 'cek';
+  if (!state.limit) state.limit = BOT_CHECK_PAGE;
   $(prefix + 'Sum').innerHTML = allRows.length ? [...(!trap ? [['all','Semua']] : []),['valid','Valid'],['invalid','Invalid'],['existing','Sesuai Kamus']].map(([tab,label]) =>
     `<button type="button" class="dbt${tab === state.tab ? ' active' : ''}" aria-pressed="${tab === state.tab}" onclick="botCheckTab(${trap},'${tab}')">${label} <span>${tab === 'all' ? allRows.length : allRows.filter(row=>row.category === tab).length}</span></button>`).join('') : '';
   const rows = inboxSortRows(allRows.filter(row=>(state.tab === 'all' || row.category === state.tab)),state.sort);
+  const shown = rows.slice(0, state.limit);
   const selectable = rows.filter(row=>row.available), selected = selectable.filter(row=>state.sel.has(row.t));
   const columns = trap ? [['Trap','t'],['Solve','tot'],['Trigger','ec','ood-trap-trigger'],['Rasio','ratio','ood-trap-ratio'],
     ['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-group-col']] : [['Kata','t'],['Kamus','dictionary','bot-result-status'],['Bot','bot','bot-result-status']];
@@ -9784,9 +9810,10 @@ function botCheckTable(trap, allRows) {
   };
   $(prefix + 'List').innerHTML = !rows.length ? (!state.done ? '<div class="status bot-hint">Belum ada hasil.</div>' : '') :
     `<table class="bltab bot-result-table${trap ? ' ood-trap-table' : ''}"><thead><tr><th class="sel bot-select"><input type="checkbox" aria-label="Pilih semua di tab ini" ${!selectable.length ? 'disabled' : ''} ${selected.length && selected.length === selectable.length ? 'checked' : ''} onchange="botCheckToggle(${trap},'',this.checked)"></th>${columns.map(([label,key,cls])=>sortableInboxHead(label,key,state.sort,prefix+'Sort',cls)).join('')}<th class="table-action-heading bot-row-action">Aksi</th></tr></thead><tbody>` +
-    rows.map(row => `<tr class="${row.category === 'existing' ? 'bot-unavailable' : ''}"><td class="sel bot-select"><input type="checkbox" aria-label="Pilih ${row.t}" ${row.available ? '' : 'disabled'} ${state.sel.has(row.t) ? 'checked' : ''} onchange="botCheckToggle(${trap},'${row.t}',this.checked)"></td><td>${trap ? `<button class="bot-trap-detail" type="button" aria-expanded="${CT.open === row.t}" onclick="ctToggleDetail('${row.t}')">${row.t}</button>` : `<button class="discord-word-link" type="button" aria-expanded="${CEK.open === row.t}" onclick="cekToggleWord('${row.t}')"><b>${row.t}</b></button>`}</td>${trap ?
+    shown.map(row => `<tr class="${row.category === 'existing' ? 'bot-unavailable' : ''}"><td class="sel bot-select"><input type="checkbox" aria-label="Pilih ${row.t}" ${row.available ? '' : 'disabled'} ${state.sel.has(row.t) ? 'checked' : ''} onchange="botCheckToggle(${trap},'${row.t}',this.checked)"></td><td>${trap ? `<button class="bot-trap-detail" type="button" aria-expanded="${CT.open === row.t}" onclick="ctToggleDetail('${row.t}')">${row.t}</button>` : `<button class="discord-word-link" type="button" aria-expanded="${CEK.open === row.t}" onclick="cekToggleWord('${row.t}')"><b>${row.t}</b></button>`}</td>${trap ?
       `<td>${count(row,'sol',row.tot)}</td><td class="ood-trap-trigger">${count(row,'trig',row.ec)}</td>${inboxRatioCell(row.ec,row.tot)}<td class="ood-trap-status ${botStatusClass(row.dictionary)}">${row.dictionary}</td><td class="ood-trap-status ${botStatusClass(row.bot)}">${row.bot}</td>${inboxGroupPicker(row.t,PRE[GM].list.find(p=>p.id === CT.preset)?.groups || GROUPS,'ctMoveRowGroup',row.t.length > MAXABS[GM])}` :
-      `<td class="bot-result-status">${row.dictionary}</td><td class="bot-result-status ${botStatusClass(row.bot)}">${row.bot}</td>`}<td class="bot-row-action">${botRowActions(trap,row)}</td></tr>`).join('') + '</tbody></table>';
+      `<td class="bot-result-status">${row.dictionary}</td><td class="bot-result-status ${botStatusClass(row.bot)}">${row.bot}</td>`}<td class="bot-row-action">${botRowActions(trap,row)}</td></tr>`).join('') + '</tbody></table>' +
+    (rows.length > shown.length ? `<div class="more" style="cursor:pointer" onclick="botCheckMore(${trap})">+${(rows.length - shown.length).toLocaleString('id-ID')} · tampilkan</div>` : '');
   const head = $(prefix + 'List').querySelector('thead input');
   if (head) head.indeterminate = selected.length > 0 && selected.length < selectable.length;
   return selected;
@@ -9799,6 +9826,7 @@ function ctParseInput() {
   CT.items = ctParse($('ctIn').value);
   CT.done = '';
   CT.sel = new Set();
+  CT.limit = BOT_CHECK_PAGE;
   CT.tab = botCheckRows(true).some(x=>x.category === 'valid') ? 'valid' : botCheckRows(true).some(x=>x.category === 'invalid') ? 'invalid' : 'existing';
   ctRender();
 }
@@ -9871,6 +9899,7 @@ function cekParseInput() {
   CEK.open = '';
   CEK.items = cekParse($('cekIn').value); if ($('cekIn').value.trim()) CEK.done = null;
   CEK.sel = new Set();
+  CEK.limit = BOT_CHECK_PAGE;
   CEK.tab = 'all';
   cekRender();
 }
