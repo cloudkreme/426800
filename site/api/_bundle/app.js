@@ -3556,6 +3556,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.204",
+      [
+        "Hapus jeda blokir 2 detik Always-On setelah scan manual (\\) agar awalan baru dari giliran berikutnya langsung masuk ke kolom pencarian dan HUD tanpa pernah terlewat."
+      ]
+    ],
+    [
       "1.1.203",
       [
         "Hentikan always_on_state menimpa label giliran baris awalan yang sudah aktif di HUD sehingga giliran tidak lagi bolak-balik saat pergantian ronde."
@@ -12130,10 +12136,11 @@ function onBridgeMsg(m) {
         if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
       }
     } else if (m.type === 'always_on_scanning') {
-      if (BR_AO_PRE && Date.now() - LAST_MANUAL_SCAN > 2000 && mode !== 'end') scanHudStart('ocr');
+      if (BR_AO_PRE && Date.now() - LAST_MANUAL_SCAN > 500 && mode !== 'end') scanHudStart('ocr');
     } else if (m.type === 'always_on_prefix') {
       const v = clean(m.prefix || '');
-      if (BR_AO_PRE && v && Date.now() - LAST_MANUAL_SCAN > 2000 && mode !== 'end') {
+      const staleInFlight = Date.now() - LAST_MANUAL_SCAN < 350 && v === LAST_AO_PREFIX.v;
+      if (BR_AO_PRE && v && !staleInFlight && mode !== 'end') {
         const dupAoPre = v === LAST_AO_PREFIX.v && Date.now() - LAST_AO_PREFIX.t < 2500;
         if (!dupAoPre || ($('a') && $('a').value !== v)) scanHudPrefix(v);
         if ($('a') && $('a').value !== v) {
