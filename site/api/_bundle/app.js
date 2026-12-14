@@ -148,10 +148,21 @@ function solveStatusFilter(handler, value = '', trigger = false, attrs = '') {
     `<option value="${key}"${key === value ? ' selected' : ''}>${label}</option>`).join('')}</select></label>`;
 }
 function trapCountLabel(prefix, metric, extra = '') {
-  const local = (metric === 'sol' ? localStartCount(prefix) : localEndCount(prefix)).toLocaleString('id-ID');
-  const bot = botCount(prefix,metric)?.toLocaleString('id-ID');
-  const tip = `${metric === 'sol' ? 'Solve' : 'Trigger'} · Kamus: ${local} · Bot: ${bot ?? 'belum ada data'}`;
-  return `<span class="trap-count" data-tip="${esc(tip + (extra ? '\n' + extra : ''))}">${local}${bot === undefined ? '' : ` <small>(${bot})</small>`}</span>`;
+  const localNum = metric === 'sol' ? localStartCount(prefix) : localEndCount(prefix);
+  const botNum = botCount(prefix, metric);
+  const local = localNum.toLocaleString('id-ID');
+  const bot = botNum?.toLocaleString('id-ID');
+  const label = metric === 'sol' ? 'Solve' : 'Trigger';
+  if (botNum === undefined) {
+    const tip = `${label} · Kamus: ${local} · Bot: belum ada data`;
+    return `<span class="trap-count local-only" data-tip="${esc(tip + (extra ? '\n' + extra : ''))}">${local}</span>`;
+  }
+  if (botNum === localNum) {
+    const tip = `${label} · Kamus & Bot sama: ${local}`;
+    return `<span class="trap-count synced" data-tip="${esc(tip + (extra ? '\n' + extra : ''))}">${local}</span>`;
+  }
+  const tip = `${label} · Kamus: ${local} · Bot: ${bot}`;
+  return `<span class="trap-count" data-tip="${esc(tip + (extra ? '\n' + extra : ''))}">${local} <small>(${bot})</small></span>`;
 }
 function startCount(t) { return botCount(t, 'sol') ?? localStartCount(t); }
 function endCount(t) { return botCount(t, 'trig') ?? localEndCount(t); }
@@ -3192,6 +3203,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.168",
+      [
+        "Angka solve/trigger yang sama antara kamus dan bot kini digabung menjadi satu angka putih tebal (terverifikasi); angka tanpa data bot tampil abu-abu redup, sedangkan yang selisih tetap tampil berpasangan."
+      ]
+    ],
+    [
       "1.1.167",
       [
         "Menambahkan Always-On OCR (sekunder) di Bridge dengan indikator giliran & kata terakhir di header, tab Area 5-X, tombol sidebar dan menu tanpa jarak, serta lebar Command Palette sejajar tombol hapus."
@@ -5167,9 +5184,16 @@ function presetMenu(ev) {
 function sidebarSolveLabel(t, remaining) {
   const rem = Math.max(0, remaining);
   const bot = botCount(t, 'sol');
-  if (bot === undefined) return String(rem);
-  const local = WORDS.length ? localSolvesLeft(t).toLocaleString('id-ID') : '–';
-  return `<span class="trap-count" data-tip="Sisa solve · Kamus: ${local} · Bot: ${rem.toLocaleString('id-ID')}">${local} <small>(${rem.toLocaleString('id-ID')})</small></span>`;
+  if (bot === undefined) {
+    return `<span class="trap-count local-only" data-tip="Sisa solve · Kamus: ${rem.toLocaleString('id-ID')} · Bot: belum ada data">${rem.toLocaleString('id-ID')}</span>`;
+  }
+  const localNum = WORDS.length ? localSolvesLeft(t) : null;
+  const local = localNum !== null ? localNum.toLocaleString('id-ID') : '–';
+  const remTxt = rem.toLocaleString('id-ID');
+  if (localNum !== null && localNum === rem) {
+    return `<span class="trap-count synced" data-tip="Sisa solve · Kamus & Bot sama: ${remTxt}">${remTxt}</span>`;
+  }
+  return `<span class="trap-count" data-tip="Sisa solve · Kamus: ${local} · Bot: ${remTxt}">${local} <small>(${remTxt})</small></span>`;
 }
 function adCard(tokens, showEmpty, showDone) {      // satu kartu: tingkat Adaptif (Trap habis, Sisa 1-3)
   if (!AD.on) return '';
@@ -8782,7 +8806,9 @@ function botCheckTable(trap, allRows) {
     ['Kamus','dictionary','ood-trap-status'],['Bot','bot','ood-trap-status'],['Grup','group','inbox-group-col']] : [['Kata','t'],['Kamus','dictionary','bot-result-status'],['Bot','bot','bot-result-status']];
   const count = (row, metric, local) => {
     const bot = row[metric] ?? botCount(row.t,metric);
-    return `<span class="trap-count" title="Kamus: ${local} · Bot: ${bot ?? 'belum ada data'}">${local}${bot === undefined ? '' : ` <small>(${bot})</small>`}</span>`;
+    if (bot === undefined) return `<span class="trap-count local-only" title="Kamus: ${local} · Bot: belum ada data">${local}</span>`;
+    if (bot === local) return `<span class="trap-count synced" title="Kamus & Bot sama: ${local}">${local}</span>`;
+    return `<span class="trap-count" title="Kamus: ${local} · Bot: ${bot}">${local} <small>(${bot})</small></span>`;
   };
   $(prefix + 'List').innerHTML = !rows.length ? (!state.done ? '<div class="status bot-hint">Belum ada hasil.</div>' : '') :
     `<table class="bltab bot-result-table${trap ? ' ood-trap-table' : ''}"><thead><tr><th class="sel bot-select"><input type="checkbox" aria-label="Pilih semua di tab ini" ${!selectable.length ? 'disabled' : ''} ${selected.length && selected.length === selectable.length ? 'checked' : ''} onchange="botCheckToggle(${trap},'',this.checked)"></th>${columns.map(([label,key,cls])=>sortableInboxHead(label,key,state.sort,prefix+'Sort',cls)).join('')}<th class="table-action-heading bot-row-action">Aksi</th></tr></thead><tbody>` +

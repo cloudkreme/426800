@@ -4016,6 +4016,8 @@ table :is(td,th) :is(svg.table-signal,svg.disc-signal){width:24px;min-width:24px
 #cardInfoPreviewBody .tails .more{display:none}
 #side #grpList .sr .rt .trap-count{white-space:nowrap}
 #side #grpList .sr .rt .trap-count>small{color:var(--mute)}
+.trap-count.synced{color:var(--text);font-weight:700}
+.trap-count.local-only{color:var(--mute);font-weight:500}
 :is(#oodTrapAddBtn,#oodSolveAdd,#inboxSolveAdd):disabled{color:var(--mute);cursor:default}
 @container (max-width:599px){
   #disc .dtable td.disc-group{text-align:right}
