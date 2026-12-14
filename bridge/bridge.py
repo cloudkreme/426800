@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 47
+BRIDGE_VERSION = 48
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -1919,10 +1919,15 @@ def _hwnd_rect(hwnd: int):
     return None
 
 
+_cmd_applied_seq = 0
+
+
 def _cmd_handle_preview(msg: dict):
     with _cmd_lock:
-        if not _cmd_open or msg.get("id") != _cmd_seq:
+        mid = int(msg.get("id") or 0)
+        if not _cmd_open or mid <= _cmd_applied_seq or mid > _cmd_seq:
             return
+        _cmd_inbox.clear()
         _cmd_inbox.append(msg)
 
 
@@ -2346,6 +2351,8 @@ def _ui_loop():
         bar_top_hwnd = [0]
         deb = [None]
         last_q = [""]
+        last_send_t = [0.0]
+        last_col = [""]
         scan_chars: set[str] = set()
 
         def is_pinned() -> bool:
@@ -2384,6 +2391,7 @@ def _ui_loop():
         pin_icon.bind("<Leave>", on_pin_leave)
 
         def show_hints():
+            last_col[0] = ""
             preview[0] = None
             prev.pack_forget()
             if not hints.winfo_ismapped():
@@ -2407,21 +2415,24 @@ def _ui_loop():
             if not re.fullmatch(r"#[0-9a-fA-F]{6}", col):
                 col = C_OK
             pbg = _mix_hex(col, C_BG, 0.07)
-            prompt.configure(fg=col)
-            bot.configure(bg=pbg)
-            box.configure(bg=pbg)
-            for rw in (rsz_rb, rsz_lb, rsz_b, rsz_br):
-                rw.configure(bg=pbg)
-            hints.pack_forget()
-            prev.configure(bg=pbg)
+            if last_col[0] != col:
+                last_col[0] = col
+                prompt.configure(fg=col)
+                bot.configure(bg=pbg)
+                box.configure(bg=pbg)
+                for rw in (rsz_rb, rsz_lb, rsz_b, rsz_br):
+                    rw.configure(bg=pbg)
+                prev.configure(bg=pbg)
+                lbl_t.configure(bg=pbg)
+                lbl_s.configure(bg=pbg)
+                go_lbl.configure(fg=col, bg=pbg)
+            if hints.winfo_ismapped():
+                hints.pack_forget()
             if not prev.winfo_ismapped():
                 prev.pack(fill="x", expand=True, padx=16)
 
             preview[0] = m
             badge.configure(text=str(m.get("badge") or ""), fg=col, bg=pbg)
-            lbl_t.configure(bg=pbg)
-            lbl_s.configure(bg=pbg)
-            go_lbl.configure(fg=col, bg=pbg)
             relayout_preview()
 
             for tg in list(ent.tag_names()):
@@ -2478,9 +2489,14 @@ def _ui_loop():
                 if not bar_vis[0]:
                     return
                 _cmd_seq += 1
+                last_send_t[0] = time.monotonic()
                 broadcast({"type": "cmd_preview", "id": _cmd_seq, "q": get_text()})
 
-            deb[0] = root.after(8, send_it)
+            now_s = time.monotonic()
+            if now_s - last_send_t[0] >= 0.016:
+                send_it()
+            else:
+                deb[0] = root.after(16, send_it)
 
         def update_caret(reset_blink: bool = False):
             if not noact_mode:
@@ -3520,8 +3536,11 @@ def _ui_loop():
                             except Exception:
                                 pass
                         grab_focus()
+                    global _cmd_applied_seq
                     for m in msgs:
-                        if m.get("id") == _cmd_seq:
+                        mid = int(m.get("id") or 0)
+                        if mid > _cmd_applied_seq and mid <= _cmd_seq:
+                            _cmd_applied_seq = mid
                             apply_prev(m)
 
             # 1b) Proses antrean ketikan dari hook keyboard global + kedip kursor (mode anti-AFK)
@@ -3820,13 +3839,17 @@ async def ws_handler(ws):
                 words_txt = msg.get("words")
                 valid_list = msg.get("valid")
                 bl_list = msg.get("bl")
-                if isinstance(words_txt, str):
-                    _save_discord_dict(
-                        words_txt,
+                ts_val = int(msg.get("ts") or 0)
+                threading.Thread(
+                    target=_save_discord_dict,
+                    args=(
+                        words_txt if isinstance(words_txt, str) else None,
                         valid_list if isinstance(valid_list, list) else [],
                         bl_list if isinstance(bl_list, list) else [],
-                        int(msg.get("ts") or 0),
-                    )
+                        ts_val,
+                    ),
+                    daemon=True,
+                ).start()
             elif msg.get("type") == "desktop_input" and DESKTOP and _desktop_app_hwnd:
                 if msg.get("active") is True:
                     _ensure_cmd_key_hook()
@@ -3912,27 +3935,40 @@ def _load_discord_dict_bytes():
     return b'{"ts":0,"words":"","valid":[],"bl":[]}'
 
 
+_discord_dict_words_cache = ""
+_discord_dict_lock = threading.Lock()
+
+
 def _save_discord_dict(words_txt, valid_list, bl_list, ts):
-    global _discord_dict_bytes
-    payload = json.dumps(
-        {
-            "ts": ts or int(time.time() * 1000),
-            "words": words_txt,
-            "valid": [str(x) for x in valid_list if isinstance(x, str)],
-            "bl": [str(x) for x in bl_list if isinstance(x, str)],
-        },
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode("utf-8")
-    _discord_dict_bytes = payload
-    try:
-        p = _discord_dict_path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_bytes(payload)
-        tmp.replace(p)
-    except Exception:
-        pass
+    global _discord_dict_bytes, _discord_dict_words_cache
+    with _discord_dict_lock:
+        if isinstance(words_txt, str):
+            _discord_dict_words_cache = words_txt
+        elif not _discord_dict_words_cache:
+            try:
+                old = json.loads(_load_discord_dict_bytes().decode("utf-8"))
+                _discord_dict_words_cache = str(old.get("words") or "")
+            except Exception:
+                _discord_dict_words_cache = ""
+        payload = json.dumps(
+            {
+                "ts": ts or int(time.time() * 1000),
+                "words": _discord_dict_words_cache,
+                "valid": [str(x) for x in valid_list if isinstance(x, str)],
+                "bl": [str(x) for x in bl_list if isinstance(x, str)],
+            },
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")
+        _discord_dict_bytes = payload
+        try:
+            p = _discord_dict_path()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp = p.with_suffix(".tmp")
+            tmp.write_bytes(payload)
+            tmp.replace(p)
+        except Exception:
+            pass
 
 
 def _maybe_discord_dict_response(request):

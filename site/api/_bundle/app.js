@@ -3621,6 +3621,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.224",
+      [
+        "Percepat Command Palette: preview live tanpa drop saat mengetik cepat, hapus jeda sinkron kamus Discord 8MB di thread utama/WebSocket (kini delta ringan + background thread)."
+      ]
+    ],
+    [
       "1.1.223",
       [
         "Ubah posisi kotak HUD Always-On agar selalu anchor bottom (tumbuh ke atas saat baris bertambah, tepi bawah tetap di posisi terakhir yang kamu geser)."
@@ -12015,18 +12021,21 @@ function setAlwaysOnPrefix(on) { BR_AO_PRE = !!on; brAoRender(); send({ type: 's
 function aoHeaderRender() {
   if (typeof scanHudRender === 'function') scanHudRender();
 }
-let _brDictTmr = 0;
+let _brDictTmr = 0, _brDictWordsRef = null, _brDictWsRef = null;
 function brSyncDiscordDict(immediate = false) {
   clearTimeout(_brDictTmr);
   const run = () => {
     if (!(ws && ws.readyState === 1)) return;
     if (!Array.isArray(WORDS) || !WORDS.length) { _brDictTmr = setTimeout(run, 1500); return; }
     try {
-      send({ type: 'discord_dict_sync', ts: Date.now(), words: WORDS.join('\n'), valid: [...VALIDM], bl: [...BL] });
+      const needWords = immediate || _brDictWordsRef !== WORDS || _brDictWsRef !== ws;
+      const payload = { type: 'discord_dict_sync', ts: Date.now(), valid: [...VALIDM], bl: [...BL] };
+      if (needWords) { payload.words = WORDS.join('\n'); _brDictWordsRef = WORDS; _brDictWsRef = ws; }
+      send(payload);
     } catch (e) { }
   };
-  if (immediate) run();
-  else _brDictTmr = setTimeout(run, 400);
+  if (immediate) _brDictTmr = setTimeout(run, 120);
+  else _brDictTmr = setTimeout(run, 1200);
 }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);

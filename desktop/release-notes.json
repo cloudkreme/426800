@@ -1,3 +1,3 @@
 [
-  "Ubah posisi kotak HUD Always-On agar selalu anchor bottom (tumbuh ke atas saat baris bertambah, tepi bawah tetap di posisi terakhir yang kamu geser)."
+  "Percepat Command Palette: preview live tanpa drop saat mengetik cepat, hapus jeda sinkron kamus Discord 8MB di thread utama/WebSocket (kini delta ringan + background thread)."
 ]
