@@ -3556,6 +3556,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.201",
+      [
+        "Perbaiki giliran HUD yang terbalik setelah self-loop (mis. cc -> ccc -> ccp -> cp): bedakan giliran berdasarkan akhiran & pemain pada aoHasTurnWord/scanHudWord serta sinkronkan pemilik giliran aktif di HUD saat always_on_state berubah."
+      ]
+    ],
+    [
       "1.1.200",
       [
         "Perbaiki HUD agar tidak menggabungkan dua kata hasil eliminasi ke satu baris (mis. \"a, b\"), bersihkan bukti eliminasi saat Always-On mengonfirmasi kata agar tidak salah eliminasi, dan cegah baris kata ganda di HUD."
@@ -11432,7 +11438,7 @@ async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tid
     if (aoHasTurnWord(prev, v)) return;
     const w = cs[0].w; used.add(w); USED_UNDO.push({ add: [w] }); USED_REDO.length = 0;
     entry.w = w; adSave();
-    LAST_ELIM_TURN = { start: prev, word: w, t: Date.now() };
+    LAST_ELIM_TURN = { start: prev, next: v, word: w, speaker: '', t: Date.now() };
     oodRecord(w, true);
     usedChanged(true); scanHudWord(w, prev);
   } catch (e) { }
@@ -11453,7 +11459,7 @@ function infRun(prev, v, entry, pick, samePromptWord = '') {
   USED_UNDO.push({ add: hits }); USED_REDO.length = 0;
   if (!entry.w && hits.length === 1 && C.includes(hits[0])) { entry.w = hits[0]; adSave(); }
   const curHit = hits.find(w => C.includes(w)) || (hits.length === 1 ? hits[0] : '');
-  LAST_ELIM_TURN = { start: prev, word: curHit || hits[0], t: Date.now() };
+  LAST_ELIM_TURN = { start: prev, next: v, word: curHit || hits[0], speaker: '', t: Date.now() };
   usedChanged(true);
   for (const w of hits) {
     const hint = (w === curHit && w.startsWith(prev)) ? prev : '';
@@ -11731,15 +11737,17 @@ function scheduleOcrSearch(needGrp) {
 const SCAN_HUD = { on: false, rows: [], lastNewId: 0 };
 let HUD_SEQ = 0;
 let LAST_AO_PREFIX = { v: '', t: 0 };
-let LAST_ELIM_TURN = { start: '', word: '', t: 0 };
-function aoHasTurnWord(start, next) {
+let LAST_ELIM_TURN = { start: '', next: '', word: '', speaker: '', t: 0 };
+function aoHasTurnWord(start, next, speaker = '') {
   const st = clean(start || ''), nx = clean(next || '');
   if (!st) return false;
-  if (LAST_ELIM_TURN.start === st && Date.now() - LAST_ELIM_TURN.t < 4000) return true;
+  if (LAST_ELIM_TURN.start === st && Date.now() - LAST_ELIM_TURN.t < 4000 &&
+      (!nx || !LAST_ELIM_TURN.next || LAST_ELIM_TURN.next === nx) &&
+      (!speaker || !LAST_ELIM_TURN.speaker || LAST_ELIM_TURN.speaker === speaker)) return true;
   const log = AD.log || [], back = Math.max(0, log.length - 3);
   for (let i = log.length - 1; i >= back; i--) {
     const e = log[i];
-    if (e && e.w && (e.t === st || (nx && e.t === nx)) && e.w.startsWith(st)) return true;
+    if (e && e.w && (e.t === st || (nx && e.t === nx)) && e.w.startsWith(st) && (!nx || e.w.endsWith(nx))) return true;
   }
   return false;
 }
@@ -11759,7 +11767,7 @@ function scanHudRender() {
   if (!active) { el.classList.remove('on'); el.innerHTML = ''; return; }
   const n = SCAN_HUD.rows.length;
   const cur = SCAN_HUD.rows[n - 1], prev = n >= 2 ? SCAN_HUD.rows[n - 2] : null;
-  if (cur && !cur.word && AO_STATE.owner && (!prev || prev.owner !== AO_STATE.owner)) cur.owner = AO_STATE.owner;
+  if (cur && !cur.word && AO_STATE.owner && ((!cur.waiting && cur.prefix) || !prev || prev.owner !== AO_STATE.owner)) cur.owner = AO_STATE.owner;
   el.innerHTML = SCAN_HUD.rows.map((r, i) => {
     const age = n - 1 - i;
     const ageCls = age === 1 ? ' age-1' : age >= 2 ? ' age-2' : '';
@@ -11834,7 +11842,7 @@ function scanHudWord(w, startHint = '', speaker = '') {
   if (!w) return;
   SCAN_HUD.on = true;
   const st = clean(startHint || '');
-  const existing = SCAN_HUD.rows.find(r => r.word === w || (st && r.prefix === st && r.word && r.word.startsWith(st)));
+  const existing = SCAN_HUD.rows.find(r => r.word === w || (st && r.prefix === st && r.word && r.word.startsWith(st) && (!speaker || !r.owner || r.owner === speaker)));
   if (existing) {
     if (speaker && existing.owner !== speaker) {
       existing.owner = speaker;
@@ -12067,8 +12075,10 @@ function onBridgeMsg(m) {
     } else if (m.type === 'always_on_state') {
       if (typeof m.enabled === 'boolean') { BR_AO = m.enabled; AO_STATE.enabled = m.enabled; }
       if (typeof m.auto_prefix === 'boolean') BR_AO_PRE = m.auto_prefix;
+      const ownerChanged = typeof m.owner === 'string' && m.owner !== AO_STATE.owner;
       if (typeof m.owner === 'string') { AO_STATE.owner = m.owner; }
       if (typeof m.last_word === 'string') AO_STATE.last_word = m.last_word;
+      if (ownerChanged && SCAN_HUD.on) scanHudRender();
       if (m.need_dict && !window.__aoDictSent) {
         const pushDict = () => {
           if (window.__aoDictSent || !(ws && ws.readyState === 1)) return;
@@ -12084,14 +12094,14 @@ function onBridgeMsg(m) {
         aoMarkFirst(m.speaker);
         AO_STATE.last_word = w;
         aoHeaderRender();
-        const dupTurn = st && aoHasTurnWord(st, nx) && !used.has(w);
+        const dupTurn = st && aoHasTurnWord(st, nx, m.speaker || '') && !used.has(w);
         if (!dupTurn) {
           const isNew = !used.has(w);
           if (isNew) used.add(w);
           if (st && Array.isArray(INF.ev) && INF.ev.length) {
             INF.ev = INF.ev.filter(e => !(e.p === st && ((nx && e.v === nx) || (e.set && e.set.includes(w)))));
           }
-          if (st) LAST_ELIM_TURN = { start: st, word: w, t: Date.now() };
+          if (st) LAST_ELIM_TURN = { start: st, next: nx, word: w, speaker: m.speaker || '', t: Date.now() };
           aoFindOrPushLog(st, w, null);
           if (!WSET.has(w)) oodRecord(w, true);
           adSave();
