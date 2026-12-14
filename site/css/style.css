@@ -1743,6 +1743,17 @@ body .bldg>.blhd{grid-column:1/-1;display:flex;align-items:center;justify-conten
 
 #toast #scanPill{position:static;left:auto;bottom:auto;transform:none;z-index:auto;display:none;align-items:center;gap:8px}
 #toast #scanPill.on{display:flex}
+#toast #scanHud{display:none;flex-direction:column;width:min(248px,calc(100vw - 24px));background:var(--card);border:1px solid rgba(61,255,176,.45);border-radius:var(--r-m);overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.45);font-size:12px;line-height:1.3;box-sizing:border-box}
+#toast #scanHud.on{display:flex}
+#toast #scanHud .hud-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;min-height:28px;box-sizing:border-box}
+#toast #scanHud .hud-r+.hud-r{border-top:1px solid rgba(61,255,176,.32)}
+#toast #scanHud .hud-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#toast #scanHud .hud-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px}
+#toast #scanHud .hud-ic .ms{font-size:15px;margin:0}
+#toast #scanHud .hud-word{color:var(--mute)}
+#toast #scanHud .hud-scan.busy{color:var(--warn)}
+#toast #scanHud .hud-scan.ok{color:var(--ok);font-weight:600}
+#toast #scanHud .hud-scan.busy .spin{width:12px;height:12px;margin:0;border-color:color-mix(in srgb,var(--warn) 30%,transparent);border-top-color:var(--warn)}
 
 .adt td.tn .msin.t{width:auto;field-sizing:content;max-width:100%;vertical-align:baseline}
 .adt td.tn .unk{margin-left:6px}

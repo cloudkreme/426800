@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.180",
+      [
+        "Mengganti toast memindai/dipakai menjadi kotak status 2 baris permanen di bawah layar (baris atas kata terpakai abu-abu, baris bawah status memindai kuning / awalan hijau) dan mencegah bentrok eliminasi ganda antara hotkey manual dan Always-On."
+      ]
+    ],
+    [
       "1.1.179",
       [
         "Perbaikan tata letak pesan error sumber online (.source-error) agar penuh satu lebar dan rata tengah dengan padding rapi, serta menghilangkan pil 'Memindai awalan…' yang sempat nyangkut saat awalan tidak berubah."
@@ -10651,7 +10657,8 @@ function finishMatchReset() {
   USED_UNDO.push({ clear: [...used], ad: { seen: AD.seen, manual: [...AD.manual], spent: [...ADS], log: AD.log, ood: [...(AD.ood || [])], note: [...(AD.note || [])], noteIds: [...(AD.noteIds || [])], lim: [...(AD.lim || [])], first: AD.first || '', player: AD.player || '', off: AD.off }, rnd: RND.n, opp: [...BAN.opp], me: [...BAN.me] }); USED_REDO.length = 0;
   const hasDef = BAN.def.some(Boolean);
   used.clear(); INF.ev = []; adReset(); RND.n = 0; EO = null; rndSave(); BAN.opp = []; if (hasDef) BAN.me = BAN.def.filter(Boolean).slice(0, BAN_SLOTS); banSave(); banBar(); toast('Terpakai direset' + (hasDef ? ', ban kembali ke default' : '')); usedChanged();
-  AO_STATE.last_word = ''; aoHeaderRender();
+  AO_STATE.last_word = ''; aoHeaderRender(); scanHudReset();
+  LAST_AO_PREFIX = { v: '', t: 0 }; LAST_ELIM_TURN = { start: '', word: '', t: 0 };
   if (ws && ws.readyState === 1) try { ws.send(JSON.stringify({ type: 'always_on_reset' })); } catch (e) { }
 }
 function undoUsed() {
@@ -10683,11 +10690,12 @@ const TOAST_OP = [1, 0.55, 0.3, 0.15];      // toast yang saling bertumpuk: yang
 const toastVis = () => [...$('toast').children].filter(e => e.id !== 'scanPill' || e.classList.contains('on'));      // pil "Memindai…" ikut tumpukan selama tampil
 function toastLayout() { toastVis().reverse().forEach((e, i) => { e.style.setProperty('--tf', TOAST_OP[Math.min(i, TOAST_OP.length - 1)]); if (!e._gone) e.style.opacity = 1; }); }      // yang lama dipudarkan lewat warna teks dan border, bukan opacity elemen, supaya latarnya tetap solid dan isi di belakangnya tidak tembus
 function toast(t) {
-  try { scanPill(null); } catch (_) { }
-  const h = $('toast'), vis = toastVis().filter(e => e.id !== 'scanPill'), last = vis[vis.length - 1];
+  const h = $('toast'), vis = toastVis().filter(e => e.id !== 'scanPill' && e.id !== 'scanHud'), last = vis[vis.length - 1];
   if (last && last.textContent === t && !last._gone) { clearTimeout(last._t); last._t = setTimeout(() => toastGone(last), 2000); return; }      // pesan yang sama: cukup perpanjang
-  const e = document.createElement('div'); e.className = 'tst'; e.textContent = t; h.appendChild(e);
-  while (toastVis().length > TOAST_OP.length) { const o = toastVis().find(x => x.id !== 'scanPill'); if (!o) break; o.remove(); }
+  const e = document.createElement('div'); e.className = 'tst'; e.textContent = t;
+  const hud = $('scanHud');
+  if (hud && hud.parentElement === h) h.insertBefore(e, hud); else h.appendChild(e);
+  while (toastVis().filter(x => x.id !== 'scanHud').length > TOAST_OP.length) { const o = toastVis().find(x => x.id !== 'scanPill' && x.id !== 'scanHud'); if (!o) break; o.remove(); }
   toastLayout(); e._t = setTimeout(() => toastGone(e), 2000);
 }
 function toastGone(e) { e._gone = true; e.style.opacity = 0; setTimeout(() => { e.remove(); toastLayout(); }, 160); }
@@ -10984,14 +10992,17 @@ async function infOnline(prev, v, entry) {      // coba sumber tambahan bila tid
     let cs = fit();
     if (!cs.length && !KBO[prev] && Date.now() - INF_ONL > 1500) { INF_ONL = Date.now(); await kbFindQ(prev); cs = fit(); }      // pencarian internet dijeda supaya tidak beruntun
     if (cs.length !== 1 || AD.inf === false || !AD.log.includes(entry) || entry.t !== v || entry.w) return;
+    if (aoHasTurnWord(prev, v)) return;
     const w = cs[0].w; used.add(w); USED_UNDO.push({ add: [w] }); USED_REDO.length = 0;
     entry.w = w; adSave();
+    LAST_ELIM_TURN = { start: prev, word: w, t: Date.now() };
     oodRecord(w, true);
-    usedChanged(true); toast(`Ditandai terpakai (di luar kamus): ${w}`);
+    usedChanged(true); scanHudWord(w);
   } catch (e) { }
 }
 function infRun(prev, v, entry, pick, samePromptWord = '') {
   if (AD.inf === false || !AD.log.includes(entry) || entry.t !== v) return;
+  if (aoHasTurnWord(prev, v)) return;
   if (pick && Date.now() - pick.t < 120000 && pick.w.startsWith(prev) && pick.w.endsWith(v) && used.has(pick.w)) {
     if (!entry.w) { entry.w = pick.w; adSave(); }
     return;
@@ -11004,7 +11015,8 @@ function infRun(prev, v, entry, pick, samePromptWord = '') {
   const hits = infSolve(); if (!hits.length) return;
   USED_UNDO.push({ add: hits }); USED_REDO.length = 0;
   if (!entry.w && hits.length === 1 && C.includes(hits[0])) { entry.w = hits[0]; adSave(); }
-  usedChanged(true); toast(hits.length === 1 ? `Ditandai terpakai: ${hits[0]}` : `Ditandai terpakai: ${hits.slice(0, 3).join(', ')}${hits.length > 3 ? ' +' + (hits.length - 3) : ''}`);
+  LAST_ELIM_TURN = { start: prev, word: hits[0], t: Date.now() };
+  usedChanged(true); scanHudWord(hits.length === 1 ? hits[0] : hits.slice(0, 2).join(', ') + (hits.length > 2 ? ' +' + (hits.length - 2) : ''));
 }
 // N kejadian yang kandidatnya hanya N kata yang sama berarti tiap kejadian memakai satu kata berbeda, jadi semua kata itu terpakai (mis. arjo lalu gun, arjo lalu ngun, kandidatnya arjowilangun dan arjowinangun)
 function infSolve() {
@@ -11280,14 +11292,79 @@ function scheduleOcrSearch(needGrp) {
     });
   });
 }
-function scanPill(what, text, ms) {        // pil "memindai" muncul begitu Bridge mulai scan, hilang saat hasil/pesan datang; ikut tumpukan toast supaya tidak saling menimpa
-  const h = $('toast'); let el = $('scanPill'); if (!el) { el = document.createElement('div'); el.id = 'scanPill'; el.className = 'tst'; h.appendChild(el); }
-  if (what && el.dataset.what === what && el.classList.contains('on')) return;
+const SCAN_HUD = { on: false, word: '', prefix: '', scanning: false, ban: false };
+let LAST_AO_PREFIX = { v: '', t: 0 };
+let LAST_ELIM_TURN = { start: '', word: '', t: 0 };
+function aoHasTurnWord(start, next) {
+  const st = clean(start || ''), nx = clean(next || '');
+  if (!st) return false;
+  if (LAST_ELIM_TURN.start === st && Date.now() - LAST_ELIM_TURN.t < 4000) return true;
+  const log = AD.log || [], back = Math.max(0, log.length - 3);
+  for (let i = log.length - 1; i >= back; i--) {
+    const e = log[i];
+    if (e && e.w && (e.t === st || (nx && e.t === nx)) && e.w.startsWith(st)) return true;
+  }
+  return false;
+}
+function scanHudRender() {
+  const h = $('toast'); if (!h) return;
+  let el = $('scanHud');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'scanHud';
+    el.innerHTML = '<div class="hud-r hud-word"><span class="hud-t"></span><span class="hud-ic"><span class="ms">block</span></span></div><div class="hud-r hud-scan"><span class="hud-t"></span><span class="hud-ic"></span></div>';
+    h.appendChild(el);
+  }
+  if (!SCAN_HUD.on) { el.classList.remove('on'); return; }
+  const r1 = el.children[0], r2 = el.children[1];
+  r1.children[0].textContent = SCAN_HUD.word || 'Belum ada kata';
+  r1.children[0].title = SCAN_HUD.word || '';
+  if (SCAN_HUD.scanning) {
+    r2.className = 'hud-r hud-scan busy';
+    r2.children[0].textContent = SCAN_HUD.ban ? 'Memindai ban…' : 'Memindai…';
+    r2.children[1].innerHTML = '<span class="spin"></span>';
+  } else {
+    r2.className = 'hud-r hud-scan ok';
+    r2.children[0].textContent = SCAN_HUD.prefix || '—';
+    r2.children[1].innerHTML = '<span class="ms">sensors</span>';
+  }
+  h.appendChild(el);
+  el.classList.add('on');
+}
+function scanHudStart(what) {
   clearTimeout(SCANP_T);
-  el.dataset.what = what || '';
-  if (!what) { el.classList.remove('on'); toastLayout(); return; }
-  el.innerHTML = '<span class="spin"></span>' + (text || (what === 'ban' ? 'Memindai ban…' : 'Memindai awalan…'));
-  h.appendChild(el); el.classList.add('on'); toastLayout(); SCANP_T = setTimeout(() => { el.classList.remove('on'); toastLayout(); }, ms || 30000);
+  SCAN_HUD.on = true;
+  SCAN_HUD.scanning = true;
+  SCAN_HUD.ban = (what === 'ban');
+  scanHudRender();
+  SCANP_T = setTimeout(() => { if (SCAN_HUD.scanning) { SCAN_HUD.scanning = false; scanHudRender(); } }, 6000);
+}
+function scanHudPrefix(v) {
+  clearTimeout(SCANP_T);
+  SCAN_HUD.on = true;
+  SCAN_HUD.scanning = false;
+  SCAN_HUD.ban = false;
+  if (v) SCAN_HUD.prefix = v;
+  scanHudRender();
+}
+function scanHudWord(w) {
+  if (!w) return;
+  SCAN_HUD.on = true;
+  SCAN_HUD.word = w;
+  scanHudRender();
+}
+function scanHudReset() {
+  clearTimeout(SCANP_T);
+  SCAN_HUD.on = false; SCAN_HUD.word = ''; SCAN_HUD.prefix = ''; SCAN_HUD.scanning = false; SCAN_HUD.ban = false;
+  scanHudRender();
+}
+function scanPill(what) {
+  if (!what) {
+    clearTimeout(SCANP_T);
+    if (SCAN_HUD.scanning) { SCAN_HUD.scanning = false; scanHudRender(); }
+    return;
+  }
+  scanHudStart(what);
 }
 function onBridgeMsg(m) {
   {
@@ -11392,19 +11469,23 @@ function onBridgeMsg(m) {
         return;
       }
       AOS = mode === 'end' ? null : { a: v };
+      scanHudPrefix(v);
       let needGrp = false;
       if (mode === 'end') $('b').value = v;
       else {
+        const dupAo = v === LAST_AO_PREFIX.v && Date.now() - LAST_AO_PREFIX.t < 2500;
         $('a').value = v;
-        const pickedLoop = adSelfLoop(v);
-        if (!m.deep) pendingSamePrompt = null;
-        if (v !== prevAt || pickedLoop) {
-          if (adSeen(v,'',m)) {
-            committedOcr = {id:m.scan_id,entry:AD.log.at(-1)};
-            blHitSeen(v); confSeen(v); rndTick(v); infScan(v); needGrp = true;
+        if (!dupAo) {
+          const pickedLoop = adSelfLoop(v);
+          if (!m.deep) pendingSamePrompt = null;
+          if (v !== prevAt || pickedLoop) {
+            if (adSeen(v,'',m)) {
+              committedOcr = {id:m.scan_id,entry:AD.log.at(-1)};
+              blHitSeen(v); confSeen(v); rndTick(v); infScan(v); needGrp = true;
+            }
+          } else if (m.repeat_pending && v === rawFirst) {
+            pendingSamePrompt = {id:m.scan_id,prefix:v,entry:AD.log.at(-1)};
           }
-        } else if (m.repeat_pending && v === rawFirst) {
-          pendingSamePrompt = {id:m.scan_id,prefix:v,entry:AD.log.at(-1)};
         }
       }
       scheduleOcrSearch(needGrp);
@@ -11442,38 +11523,46 @@ function onBridgeMsg(m) {
       }
       brAoRender(); aoHeaderRender();
     } else if (m.type === 'always_on_word') {
-      const w = clean(m.word || '');
+      const w = clean(m.word || ''), st = clean(m.start || ''), nx = clean(m.next || '');
       if (w && w.length >= 3) {
         aoMarkFirst(m.speaker);
         AO_STATE.last_word = w;
         aoHeaderRender();
-        const isNew = !used.has(w);
-        if (isNew) used.add(w);
-        aoFindOrPushLog(m.start || '', w, null);
-        if (!WSET.has(w)) oodRecord(w, true);
-        adSave();
-        if (isNew) { usedChanged(); toast('Dipakai: ' + w); }
-        if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
+        const dupTurn = st && aoHasTurnWord(st, nx) && !used.has(w);
+        if (!dupTurn) {
+          const isNew = !used.has(w);
+          if (isNew) used.add(w);
+          if (st) LAST_ELIM_TURN = { start: st, word: w, t: Date.now() };
+          aoFindOrPushLog(st, w, null);
+          if (!WSET.has(w)) oodRecord(w, true);
+          adSave();
+          scanHudWord(w);
+          if (isNew) usedChanged();
+          if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
+        }
       }
     } else if (m.type === 'always_on_unconfirmed') {
       const st = clean(m.start || ''), nx = clean(m.next || ''), pv = clean(m.preview || '');
       aoMarkFirst(m.speaker);
       const validImg = typeof m.img === 'string' && m.img.startsWith('data:image/jpeg;base64,') && m.img.length < 150000 ? m.img : '';
-      if (st) {
+      if (st && !aoHasTurnWord(st, nx)) {
         aoFindOrPushLog(st, '', { preview: pv, next: nx, speaker: m.speaker || '', img: validImg });
         adSave();
         if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
       }
     } else if (m.type === 'always_on_scanning') {
-      if (BR_AO_PRE && Date.now() - LAST_MANUAL_SCAN > 1500 && mode !== 'end') scanPill('ocr');
+      if (BR_AO_PRE && Date.now() - LAST_MANUAL_SCAN > 2000 && mode !== 'end') scanHudStart('ocr');
     } else if (m.type === 'always_on_prefix') {
-      scanPill('');
       const v = clean(m.prefix || '');
-      if (BR_AO_PRE && v && Date.now() - LAST_MANUAL_SCAN > 1500 && mode !== 'end') {
+      if (BR_AO_PRE && v && Date.now() - LAST_MANUAL_SCAN > 2000 && mode !== 'end') {
+        scanHudPrefix(v);
         if ($('a') && $('a').value !== v) {
+          const lastLog = AD.log && AD.log.at(-1);
+          const dupLog = lastLog && lastLog.t === v && Date.now() - (lastLog.scannedAt || 0) < 2500;
+          LAST_AO_PREFIX = { v, t: Date.now() };
           AOS = { a: v };
           $('a').value = v;
-          if (!adIsDup(v)) { blHitSeen(v); confSeen(v); adSeen(v); rndTick(v); infScan(v); }
+          if (!dupLog && !adIsDup(v)) { blHitSeen(v); confSeen(v); adSeen(v); rndTick(v); infScan(v); }
           if (document.body.classList.contains('v-db')) dbScan(v);
           scheduleOcrSearch(true);
         }
