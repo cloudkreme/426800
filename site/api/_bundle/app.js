@@ -3557,6 +3557,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.207",
+      [
+        "Kembalikan gradien bawah (#scanHudBackdrop) agar tetap tampil saat HUD aktif walau posisi sudah dipindah, dan perbaiki garis batas bawah Edit Default 5-X dengan melebarkan tombol Kembalikan ke Default penuh."
+      ]
+    ],
+    [
       "1.1.206",
       [
         "Akordion tinjau match baru & inbox kini bernama \"Perlu Dicek\" (dan \"Urutan Scan\" untuk match tersimpan), geser kotak HUD dibuat mulus tanpa tooltip/reset, serta posisi HUD ikut tersinkron ke akun tiap kali login."
@@ -11844,7 +11850,6 @@ function scanHudBindDrag(el) {
     if (save) {
       SCAN_HUD_POS = { x: lx, y: ly };
       lsSet(SCAN_HUD_POS_KEY, SCAN_HUD_POS);
-      const bg = $('scanHudBackdrop'); if (bg) bg.classList.remove('on');
     }
   };
   el.addEventListener('pointerdown', e => {
@@ -11881,7 +11886,7 @@ function scanHudRender() {
   else if (el.parentElement !== document.body) document.body.appendChild(el);
   scanHudBindDrag(el);
   const active = BR_AO && SCAN_HUD.on && SCAN_HUD.rows.length > 0;
-  bg.classList.toggle('on', active && !SCAN_HUD_POS);
+  bg.classList.toggle('on', active);
   if (!active) { el.classList.remove('on'); el.innerHTML = ''; return; }
   const n = SCAN_HUD.rows.length;
   const cur = SCAN_HUD.rows[n - 1], prev = n >= 2 ? SCAN_HUD.rows[n - 2] : null;

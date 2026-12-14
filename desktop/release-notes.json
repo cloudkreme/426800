@@ -1,3 +1,3 @@
 [
-  "Akordion tinjau match baru & inbox kini bernama \"Perlu Dicek\" (dan \"Urutan Scan\" untuk match tersimpan), geser kotak HUD dibuat mulus tanpa tooltip/reset, serta posisi HUD ikut tersinkron ke akun tiap kali login."
+  "Kembalikan gradien bawah (#scanHudBackdrop) agar tetap tampil saat HUD aktif walau posisi sudah dipindah, dan perbaiki garis batas bawah Edit Default 5-X dengan melebarkan tombol Kembalikan ke Default penuh."
 ]

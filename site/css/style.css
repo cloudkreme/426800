@@ -2473,6 +2473,7 @@ td.tact{height:1px}
 .br-area-actions>button small{color:var(--mute);font-size:var(--fs-xs);font-weight:var(--fw-n);white-space:nowrap}
 .br-area-actions>button:nth-child(even){border-left:1px solid var(--line)}
 .br-area-actions>button:nth-child(n+3){border-top:1px solid var(--line)}
+.br-area-actions>button:last-child:nth-child(odd){grid-column:1/-1}
 
 #viewModal #viewMain>.accp,#viewModal #adsBody>.adsx{padding:0}
 #viewModal #adsBody>.adsx:last-child{border-bottom:1px solid var(--line)}
