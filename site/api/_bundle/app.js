@@ -3363,6 +3363,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.187",
+      [
+        "Baris kotak status dibuat lebih bersih tanpa garis pemisah vertikal: awalan/kata rata kiri dan label Aku/Lawan rata kanan."
+      ]
+    ],
+    [
       "1.1.186",
       [
         "Angka Solve besar diringkas (13K/13K) tanpa terpotong 'Sol...', kotak status disembunyikan saat popup terbuka, pilihan tunggal pakai bulatan hijau, dan opsi Target Kombo Ringkas gaya lama ditambahkan di Mode Adaptif."
@@ -11389,7 +11395,7 @@ function scanHudRender() {
     } else if (r.owner === 'lawan') {
       valCls = 'pre opp';
     }
-    return `<div class="hud-r${ageCls}${entCls}"><span class="hud-turn${whoCls}">${who}</span><span class="hud-val ${valCls}"><span class="hud-t" title="${esc(r.word || r.prefix || '')}">${valHtml}</span>${spin}</span></div>`;
+    return `<div class="hud-r${ageCls}${entCls}"><span class="hud-val ${valCls}">${spin}<span class="hud-t" title="${esc(r.word || r.prefix || '')}">${valHtml}</span></span><span class="hud-turn${whoCls}">${who}</span></div>`;
   }).join('');
   SCAN_HUD.lastNewId = 0;
   el.classList.add('on');
