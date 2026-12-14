@@ -1,3 +1,6 @@
-[
-  "Rescan manual tidak lagi membalik giliran dan langsung menimpa awalan salah baca Always-On (Bridge v41). Deteksi bubble lawan diperbaiki agar tidak terkunci pada elemen UI statis dan kata lawan lebih konsisten muncul di HUD."
-]
+{
+  "version": "1.1.199",
+  "items": [
+    "Perbaiki awalan Always-On terpindai ganda di HUD (dedup kirim awalan antara pemantau cepat & capture loop, hapus sinyal scanning duplikat, dan cegah baris ganda di HUD)."
+  ]
+}

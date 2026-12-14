@@ -11770,6 +11770,7 @@ function scanHudStart(what, isManual = false) {
   clearTimeout(SCANP_T);
   SCAN_HUD.on = true;
   const cur = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+  if (!isManual && BR_AO_PRE && cur && !cur.word && !cur.waiting && cur.prefix && (!AO_STATE.owner || cur.owner === AO_STATE.owner)) return;
   const sameTurnRescan = isManual && BR_AO_PRE && cur && !cur.word && !cur.waiting && cur.prefix && (!AO_STATE.owner || cur.owner === AO_STATE.owner);
   if (cur && (cur.waiting || cur.scanning || sameTurnRescan)) {
     cur.waiting = false; cur.scanning = true; cur.ban = (what === 'ban');
@@ -11794,8 +11795,11 @@ function scanHudPrefix(v, isManual = false) {
   if (!v) return;
   SCAN_HUD.on = true;
   const cur = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+  const prev = SCAN_HUD.rows.length >= 2 ? SCAN_HUD.rows[SCAN_HUD.rows.length - 2] : null;
   const sameTurnRescan = isManual && BR_AO_PRE && cur && !cur.word && !cur.waiting && cur.prefix && (!AO_STATE.owner || cur.owner === AO_STATE.owner);
-  if (cur && (cur.scanning || cur.waiting || sameTurnRescan)) {
+  if (!isManual && cur && cur.scanning && !cur.prefix && !cur.word && prev && !prev.word && prev.prefix === v) {
+    SCAN_HUD.rows.pop();
+  } else if (cur && (cur.scanning || cur.waiting || sameTurnRescan)) {
     cur.scanning = false; cur.waiting = false; cur.ban = false; cur.prefix = v;
   } else if (cur && !cur.word && cur.prefix === v) {
     // same active prefix
@@ -12078,7 +12082,8 @@ function onBridgeMsg(m) {
     } else if (m.type === 'always_on_prefix') {
       const v = clean(m.prefix || '');
       if (BR_AO_PRE && v && Date.now() - LAST_MANUAL_SCAN > 2000 && mode !== 'end') {
-        scanHudPrefix(v);
+        const dupAoPre = v === LAST_AO_PREFIX.v && Date.now() - LAST_AO_PREFIX.t < 2500;
+        if (!dupAoPre || ($('a') && $('a').value !== v)) scanHudPrefix(v);
         if ($('a') && $('a').value !== v) {
           const lastLog = AD.log && AD.log.at(-1);
           const dupLog = lastLog && lastLog.t === v && Date.now() - (lastLog.scannedAt || 0) < 2500;

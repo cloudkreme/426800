@@ -266,6 +266,9 @@ class AlwaysOnEngine:
         self._manual_lock = threading.Lock()
         self._manual_prompt: tuple[str, float, bool] | None = None
         self._last_manual_override: str = ""
+        self._emitted_prefix_lock = threading.Lock()
+        self._last_emitted_prefix: str = ""
+        self._last_emitted_prefix_ts: float = 0.0
 
         self._ocr: SharedOCRAdapter | None = None
         self.dictionary = WordDictionary()
@@ -396,6 +399,9 @@ class AlwaysOnEngine:
         self._last_accepted_ts = 0.0
         self._last_chain_prompt = ("", None, 0.0)
         self._cur_last_word = ""
+        with self._emitted_prefix_lock:
+            self._last_emitted_prefix = ""
+            self._last_emitted_prefix_ts = 0.0
         self._consume_local_keystrokes()
         self._emit_state()
 
@@ -403,9 +409,13 @@ class AlwaysOnEngine:
         p = (prefix or "").strip().lower()
         if not p or not self.enabled:
             return
+        now = time.perf_counter()
         with self._manual_lock:
-            self._manual_prompt = (p, time.perf_counter(), True)
+            self._manual_prompt = (p, now, True)
             self._last_manual_override = p
+        with self._emitted_prefix_lock:
+            self._last_emitted_prefix = p
+            self._last_emitted_prefix_ts = now
 
     def _notify_auto_prefix(self, prefix: str):
         p = (prefix or "").strip().lower()
@@ -413,6 +423,23 @@ class AlwaysOnEngine:
             return
         with self._manual_lock:
             self._manual_prompt = (p, time.perf_counter(), False)
+
+    def _emit_prefix(self, prefix: str) -> bool:
+        p = (prefix or "").strip().lower()
+        if not p:
+            return False
+        now = time.perf_counter()
+        with self._emitted_prefix_lock:
+            if p == self._last_emitted_prefix and now - self._last_emitted_prefix_ts < 4.0:
+                return False
+            self._last_emitted_prefix = p
+            self._last_emitted_prefix_ts = now
+        if callable(self._on_prefix):
+            try:
+                self._on_prefix(p)
+            except Exception:
+                pass
+        return True
 
     def load_words_text(self, text: str) -> int:
         if not text:
@@ -895,11 +922,7 @@ class AlwaysOnEngine:
                                     pending_cand = ""
                                     self._notify_auto_prefix(prefix)
                                     self._log("i", f"[Always-On] Awalan: {prefix}")
-                                    if callable(self._on_prefix):
-                                        try:
-                                            self._on_prefix(prefix)
-                                        except Exception:
-                                            pass
+                                    self._emit_prefix(prefix)
                                 elif prefix != last_emitted:
                                     pending_cand = prefix
                                 else:
@@ -1066,11 +1089,8 @@ class AlwaysOnEngine:
                             retry_packet.next_prefix_hint = valid
                             self._turn_queue.put(retry_packet)
                             retry_packet = None
-                        if self.auto_prefix and valid and callable(self._on_prefix):
-                            try:
-                                self._on_prefix(valid)
-                            except Exception:
-                                pass
+                        if self.auto_prefix and valid:
+                            self._emit_prefix(valid)
                     prompt_read = None
 
                 if viewport and sw_region and prompt_read is None and clock_read is None and self._ocr is not None:
@@ -1082,11 +1102,6 @@ class AlwaysOnEngine:
                                 turn.record_auto_prefix("")
                             else:
                                 prompt_turn = turn
-                                if self.auto_prefix and turn.auto_attempts == 1 and callable(self._on_scanning):
-                                    try:
-                                        self._on_scanning()
-                                    except Exception:
-                                        pass
                                 prompt_read = scan_pool.submit(self._ocr.read_one, norm, True, True)
                         except Exception:
                             pass
