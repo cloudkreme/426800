@@ -70,7 +70,7 @@ class Snapshot:
     reading: tuple[str, float, float] | None = None
 
 
-def _encode_unchecked_thumb(snap: Snapshot, max_w: int = 320, quality: int = 75) -> str:
+def _encode_unchecked_thumb(snap: Snapshot, max_w: int = 480, quality: int = 82) -> str:
     """Ambil 1 foto bubble terakhir (khusus kata yang perlu dicek) sebagai data URI JPEG ringkas."""
     img = snap.raw_bgr if (snap.raw_bgr is not None and snap.raw_bgr.size > 0) else snap.norm_gray
     if img is None or img.size == 0:

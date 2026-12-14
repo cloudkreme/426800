@@ -498,12 +498,14 @@
   </div>
 </div>
 <div id="aoFixModal" class="scrim" style="display:none;z-index:33" onclick="if(event.target===this)aoFixClose()">
-  <div class="modal sm" role="dialog" aria-modal="true" aria-labelledby="aoFixTitle">
+  <div class="modal sm ao-fix-modal" role="dialog" aria-modal="true" aria-labelledby="aoFixTitle">
     <div class="mhead"><b class="mtitle" id="aoFixTitle">Perbaiki Kata</b><button type="button" class="sm sq" onclick="aoFixClose()" aria-label="Tutup"><span class="ms">close</span></button></div>
-    <div id="aoFixMeta" class="ao-fix-meta"></div>
-    <div id="aoFixImgWrap" class="ao-fix-img-wrap" hidden><img id="aoFixImg" alt="Bubble terakhir"></div>
-    <label class="msf">Kata yang dipakai<input id="aoFixIn" type="text" placeholder="Ketik kata lengkap…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();aoFixSave();}else if(event.key==='Escape')aoFixClose()"></label>
-    <div class="bulk-action-row"><button type="button" id="aoFixDismissBtn" onclick="aoFixDismiss()">Abaikan</button><button type="button" class="bt-seen" onclick="aoFixSave()"><span class="ms">check</span> Simpan</button></div>
+    <div class="ao-fix-body">
+      <div id="aoFixMeta" class="ao-fix-meta"></div>
+      <div id="aoFixImgWrap" class="ao-fix-img-wrap" hidden><img id="aoFixImg" alt="Bubble terakhir"></div>
+      <label class="msf">Kata yang dipakai<input id="aoFixIn" type="text" placeholder="Ketik kata lengkap…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();aoFixSave();}else if(event.key==='Escape')aoFixClose()"></label>
+    </div>
+    <div class="bulk-action-row ao-fix-actions"><button type="button" id="aoFixDismissBtn" onclick="aoFixDismiss()">Abaikan</button><button type="button" class="bt-seen" onclick="aoFixSave()"><span class="ms">check</span> Simpan</button></div>
   </div>
 </div>
 <dialog id="discordReview" class="modal lg" aria-labelledby="discordReviewTitle">

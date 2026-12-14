@@ -1019,14 +1019,16 @@ function msAoUnkRender() {
   const unkCount = items.filter(x => x.isUnk).length;
   const lbl = unkCount ? `Perlu Dicek (${items.length})` : `Belum Terisi (${items.length})`;
   title.innerHTML = `<span class="ood-summary-label">${lbl}</span><span class="ms ch" aria-hidden="true">expand_more</span>`;
-  list.innerHTML = items.map(({ e, idx, isUnk }) => {
+  const trs = items.map(({ e, idx }) => {
     const u = e.aoUnk || {};
-    const who = u.speaker === 'kamu' ? 'Aku' : u.speaker === 'lawan' ? 'Lawan' : '';
+    const bad = e.c === 'skip' && !!e.t && !VALIDM.has(e.t);
+    const tot = e.t ? startCount(e.t) : 0, rem = e.t ? Math.max(solvesLeft(e.t), 0) : 0;
+    const col = e.t ? SIG4[cls4(tier(endCount(e.t), rem))] : 'var(--mute)';
     const nx = u.next || (log[idx + 1] && log[idx + 1].t) || '';
-    const route = e.t ? `<b>${esc(e.t)}</b>${nx ? ` → ${esc(nx)}` : ''}` : '—';
-    const pv = u.preview ? ` · ${esc(u.preview)}` : '';
-    return `<button type="button" class="ao-unk-row${isUnk ? '' : ' plain'}" onclick="aoFixOpen('${scope}',${idx})"><span class="ao-unk-l"><span class="ao-unk-idx">#${idx + 1}</span>${who ? `<span class="ao-unk-who">${who}</span>` : ''}<span class="ao-unk-txt">${route}${pv}</span></span><span class="ao-unk-r">${u.img ? '<span class="ms" title="Ada foto bubble">photo_camera</span>' : ''}<span class="ms">edit</span></span></button>`;
+    const badBtn = bad ? `<button type="button" class="mspen unk-ic" onclick="event.stopPropagation();adLogValid(${idx});msAoUnkRender()" title="Awalan belum dicek. Klik untuk tandai valid"><span class="ms">help_outline</span></button>` : '';
+    return `<tr onclick="aoFixOpen('${scope}',${idx})"><td class="n">${idx + 1}</td><td class="tn" style="color:${col}"><b>${esc(e.t || '—')}</b>${badBtn}<div><button type="button" class="ao-unk-sub" onclick="event.stopPropagation();aoFixOpen('${scope}',${idx})">↑ Unchecked${nx ? ` · ${esc(nx)}` : ''}</button></div></td><td class="n" style="color:var(--mute)">${tot === 0 ? '0?' : rem + '/' + tot}</td><td class="x"><button type="button" class="msx2 ed" onclick="event.stopPropagation();aoFixOpen('${scope}',${idx})" title="Perbaiki kata"><span class="ms">${u.img ? 'photo_camera' : 'edit'}</span></button></td></tr>`;
   }).join('');
+  list.innerHTML = `<table class="bltab adt ao-unk-table"><colgroup><col style="width:52px"><col><col style="width:84px"><col style="width:44px"></colgroup><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th class="x"></th></tr></thead><tbody>${trs}</tbody></table>`;
 }
 let AO_FIX = null;
 function aoFixTarget() {
@@ -1047,11 +1049,10 @@ function aoFixOpen(scope, idx) {
   if (!e) { AO_FIX = null; return; }
   const u = e.aoUnk || {};
   const nx = u.next || (tgt.log[idx + 1] && tgt.log[idx + 1].t) || '';
-  const parts = [`Ronde <b>#${idx + 1}</b>`];
-  if (u.speaker === 'kamu' || u.speaker === 'lawan') parts.push(u.speaker === 'kamu' ? '<b>Aku</b>' : '<b>Lawan</b>');
-  if (e.t) parts.push(`<b>${esc(e.t)}</b>${nx ? ` → <b>${esc(nx)}</b>` : ''}`);
-  if (u.preview) parts.push(`OCR: <code>${esc(u.preview)}</code>`);
-  $('aoFixMeta').innerHTML = parts.join(' · ');
+  const preCls = u.speaker === 'lawan' ? ' opp' : '';
+  const left = `<span class="ao-fix-left"><span class="ao-fix-rn">#${idx + 1}</span>${e.t ? `<b class="ao-fix-pre${preCls}">${esc(e.t)}</b>` : ''}${nx ? `<span class="ms ao-fix-arr" aria-hidden="true">arrow_forward</span><b>${esc(nx)}</b>` : ''}</span>`;
+  const right = u.preview ? `<span class="ao-fix-ocr"><b>${esc(u.preview)}</b> (OCR)</span>` : '';
+  $('aoFixMeta').innerHTML = left + right;
   const imgWrap = $('aoFixImgWrap'), img = $('aoFixImg');
   if (u.img) { img.src = u.img; imgWrap.hidden = false; }
   else { img.removeAttribute('src'); imgWrap.hidden = true; }
@@ -1415,7 +1416,7 @@ function renderAdNow() {
   const L = AD.log || [], off = AD.off || 0;
   const rows = L.map((e, i) => {
     const bad = e.c === 'skip' && !VALIDM.has(e.t), tot = startCount(e.t), rem = Math.max(solvesLeft(e.t), 0);
-    return `<tr class="blr${ADLO.has(i) ? ' open' : ''}" onclick="adLogTog(${i},event)"><td class="n">${off + i + 1}</td><td class="tn" style="color:${SIG4[cls4(tier(endCount(e.t), rem))]}"><input class="msin t" style="color:inherit" size="${Math.max(e.t.length, 1)}" value="${esc(e.t)}" spellcheck="false" autocomplete="off" onchange="adLogSet(${i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">${bad ? ' <small class="unk">Unchecked (' + rem + '/' + tot + ')</small><button type="button" class="mspen" onclick="adLogValid(' + i + ')" title="Tandai valid"><span class="ms">edit</span></button>' : ''}${e.w ? '<div style="color:var(--mute);text-transform:none;font-weight:500;font-size:11px;margin-top:2px">↑ ' + e.w + '</div>' : ''}</td><td class="n" style="color:var(--mute)">${tot === 0 ? '0?' : rem + '/' + tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>${ADLO.has(i) && e.t ? blDetail(e.t, 4) : ''}`;
+    return `<tr class="blr${ADLO.has(i) ? ' open' : ''}" onclick="adLogTog(${i},event)"><td class="n">${off + i + 1}</td><td class="tn" style="color:${SIG4[cls4(tier(endCount(e.t), rem))]}"><input class="msin t" style="color:inherit" size="${Math.max(e.t.length, 1)}" value="${esc(e.t)}" spellcheck="false" autocomplete="off" onchange="adLogSet(${i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">${bad ? '<button type="button" class="mspen unk-ic" onclick="event.stopPropagation();adLogValid(' + i + ')" title="Awalan belum dicek. Klik untuk tandai valid"><span class="ms">help_outline</span></button>' : ''}${e.w ? '<div style="color:var(--mute);text-transform:none;font-weight:500;font-size:11px;margin-top:2px">↑ ' + e.w + '</div>' : e.aoUnk ? '<div><button type="button" class="ao-unk-sub" onclick="event.stopPropagation();aoFixOpen(\'live\',' + i + ')">↑ Unchecked</button></div>' : ''}</td><td class="n" style="color:var(--mute)">${tot === 0 ? '0?' : rem + '/' + tot}</td><td class="x"><button type="button" class="msx2 del" onclick="adLogDel(${i})" title="Hapus dari urutan"><span class="ms">close</span></button></td></tr>${ADLO.has(i) && e.t ? blDetail(e.t, 4) : ''}`;
   }).join('');
   body.innerHTML = L.length ? '<div class="status" style="line-height:1.5">Urutan Scan · Klik awalan untuk koreksi.</div><table class="bltab adt"><colgroup><col style="width:52px"><col><col style="width:116px"><col style="width:48px"></colgroup><thead><tr><th class="n">Ronde</th><th>Awalan</th><th class="n">Solve</th><th class="x"></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="status">Belum ada scan. Setiap scan OCR tercatat di sini per ronde.</div>';
   if (ADKEEPY != null) { body.scrollTop = ADKEEPY; ADKEEPY = null; } else body.scrollTop = body.scrollHeight;
@@ -3364,6 +3365,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.190",
+      [
+        "Perlu Dicek diselaraskan jadi tabel Urutan Scan dengan ↑ Unchecked & ikon trap belum dicek, popup Perbaiki Kata diperbesar fotonya & tombol rapat ke tepi, serta filter wajah avatar agar tidak ikut terfoto."
+      ]
+    ],
     [
       "1.1.189",
       [
