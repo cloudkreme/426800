@@ -611,20 +611,20 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
     for mask in (white, dark, gold, pale_pink, purple, pastel):
         closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
         found, _ = cv2.findContours(closed, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-        contours.extend((contour, mask is white or mask is pastel, mask is dark, mask is pale_pink or mask is purple or mask is pastel) for contour in found)
+        contours.extend((contour, mask is white, mask is dark, mask is pale_pink or mask is purple or mask is pastel, mask is pastel) for contour in found)
     candidates = []
     search_gray = None
-    for contour, is_white, is_dark, is_pink in contours:
+    for contour, is_white, is_dark, is_pink, is_pastel in contours:
         x, y, w, h = cv2.boundingRect(contour)
         near_center = abs(2 * x + w - search.shape[1] / 2) <= width * .18
         # Short colored bubbles can be square. Restrict them to the avatar area.
         min_ratio = .82 if near_center else 1.25
         if not (height * .015 <= h <= height * .090 and min_ratio <= w / max(h, 1) <= 14):
             continue
-        minimum_fill = .72 if (is_dark or is_pink) and near_center and w <= 1.6 * h else .80
+        minimum_fill = .84 if (is_pastel and w <= 1.35 * h) else (.72 if (is_dark or is_pink) and near_center and w <= 1.6 * h else .80)
         if cv2.contourArea(contour) < minimum_fill * w * h:
             continue
-        if is_white and w < 1.35 * h:
+        if is_white and w < 1.25 * h:
             if search_gray is None:
                 search_gray = cv2.cvtColor(search, cv2.COLOR_BGR2GRAY)
             if not _has_dark_outline(search_gray, 2 * x, 2 * y, 2 * w, 2 * h):

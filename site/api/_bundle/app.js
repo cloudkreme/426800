@@ -3366,6 +3366,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.191",
+      [
+        "Filter bubble pastel persegi di vision.py dibuat agnostik warna border (pakai ketegasan bentuk persegi >= 84%, bukan syarat border gelap) agar skin seperti Peony/Peach/Sakura tetap terbaca."
+      ]
+    ],
+    [
       "1.1.190",
       [
         "Perlu Dicek diselaraskan jadi tabel Urutan Scan dengan ↑ Unchecked & ikon trap belum dicek, popup Perbaiki Kata diperbesar fotonya & tombol rapat ke tepi, serta filter wajah avatar agar tidak ikut terfoto."
