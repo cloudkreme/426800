@@ -2197,18 +2197,14 @@ let CB_FOCUS = (() => {
   return { mode: lsGet('wh_cbinline_v1', false) ? 'ad' : 'off', group: '' };
 })();
 function cbFocusGroup() {
+  if (!CB_FOCUS.group) return null;
   const active = GROUPS.map((g, i) => ({ g, i })).filter(x => !x.g.off);
-  if (!active.length) return null;
-  return active.find(x => x.g.name === CB_FOCUS.group) || active[0];
+  return active.find(x => x.g.name === CB_FOCUS.group) || null;
 }
 function cbFocusSave() { lsSet('wh_cbfocus_v1', CB_FOCUS); }
 function setCbFocus(mode) {
   if (!['off', 'ad', 'group'].includes(mode)) return;
   CB_FOCUS.mode = mode;
-  if (mode === 'group' && !cbFocusGroup()?.g?.name) {
-    const first = cbFocusGroup();
-    if (first) CB_FOCUS.group = first.g.name || '';
-  }
   cbFocusSave();
   CBC.clear();
   if (typeof renderView === 'function') renderView();
@@ -2227,18 +2223,20 @@ function setCbFocusGroup(name) {
 function openCbGroupMenu(event) {
   if (event) { event.preventDefault(); event.stopPropagation(); }
   const active = GROUPS.map((g, i) => ({ g, i })).filter(x => !x.g.off);
-  if (!active.length) return;
   const picked = cbFocusGroup();
   const items = active.map(({ g, i }) => {
     const col = gcolor(i), nm = g.name || 'Tanpa nama', cnt = (g.suffixes || []).length;
     const on = CB_FOCUS.mode === 'group' && picked && picked.i === i;
     return {
-      t: `<span class="cb-grp-opt" style="--gc:${col}"><span class="cb-grp-dot"></span><b>#${i + 1} ${esc(nm)}</b><small>${cnt}</small></span>`,
+      t: `<span class="cb-grp-opt" style="--gc:${col}"><b style="color:${col}">#${i + 1}</b><span>${esc(nm)}</span><small>${cnt}</small></span>`,
       cls: on ? 'solve-info-option on' : 'solve-info-option',
       fn: `setCbFocusGroup(${JSON.stringify(g.name || '')})`
     };
   });
-  showMenu(event, items, { divided: true, matchWidth: true, flip: true, attached: true, gap: 0, left: true });
+  if (picked) items.push({ t: 'Grup Tertentu', cls: 'solve-info-option', fn: "setCbFocusGroup('')" });
+  if (!items.length) items.push({ t: 'Belum ada grup', disabled: true });
+  const rowEl = event?.currentTarget?.closest?.('.choice-row') || event?.currentTarget;
+  showMenu(event, items, { anchor: rowEl, divided: true, matchWidth: true, flip: true, attached: true, gap: 0, left: true });
 }
 function cbWord(wordHtml, ts) {
   if (CB_FOCUS.mode === 'off' || !ts || !ts.combos || !ts.combos.length) return '<span>' + wordHtml + '</span>';
@@ -3278,11 +3276,11 @@ function hideMenu() {
 }
 function showMenu(ev, items, o = {}) {
   ev.stopPropagation();
-  const m = $('ctx'), key = o.key || ev.currentTarget;
+  const m = $('ctx'), anchor = o.anchor || ev.currentTarget, key = o.key || ev.currentTarget;
   if (SM_KEY === key && m.style.display !== 'none') { hideMenu(); return false; }      // klik pemicu yang sama lagi: tutup
   SM_KEY = key;
   m.innerHTML = items.map(it => it === '-' ? '<div class="sep"></div>' : it.html ? it.html : `<button${it.disabled ? ' disabled' : ''}${it.cls ? ` class="${it.cls}"` : ''}${it.tip ? ` data-tip="${it.tip.replace(/"/g, '&quot;')}"` : ''}${it.oc ? ` style="--oc:${it.oc}"` : ''} onclick="hideMenu();${it.fn}">${it.t}</button>`).join('');
-  const r = ev.currentTarget.getBoundingClientRect();
+  const r = anchor.getBoundingClientRect();
   m.classList.toggle('compact', !!o.compact);
   m.classList.toggle('divided', o.divided ?? !m.querySelector('.ctx-indent,.ctx-heading,.sep,.swatches'));
   m.classList.toggle('match-width', !!o.matchWidth);
@@ -3481,14 +3479,13 @@ function renderView() {
   $('stratPick').innerHTML = settingChoiceTable('strategy-choice', CFG.strategy, SP, 'setStrat(this.value)');
   const cbPick = $('cbFocusPick');
   if (cbPick) {
-    const active = GROUPS.map((g, i) => ({ g, i })).filter(x => !x.g.off);
     const picked = cbFocusGroup();
-    const grpSub = picked
-      ? `Fokus ke trap Adaptif + <b style="color:${gcolor(picked.i)}">#${picked.i + 1} ${esc(picked.g.name || 'Tanpa nama')}</b>.`
-      : 'Tampilkan target kombo ke trap Adaptif ditambah satu grup pilihanmu.';
-    const row = (val, title, sub, extra = '') => `<label class="choice-row"><input type="radio" name="cb-focus-choice" value="${val}"${CB_FOCUS.mode === val ? ' checked' : ''} onchange="setCbFocus(this.value)"><span><b>${title}</b><small>${sub}</small></span>${extra}</label>`;
-    const chev = active.length ? `<button type="button" class="choice-chevron" onclick="openCbGroupMenu(event)" aria-label="Pilih grup fokus kombo" aria-haspopup="true"><span class="ms ch">expand_more</span></button>` : '';
-    cbPick.innerHTML = `<div class="choice-table">${row('off', 'Mati', 'Sembunyikan target kombo 2 langkah di bawah kata.')}${row('ad', 'Adaptif Aja', 'Tampilkan target kombo khusus ke trap Adaptif.')}${row('group', 'Adaptif + Satu Grup', grpSub, chev)}</div>`;
+    const grpTitle = picked
+      ? `Adaptif + Grup (<span style="color:${gcolor(picked.i)}">#${picked.i + 1}</span>)`
+      : 'Adaptif + Grup Tertentu';
+    const row = (val, title, sub) => `<label class="choice-row"><input type="radio" name="cb-focus-choice" value="${val}"${CB_FOCUS.mode === val ? ' checked' : ''} onchange="setCbFocus(this.value)"><span><b>${title}</b><small>${sub}</small></span></label>`;
+    const grpRow = `<div class="choice-row"><input type="radio" id="cb-focus-group" name="cb-focus-choice" value="group"${CB_FOCUS.mode === 'group' ? ' checked' : ''} onchange="setCbFocus(this.value)"><label class="choice-text" for="cb-focus-group"><b>${grpTitle}</b><small>Incar trap Adaptif sekaligus trap dari grup pilihan sejak awal game.</small></label><button type="button" class="choice-chevron" onclick="openCbGroupMenu(event)" aria-label="Pilih grup fokus kombo" aria-haspopup="true"><span class="ms ch">expand_more</span></button></div>`;
+    cbPick.innerHTML = `<div class="choice-table">${row('off', 'Mati', 'Sembunyikan target kombo 2 langkah di bawah kata.')}${row('ad', 'Adaptif saja', 'Incar trap Adaptif (sisa 0–3 solve). Awal game fokus bertahan.')}${grpRow}</div>`;
   }
 }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
@@ -3628,6 +3625,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.210",
+      [
+        "Selaraskan Target Kombo Ringkas dengan desain lama (Adaptif + Grup Tertentu / Adaptif + Grup (#N) berwarna) dan perbaiki dropdown grup agar melebar penuh sejajar dengan barisnya."
+      ]
+    ],
     [
       "1.1.209",
       [

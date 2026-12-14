@@ -2458,7 +2458,10 @@ td.tact{height:1px}
   --choice-size:46px;position:relative;min-height:var(--choice-size)
 }
 .settings-content .choice-row:has(>input){grid-template-columns:var(--choice-size) minmax(0,1fr) auto}
-#viewModal .choice-row>input+span{padding-inline-start:6px}
+#viewModal .choice-row>input+span,#cbFocusPick .choice-text{padding-inline-start:6px}
+#cbFocusPick .choice-text{padding-block:9px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-width:0}
+#cbFocusPick .choice-text b{font-weight:var(--fw-m);color:var(--text)}
+#cbFocusPick .choice-text small{color:var(--mute);font-size:var(--fs-xs);font-weight:var(--fw-n)}
 .settings-content :is(.choice-row,.kb-source-options>.kbchk):has(>input:is([type=checkbox],[type=radio]))::before{
   content:'';position:absolute;inset:0 auto 0 0;width:var(--choice-size);border-right:1px solid var(--line);pointer-events:none
 }
