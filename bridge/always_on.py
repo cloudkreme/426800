@@ -625,13 +625,17 @@ class AlwaysOnEngine:
                 sticker_first = (
                     len(mismatches) == 1
                     and raw[1 : len(start)] == start[1:]
-                    and len(raw) >= len(start) + 4
                     and (
-                        in_any_dict
-                        or any(r.startswith(start) and len(r) >= len(start) + 2 for r in trajectory)
-                        or (confidence >= 0.84 and len(raw) >= 6 and any(
-                            r != raw and len(r) >= 3 and (raw.startswith(r) or repaired.startswith(r)) for r in trajectory
-                        ))
+                        (in_any_dict and len(raw) >= len(start) + 1)
+                        or (
+                            len(raw) >= len(start) + 4
+                            and (
+                                any(r.startswith(start) and len(r) >= len(start) + 2 for r in trajectory)
+                                or (confidence >= 0.84 and len(raw) >= 6 and any(
+                                    r != raw and len(r) >= 3 and (raw.startswith(r) or repaired.startswith(r)) for r in trajectory
+                                ))
+                            )
+                        )
                     )
                 )
                 sticker_extra = (
@@ -866,7 +870,7 @@ class AlwaysOnEngine:
                         if norm is not None:
                             prefix, conf, _ = self._ocr.read_one(norm, allow_single=True, upper_only=True)
                             if _valid_prompt(prefix, conf):
-                                if prefix != last_emitted and (conf >= 0.90 or prefix == pending_cand):
+                                if prefix != last_emitted and (conf >= 0.96 or prefix == pending_cand):
                                     last_emitted = prefix
                                     pending_cand = ""
                                     self.notify_manual_scan(prefix)

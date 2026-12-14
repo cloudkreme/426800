@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.184",
+      [
+        "Kata & awalan lawan kini berwarna merah, kotak status dinaikkan di atas posisi asli toast dengan bayangan lebih lembut, perbaikan giliran pertama yang sempat salah jadi Lawan dari lobi, serta perbaikan OCR stiker huruf pertama."
+      ]
+    ],
+    [
       "1.1.183",
       [
         "Kotak status kini jadi feed naik maks 3 baris (Aku hijau, Lawan merah, makin ke atas makin redup, awalan lebih tebal), gradien bawah layar lembut, toast biasa selalu di bawah kotak, plus OCR awalan huruf besar agar geh tidak terbaca ceh."
@@ -11317,16 +11323,16 @@ function aoHasTurnWord(start, next) {
   return false;
 }
 function scanHudRender() {
-  const h = $('toast'); if (!h) return;
   let bg = $('scanHudBackdrop');
   if (!bg) { bg = document.createElement('div'); bg.id = 'scanHudBackdrop'; document.body.appendChild(bg); }
   let el = $('scanHud');
-  if (!el) { el = document.createElement('div'); el.id = 'scanHud'; h.prepend(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'scanHud'; document.body.appendChild(el); }
+  else if (el.parentElement !== document.body) document.body.appendChild(el);
   const active = SCAN_HUD.on && SCAN_HUD.rows.length > 0;
   bg.classList.toggle('on', active);
   if (!active) { el.classList.remove('on'); el.innerHTML = ''; return; }
   const cur = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
-  if (cur && !cur.word && AO_STATE.owner && !cur.owner) cur.owner = AO_STATE.owner;
+  if (cur && !cur.word && AO_STATE.owner) cur.owner = AO_STATE.owner;
   const n = SCAN_HUD.rows.length;
   el.innerHTML = SCAN_HUD.rows.map((r, i) => {
     const age = n - 1 - i;
@@ -11340,14 +11346,15 @@ function scanHudRender() {
       valHtml = r.ban ? 'Memindai ban…' : 'Memindai…';
       spin = '<span class="spin"></span>';
     } else if (r.word) {
-      valCls = 'word';
+      valCls = 'word' + (r.owner === 'lawan' ? ' opp' : '');
       if (r.prefix && r.word.startsWith(r.prefix)) valHtml = `<b>${esc(r.prefix)}</b>${esc(r.word.slice(r.prefix.length))}`;
       else valHtml = esc(r.word);
+    } else if (r.owner === 'lawan') {
+      valCls = 'pre opp';
     }
     return `<div class="hud-r${ageCls}${entCls}"><span class="hud-turn${whoCls}">${who}</span><span class="hud-val ${valCls}"><span class="hud-t" title="${esc(r.word || r.prefix || '')}">${valHtml}</span>${spin}</span></div>`;
   }).join('');
   SCAN_HUD.lastNewId = 0;
-  if (h.firstElementChild !== el) h.prepend(el);
   el.classList.add('on');
 }
 function scanHudStart(what) {
@@ -11578,7 +11585,7 @@ function onBridgeMsg(m) {
     } else if (m.type === 'always_on_state') {
       if (typeof m.enabled === 'boolean') { BR_AO = m.enabled; AO_STATE.enabled = m.enabled; }
       if (typeof m.auto_prefix === 'boolean') BR_AO_PRE = m.auto_prefix;
-      if (typeof m.owner === 'string') { AO_STATE.owner = m.owner; aoMarkFirst(m.owner); }
+      if (typeof m.owner === 'string') { AO_STATE.owner = m.owner; }
       if (typeof m.last_word === 'string') AO_STATE.last_word = m.last_word;
       if (m.need_dict && !window.__aoDictSent) {
         const pushDict = () => {
