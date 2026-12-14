@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 43
+BRIDGE_VERSION = 44
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -3816,6 +3816,17 @@ async def ws_handler(ws):
                     eng = _get_ao_engine()
                     if eng is not None:
                         threading.Thread(target=eng.load_words_text, args=(txt,), daemon=True).start()
+            elif msg.get("type") == "discord_dict_sync":
+                words_txt = msg.get("words")
+                valid_list = msg.get("valid")
+                bl_list = msg.get("bl")
+                if isinstance(words_txt, str):
+                    _save_discord_dict(
+                        words_txt,
+                        valid_list if isinstance(valid_list, list) else [],
+                        bl_list if isinstance(bl_list, list) else [],
+                        int(msg.get("ts") or 0),
+                    )
             elif msg.get("type") == "desktop_input" and DESKTOP and _desktop_app_hwnd:
                 if msg.get("active") is True:
                     _ensure_cmd_key_hook()
@@ -3880,7 +3891,74 @@ def start_http():
         httpd.serve_forever()
 
 
+_discord_dict_bytes = b""
+
+
+def _discord_dict_path():
+    return DATA_DIR / "discord_dict_cache.json"
+
+
+def _load_discord_dict_bytes():
+    global _discord_dict_bytes
+    if _discord_dict_bytes:
+        return _discord_dict_bytes
+    try:
+        p = _discord_dict_path()
+        if p.is_file():
+            _discord_dict_bytes = p.read_bytes()
+            return _discord_dict_bytes
+    except Exception:
+        pass
+    return b'{"ts":0,"words":"","valid":[],"bl":[]}'
+
+
+def _save_discord_dict(words_txt, valid_list, bl_list, ts):
+    global _discord_dict_bytes
+    payload = json.dumps(
+        {
+            "ts": ts or int(time.time() * 1000),
+            "words": words_txt,
+            "valid": [str(x) for x in valid_list if isinstance(x, str)],
+            "bl": [str(x) for x in bl_list if isinstance(x, str)],
+        },
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    _discord_dict_bytes = payload
+    try:
+        p = _discord_dict_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_bytes(payload)
+        tmp.replace(p)
+    except Exception:
+        pass
+
+
+def _maybe_discord_dict_response(request):
+    path = (getattr(request, "path", "") or "").split("?", 1)[0]
+    if path != "/discord-dict":
+        return None
+    from websockets.http11 import Response
+    from websockets.datastructures import Headers
+    body = _load_discord_dict_bytes()
+    return Response(
+        200,
+        "OK",
+        Headers([
+            ("Content-Type", "application/json; charset=utf-8"),
+            ("Cache-Control", "no-store"),
+            ("Access-Control-Allow-Origin", "*"),
+            ("Content-Length", str(len(body))),
+        ]),
+        body,
+    )
+
+
 def authorize_desktop_socket(connection, request):
+    resp = _maybe_discord_dict_response(request)
+    if resp is not None:
+        return resp
     offered = [
         token.strip()
         for header in request.headers.get_all("Sec-WebSocket-Protocol")
@@ -3891,14 +3969,18 @@ def authorize_desktop_socket(connection, request):
     return connection.respond(HTTPStatus.FORBIDDEN, "Unauthorized desktop Bridge connection")
 
 
+def _process_public_request(connection, request):
+    return _maybe_discord_dict_response(request)
+
+
 async def main():
     global loop
     loop = asyncio.get_running_loop()
     if DESKTOP and not re.fullmatch(r"[0-9a-f]{64}", DESKTOP_TOKEN):
         raise RuntimeError("Desktop Bridge token missing")
-    options = {"origins": _allowed_origins(), "max_size": None}
+    options = {"origins": _allowed_origins(), "max_size": 16 * 1024 * 1024, "process_request": _process_public_request}
     if DESKTOP:
-        options.update(process_request=authorize_desktop_socket, subprotocols=["426800"], max_size=4 * 1024 * 1024)
+        options.update(process_request=authorize_desktop_socket, subprotocols=["426800"], max_size=16 * 1024 * 1024)
     async with websockets.serve(ws_handler, "127.0.0.1", WS_PORT, **options):
         log("ok", f"Web Bridge Server berjalan di ws://127.0.0.1:{WS_PORT}")
         if SITE_URL:

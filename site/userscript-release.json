@@ -1,11 +1,8 @@
 {
-  "version": "2.7.11",
+  "version": "2.8.0",
   "notes": [
+    "Terhubung otomatis ke kamus aplikasi Desktop 426800 lewat Bridge lokal (127.0.0.1:6789) dan disimpan di cache Tampermonkey, sehingga hitungan Sesuai Kamus dan status trap langsung muncul real-time tanpa perlu klik Kirim ke Web.",
     "Panah kiri dan kanan mengapit tombol Kirim ke Web untuk pesan terbaru dan terlama.",
-    "Pratinjau penanda menampilkan tanggal dan waktu di bawah nama pengirim. Tombol Salin untuk Aplikasi diberi aksen hijau.",
-    "Pratinjau penanda Discord menampilkan isi embed bot. Tombol terbaru dan terlama tetap terpisah saat menunjuk pesan yang sama.",
-    "Angka Sinkron Discord dipudarkan. Penanda pesan bisa memakai ID dari isi hasil pencarian saat tautan pesan tidak ditampilkan.",
-    "Ringkasan Kata dan Trap kini memakai warna teks netral, jarak baris seragam, dan label Invalid.",
-    "Sinkron Discord menyimpan penanda pesan terbaru dan terlama per pencarian. Arahkan kursor ke panah untuk melihat pesan, atau klik untuk mencari halamannya."
+    "Pratinjau penanda menampilkan tanggal dan waktu di bawah nama pengirim. Tombol Salin untuk Aplikasi diberi aksen hijau."
   ]
 }

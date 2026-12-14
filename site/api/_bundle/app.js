@@ -18,6 +18,7 @@ function rebuild() {
   buildStats(); rebuildUsed(); syncCaches(); if (typeof oodSeed === "function") oodSeed(); renderCustom(); renderGroups(); search(); refreshDisc();
   if ($('solveExploreModal')?.style.display === 'flex') renderSolveExplore();
   if ($('researchList')) researchRender();
+  if (typeof brSyncDiscordDict === 'function') brSyncDiscordDict();
 }
 
 // ---------- statistik trap (akhir ÷ awal) ----------
@@ -1804,7 +1805,7 @@ function markAddedTraps(traps) {
   for (const t of traps) { VALIDM.add(t); BL.delete(t); }
   validSave(); blSave();
 }
-const validSave = () => { EVV++; recordTrapChanges(); lsSet('wh_valid_v1', [...VALIDM]); };
+const validSave = () => { EVV++; recordTrapChanges(); lsSet('wh_valid_v1', [...VALIDM]); if (typeof brSyncDiscordDict === 'function') brSyncDiscordDict(); };
 const CTC = new Map();
 function autoTraps() {                                  // trap yang dianggap sistem sendiri (aturan sama dengan tailBase), di luar grup dan blacklist
   const M = MAXLEN[GM], c = CFG[GM], O = effOdds(), SM = getSM(), ban = banSet(), out = [];
@@ -3626,6 +3627,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.214",
+      [
+        "Konsolidasi sumber online Eksplor Kata ke 7 kategori rapi (bisa dibuka untuk atur per sumber), tambah sinkronisasi kamus lokal di Bridge v44, dan hubungkan userscript Discord v2.8.0 ke aplikasi Desktop secara lokal."
+      ]
+    ],
+    [
       "1.1.213",
       [
         "Rapikan urutan sumber Eksplor Kata: Wiktionary & Wikipedia (Indonesia di atas, Inggris di bawah) berdekatan, GBIF & Imbuhan tetap di paling bawah, dan label memakai format Kateglo/KBBI & PASTI/Istilah tanpa spasi."
@@ -5095,6 +5102,12 @@ const DOWNLOAD_HISTORY = {
   ],
   "us": [
     [
+      "2.8.0",
+      [
+        "Terhubung otomatis ke kamus aplikasi Desktop 426800 lewat Bridge lokal (127.0.0.1:6789) dan disimpan di cache Tampermonkey, sehingga hitungan Sesuai Kamus dan status trap langsung muncul real-time tanpa perlu klik Kirim ke Web."
+      ]
+    ],
+    [
       "2.7.11",
       [
         "Panah kiri dan kanan mengapit tombol Kirim ke Web untuk pesan terbaru dan terlama.",
@@ -5217,7 +5230,7 @@ function viewTab(k) {      // k = 'match' membuka bagian Mode Adaptif
 }
 function openView(tab) { renderView(); showSettingPanel('viewModal'); viewTab(tab); showCardInfoPreview(ACC); }
 function closeView() { closeSettingsHub(); }
-const blSave = () => { recordTrapChanges(); lsSet('wh_bl_v1', [...BL]); };
+const blSave = () => { recordTrapChanges(); lsSet('wh_bl_v1', [...BL]); if (typeof brSyncDiscordDict === 'function') brSyncDiscordDict(); };
 const BL_HIT = Object.assign({}, lsGet('wh_blhit_v1', {}) || {});      // jumlah kemunculan bersih awalan di blacklist; > 3× (ke-4) lepas otomatis ke Valid
 const blHitSave = () => lsSet('wh_blhit_v1', BL_HIT);
 let BL_HIT_LAST = { v: '', t: 0 };
@@ -9486,9 +9499,8 @@ function toggleKbSourceOptions(key) {
   renderKbSettings();
   document.querySelector(`#kbSettingsBody [data-source-options="${key}"]`)?.focus({preventScroll:true});
 }
-function renderKbSettings() {
-  const check = (key, label, description) => `<label class="kbchk"><input type="checkbox"${KBCFG[key] !== undefined ? (KBCFG[key] ? ' checked' : '') : key === 'afxSmart' ? ' checked' : ''} onchange="kbCfg('${key}',this.checked)"><span><b>${label}</b><small>${description}</small></span></label>`;
-  const sources = [
+const KB_SOURCE_CATS = [
+  { id: 'kamus', label: 'Kamus & Ensiklopedia', desc: 'Wiktionary, Wikipedia, Wikidata, Kateglo/KBBI, PASTI/Istilah, Singkatan.', items: [
     ['wikt','Wiktionary Indonesia','Entri bahasa Indonesia dari Wiktionary.'],
     ['wikten','Wiktionary Inggris','Entri lintas bahasa dari Wiktionary Inggris.'],
     ['wiki','Wikipedia Indonesia','Judul artikel berbahasa Indonesia.'],
@@ -9496,30 +9508,67 @@ function renderKbSettings() {
     ['wikidata','Wikidata','Entitas dan konsep dari basis data Wikidata.'],
     ['kateglo','Kateglo/KBBI','Daftar lema kamus dan glosarium bahasa Indonesia.'],
     ['pasti','PASTI/Istilah','Glosarium dan padanan istilah bahasa Indonesia.'],
-    ['singkatan','Wiktionary Singkatan','Singkatan dan kepanjangan yang tercatat.'],
-    ['wilayah','Wilayah Indonesia','Nama desa, kecamatan, kabupaten, dan provinsi.'],
+    ['singkatan','Wiktionary Singkatan','Singkatan dan kepanjangan yang tercatat.']
+  ]},
+  { id: 'daerah_grp', label: 'Bahasa Daerah & Gaul', desc: 'Wiktionary Jawa, Bahasa Daerah Lain, Google LR, dan Kamus Alay.', items: [
     ['javlex','Wiktionary Jawa','Kosakata bahasa Jawa.'],
     ['daerah','Bahasa Daerah Lain','Wiktionary Sunda, Melayu, Minang, Banjar, dan Bali.'],
     ['glr','Google LR','Kosakata bahasa Jawa dan Sunda.'],
-    ['alay','Kamus Alay','Singkatan dan padanan kata.'],
+    ['alay','Kamus Alay','Singkatan dan padanan kata gaul.']
+  ]},
+  { id: 'wilayah', label: 'Wilayah Indonesia', desc: 'Nama desa, kecamatan, kabupaten, dan provinsi (Kemendagri).', single: 'wilayah' },
+  { id: 'kimia', label: 'Kimia & Sains', desc: 'PubChem dan ChEBI (nama senyawa kimia).', items: [
     ['pubchem','PubChem','Nama senyawa dari PubChem.'],
-    ['chebi','ChEBI','Nama senyawa dari basis data ChEBI.'],
+    ['chebi','ChEBI','Nama senyawa dari basis data ChEBI.']
+  ]},
+  { id: 'medis_grp', label: 'Medis & Farmasi', desc: 'RxNav/openFDA (obat) serta NLM/ICD-10 (istilah medis).', items: [
     ['rxnav','Obat & Farmasi','Nama obat & zat aktif dari RxNav dan openFDA.'],
-    ['medis','Istilah Medis','Istilah penyakit & klinis dari NLM dan ICD-10.'],
-    ['bio','Biologi & Taksonomi+','iNaturalist, Catalogue of Life, dan WoRMS.'],
+    ['medis','Istilah Medis','Istilah penyakit & klinis dari NLM dan ICD-10.']
+  ]},
+  { id: 'bio_grp', label: 'Biologi & Taksonomi', desc: 'GBIF, iNaturalist, Catalogue of Life, dan WoRMS.', items: [
     ['gbif','GBIF','Nama ilmiah tumbuhan dan hewan.'],
-    ['affix','Imbuhan','Bentuk kata dari kata dasar dalam kamus.']
-  ];
-  const optionButton = key => `<button type="button" class="kb-source-gear" aria-label="Pengaturan ${key === 'gbif' ? 'GBIF' : 'Imbuhan'}" data-source-options="${key}" aria-expanded="${kbSourceOptions === key}" onclick="toggleKbSourceOptions('${key}')"><span class="ms" aria-hidden="true">expand_more</span></button>`;
+    ['bio','Biologi & Taksonomi+','iNaturalist, Catalogue of Life, dan WoRMS.']
+  ], extra: [
+    ['gbifIN','Hanya tercatat di Indonesia (GBIF)','Batasi hasil GBIF pada spesies dengan catatan dari Indonesia.'],
+    ['gbifSp','Sertakan epitet spesies (GBIF)','Tambahkan kata kedua dari nama ilmiah GBIF.']
+  ]},
+  { id: 'affix', label: 'Imbuhan', desc: 'Bentuk kata dari kata dasar dalam kamus.', single: 'affix', isAffix: true }
+];
+function kbCfgGroup(catId, on) {
+  const cat = KB_SOURCE_CATS.find(c => c.id === catId);
+  if (!cat) return;
+  const keys = cat.single ? [cat.single] : cat.items.map(([k]) => k);
+  keys.forEach(k => { KBCFG[k] = !!on; });
+  kbSaveCfg();
+  Object.keys(KBO).forEach(k => delete KBO[k]);
+  KB.cc = new Map();
+  kbRender(true);
+  if (document.body.classList.contains('v-search')) search();
+}
+function renderKbSettings() {
+  const check = (key, label, description) => `<label class="kbchk"><input type="checkbox"${KBCFG[key] !== undefined ? (KBCFG[key] ? ' checked' : '') : key === 'afxSmart' ? ' checked' : ''} onchange="kbCfg('${key}',this.checked)"><span><b>${label}</b><small>${description}</small></span></label>`;
+  const optionButton = (id, label) => `<button type="button" class="kb-source-gear" aria-label="Rincian ${esc(label)}" data-source-options="${id}" aria-expanded="${kbSourceOptions === id}" onclick="toggleKbSourceOptions('${id}')"><span class="ms" aria-hidden="true">expand_more</span></button>`;
   const affixes = [['Awalan', AFX_PRE.map(x => x + '-')], ['Akhiran', AFX_SUF.map(x => '-' + x)], ['Gabungan', AFX_CONF]];
   const affixOptions = () => `<div class="kb-source-detail">${check('afxSmart','Hanya kata dasar yang cocok','Gunakan kata dasar yang bentuk berimbuhannya sudah ada di kamus.')}${affixes.map(([title, values]) =>
     `<section><h4>${title}</h4><div class="kb-affix-options">${values.map(x => `<label><input type="checkbox"${(KBCFG.afx || []).includes(x) ? ' checked' : ''} onchange="kbAfx('${x}')"><span>${x}</span></label>`).join('')}</div></section>`).join('')}
     <div class="bulk-action-row"><button type="button" onclick="kbAfxClear()"${(KBCFG.afx || []).length ? '' : ' disabled'}>Kosongkan</button></div></div>`;
-  const online = kbOrderSources(sources, 'wh_kbonline_order_v1', ([key]) => key).map(([key,label,description]) => {
-    const expandable = key === 'gbif' || key === 'affix';
-    const details = !expandable || kbSourceOptions !== key ? '' : key === 'gbif' ?
-      `<div class="kb-source-detail">${check('gbifIN','Hanya yang tercatat di Indonesia','Batasi hasil pada spesies dengan catatan dari Indonesia.')}${check('gbifSp','Sertakan epitet spesies','Tambahkan kata kedua dari nama ilmiah.')}</div>` : affixOptions();
-    return `<div class="kb-source-with-options"${kbSourceDrag('online',key)}>${check(key,label,description)}${expandable ? optionButton(key) : ''}</div>${details}`;
+  const online = KB_SOURCE_CATS.map(cat => {
+    const keys = cat.single ? [cat.single] : cat.items.map(([k]) => k);
+    const activeCount = keys.filter(k => !!KBCFG[k]).length;
+    const isOn = activeCount > 0;
+    const expandable = !!cat.items || !!cat.isAffix;
+    const sub = !cat.single && activeCount > 0 && activeCount < keys.length ? `${activeCount}/${keys.length} aktif · ${cat.desc}` : cat.desc;
+    const headRow = `<label class="kbchk"><input type="checkbox"${isOn ? ' checked' : ''} onchange="kbCfgGroup('${cat.id}',this.checked)"><span><b>${cat.label}</b><small>${sub}</small></span></label>`;
+    let details = '';
+    if (expandable && kbSourceOptions === cat.id) {
+      if (cat.isAffix) details = affixOptions();
+      else {
+        const subRows = cat.items.map(([k, l, d]) => check(k, l, d)).join('');
+        const extraRows = (cat.extra || []).map(([k, l, d]) => check(k, l, d)).join('');
+        details = `<div class="kb-source-detail">${subRows}${extraRows}</div>`;
+      }
+    }
+    return `<div class="kb-source-with-options">${headRow}${expandable ? optionButton(cat.id, cat.label) : ''}</div>${details}`;
   }).join('');
   const files = KB.src.map((x,index) => `<div class="kbsrc"${kbSourceDrag('file',index)}${KBHIDE.has(x.id) ? ' style="opacity:.55"' : ''}><span class="ms" aria-hidden="true">${x.kind === 'tumbuhan' ? 'eco' : x.kind === 'campuran' ? 'category' : 'menu_book'}</span><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><small>${x.words.length.toLocaleString('id-ID')}</small><button type="button" class="sm source-menu" data-source-index="${index}" onclick="kbSourceMenu(event,${index})" aria-label="Opsi sumber"><span class="ms">more_horiz</span></button></div>`).join('') || '<div class="status">Belum ada file.</div>';
   $('kbResetChecksBtn').textContent = kbCheckReset ? 'Pulihkan' : 'Reset Sementara';
@@ -11882,6 +11931,19 @@ function setAlwaysOnPrefix(on) { BR_AO_PRE = !!on; brAoRender(); send({ type: 's
 function aoHeaderRender() {
   if (typeof scanHudRender === 'function') scanHudRender();
 }
+let _brDictTmr = 0;
+function brSyncDiscordDict(immediate = false) {
+  clearTimeout(_brDictTmr);
+  const run = () => {
+    if (!(ws && ws.readyState === 1)) return;
+    if (!Array.isArray(WORDS) || !WORDS.length) { _brDictTmr = setTimeout(run, 1500); return; }
+    try {
+      send({ type: 'discord_dict_sync', ts: Date.now(), words: WORDS.join('\n'), valid: [...VALIDM], bl: [...BL] });
+    } catch (e) { }
+  };
+  if (immediate) run();
+  else _brDictTmr = setTimeout(run, 400);
+}
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);
 function kbHasPrefix(p) {      // ada kata yang berawalan p di basis data unggahan (atau kata di luar kamus yang pernah terscan)? Instan (lokal, tanpa internet)
@@ -12297,6 +12359,7 @@ function onBridgeMsg(m) {
     if (m.type === 'ban_result' || m.type === 'toast' || m.type === 'custom_words' || m.type === 'dict_reload') scanPill(null);
     if (m.type === 'version') {
       window.BRV = +m.version || 0;
+      brSyncDiscordDict(true);
       renderBridgeTooltip();
       if (!DESKTOP_WINDOW && BRV < BRIDGE_LATEST && !window.__brOld) { window.__brOld = 1; toast('Jalankan ulang Bridge untuk mendapat pembaruan.'); }
       const need = BRV < BRIDGE_LATEST, why = t => { try { console.warn('[Bridge update]', t); } catch (e) { } if (need) toast('Pembaruan Bridge gagal: ' + t); };      // kalau Bridge usang tapi pembaruan tidak jalan, alasannya ditampilkan (tidak diam-diam)

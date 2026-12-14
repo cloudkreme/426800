@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.7.11
+// @version      2.8.0
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/*
@@ -13,6 +13,8 @@
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_addValueChangeListener
+// @grant        GM_xmlhttpRequest
+// @connect      127.0.0.1
 // @updateURL    https://426800.vercel.app/discord_cek_kata.user.js
 // @downloadURL  https://426800.vercel.app/discord_cek_kata.user.js
 // @run-at       document-idle
@@ -365,10 +367,63 @@
     t.hidden = !msg;
   }
 
+  const DICT_CACHE_KEY = 'wh_discord_dict_cache_v1';
+  let dictWords = new Set(), dictValid = new Set(), dictBl = new Set(), dictTs = 0;
+
+  function applyDictSnapshot(data, persist = false) {
+    if (!data || typeof data.words !== 'string' || !data.words) return false;
+    dictTs = Number(data.ts) || Date.now();
+    dictWords = new Set(data.words.split('\n').filter(Boolean));
+    dictValid = new Set(Array.isArray(data.valid) ? data.valid : []);
+    dictBl = new Set(Array.isArray(data.bl) ? data.bl : []);
+    if (persist) {
+      try { GM_setValue(DICT_CACHE_KEY, { ts: dictTs, words: data.words, valid: [...dictValid], bl: [...dictBl] }); } catch {}
+    }
+    if (document.getElementById('wh-tm-box')) updateDictionaryCounts(computeLocalReceipt());
+    return true;
+  }
+
+  function computeLocalReceipt() {
+    if (!dictWords.size) return null;
+    const wordMatches = { valid: 0, invalid: 0 };
+    wordsMap.forEach((v, w) => {
+      if (dictWords.has(w)) wordMatches[v.ok ? 'valid' : 'invalid']++;
+    });
+    const trapMatches = { valid: [0, 0, 0], invalid: [0, 0, 0] };
+    trapsMap.forEach((v, t) => {
+      const row = v.ok ? 'valid' : 'invalid';
+      const idx = dictBl.has(t) ? 2 : dictValid.has(t) ? 0 : 1;
+      trapMatches[row][idx]++;
+    });
+    return { wordMatches, trapMatches };
+  }
+
+  function refreshLocalDict() {
+    if (typeof GM_xmlhttpRequest !== 'function') return;
+    try {
+      GM_xmlhttpRequest({
+        method: 'GET',
+        url: 'http://127.0.0.1:6789/discord-dict',
+        timeout: 2500,
+        onload: (res) => {
+          if (res.status !== 200 || !res.responseText) return;
+          try {
+            const data = JSON.parse(res.responseText);
+            if (data && data.words && (!dictTs || (Number(data.ts) || 0) >= dictTs)) {
+              applyDictSnapshot(data, true);
+            }
+          } catch {}
+        }
+      });
+    } catch {}
+  }
+
+  try { applyDictSnapshot(GM_getValue(DICT_CACHE_KEY, null), false); } catch {}
+
   function updateUI(wv = 0, wi = 0, tv = 0, ti = 0) {
     const stats = { wv, wi, tv, ti };
     for (const [key, value] of Object.entries(stats)) document.getElementById('wh-tm-' + key).textContent = value;
-    updateDictionaryCounts(null);
+    updateDictionaryCounts(computeLocalReceipt());
   }
 
   const dictionaryStatuses = [
@@ -544,11 +599,14 @@
       trapsMap.clear(); candidatesMap.clear();
       lastSig = '';
       updateUI(0, 0, 0, 0);
+      refreshLocalDict();
       showToast('Direset.');
     };
   }
 
   mountUI();
+  refreshLocalDict();
+  setInterval(() => { if (!document.hidden) refreshLocalDict(); }, 60000);
   scanSearchPanel();
   let debounce = null;
   const observer = new MutationObserver(records => {
