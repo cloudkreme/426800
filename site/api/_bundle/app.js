@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.179",
+      [
+        "Perbaikan tata letak pesan error sumber online (.source-error) agar penuh satu lebar dan rata tengah dengan padding rapi, serta menghilangkan pil 'Memindai awalan…' yang sempat nyangkut saat awalan tidak berubah."
+      ]
+    ],
+    [
       "1.1.178",
       [
         "Pemantau awalan cepat terpisah (~40 fps) agar auto-scan & sugesti kata muncul instan, kotak kata terakhir di header diganti toast 'Dipakai: ...', dan kotak giliran kini berlebar tetap agar tidak bergeser."

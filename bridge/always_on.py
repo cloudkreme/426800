@@ -835,11 +835,6 @@ class AlwaysOnEngine:
                         last_ocr_ts = t0
                         _, norm = grab_starts_with_box(sct, sw_region)
                         if norm is not None:
-                            if callable(self._on_scanning) and not pending_cand:
-                                try:
-                                    self._on_scanning()
-                                except Exception:
-                                    pass
                             prefix, conf, _ = self._ocr.read_one(norm, allow_single=True)
                             if _valid_prompt(prefix, conf):
                                 if prefix != last_emitted and (conf >= 0.90 or prefix == pending_cand):
