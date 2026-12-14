@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.178",
+      [
+        "Pemantau awalan cepat terpisah (~40 fps) agar auto-scan & sugesti kata muncul instan, kotak kata terakhir di header diganti toast 'Dipakai: ...', dan kotak giliran kini berlebar tetap agar tidak bergeser."
+      ]
+    ],
+    [
       "1.1.177",
       [
         "Perbaikan kritis Always-On OCR: jalur PyTorch cepat diperbaiki (~25x lebih cepat dari ~600ms ke ~20ms), bug detektor bubble lawan di strip jendela diperbaiki agar giliran lawan & kata selalu tercatat, plus indikator Memindai saat auto-scan."
@@ -11150,25 +11156,15 @@ function brAoRender() {
 function setAlwaysOn(on) { BR_AO = !!on; AO_STATE.enabled = BR_AO; brAoRender(); aoHeaderRender(); send({ type: 'set_bridge_opts', always_on: BR_AO }); }
 function setAlwaysOnPrefix(on) { BR_AO_PRE = !!on; brAoRender(); send({ type: 'set_bridge_opts', always_on_prefix: BR_AO_PRE }); }
 function aoHeaderRender() {
-  const seg = $('ocrSeg'), tEl = $('aoTurn'), wEl = $('aoWord');
-  if (!tEl || !wEl) return;
+  const seg = $('ocrSeg'), tEl = $('aoTurn');
+  if (!tEl) return;
   const on = !!(ws && ws.readyState === 1 && (BR_AO || AO_STATE.enabled));
   if (seg) seg.classList.toggle('ao-on', on);
-  if (!on) { tEl.hidden = true; wEl.hidden = true; return; }
+  if (!on) { tEl.hidden = true; return; }
   const owner = AO_STATE.owner === 'kamu' ? 'Aku' : AO_STATE.owner === 'lawan' ? 'Lawan' : '';
   tEl.textContent = owner || 'Giliran';
   tEl.className = 'ao-turn' + (AO_STATE.owner === 'kamu' ? ' me' : AO_STATE.owner === 'lawan' ? ' opp' : '');
   tEl.hidden = false;
-  wEl.hidden = false;
-  if (AO_STATE.last_word) {
-    wEl.textContent = AO_STATE.last_word;
-    wEl.className = 'ao-word';
-    wEl.title = AO_STATE.last_word;
-  } else {
-    wEl.textContent = 'Kata';
-    wEl.className = 'ao-word empty';
-    wEl.title = 'Belum ada kata tercatat';
-  }
 }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);
@@ -11450,7 +11446,7 @@ function onBridgeMsg(m) {
         aoFindOrPushLog(m.start || '', w, null);
         if (!WSET.has(w)) oodRecord(w, true);
         adSave();
-        if (isNew) usedChanged();
+        if (isNew) { usedChanged(); toast('Dipakai: ' + w); }
         if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
       }
     } else if (m.type === 'always_on_unconfirmed') {
@@ -11473,8 +11469,7 @@ function onBridgeMsg(m) {
           $('a').value = v;
           if (!adIsDup(v)) { blHitSeen(v); confSeen(v); adSeen(v); rndTick(v); infScan(v); }
           if (document.body.classList.contains('v-db')) dbScan(v);
-          search();
-          cancelAnimationFrame(window.__rgRaf || 0); window.__rgRaf = requestAnimationFrame(() => renderGroups());
+          scheduleOcrSearch(true);
         }
       }
     } else if (m.type === 'areas') {

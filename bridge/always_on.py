@@ -363,6 +363,7 @@ class AlwaysOnEngine:
             self._ks_hook = None
         threading.Thread(target=self._worker_loop, daemon=True, name="ao-worker").start()
         threading.Thread(target=self._capture_loop, daemon=True, name="ao-capture").start()
+        threading.Thread(target=self._prefix_watch_loop, daemon=True, name="ao-prefix").start()
         self._emit_state()
 
     def stop(self):
@@ -801,6 +802,67 @@ class AlwaysOnEngine:
                 pass
             finally:
                 self._turn_queue.task_done()
+
+    def _prefix_watch_loop(self):
+        """Pemantau cepat kotak 'Starts with' (~40 fps) agar auto-prefix masuk searchbar secepat scan manual."""
+        last_thumb = None
+        last_emitted = ""
+        pending_cand = ""
+        last_ocr_ts = 0.0
+        with mss.mss() as sct:
+            while not self._stop.is_set():
+                if not self.enabled or not self.auto_prefix:
+                    last_thumb = None
+                    last_emitted = ""
+                    pending_cand = ""
+                    time.sleep(0.15)
+                    continue
+                if self._reset_ev.is_set():
+                    last_thumb = None
+                    last_emitted = ""
+                    pending_cand = ""
+                sw_region = self._get_sw_region()
+                if not sw_region or self._ocr is None or not self._get_roblox_rect():
+                    time.sleep(0.10)
+                    continue
+                t0 = time.perf_counter()
+                try:
+                    shot = np.array(sct.grab(sw_region))[:, :, :3]
+                    small = cv2.resize(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY), (28, 10), interpolation=cv2.INTER_AREA)
+                    changed = last_thumb is None or float(np.mean(np.abs(small.astype(np.float32) - last_thumb.astype(np.float32)))) >= 4.5
+                    if changed or (pending_cand and t0 - last_ocr_ts >= 0.035):
+                        last_thumb = small
+                        last_ocr_ts = t0
+                        _, norm = grab_starts_with_box(sct, sw_region)
+                        if norm is not None:
+                            if callable(self._on_scanning) and not pending_cand:
+                                try:
+                                    self._on_scanning()
+                                except Exception:
+                                    pass
+                            prefix, conf, _ = self._ocr.read_one(norm, allow_single=True)
+                            if _valid_prompt(prefix, conf):
+                                if prefix != last_emitted and (conf >= 0.90 or prefix == pending_cand):
+                                    last_emitted = prefix
+                                    pending_cand = ""
+                                    if callable(self._on_prefix):
+                                        try:
+                                            self._on_prefix(prefix)
+                                        except Exception:
+                                            pass
+                                elif prefix != last_emitted:
+                                    pending_cand = prefix
+                                else:
+                                    pending_cand = ""
+                            else:
+                                pending_cand = ""
+                        else:
+                            pending_cand = ""
+                except Exception:
+                    pass
+                dt = time.perf_counter() - t0
+                if dt < 0.025:
+                    time.sleep(0.025 - dt)
 
     def _capture_loop(self):
         tracker = TurnTracker()

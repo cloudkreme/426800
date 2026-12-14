@@ -1928,13 +1928,10 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 #ocrSeg.ao-on{display:inline-flex;align-items:stretch;height:32px;border:1px solid rgba(61,255,176,.4);border-radius:var(--r-s);background:var(--card);overflow:hidden;box-sizing:border-box}
 #ocrSeg.ao-on .bridge{border:0!important;border-radius:0!important;height:100%!important;min-height:0;background:transparent!important;opacity:1;width:30px}
 #ocrSeg.ao-on .bridge:hover{background:rgba(61,255,176,.12)!important}
-#ocrSeg .ao-turn,#ocrSeg .ao-word{display:inline-flex;align-items:center;height:100%;padding:0 10px;font-size:12px;font-weight:600;border-left:1px solid rgba(61,255,176,.28);white-space:nowrap;box-sizing:border-box}
-#ocrSeg .ao-turn[hidden],#ocrSeg .ao-word[hidden]{display:none}
-#ocrSeg .ao-turn{color:var(--mute);font-weight:500}
+#ocrSeg .ao-turn{display:inline-flex;align-items:center;justify-content:center;width:58px;height:100%;padding:0;font-size:12px;font-weight:500;color:var(--mute);border-left:1px solid rgba(61,255,176,.28);white-space:nowrap;box-sizing:border-box;text-align:center}
+#ocrSeg .ao-turn[hidden]{display:none}
 #ocrSeg .ao-turn.me{color:var(--ok);font-weight:600}
 #ocrSeg .ao-turn.opp{color:var(--warn);font-weight:600}
-#ocrSeg .ao-word{color:var(--ok);font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis}
-#ocrSeg .ao-word.empty{color:var(--mute);font-weight:500}
 #btnPalette .ms,#sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
 @media (max-width:1099px){header #btnAd{width:32px;padding:0!important;gap:0;justify-content:center}header #btnAd .ms{margin:0}}
 /* Match the three toolbar buttons, two gaps, and right inset, plus the shared border. */

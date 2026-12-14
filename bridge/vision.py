@@ -695,7 +695,7 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
             body,
             require_outline=False,
             min_box_h=max(22, int(height * 0.025)),
-            max_scale_h=180,
+            max_scale_h=110,
         )
         if gray is None or box is None:
             continue
