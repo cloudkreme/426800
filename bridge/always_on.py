@@ -725,6 +725,17 @@ class AlwaysOnEngine:
                     w = oov_matches.pop()
                     candidates[w] = TurnResult(w, trajectory, start, end, False, True, True, f"Overlap '{end}'")
 
+            # Lapis 4: kata unik kamus dari pasangan (start -> end) saat lawan mengetik sangat cepat (< 80 ms)
+            if not candidates and len(start) >= 2 and len(end) >= 2 and self.dictionary.words:
+                pair_hits = [
+                    w for w in self.dictionary.words
+                    if len(w) >= 3 and len(w) > max(len(start), len(end))
+                    and w.startswith(start) and w.endswith(end) and w not in used_words
+                ]
+                if len(pair_hits) == 1:
+                    w = pair_hits[0]
+                    candidates[w] = TurnResult(w, trajectory, start, end, True, True, True, "Unik dari awalan+akhiran kamus")
+
         if len(candidates) == 1:
             return next(iter(candidates.values()))
         return None

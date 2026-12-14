@@ -3365,6 +3365,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.189",
+      [
+        "Teks 'Memindai…' kini rata kiri tanpa indentasi, tidak bold, abu-abu lebih cerah dari 'Menunggu…', serta tambahan konfirmasi kata unik (awalan+akhiran) saat lawan mengetik sangat cepat."
+      ]
+    ],
+    [
       "1.1.188",
       [
         "Target Kombo Ringkas kembali khusus trap Adaptif (formula lama), urutan baris kotak status kini menyisipkan kata giliran sebelumnya di atas baris aktif agar giliran selalu bergantian rapi, plus border gradien memudar ke atas."
@@ -11395,7 +11401,6 @@ function scanHudRender() {
     } else if (r.scanning) {
       valCls = 'busy';
       valHtml = r.ban ? 'Memindai ban…' : 'Memindai…';
-      spin = '<span class="spin"></span>';
     } else if (r.word) {
       valCls = 'word' + (r.owner === 'lawan' ? ' opp' : '');
       if (r.prefix && r.word.startsWith(r.prefix)) valHtml = `<b>${esc(r.prefix)}</b>${esc(r.word.slice(r.prefix.length))}`;

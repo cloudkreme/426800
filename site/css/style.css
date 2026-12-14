@@ -1762,7 +1762,7 @@ body:has(.scrim[style*="display: flex"],.scrim[style*="display:flex"],dialog[ope
 #scanHud .hud-turn.me{color:var(--ok)}
 #scanHud .hud-turn.opp{color:#ff5f7e}
 #scanHud .hud-val.wait{color:var(--mute);font-weight:400}
-#scanHud .hud-val.busy{color:var(--warn);font-weight:500}
+#scanHud .hud-val.busy{color:color-mix(in srgb,var(--text) 72%,var(--mute));font-weight:400}
 #scanHud .hud-val.pre{color:var(--ok);font-weight:700}
 #scanHud .hud-val.pre.opp{color:#ff5f7e}
 #scanHud .hud-val.word{color:color-mix(in srgb,var(--ok) 58%,var(--mute));font-weight:400}
