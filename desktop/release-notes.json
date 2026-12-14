@@ -1,3 +1,3 @@
 [
-  "Mengganti toast memindai/dipakai menjadi kotak status 2 baris permanen di bawah layar (baris atas kata terpakai abu-abu, baris bawah status memindai kuning / awalan hijau) dan mencegah bentrok eliminasi ganda antara hotkey manual dan Always-On."
+  "Kotak status 2 baris permanen di posisi toast (kata terpakai abu-abu di atas, status memindai kuning / awalan hijau di bawah) serta anti-eliminasi ganda manual vs Always-On."
 ]
