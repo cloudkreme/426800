@@ -3485,7 +3485,7 @@ function renderView() {
       : 'Adaptif + Grup Tertentu';
     const row = (val, title, sub) => `<label class="choice-row"><input type="radio" name="cb-focus-choice" value="${val}"${CB_FOCUS.mode === val ? ' checked' : ''} onchange="setCbFocus(this.value)"><span><b>${title}</b><small>${sub}</small></span></label>`;
     const grpRow = `<div class="choice-row"><input type="radio" id="cb-focus-group" name="cb-focus-choice" value="group"${CB_FOCUS.mode === 'group' ? ' checked' : ''} onchange="setCbFocus(this.value)"><label class="choice-text" for="cb-focus-group"><b>${grpTitle}</b><small>Incar trap Adaptif sekaligus trap dari grup pilihan sejak awal game.</small></label><button type="button" class="choice-chevron" onclick="openCbGroupMenu(event)" aria-label="Pilih grup fokus kombo" aria-haspopup="true"><span class="ms ch">expand_more</span></button></div>`;
-    cbPick.innerHTML = `<div class="choice-table">${row('off', 'Mati', 'Sembunyikan target kombo 2 langkah di bawah kata.')}${row('ad', 'Adaptif saja', 'Incar trap Adaptif (sisa 0–3 solve). Awal game fokus bertahan.')}${grpRow}</div>`;
+    cbPick.innerHTML = `<div class="choice-table">${row('off', 'Mati', 'Sembunyikan target kombo 2 langkah di bawah kata.')}${row('ad', 'Adaptif Saja', 'Incar trap Adaptif (sisa 0–3 solve). Awal game fokus bertahan.')}${grpRow}</div>`;
   }
 }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
@@ -3625,6 +3625,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.211",
+      [
+        "Ubah kapitalisasi label opsi Target Kombo Ringkas menjadi \"Adaptif Saja\"."
+      ]
+    ],
     [
       "1.1.210",
       [
