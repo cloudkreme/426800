@@ -113,6 +113,7 @@ class SharedOCRAdapter:
         self._lock = ocr_lock
         self._torch = None
         self._f = None
+        self._inv_mask = None
         self._img_h = 64
         try:
             import torch
@@ -122,6 +123,14 @@ class SharedOCRAdapter:
                 self._torch = torch
                 self._f = F
                 self._img_h = getattr(reader, "imgH", 64) or 64
+                charset = getattr(reader.converter, "character", None)
+                if charset is not None:
+                    inv = torch.ones(len(charset), dtype=torch.bool)
+                    inv[0] = False
+                    for idx, ch in enumerate(charset):
+                        if ch in ALLOWLIST:
+                            inv[idx] = False
+                    self._inv_mask = inv
         except Exception:
             pass
 
@@ -158,27 +167,27 @@ class SharedOCRAdapter:
     def _read_fast(self, gray: np.ndarray) -> tuple[str, float, float] | None:
         try:
             torch = self._torch
-            F = self._f
             h, w = gray.shape[:2]
             if h < 4 or w < 4:
                 return "", 0.0, 0.0
             nh = self._img_h
             nw = max(8, int(round(w * (nh / h))))
-            resized = cv2.resize(gray, (nw, nh), interpolation=cv2.INTER_CUBIC)
-            t = torch.from_numpy(resized.astype(np.float32) / 255.0).sub(0.5).div(0.5)
-            t = t.unsqueeze(0).unsqueeze(0)
-            with torch.no_grad():
-                preds = self._reader.recognizer(t, None)
-                probs = F.softmax(preds, dim=2)
-                vals, idxs = probs.max(2)
-                idxs_np = idxs[0].cpu().numpy()
-                vals_np = vals[0].cpu().numpy()
+            resized = cv2.resize(gray, (nw, nh), interpolation=cv2.INTER_LINEAR)
+            arr = (resized.astype(np.float32) * (1.0 / 127.5)) - 1.0
+            t = torch.from_numpy(arr).unsqueeze(0).unsqueeze(0)
+            with torch.inference_mode():
+                preds = self._reader.recognizer(t, torch.zeros((1, 26), dtype=torch.long)).softmax(dim=2)
+                if self._inv_mask is not None:
+                    preds[:, :, self._inv_mask] = 0.0
+                    preds = preds / preds.sum(dim=2, keepdim=True).clamp_min(1e-9)
+                vals, idxs = preds.max(dim=2)
+                idxs_np = idxs[0].tolist()
+                vals_np = vals[0].tolist()
             chars = []
             confs = []
             prev = 0
             charset = self._reader.converter.character
             for idx, val in zip(idxs_np, vals_np):
-                idx = int(idx)
                 if idx != 0 and idx != prev and idx < len(charset):
                     ch = charset[idx]
                     if ch.isascii() and ch.isalpha():
@@ -225,6 +234,7 @@ class AlwaysOnEngine:
         on_prefix=None,
         on_state=None,
         on_unconfirmed=None,
+        on_scanning=None,
         log_fn=None,
     ):
         self._get_reader = get_reader
@@ -238,6 +248,7 @@ class AlwaysOnEngine:
         self._on_prefix = on_prefix
         self._on_state = on_state
         self._on_unconfirmed = on_unconfirmed
+        self._on_scanning = on_scanning
         self._log = log_fn or (lambda *_a: None)
 
         self.enabled = False
@@ -948,6 +959,11 @@ class AlwaysOnEngine:
                                 turn.record_auto_prefix("")
                             else:
                                 prompt_turn = turn
+                                if self.auto_prefix and turn.auto_attempts == 1 and callable(self._on_scanning):
+                                    try:
+                                        self._on_scanning()
+                                    except Exception:
+                                        pass
                                 prompt_read = scan_pool.submit(self._ocr.read_one, norm, True)
                         except Exception:
                             pass
@@ -963,6 +979,8 @@ class AlwaysOnEngine:
                         last_owner = owner
                         self._cur_owner = owner
                         self._emit_state()
+                        if owner:
+                            self._log("i", f"[Always-On] Giliran: {owner}")
 
                 if tracker.active is not None and started - tracker.last_visible >= 6.0:
                     tracker.active = None

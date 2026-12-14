@@ -3346,6 +3346,18 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.177",
+      [
+        "Perbaikan kritis Always-On OCR: jalur PyTorch cepat diperbaiki (~25x lebih cepat dari ~600ms ke ~20ms), bug detektor bubble lawan di strip jendela diperbaiki agar giliran lawan & kata selalu tercatat, plus indikator Memindai saat auto-scan."
+      ]
+    ],
+    [
+      "1.1.176",
+      [
+        "Kotak hasil pencarian (solve & trap) kini berlatar transparan agar menyatu bersih dengan latar belakang hitam."
+      ]
+    ],
+    [
       "1.1.175",
       [
         "Perbaikan Always-On OCR: auto-scan lebih cepat, sinkronisasi kamus otomatis ke Bridge agar kata tercatat di header/match, deteksi bubble lawan diperluas untuk jendela split-screen, dan pratinjau foto Area 5-X di Pengaturan diperbaiki."
@@ -11450,7 +11462,10 @@ function onBridgeMsg(m) {
         adSave();
         if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
       }
+    } else if (m.type === 'always_on_scanning') {
+      if (BR_AO_PRE && Date.now() - LAST_MANUAL_SCAN > 1500 && mode !== 'end') scanPill('ocr');
     } else if (m.type === 'always_on_prefix') {
+      scanPill('');
       const v = clean(m.prefix || '');
       if (BR_AO_PRE && v && Date.now() - LAST_MANUAL_SCAN > 1500 && mode !== 'end') {
         if ($('a') && $('a').value !== v) {

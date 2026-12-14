@@ -1,3 +1,3 @@
 [
-  "Kotak hasil pencarian (solve & trap) kini berlatar transparan agar menyatu bersih dengan latar belakang hitam."
+  "Perbaikan kritis Always-On OCR: jalur PyTorch cepat diperbaiki (~25x lebih cepat dari ~600ms ke ~20ms), bug detektor bubble lawan di strip jendela diperbaiki agar giliran lawan & kata selalu tercatat, plus indikator Memindai saat auto-scan."
 ]

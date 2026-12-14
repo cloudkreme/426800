@@ -394,26 +394,31 @@ def _extract_white_box(
 def _extract_any_skin_box(
     bgr: np.ndarray,
     require_outline: bool = True,
+    min_box_h: int | None = None,
+    max_scale_h: int = 68,
 ) -> tuple[np.ndarray | None, np.ndarray | None, bool, tuple[int, int, int, int] | None]:
     """
     Detektor universal bebas warna & bebas skin (untuk bubble hitam, warna solid, gradasi, stiker, dll.).
-    Dioptimalkan ke tinggi ~68 px saat pencarian kontur agar cepat (~8-15 ms per frame).
     """
     H, W = bgr.shape[:2]
     if H < 22 or W < 22:
         return None, None, False, None
 
-    sc = min(1.0, 68.0 / H) if H > 80 else 1.0
+    sc = min(1.0, float(max_scale_h) / H) if H > max_scale_h + 12 else 1.0
     small = cv2.resize(bgr, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA) if sc < 1.0 else bgr
     sH, sW = small.shape[:2]
 
     edges = _color_edges(small)
     closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
 
-    min_fh = max(32, int(H * 0.28)) if require_outline else 18
-    min_fw = max(26, int(H * 0.24)) if require_outline else 14
-    min_h = max(12, int(round(min_fh * sc)))
-    min_w = max(10, int(round(min_fw * sc)))
+    if min_box_h is not None:
+        min_fh = max(18, int(min_box_h))
+        min_fw = max(16, int(round(min_fh * 0.72)))
+    else:
+        min_fh = max(32, int(H * 0.28)) if require_outline else 18
+        min_fw = max(26, int(H * 0.24)) if require_outline else 14
+    min_h = max(10, int(round(min_fh * sc)))
+    min_w = max(8, int(round(min_fw * sc)))
 
     def collect_candidates(edge_map: np.ndarray, mode: int) -> list[tuple[int, int, int, int]]:
         cnts, _ = cv2.findContours(edge_map, mode, cv2.CHAIN_APPROX_SIMPLE)
@@ -686,7 +691,12 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
     if origin > 0:
         bands.append((0, 0, search))
     for bx, by, body in bands:
-        crop, gray, clipped, box = _extract_any_skin_box(body)
+        crop, gray, clipped, box = _extract_any_skin_box(
+            body,
+            require_outline=False,
+            min_box_h=max(22, int(height * 0.025)),
+            max_scale_h=180,
+        )
         if gray is None or box is None:
             continue
         x, y, w, h = box
