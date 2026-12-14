@@ -2615,14 +2615,14 @@ function saveCfg() {
 }
 // pilihan warna grup: sesuai skema warna web (tanpa color picker bawaan Windows)
 const GROUP_COLOR_SHADES = [
-  ['Electric mint', '#077a5e', '#8ce6cf'],
-  ['Merah muda', '#7a1f3f', '#ff8fb3'],
-  ['Kuning', '#7a671c', '#ffe985'],
-  ['Biru', '#15627d', '#8ce2ff'],
-  ['Cokelat', '#694323', '#ebb88a'],
-  ['Oranye', '#7a3f16', '#ffb680'],
-  ['Sian', '#0a6770', '#8cf0fa'],
-  ['Hijau limau', '#52741a', '#d6f78d'],
+  ['Electric mint', '#059e78', '#8ce6cf'],
+  ['Merah muda', '#9e224d', '#ff8fb3'],
+  ['Kuning', '#9e841f', '#ffe985'],
+  ['Biru', '#187ea1', '#8ce2ff'],
+  ['Cokelat', '#875427', '#ebb88a'],
+  ['Oranye', '#9e4f17', '#ffb680'],
+  ['Sian', '#078591', '#8cf0fa'],
+  ['Hijau limau', '#69961c', '#d6f78d'],
   ['Putih', '#646c7a', '#ffffff'],
   ['Abu-abu', '#3d4554', '#abb8d0']
 ];
@@ -3345,6 +3345,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.174",
+      [
+        "Warna redup (tier longgar) pada palet grup sedikit diterangkan agar lebih nyaman dibaca di latar gelap namun tetap kalah mencolok dari tier ketat."
+      ]
+    ],
     [
       "1.1.173",
       [
