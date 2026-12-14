@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
+import base64
 import ctypes
 from ctypes import wintypes
 import datetime
@@ -67,6 +68,26 @@ class Snapshot:
     duration_ms: float = 0.0
     source: str = ""
     reading: tuple[str, float, float] | None = None
+
+
+def _encode_unchecked_thumb(snap: Snapshot, max_w: int = 320, quality: int = 75) -> str:
+    """Ambil 1 foto bubble terakhir (khusus kata yang perlu dicek) sebagai data URI JPEG ringkas."""
+    img = snap.raw_bgr if (snap.raw_bgr is not None and snap.raw_bgr.size > 0) else snap.norm_gray
+    if img is None or img.size == 0:
+        return ""
+    try:
+        h, w = img.shape[:2]
+        if h < 2 or w < 2:
+            return ""
+        if w > max_w:
+            nh = max(2, int(round(h * (max_w / float(w)))))
+            img = cv2.resize(img, (max_w, nh), interpolation=cv2.INTER_AREA)
+        ok, buf = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
+        if not ok:
+            return ""
+        return "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
+    except Exception:
+        return ""
 
 
 @dataclass
@@ -203,6 +224,7 @@ class AlwaysOnEngine:
         on_word=None,
         on_prefix=None,
         on_state=None,
+        on_unconfirmed=None,
         log_fn=None,
     ):
         self._get_reader = get_reader
@@ -215,6 +237,7 @@ class AlwaysOnEngine:
         self._on_word = on_word
         self._on_prefix = on_prefix
         self._on_state = on_state
+        self._on_unconfirmed = on_unconfirmed
         self._log = log_fn or (lambda *_a: None)
 
         self.enabled = False
@@ -232,6 +255,7 @@ class AlwaysOnEngine:
         self._turn_queue: queue.Queue[TurnPacket] = queue.Queue()
         self._pkt_seq = 0
         self._confirmed_packets: set[int] = set()
+        self._unconfirmed_packets: set[int] = set()
         self._used_lock = threading.Lock()
         self._used_words: set[str] = set()
         self._last_accepted_word = ""
@@ -340,6 +364,7 @@ class AlwaysOnEngine:
         with self._used_lock:
             self._used_words.clear()
         self._confirmed_packets.clear()
+        self._unconfirmed_packets.clear()
         self._last_accepted_word = ""
         self._last_accepted_ts = 0.0
         self._last_chain_prompt = ("", None, 0.0)
@@ -703,6 +728,25 @@ class AlwaysOnEngine:
             if rec is not None:
                 results = [rec]
         if len(results) != 1:
+            if pkt.strike_count < 4 and pkt.packet_id not in self._unconfirmed_packets:
+                self._unconfirmed_packets.add(pkt.packet_id)
+                speaker = "kamu" if pkt.snapshots[-1].source == "local" else "lawan"
+                tail_texts = [s.text for s in raw_steps[pkt.last_strike_snap_idx + 1 :] if s.text]
+                all_texts = [s.text for s in raw_steps if s.text]
+                preview = tail_texts[-1] if tail_texts else (all_texts[-1] if all_texts else pkt.start_prefix_hint)
+                img_uri = _encode_unchecked_thumb(pkt.snapshots[-1])
+                if callable(self._on_unconfirmed):
+                    try:
+                        self._on_unconfirmed({
+                            "preview": preview,
+                            "start": pkt.start_prefix_hint,
+                            "next": pkt.next_prefix_hint,
+                            "speaker": speaker,
+                            "img": img_uri,
+                        })
+                    except Exception:
+                        pass
+                self._log("w", f"[Always-On] Perlu cek ({speaker}): {preview or '?'} ({pkt.start_prefix_hint} -> {pkt.next_prefix_hint})")
             return
         res = results[0]
         if res.word == self._last_accepted_word:

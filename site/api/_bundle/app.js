@@ -603,6 +603,7 @@ function msOpenSave(id, reset = false, inbox = null) {
     oodPrepare(inbox ? inbox.words : oodPending(), inbox ? inbox.traps : trapPending(), inbox ? inbox.research : matchResearch());
   }
   $('msDetails').open = true;
+  msAoUnkRender();
   syncMatchReviewDock();
   $('msModal').style.display = 'flex';
   $('msSaveBody').scrollTop = 0;
@@ -745,7 +746,7 @@ function msSubmit(toInbox = false) {
   } else {
     const match = inbox ? { ...inbox.match } : {
       id: 'm' + Date.now().toString(36), ts: new Date().toISOString(),
-      log: (AD.log || []).map(e => ({ t: e.t, c: e.c, ...(e.w ? { w: e.w } : {}), ...(e.ocr ? {ocr:e.ocr} : {}) })),
+      log: (AD.log || []).map(e => ({ t: e.t, c: e.c, ...(e.w ? { w: e.w } : {}), ...(e.ocr ? { ocr: e.ocr } : {}), ...(!e.w && e.aoUnk ? { aoUnk: e.aoUnk } : {}) })),
       off: AD.off || 0, used: [...used], seen: { ...AD.seen },
       bans: MSMODE.startsWith('ranked') ? { me: BAN.me.filter(Boolean), opp: BAN.opp.filter(Boolean) } : { me: [], opp: [] }
     };
@@ -874,6 +875,7 @@ function msdRender() {
     let main;
     if (ed) main = `<input class="msin wd" value="${esc(w || t)}" placeholder="kata atau awalan" spellcheck="false" autocomplete="off" onchange="msdSetCell(${r.i},this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;
     else if (w) main = `<span class="msp wd" onclick="wdOpen('${w}')">${hl(w)}</span>${r.a.auto ? '<small class="unc" data-tip="Satu-satunya yang cocok">(Prediksi)</small>' : ''}`;
+    else if (e.aoUnk) main = `${t ? gb : '<span class="msp wd none">—</span>'}<button type="button" class="ao-unk-chip" onclick="event.stopPropagation();aoFixOpen('match',${r.i})" data-tip="Kata belum yakin. Klik untuk lihat foto bubble & perbaiki">${e.aoUnk.img ? '<span class="ms">photo_camera</span>' : ''}${esc(e.aoUnk.preview || 'Perlu cek')}</button>`;
     else main = `${t ? gb : '<span class="msp wd none">—</span>'}${cand.length ? `<span class="mspd" data-tip="Lihat tebakan kata" onclick="msdPred(event,${r.i})">…</span>` : `<span class="mspd off" data-tip="Belum ada tebakan. Klik untuk cari online" onclick="msdOnline(event,${r.i})">…</span>`}`;
     return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}"><span class="msmain">${main}</span>${sol}</div>`;
   };
@@ -946,7 +948,7 @@ function msdSetCell(i, v) {      // satu kolom: kata (awalannya terdeteksi otoma
   const m = MATCHES.find(x => x.id === MSD), e = m && m.log[i]; if (!e) return; v = clean(v || ''); m.used = m.used || [];
   const drop = () => { if (e.w && !m.log.some((x, k) => k !== i && x.w === e.w)) m.used = m.used.filter(x => x !== e.w); delete e.w; };
   const mark = () => { e.c = !e.t || !adReal(e.t) ? 'skip' : 'seen'; delete e.alts; };
-  const put = () => { e.w = v; if (!m.used.includes(v)) m.used.push(v); };
+  const put = () => { e.w = v; delete e.aoUnk; if (!m.used.includes(v)) m.used.push(v); };
   if (!v || (e.t && v === e.t)) { drop(); }
   else if (e.t && v.startsWith(e.t) && v.length > e.t.length) { drop(); put(); }
   else if (v.length > MAXLEN[GM]) { drop(); e.t = msdDetectHead(v); put(); mark(); }
@@ -969,6 +971,147 @@ function msdExport() {      // ekspor satu match ke JSON supaya bisa dibagikan; 
   toast('Match diekspor (JSON)');
 }
 function msdSaveRender() { msPersist(); msdRender(); if ($('adModal').style.display === 'flex' && ADMAIN === 'store') msStore(); }
+function aoMarkFirst(who) {
+  if (!who || AD.first) return;
+  const v = who === 'kamu' ? 'me' : who === 'lawan' ? 'opp' : '';
+  if (!v) return;
+  AD.first = v;
+  adSave();
+}
+function aoFindOrPushLog(start, word, unk) {
+  if (!Array.isArray(AD.log)) AD.log = [];
+  const st = clean(start || '');
+  const back = Math.max(0, AD.log.length - 3);
+  let target = null;
+  for (let i = AD.log.length - 1; i >= back; i--) {
+    const e = AD.log[i];
+    if (e && !e.w && (!st || e.t === st)) { target = e; break; }
+  }
+  if (!target && word && AD.log.length && AD.log[AD.log.length - 1]?.w === word) return;
+  if (!target) {
+    if (!st) return;
+    target = { t: st, c: AD.on ? (adReal(st) ? 'seen' : 'skip') : 'off', scannedAt: Date.now(), initialSolve: startCount(st) };
+    AD.log.push(target);
+  }
+  if (word) {
+    target.w = word;
+    delete target.aoUnk;
+  } else if (unk) {
+    target.aoUnk = unk;
+  }
+}
+function msAoUnkRender() {
+  const sec = $('msAoUnkSection'), list = $('msAoUnkList'), title = $('msAoUnkTitle');
+  if (!sec || !list || !title) return;
+  const scope = MSEDIT ? 'edit' : MS_INBOX_ID ? 'inbox' : 'live';
+  const log = scope === 'edit' ? (MATCHES.find(x => x.id === MSEDIT)?.log || [])
+    : scope === 'inbox' ? (MATCH_INBOX.find(x => x.id === MS_INBOX_ID)?.match?.log || [])
+    : (AD.log || []);
+  const items = [];
+  log.forEach((e, idx) => {
+    if (!e || e.w) return;
+    if (e.aoUnk) items.push({ e, idx, isUnk: true });
+    else if (e.t && idx < log.length - 1) items.push({ e, idx, isUnk: false });
+  });
+  sec.hidden = !items.length;
+  if (!items.length) { list.innerHTML = ''; return; }
+  const unkCount = items.filter(x => x.isUnk).length;
+  const lbl = unkCount ? `Perlu Dicek (${items.length})` : `Belum Terisi (${items.length})`;
+  title.innerHTML = `<span class="ood-summary-label">${lbl}</span><span class="ms ch" aria-hidden="true">expand_more</span>`;
+  list.innerHTML = items.map(({ e, idx, isUnk }) => {
+    const u = e.aoUnk || {};
+    const who = u.speaker === 'kamu' ? 'Aku' : u.speaker === 'lawan' ? 'Lawan' : '';
+    const nx = u.next || (log[idx + 1] && log[idx + 1].t) || '';
+    const route = e.t ? `<b>${esc(e.t)}</b>${nx ? ` → ${esc(nx)}` : ''}` : '—';
+    const pv = u.preview ? ` · ${esc(u.preview)}` : '';
+    return `<button type="button" class="ao-unk-row${isUnk ? '' : ' plain'}" onclick="aoFixOpen('${scope}',${idx})"><span class="ao-unk-l"><span class="ao-unk-idx">#${idx + 1}</span>${who ? `<span class="ao-unk-who">${who}</span>` : ''}<span class="ao-unk-txt">${route}${pv}</span></span><span class="ao-unk-r">${u.img ? '<span class="ms" title="Ada foto bubble">photo_camera</span>' : ''}<span class="ms">edit</span></span></button>`;
+  }).join('');
+}
+let AO_FIX = null;
+function aoFixTarget() {
+  if (!AO_FIX) return null;
+  const { scope, idx } = AO_FIX;
+  if (scope === 'live') return { log: AD.log || [], idx, scope };
+  if (scope === 'inbox') {
+    const inbox = MATCH_INBOX.find(x => x.id === MS_INBOX_ID);
+    return inbox && inbox.match ? { log: inbox.match.log || [], idx, scope, inbox, match: inbox.match } : null;
+  }
+  const id = scope === 'edit' ? MSEDIT : MSD;
+  const match = MATCHES.find(x => x.id === id);
+  return match ? { log: match.log || [], idx, scope, match } : null;
+}
+function aoFixOpen(scope, idx) {
+  AO_FIX = { scope, idx };
+  const tgt = aoFixTarget(), e = tgt && tgt.log[idx];
+  if (!e) { AO_FIX = null; return; }
+  const u = e.aoUnk || {};
+  const nx = u.next || (tgt.log[idx + 1] && tgt.log[idx + 1].t) || '';
+  const parts = [`Ronde <b>#${idx + 1}</b>`];
+  if (u.speaker === 'kamu' || u.speaker === 'lawan') parts.push(u.speaker === 'kamu' ? '<b>Aku</b>' : '<b>Lawan</b>');
+  if (e.t) parts.push(`<b>${esc(e.t)}</b>${nx ? ` → <b>${esc(nx)}</b>` : ''}`);
+  if (u.preview) parts.push(`OCR: <code>${esc(u.preview)}</code>`);
+  $('aoFixMeta').innerHTML = parts.join(' · ');
+  const imgWrap = $('aoFixImgWrap'), img = $('aoFixImg');
+  if (u.img) { img.src = u.img; imgWrap.hidden = false; }
+  else { img.removeAttribute('src'); imgWrap.hidden = true; }
+  $('aoFixDismissBtn').hidden = !e.aoUnk;
+  const inp = $('aoFixIn');
+  inp.value = u.preview || e.t || '';
+  $('aoFixModal').style.display = 'flex';
+  setTimeout(() => { inp.focus(); inp.select(); }, 20);
+}
+function aoFixClose() {
+  $('aoFixModal').style.display = 'none';
+  $('aoFixImg').removeAttribute('src');
+  AO_FIX = null;
+}
+function aoFixSave() {
+  const tgt = aoFixTarget(), e = tgt && tgt.log[tgt.idx];
+  if (!e) { aoFixClose(); return; }
+  const w = clean($('aoFixIn').value || '');
+  if (w.length < 2) { toast('Masukkan kata minimal 2 huruf'); return; }
+  e.w = w;
+  delete e.aoUnk;
+  if (!e.t) { e.t = msdDetectHead(w); e.c = adReal(e.t) ? 'seen' : 'skip'; }
+  if (tgt.scope === 'live') {
+    if (!used.has(w)) { used.add(w); usedChanged(); }
+    if (!WSET.has(w)) oodRecord(w, true);
+    adSave();
+    if ($('msModal').style.display === 'flex') {
+      msAoUnkRender();
+      if ($('oodReview').parentElement === $('msReview')) oodPrepare(oodPending(), trapPending(), matchResearch());
+    }
+  } else if (tgt.scope === 'inbox') {
+    tgt.match.used = tgt.match.used || [];
+    if (!tgt.match.used.includes(w)) tgt.match.used.push(w);
+    if (!WSET.has(w)) {
+      oodRecord(w, false);
+      if (Array.isArray(tgt.inbox.words) && !tgt.inbox.words.includes(w)) tgt.inbox.words.push(w);
+    }
+    storeInbox();
+    msAoUnkRender();
+    if ($('oodReview').parentElement === $('msReview')) oodPrepare(tgt.inbox.words, tgt.inbox.traps, tgt.inbox.research);
+  } else {
+    tgt.match.used = tgt.match.used || [];
+    if (!tgt.match.used.includes(w)) tgt.match.used.push(w);
+    if (!WSET.has(w)) oodRecord(w, false);
+    msPersist();
+    if ($('msdModal').style.display === 'flex') msdRender();
+    if (tgt.scope === 'edit') msAoUnkRender();
+  }
+  aoFixClose();
+  toast('Kata disimpan: ' + w);
+}
+function aoFixDismiss() {
+  const tgt = aoFixTarget(), e = tgt && tgt.log[tgt.idx];
+  if (!e) { aoFixClose(); return; }
+  delete e.aoUnk;
+  if (tgt.scope === 'live') { adSave(); msAoUnkRender(); }
+  else if (tgt.scope === 'inbox') { storeInbox(); msAoUnkRender(); }
+  else { msPersist(); if ($('msdModal').style.display === 'flex') msdRender(); if (tgt.scope === 'edit') msAoUnkRender(); }
+  aoFixClose();
+  toast('Penanda perlu dicek dihapus');
+}
 function msdCommit() { msPersist(); }
 function msdSetT(i, v) { const m = MATCHES.find(x => x.id === MSD), e = m && m.log[i]; if (!e) return; const t = clean(v || ''); e.t = t; e.c = !t || !adReal(t) ? 'skip' : 'seen'; delete e.alts; msdCommit(); }
 function msdSetW(i, v) {
@@ -3202,6 +3345,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.169",
+      [
+        "Integrasi penuh Always-On OCR ke Match: giliran pertama otomatis terisi, pencatatan log & kata luar kamus diperbaiki, serta popup perbaikan kata perlu dicek lengkap dengan 1 foto bubble terakhir di Simpan Match & Detail Match."
+      ]
+    ],
     [
       "1.1.168",
       [
@@ -11227,27 +11376,31 @@ function onBridgeMsg(m) {
     } else if (m.type === 'always_on_state') {
       if (typeof m.enabled === 'boolean') { BR_AO = m.enabled; AO_STATE.enabled = m.enabled; }
       if (typeof m.auto_prefix === 'boolean') BR_AO_PRE = m.auto_prefix;
-      if (typeof m.owner === 'string') AO_STATE.owner = m.owner;
+      if (typeof m.owner === 'string') { AO_STATE.owner = m.owner; aoMarkFirst(m.owner); }
       if (typeof m.last_word === 'string') AO_STATE.last_word = m.last_word;
       brAoRender(); aoHeaderRender();
     } else if (m.type === 'always_on_word') {
       const w = clean(m.word || '');
       if (w && w.length >= 3) {
+        aoMarkFirst(m.speaker);
         AO_STATE.last_word = w;
         aoHeaderRender();
-        if (!used.has(w)) {
-          used.add(w);
-          if (AD.log && AD.log.length) {
-            const last = AD.log[AD.log.length - 1];
-            if (last && !last.w) last.w = w;
-          }
-          if (!m.in_dict && typeof OOD === 'object' && OOD) {
-            OOD[w] = (OOD[w] || 0) + 1;
-            if (AD.ood && !AD.ood.includes(w)) AD.ood.push(w);
-          }
-          adSave();
-          usedChanged();
-        }
+        const isNew = !used.has(w);
+        if (isNew) used.add(w);
+        aoFindOrPushLog(m.start || '', w, null);
+        if (!WSET.has(w)) oodRecord(w, true);
+        adSave();
+        if (isNew) usedChanged();
+        if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
+      }
+    } else if (m.type === 'always_on_unconfirmed') {
+      const st = clean(m.start || ''), nx = clean(m.next || ''), pv = clean(m.preview || '');
+      aoMarkFirst(m.speaker);
+      const validImg = typeof m.img === 'string' && m.img.startsWith('data:image/jpeg;base64,') && m.img.length < 150000 ? m.img : '';
+      if (st) {
+        aoFindOrPushLog(st, '', { preview: pv, next: nx, speaker: m.speaker || '', img: validImg });
+        adSave();
+        if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
       }
     } else if (m.type === 'always_on_prefix') {
       const v = clean(m.prefix || '');
