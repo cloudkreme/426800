@@ -550,7 +550,6 @@ function renderAds() {
       <div class="adsub choice-table">
         ${head('Eliminasi Kata Terpakai', 'Tandai kata terpakai dari scan berurutan.', inf, 'adInfToggle()')}
         ${head('Peringatan Trap Balik', 'Pindahkan jawaban yang berisiko dibalas trap ke Trap Barusan / Trap Lain.', BNC, 'bncToggle()')}
-        ${head('Target Kombo Ringkas', 'Tampilkan target kombo 2 langkah langsung di bawah kata jika ada.', CB_INLINE, 'cbInlineToggle()')}
       </div></div>` : ''}</section>
     <section class="adsx accp" data-acc="cmp">${head('Mode Compact', 'Batasi kata yang tampil per grup dan blok Adaptif.', CMP.on, 'cmpToggle()', 'cmp')}
     ${CMP.on ? `<div class="adopts accb">${cmpTable()}</div>` : ''}</section>`;
@@ -1998,7 +1997,8 @@ function tailScan(w) {
     if (x.reg) pReg += x.p; if (x.trap) pAny += x.p; if (x.risky && !x.reg) pNew += x.p; pBack += x.p * x.back; pSev += x.p * x.sev;
   });
   ts.pReg = pReg; ts.pAny = pAny; ts.pNew = pNew; ts.pBack = pBack; ts.pSev = pSev;
-  scanCombos(ts, w);
+  if (CB_FOCUS.mode !== 'off' || CFG.strategy === 'off') scanCombos(ts, w);
+  else { ts.cbScore = 0; ts.combos = []; }
   return ts;
 }
 // ---- COMBO 2 LANGKAH (Ofensif): lacak mundur dari trap Adaptif atau grup pilihan ----
@@ -2189,15 +2189,48 @@ function comboDisplayOrder(ts) {
   return ts.comboDisplay ||= (ts.combos || []).filter(route => route.chance >= COMBO_MIN_CHANCE)
     .sort((a, b) => comboValue(b) - comboValue(a) || rankComboRoute(a, b)).slice(0, 3);
 }
-let CB_INLINE = !!lsGet('wh_cbinline_v1', false);
-function cbInlineToggle() { CB_INLINE = !CB_INLINE; lsSet('wh_cbinline_v1', CB_INLINE); renderAds(); search(); }
+let CB_FOCUS = (() => {
+  const saved = lsGet('wh_cbfocus_v1', null);
+  if (saved && typeof saved === 'object' && ['off', 'ad', 'group'].includes(saved.mode)) {
+    return { mode: saved.mode, group: typeof saved.group === 'string' ? saved.group : '' };
+  }
+  return { mode: lsGet('wh_cbinline_v1', false) ? 'ad' : 'off', group: '' };
+})();
+function cbFocusGroup() {
+  const active = GROUPS.map((g, i) => ({ g, i })).filter(x => !x.g.off);
+  if (!active.length) return null;
+  return active.find(x => x.g.name === CB_FOCUS.group) || active[0];
+}
+function cbFocusSave() { lsSet('wh_cbfocus_v1', CB_FOCUS); }
+function setCbFocus(mode) {
+  if (!['off', 'ad', 'group'].includes(mode)) return;
+  CB_FOCUS.mode = mode;
+  if (mode === 'group' && !cbFocusGroup()?.g?.name) {
+    const first = cbFocusGroup();
+    if (first) CB_FOCUS.group = first.g.name || '';
+  }
+  cbFocusSave();
+  CBC.clear();
+  if (typeof renderView === 'function') renderView();
+  search();
+}
+function setCbFocusGroup(name) {
+  CB_FOCUS.group = String(name || '');
+  cbFocusSave();
+  CBC.clear();
+  search();
+}
 function cbWord(wordHtml, ts) {
-  const arr = CB_INLINE && ts && ts.combos && ts.combos.length
-    ? ts.combos.filter(z => z.src === 'ad' && z.chance >= COMBO_MIN_CHANCE).sort((a, b) => b.pri - a.pri || b.chance - a.chance || a.rem - b.rem)
-    : null;
-  if (!arr || !arr.length) return '<span>' + wordHtml + '</span>';
+  if (CB_FOCUS.mode === 'off' || !ts || !ts.combos || !ts.combos.length) return '<span>' + wordHtml + '</span>';
+  const picked = CB_FOCUS.mode === 'group' ? cbFocusGroup() : null;
+  const selSet = picked ? new Set(picked.g.suffixes || []) : null;
+  const gCol = picked ? gcolor(picked.i) : 'var(--ok)';
+  const arr = ts.combos
+    .filter(z => z.chance >= COMBO_MIN_CHANCE && (z.src === 'ad' || (selSet && selSet.has(z.T))))
+    .sort((a, b) => b.pri - a.pri || b.chance - a.chance || a.rem - b.rem);
+  if (!arr.length) return '<span>' + wordHtml + '</span>';
   const csv = arr.slice(0, 8).map(z => {
-    const col = z.pri === 3 ? AD0C : ADC;
+    const col = z.pri === 3 ? AD0C : z.src === 'ad' ? ADC : gCol;
     const lbl = z.pri === 3 ? (z.selfKill ? 'habis setelah balas' : 'habis') : `sisa ${z.rem}`;
     const tip = `${z.tail} (${z.c}/${z.m} · ${pc(z.chance)}) → ${z.x} → ${z.y} · ${lbl}`;
     return `<span style="color:${col}" title="${esc(tip)}">${esc(z.T)}</span>`;
@@ -2493,12 +2526,11 @@ ${effect}`;
 }
 const INFO_OPTS = [
   ['sum', 'Baca Situasi'],
-  ['def', 'Trap Untukku'],
-  ['new', 'Jalur Kombo']
+  ['def', 'Trap Untukku']
 ];
 const validInfo = key => key === 'none' || INFO_OPTS.some(([value]) => value === key);
 function normalizeInfo(rows) {
-  const migrate = key => key === 'tu' ? 'def' : key === 'spawn' ? 'none' : ['summary', 'pill', 'ratio', 'trap', 'cnt'].includes(key) ? 'sum' : key;
+  const migrate = key => key === 'tu' ? 'def' : (key === 'spawn' || key === 'new') ? 'none' : ['summary', 'pill', 'ratio', 'trap', 'cnt'].includes(key) ? 'sum' : key;
   const first = migrate(rows?.[0]), second = migrate(rows?.[1]);
   const primary = validInfo(first) ? first : 'sum';
   return [primary, validInfo(second) && primary !== second ? second : 'none'];
@@ -2565,7 +2597,6 @@ function situationCounter(ts) {
 }
 function renderAnswerInfo(ts, key, word) {
   if (key === 'def') return dpills(ts);
-  if (key === 'new') return comboPills(ts);
   if (key !== 'sum') return '';
   const tails = (ts.tails || []).filter(t => t.ok && word.endsWith(t.t)).sort((a, b) => b.p - a.p);
   const target = tails.find(t => t.trap && t.p > 0)?.t ?? null;
@@ -3392,7 +3423,6 @@ function infoRowTables(container, name, current, options, action) {
 const SOLVE_INFO_OPTIONS = [
   ['sum', 'Baca Situasi', 'Sisa jawaban dan peluang menjebak atau dibalas.'],
   ['def', 'Trap Untukku', 'Trap yang bisa dikirim balik oleh lawan.'],
-  ['new', 'Jalur Kombo', 'Target yang bisa dicapai dalam dua langkah.'],
   ['none', 'Kosong', 'Sembunyikan info di posisi ini.']
 ];
 function openSolveInfo(event, index) {
@@ -3418,6 +3448,27 @@ function renderView() {
   $('infoBody').innerHTML = solveInfoPickers();
   const SP = [['def', 'Utamakan Defensif', 'Hybrid paling atas, lalu kata yang paling aman dari balasan lawan.'], ['off', 'Utamakan Ofensif', 'Hybrid paling atas, lalu kata dengan combo 2 langkah / menjebak.']];
   $('stratPick').innerHTML = settingChoiceTable('strategy-choice', CFG.strategy, SP, 'setStrat(this.value)');
+  const cbPick = $('cbFocusPick'), cbGrp = $('cbGroupPick');
+  if (cbPick) {
+    const CB_OPTS = [
+      ['off', 'Mati', 'Sembunyikan target kombo 2 langkah di bawah kata.'],
+      ['ad', 'Adaptif Aja', 'Tampilkan target kombo khusus ke trap Adaptif.'],
+      ['group', 'Adaptif + Satu Grup', 'Tampilkan target kombo ke trap Adaptif ditambah satu grup pilihanmu.']
+    ];
+    cbPick.innerHTML = settingChoiceTable('cb-focus-choice', CB_FOCUS.mode, CB_OPTS, 'setCbFocus(this.value)');
+  }
+  if (cbGrp) {
+    const active = GROUPS.map((g, i) => ({ g, i })).filter(x => !x.g.off);
+    const showGrp = CB_FOCUS.mode === 'group' && active.length > 0;
+    cbGrp.hidden = !showGrp;
+    if (showGrp) {
+      const picked = cbFocusGroup();
+      const opts = active.map(({ g, i }) => `<option value="${esc(g.name || '')}"${picked && picked.i === i ? ' selected' : ''}>#${i + 1} ${esc(g.name || 'Tanpa nama')} (${(g.suffixes || []).length})</option>`).join('');
+      cbGrp.innerHTML = `<div class="setting-file-table"><div class="setting-file-row"><span class="setting-file-name"><span class="ms" aria-hidden="true">folder</span><span>Grup Fokus</span></span><select aria-label="Grup fokus kombo" onchange="setCbFocusGroup(this.value)">${opts}</select></div></div>`;
+    } else {
+      cbGrp.innerHTML = '';
+    }
+  }
 }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
 let userscriptRelease = null;
@@ -3556,6 +3607,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.208",
+      [
+        "Hapus baris Jalur Kombo dari Info Kartu Solve (tersisa Baca Situasi & Trap Untukku) dan pindahkan Target Kombo Ringkas ke menu Strategi dengan pilihan Mati, Adaptif Aja, atau Adaptif + Satu Grup."
+      ]
+    ],
     [
       "1.1.207",
       [

@@ -1775,6 +1775,8 @@ body:has(.scrim[style*="display: flex"],.scrim[style*="display:flex"],dialog[ope
 .adt td.tn .msin.t{width:auto;field-sizing:content;max-width:100%;vertical-align:baseline}
 .adt td.tn .unk{margin-left:6px}
 
+.cb-grp-pick{margin-top:8px}
+.cb-grp-pick .setting-file-row>select{font-weight:var(--fw-m);color:var(--text);cursor:pointer}
 .msurr{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
 .msfilt{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:var(--mute);padding:4px 8px;border:1px solid var(--line);border-radius:var(--r-s);text-transform:none;letter-spacing:0}
 .msfilt .ms{font-size:14px;margin:0}.msfilt b{color:var(--text);font-weight:500}
