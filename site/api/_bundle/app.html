@@ -488,7 +488,7 @@
         </div>
       </details>
       <details class="oodSection" id="msAoUnkSection" name="match-review" hidden>
-        <summary id="msAoUnkTitle"><span class="ood-summary-label">Perlu Dicek</span><span class="ms ch" aria-hidden="true">expand_more</span></summary>
+        <summary id="msAoUnkTitle"><span class="ood-summary-label">Urutan Scan</span><span class="ms ch" aria-hidden="true">expand_more</span></summary>
         <div id="msAoUnkList" class="ao-unk-list"></div>
       </details>
       <div id="msReview"></div>
@@ -503,7 +503,8 @@
     <div class="ao-fix-body">
       <div id="aoFixMeta" class="ao-fix-meta"></div>
       <div id="aoFixImgWrap" class="ao-fix-img-wrap" hidden><img id="aoFixImg" alt="Bubble terakhir"></div>
-      <label class="msf">Kata yang dipakai<input id="aoFixIn" type="text" placeholder="Ketik kata lengkap…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();aoFixSave();}else if(event.key==='Escape')aoFixClose()"></label>
+      <label class="msf">Kata yang dipakai<input id="aoFixIn" type="text" placeholder="Ketik kata lengkap…" autocomplete="off" spellcheck="false" oninput="aoFixSugRender()" onfocus="aoFixSugRender()" onkeydown="if(event.key==='Enter'){event.preventDefault();aoFixSave();}else if(event.key==='Escape')aoFixClose()"></label>
+      <div id="aoFixSug" class="mssgl ao-fix-sug"></div>
     </div>
     <div class="bulk-action-row ao-fix-actions"><button type="button" id="aoFixDismissBtn" onclick="aoFixDismiss()">Abaikan</button><button type="button" class="bt-seen" onclick="aoFixSave()"><span class="ms">check</span> Simpan</button></div>
   </div>
