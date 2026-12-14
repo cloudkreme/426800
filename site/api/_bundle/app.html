@@ -388,14 +388,14 @@
     <section class="osec" id="spawnTrapRules">
       <h3 class="stt">Syarat Jadi Trap</h3>
     <div class="cfgg">
-      <label>Panjang Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" id="cfgMin" min="1" max="5" placeholder="1" onchange="saveCfg()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="cfgMax" min="1" max="5" placeholder="5" onchange="saveCfg()"></span></span></label>
+      <label title="Batas panjang akhiran yang dihitung sebagai trap. Tetap dibatasi otomatis oleh mode aktif (Brutal 5, Legend 6, Mythic 7), jadi aman diisi Maks 7.">Panjang Akhiran<span class="rng"><span class="rf"><b>Min</b><input type="number" id="cfgMin" min="1" max="7" placeholder="1" onchange="saveCfg()"></span><i></i><span class="rf"><b>Maks</b><input type="number" id="cfgMax" min="1" max="7" placeholder="7" onchange="saveCfg()"></span></span></label>
       <label>Min. Kata Akhir<input class="num" type="number" id="cfgEnd" min="1" onchange="saveCfg()"></label>
       <label>Rasio Minimal<input class="num" type="number" id="cfgTrap" min="1" step="0.5" onchange="saveCfg()"></label>
       <label>Solve Maksimal<input class="num" type="number" id="cfgSolve" min="1" onchange="saveCfg()"></label>
     </div>
     <div class="odds-risk-rules choice-table">
-      <label class="kbox"><span><b>Batas Risiko</b><small>Jika lawan punya setidaknya sebanyak ini pilihan yang bisa menjebak balik, risikonya dianggap 100%.</small></span><span class="kin"><input id="cfgRisk" class="num" type="number" min="1" onchange="setK(this.value)">kata</span></label>
-      <label class="kbox"><span><b>Balasan Ekor Kuat</b><small>Maksimal jumlah balasan yang bisa menjebak balik agar akhiran masih dianggap kuat.</small></span><span class="kin"><input id="cfgStrongBack" class="num" type="number" min="0" onchange="setStrB(this.value)">kata</span></label>
+      <label class="kbox"><span><b>Batas Risiko</b><small>Skala bahaya di kolom kiri: bila lawan punya sebanyak ini (atau lebih) balasan trap, kata itu dinilai berisiko 100% dan turun ke Dihindari. Makin kecil makin defensif (saran: 8–10).</small></span><span class="kin"><input id="cfgRisk" class="num" type="number" min="1" onchange="setK(this.value)">kata</span></label>
+      <label class="kbox"><span><b>Balasan Ekor Kuat</b><small>Syarat naik ke paling atas kolom kiri: jawaban dengan ekor ber-solve sedikit hanya dipromosikan jadi Ekor Kuat bila balasan trap lawan maksimal sebanyak ini (saran: 2–3).</small></span><span class="kin"><input id="cfgStrongBack" class="num" type="number" min="0" onchange="setStrB(this.value)">kata</span></label>
     </div>
     </section>
     <div id="oddsTray"></div>
