@@ -1052,7 +1052,8 @@ function msAoUnkRender() {
   const isU = r => (!r.a.w && !!r.e.t) || !!r.e.aoUnk;
   const unkCount = rows.filter(isU).length;
   const countLabel = unkCount ? `${unkCount.toLocaleString('id-ID')}/${rows.length.toLocaleString('id-ID')}` : rows.length.toLocaleString('id-ID');
-  title.innerHTML = `<span class="ood-summary-label">Urutan Scan (${countLabel})</span><span class="ms ch" aria-hidden="true">expand_more</span>`;
+  const secLabel = scope === 'edit' ? 'Urutan Scan' : 'Perlu Dicek';
+  title.innerHTML = `<span class="ood-summary-label">${secLabel} (${countLabel})</span><span class="ms ch" aria-hidden="true">expand_more</span>`;
   let shown = MS_SCAN_FILT ? rows.filter(isU) : rows;
   if (MS_SCAN_Q) {
     const q = MS_SCAN_Q;
@@ -3555,6 +3556,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.206",
+      [
+        "Akordion tinjau match baru & inbox kini bernama \"Perlu Dicek\" (dan \"Urutan Scan\" untuk match tersimpan), geser kotak HUD dibuat mulus tanpa tooltip/reset, serta posisi HUD ikut tersinkron ke akun tiap kali login."
+      ]
+    ],
     [
       "1.1.205",
       [
@@ -11785,12 +11792,18 @@ function hudNextOwner(prev) {
   return AO_STATE.owner || '';
 }
 const SCAN_HUD_POS_KEY = 'wh_scanhud_pos_v1';
-let SCAN_HUD_POS = (() => {
-  try { const p = JSON.parse(lsGet(SCAN_HUD_POS_KEY, '') || 'null'); return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; }
-  catch (e) { return null; }
-})();
+function scanHudLoadPos() {
+  try {
+    let p = lsGet(SCAN_HUD_POS_KEY, null);
+    if (typeof p === 'string') p = JSON.parse(p);
+    return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null;
+  } catch (e) { return null; }
+}
+let SCAN_HUD_POS = scanHudLoadPos();
 function scanHudApplyPos(el) {
-  if (!el || !SCAN_HUD_POS) return;
+  if (!el || el._hudDragging) return;
+  if (!SCAN_HUD_POS) SCAN_HUD_POS = scanHudLoadPos();
+  if (!SCAN_HUD_POS) return;
   const r = el.getBoundingClientRect();
   const w = r.width || Math.min(224, window.innerWidth - 24);
   const h = r.height || 86;
@@ -11804,36 +11817,49 @@ function scanHudApplyPos(el) {
 function scanHudBindDrag(el) {
   if (!el || el._hudDragBound) return;
   el._hudDragBound = true;
-  let holdT = 0, dragging = false, pid = null, sx = 0, sy = 0, ox = 0, oy = 0, lx = 0, ly = 0;
+  let holdT = 0, down = false, dragging = false, pid = null, sx = 0, sy = 0, ox = 0, oy = 0, lx = 0, ly = 0;
+  const beginDrag = () => {
+    if (dragging) return;
+    clearTimeout(holdT); holdT = 0;
+    const r = el.getBoundingClientRect();
+    dragging = true;
+    el._hudDragging = true;
+    ox = sx - r.left; oy = sy - r.top;
+    lx = Math.round(r.left); ly = Math.round(r.top);
+    el.classList.add('dragging');
+    el.style.left = lx + 'px';
+    el.style.top = ly + 'px';
+    el.style.bottom = 'auto';
+    el.style.transform = 'none';
+    if (pid != null) { try { el.setPointerCapture(pid); } catch (err) { } }
+  };
   const stopDrag = (save) => {
     clearTimeout(holdT); holdT = 0;
-    if (!dragging) return;
+    down = false;
+    if (!dragging) { pid = null; return; }
     dragging = false;
+    el._hudDragging = false;
     el.classList.remove('dragging');
     if (pid != null) { try { el.releasePointerCapture(pid); } catch (e) { } pid = null; }
     if (save) {
       SCAN_HUD_POS = { x: lx, y: ly };
-      lsSet(SCAN_HUD_POS_KEY, JSON.stringify(SCAN_HUD_POS));
+      lsSet(SCAN_HUD_POS_KEY, SCAN_HUD_POS);
       const bg = $('scanHudBackdrop'); if (bg) bg.classList.remove('on');
     }
   };
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
+    e.preventDefault();
+    down = true;
     sx = e.clientX; sy = e.clientY; pid = e.pointerId;
     clearTimeout(holdT);
-    holdT = setTimeout(() => {
-      const r = el.getBoundingClientRect();
-      dragging = true;
-      ox = sx - r.left; oy = sy - r.top;
-      lx = r.left; ly = r.top;
-      el.classList.add('dragging');
-      try { el.setPointerCapture(pid); } catch (err) { }
-    }, 250);
+    holdT = setTimeout(beginDrag, 160);
   });
   el.addEventListener('pointermove', e => {
+    if (!down) return;
     if (!dragging) {
-      if (holdT && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { clearTimeout(holdT); holdT = 0; }
-      return;
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) >= 4) beginDrag();
+      else return;
     }
     const r = el.getBoundingClientRect();
     lx = Math.max(8, Math.min(window.innerWidth - r.width - 8, Math.round(e.clientX - ox)));
@@ -11880,7 +11906,7 @@ function scanHudRender() {
     } else if (r.owner === 'lawan') {
       valCls = 'pre opp';
     }
-    return `<div class="hud-r${ageCls}${entCls}"><span class="hud-val ${valCls}">${spin}<span class="hud-t" title="${esc(r.word || r.prefix || '')}">${valHtml}</span></span><span class="hud-turn${whoCls}">${who}</span></div>`;
+    return `<div class="hud-r${ageCls}${entCls}"><span class="hud-val ${valCls}">${spin}<span class="hud-t">${valHtml}</span></span><span class="hud-turn${whoCls}">${who}</span></div>`;
   }).join('');
   SCAN_HUD.lastNewId = 0;
   el.classList.add('on');
