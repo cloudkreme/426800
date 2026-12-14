@@ -1925,22 +1925,22 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 #hdrEndSeg>button{border:0!important;border-radius:0!important;margin:0!important;height:100%!important;min-height:0;background:transparent}
 #hdrEndSeg>button:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
 #hdrEndSeg>button+button{border-left:1px solid var(--line)!important}
-#ocrSeg.ao-on{display:inline-flex;align-items:stretch;height:32px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--card);overflow:hidden;box-sizing:border-box}
+#ocrSeg.ao-on{display:inline-flex;align-items:stretch;height:32px;border:1px solid rgba(61,255,176,.4);border-radius:var(--r-s);background:rgba(61,255,176,.13);overflow:hidden;box-sizing:border-box}
 #ocrSeg.ao-on .bridge{border:0!important;border-radius:0!important;height:100%!important;min-height:0;background:transparent!important;opacity:1;width:30px}
-#ocrSeg.ao-on .bridge:hover{background:color-mix(in srgb,var(--text) 7%,transparent)!important}
-#ocrSeg .ao-turn,#ocrSeg .ao-word{display:inline-flex;align-items:center;height:100%;padding:0 10px;font-size:12px;font-weight:600;border-left:1px solid var(--line);white-space:nowrap;box-sizing:border-box}
+#ocrSeg.ao-on .bridge:hover{background:rgba(61,255,176,.12)!important}
+#ocrSeg .ao-turn,#ocrSeg .ao-word{display:inline-flex;align-items:center;height:100%;padding:0 10px;font-size:12px;font-weight:600;border-left:1px solid rgba(61,255,176,.28);white-space:nowrap;box-sizing:border-box}
 #ocrSeg .ao-turn[hidden],#ocrSeg .ao-word[hidden]{display:none}
-#ocrSeg .ao-turn{color:var(--mute)}
-#ocrSeg .ao-turn.me{color:var(--ok)}
-#ocrSeg .ao-turn.opp{color:var(--warn)}
-#ocrSeg .ao-word{color:var(--text);font-weight:500;max-width:130px;overflow:hidden;text-overflow:ellipsis}
-#ocrSeg .ao-word.empty{color:var(--mute);font-weight:400}
+#ocrSeg .ao-turn{color:var(--mute);font-weight:500}
+#ocrSeg .ao-turn.me{color:var(--ok);font-weight:600}
+#ocrSeg .ao-turn.opp{color:var(--warn);font-weight:600}
+#ocrSeg .ao-word{color:var(--ok);font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+#ocrSeg .ao-word.empty{color:var(--mute);font-weight:500}
 #btnPalette .ms,#sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
 @media (max-width:1099px){header #btnAd{width:32px;padding:0!important;gap:0;justify-content:center}header #btnAd .ms{margin:0}}
 /* Match the three toolbar buttons, two gaps, and right inset, plus the shared border. */
 header .srch>:is(#idelBtn,#btnReset){flex:none;min-width:0;padding:0}
 header .srch>#idelBtn{width:var(--search-row-size)}
-header .srch>#btnReset{width:calc(3 * var(--header-action-size) + 2 * var(--header-action-gap) + var(--header-inset) + 1px - var(--search-row-size))}
+header .srch>#btnReset{width:calc(2 * var(--header-action-size) + var(--header-action-gap) + var(--header-inset) + 3px)}
 header .srch>#idelBtn .ms{width:18px;margin:0;overflow:hidden}
 #side #grpList .grp .sr>.sm{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:none;background:transparent}
 #side #grpList .grp .hd .sm:hover,#side #grpList .grp .sr>.sm:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}

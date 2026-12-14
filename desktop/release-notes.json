@@ -1,3 +1,3 @@
 [
-  "Perbaikan desain header: lebar tombol Command Palette disamakan dengan tombol hapus (40px), tombol sidebar trap & menu dibingkai dalam satu container melengkung, serta pill Bridge Always-On diseragamkan dengan border utuh dan placeholder."
+  "Penyelarasan tepi kiri tombol Command Palette dengan tombol hapus di bawahnya, serta pill Bridge Always-On kini tetap berborder hijau dengan placeholder Giliran & Kata (abu-abu saat kosong, hijau saat sudah terisi)."
 ]

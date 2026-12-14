@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.171",
+      [
+        "Penyelarasan tepi kiri tombol Command Palette dengan tombol hapus di bawahnya, serta pill Bridge Always-On kini tetap berborder hijau dengan placeholder Giliran & Kata (abu-abu saat kosong, hijau saat sudah terisi)."
+      ]
+    ],
+    [
       "1.1.170",
       [
         "Perbaikan desain header: lebar tombol Command Palette disamakan dengan tombol hapus (40px), tombol sidebar trap & menu dibingkai dalam satu container melengkung, serta pill Bridge Always-On diseragamkan dengan border utuh dan placeholder."
@@ -11114,7 +11120,7 @@ function aoHeaderRender() {
   if (seg) seg.classList.toggle('ao-on', on);
   if (!on) { tEl.hidden = true; wEl.hidden = true; return; }
   const owner = AO_STATE.owner === 'kamu' ? 'Aku' : AO_STATE.owner === 'lawan' ? 'Lawan' : '';
-  tEl.textContent = owner || 'Siap';
+  tEl.textContent = owner || 'Giliran';
   tEl.className = 'ao-turn' + (AO_STATE.owner === 'kamu' ? ' me' : AO_STATE.owner === 'lawan' ? ' opp' : '');
   tEl.hidden = false;
   wEl.hidden = false;
@@ -11123,7 +11129,7 @@ function aoHeaderRender() {
     wEl.className = 'ao-word';
     wEl.title = AO_STATE.last_word;
   } else {
-    wEl.textContent = '—';
+    wEl.textContent = 'Kata';
     wEl.className = 'ao-word empty';
     wEl.title = 'Belum ada kata tercatat';
   }
