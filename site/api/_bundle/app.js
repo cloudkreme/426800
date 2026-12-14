@@ -3556,6 +3556,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.203",
+      [
+        "Hentikan always_on_state menimpa label giliran baris awalan yang sudah aktif di HUD sehingga giliran tidak lagi bolak-balik saat pergantian ronde."
+      ]
+    ],
+    [
       "1.1.202",
       [
         "Hilangkan jeda perubahan giliran di HUD: awalan baru langsung tampil sebagai giliran berikutnya secara instan, lalu dikoreksi otomatis jika Bridge mengirim state giliran terbaru yang berbeda."
@@ -11773,8 +11779,7 @@ function scanHudRender() {
   if (!active) { el.classList.remove('on'); el.innerHTML = ''; return; }
   const n = SCAN_HUD.rows.length;
   const cur = SCAN_HUD.rows[n - 1], prev = n >= 2 ? SCAN_HUD.rows[n - 2] : null;
-  const freshOwner = (AO_STATE.ownerAt || 0) > (cur?.createdAt || 0);
-  if (cur && !cur.word && AO_STATE.owner && (!cur.owner || !prev || prev.owner !== AO_STATE.owner || freshOwner)) cur.owner = AO_STATE.owner;
+  if (cur && !cur.word && !cur.owner && AO_STATE.owner) cur.owner = AO_STATE.owner;
   el.innerHTML = SCAN_HUD.rows.map((r, i) => {
     const age = n - 1 - i;
     const ageCls = age === 1 ? ' age-1' : age >= 2 ? ' age-2' : '';
@@ -12082,10 +12087,8 @@ function onBridgeMsg(m) {
     } else if (m.type === 'always_on_state') {
       if (typeof m.enabled === 'boolean') { BR_AO = m.enabled; AO_STATE.enabled = m.enabled; }
       if (typeof m.auto_prefix === 'boolean') BR_AO_PRE = m.auto_prefix;
-      const ownerChanged = typeof m.owner === 'string' && m.owner !== AO_STATE.owner;
-      if (typeof m.owner === 'string') { AO_STATE.owner = m.owner; if (m.owner) AO_STATE.ownerAt = Date.now(); }
+      if (typeof m.owner === 'string') { AO_STATE.owner = m.owner; }
       if (typeof m.last_word === 'string') AO_STATE.last_word = m.last_word;
-      if (typeof m.owner === 'string' && m.owner && SCAN_HUD.on) scanHudRender();
       if (m.need_dict && !window.__aoDictSent) {
         const pushDict = () => {
           if (window.__aoDictSent || !(ws && ws.readyState === 1)) return;

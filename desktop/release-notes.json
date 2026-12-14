@@ -1,3 +1,3 @@
 [
-  "Hilangkan jeda perubahan giliran di HUD: awalan baru langsung tampil sebagai giliran berikutnya secara instan, lalu dikoreksi otomatis jika Bridge mengirim state giliran terbaru yang berbeda."
+  "Hentikan always_on_state menimpa label giliran baris awalan yang sudah aktif di HUD sehingga giliran tidak lagi bolak-balik saat pergantian ronde."
 ]
