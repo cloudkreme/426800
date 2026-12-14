@@ -2212,13 +2212,33 @@ function setCbFocus(mode) {
   cbFocusSave();
   CBC.clear();
   if (typeof renderView === 'function') renderView();
+  if (typeof showCardInfoPreview === 'function') showCardInfoPreview('strat');
   search();
 }
 function setCbFocusGroup(name) {
+  CB_FOCUS.mode = 'group';
   CB_FOCUS.group = String(name || '');
   cbFocusSave();
   CBC.clear();
+  if (typeof renderView === 'function') renderView();
+  if (typeof showCardInfoPreview === 'function') showCardInfoPreview('strat');
   search();
+}
+function openCbGroupMenu(event) {
+  if (event) { event.preventDefault(); event.stopPropagation(); }
+  const active = GROUPS.map((g, i) => ({ g, i })).filter(x => !x.g.off);
+  if (!active.length) return;
+  const picked = cbFocusGroup();
+  const items = active.map(({ g, i }) => {
+    const col = gcolor(i), nm = g.name || 'Tanpa nama', cnt = (g.suffixes || []).length;
+    const on = CB_FOCUS.mode === 'group' && picked && picked.i === i;
+    return {
+      t: `<span class="cb-grp-opt" style="--gc:${col}"><span class="cb-grp-dot"></span><b>#${i + 1} ${esc(nm)}</b><small>${cnt}</small></span>`,
+      cls: on ? 'solve-info-option on' : 'solve-info-option',
+      fn: `setCbFocusGroup(${JSON.stringify(g.name || '')})`
+    };
+  });
+  showMenu(event, items, { divided: true, matchWidth: true, flip: true, attached: true, gap: 0, left: true });
 }
 function cbWord(wordHtml, ts) {
   if (CB_FOCUS.mode === 'off' || !ts || !ts.combos || !ts.combos.length) return '<span>' + wordHtml + '</span>';
@@ -2659,8 +2679,19 @@ function cardInfoPreviewStats() {
 function showCardInfoPreview(section) {
   if (section !== 'strat') return closeCardInfoPreview();
   const word = 'berangkat';
-  const stats = { ...(answerInfo.includes('sum') ? tailScan(word) : {}), ...cardInfoPreviewStats() };
-  $('cardInfoPreviewBody').innerHTML = `<div class="w lw" style="--gc:var(--ok)"><div class="card-preview-head"><div class="card-preview-word">${word}</div><button type="button" class="sm sq" onclick="closeCardInfoPreview()" aria-label="Tutup Pratinjau"><span class="ms">close</span></button></div>${answerInfo.map(key => renderAnswerInfo(stats, key, word)).join('')}</div>`;
+  const basePrev = cardInfoPreviewStats();
+  const picked = CB_FOCUS.mode === 'group' ? cbFocusGroup() : null;
+  const grpT = picked && picked.g.suffixes && picked.g.suffixes.length ? picked.g.suffixes[0] : '';
+  const prevCombos = [
+    { T: 'ksi', src: 'ad', pri: 3, rem: 0, chance: 0.72, c: 2, m: 3, tail: 'at', x: 'ataksi', u: 'si', y: 'siksi', selfKill: false },
+    { T: 'asi', src: 'ad', pri: 2, rem: 1, chance: 0.54, c: 2, m: 4, tail: 'at', x: 'atasi', u: 'si', y: 'siasi', selfKill: false }
+  ];
+  if (grpT && grpT !== 'ksi' && grpT !== 'asi') {
+    prevCombos.push({ T: grpT, src: 'group', pri: 1, rem: 3, chance: 0.45, c: 2, m: 4, tail: 'at', x: 'at' + grpT, u: grpT, y: 'ber' + grpT, selfKill: false });
+  }
+  const stats = { ...(answerInfo.includes('sum') ? tailScan(word) : {}), ...basePrev, combos: prevCombos };
+  const wordHtml = cbWord(esc(word), stats);
+  $('cardInfoPreviewBody').innerHTML = `<div class="w lw" style="--gc:var(--ok)"><div class="card-preview-head"><div class="card-preview-word">${wordHtml}</div><button type="button" class="sm sq" onclick="closeCardInfoPreview()" aria-label="Tutup Pratinjau"><span class="ms">close</span></button></div>${answerInfo.map(key => renderAnswerInfo(stats, key, word)).join('')}</div>`;
   $('cardInfoPreview').hidden = false;
 }
 function sideInfo(ts, word) { return answerInfo.map(key => renderAnswerInfo(ts, key, word)).join(''); }
@@ -3448,26 +3479,16 @@ function renderView() {
   $('infoBody').innerHTML = solveInfoPickers();
   const SP = [['def', 'Utamakan Defensif', 'Hybrid paling atas, lalu kata yang paling aman dari balasan lawan.'], ['off', 'Utamakan Ofensif', 'Hybrid paling atas, lalu kata dengan combo 2 langkah / menjebak.']];
   $('stratPick').innerHTML = settingChoiceTable('strategy-choice', CFG.strategy, SP, 'setStrat(this.value)');
-  const cbPick = $('cbFocusPick'), cbGrp = $('cbGroupPick');
+  const cbPick = $('cbFocusPick');
   if (cbPick) {
-    const CB_OPTS = [
-      ['off', 'Mati', 'Sembunyikan target kombo 2 langkah di bawah kata.'],
-      ['ad', 'Adaptif Aja', 'Tampilkan target kombo khusus ke trap Adaptif.'],
-      ['group', 'Adaptif + Satu Grup', 'Tampilkan target kombo ke trap Adaptif ditambah satu grup pilihanmu.']
-    ];
-    cbPick.innerHTML = settingChoiceTable('cb-focus-choice', CB_FOCUS.mode, CB_OPTS, 'setCbFocus(this.value)');
-  }
-  if (cbGrp) {
     const active = GROUPS.map((g, i) => ({ g, i })).filter(x => !x.g.off);
-    const showGrp = CB_FOCUS.mode === 'group' && active.length > 0;
-    cbGrp.hidden = !showGrp;
-    if (showGrp) {
-      const picked = cbFocusGroup();
-      const opts = active.map(({ g, i }) => `<option value="${esc(g.name || '')}"${picked && picked.i === i ? ' selected' : ''}>#${i + 1} ${esc(g.name || 'Tanpa nama')} (${(g.suffixes || []).length})</option>`).join('');
-      cbGrp.innerHTML = `<div class="setting-file-table"><div class="setting-file-row"><span class="setting-file-name"><span class="ms" aria-hidden="true">folder</span><span>Grup Fokus</span></span><select aria-label="Grup fokus kombo" onchange="setCbFocusGroup(this.value)">${opts}</select></div></div>`;
-    } else {
-      cbGrp.innerHTML = '';
-    }
+    const picked = cbFocusGroup();
+    const grpSub = picked
+      ? `Fokus ke trap Adaptif + <b style="color:${gcolor(picked.i)}">#${picked.i + 1} ${esc(picked.g.name || 'Tanpa nama')}</b>.`
+      : 'Tampilkan target kombo ke trap Adaptif ditambah satu grup pilihanmu.';
+    const row = (val, title, sub, extra = '') => `<label class="choice-row"><input type="radio" name="cb-focus-choice" value="${val}"${CB_FOCUS.mode === val ? ' checked' : ''} onchange="setCbFocus(this.value)"><span><b>${title}</b><small>${sub}</small></span>${extra}</label>`;
+    const chev = active.length ? `<button type="button" class="choice-chevron" onclick="openCbGroupMenu(event)" aria-label="Pilih grup fokus kombo" aria-haspopup="true"><span class="ms ch">expand_more</span></button>` : '';
+    cbPick.innerHTML = `<div class="choice-table">${row('off', 'Mati', 'Sembunyikan target kombo 2 langkah di bawah kata.')}${row('ad', 'Adaptif Aja', 'Tampilkan target kombo khusus ke trap Adaptif.')}${row('group', 'Adaptif + Satu Grup', grpSub, chev)}</div>`;
   }
 }
 const DL_TABS = [['app', 'Aplikasi'], ['us', 'Userscript']];
@@ -3607,6 +3628,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.209",
+      [
+        "Pemilih grup Target Kombo Ringkas kini berupa tombol chevron langsung di baris Adaptif + Satu Grup dengan daftar grup berwarna, preview berangkat ikut menampilkan kombo ringkas secara langsung, dan kartu preview diberi latar solid."
+      ]
+    ],
     [
       "1.1.208",
       [
