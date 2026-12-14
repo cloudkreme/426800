@@ -1797,7 +1797,9 @@ function markAddedTraps(traps) {
 }
 const validSave = () => { EVV++; recordTrapChanges(); lsSet('wh_valid_v1', [...VALIDM]); if (typeof brSyncDiscordDict === 'function') brSyncDiscordDict(); };
 const CTC = new Map();
+let AUTOTRAP_C = { st: '', list: null };
 function autoTraps() {                                  // trap yang dianggap sistem sendiri (aturan sama dengan tailBase), di luar grup dan blacklist
+  if (AUTOTRAP_C.list && AUTOTRAP_C.st === SIG_ST) return AUTOTRAP_C.list;
   const M = MAXLEN[GM], c = CFG[GM], O = effOdds(), SM = getSM(), ban = banSet(), out = [];
   for (const [t, ec] of ENDC) {
     const L = t.length; if (L < 1 || L > M || BL.has(t) || ban.has(t) || SM.has(t) || !((+O[L] || 0) > 0)) continue;
@@ -1806,7 +1808,9 @@ function autoTraps() {                                  // trap yang dianggap si
     const rem = solvesLeft(t), e = endCount(t), few = rem <= CFG.maxSolve, ratio = few ? e / Math.max(rem, 0.5) : 0;
     if (endOk(t, e, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) out.push({ t, e, tot, rem: Math.max(rem, 0), r: rem <= 0 ? Infinity : e / rem, n: CONF[t] || 0 });
   }
-  return out.sort((a, b) => (b.r === a.r ? b.e - a.e : b.r - a.r) || (a.t < b.t ? -1 : 1));
+  out.sort((a, b) => (b.r === a.r ? b.e - a.e : b.r - a.r) || (a.t < b.t ? -1 : 1));
+  AUTOTRAP_C = { st: SIG_ST, list: out };
+  return out;
 }
 let BLT = 'bl', BLQ = '';
 const BLF = { sort: 'def', dir: 1, lmin: '', lmax: '' };      // urutan dan filter panjang awalan di dialog Blacklist Trap
@@ -1890,11 +1894,11 @@ function syncCaches() {
   EO = null;                       // pisahkan cache statis (tidak tergantung ronde) vs peluang ronde supaya scan cepat tidak membakar semua cache tiap ronde
   const O = ODDS[oddsKey()] || {}, M = MAXLEN[GM];
   let omask = 0; for (let L = 1; L <= M; L++) if ((+O[L] || 0) > 0) omask |= (1 << L);
-  const st = [GM, M, RANKED, botStatsRevision, CFG.cap2, capSig(), [...BL].join(','), AD.on, JSON.stringify(AD.seen), AD.manual.join(','), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, omask, [...banSet()].join(','), CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
+  const st = [GM, M, RANKED, botStatsRevision, CFG.cap2, capSig(), [...BL].join(','), AD.on, adList(false).join(','), AD.manual.join(','), [...ADS].join(','), [...adLastSet()].join(','), PRE[GM].active, WORDS.length, used.size, omask, [...banSet()].join(','), CFG.minEnd, CFG.trap, CFG.maxSolve, CFG.K, JSON.stringify(CFG[GM]),
     GROUPS.map(g => g.off ? '' : g.suffixes.join(',')).join(';')].join('|');
   const rEff = RND.on ? Math.min(RND.n, RND.full) + '/' + RND.full : '';      // setelah mencapai RND.full, peluang ronde tidak lagi berubah
   const sig = st + '|' + rEff + '|' + JSON.stringify(O) + '|' + EVV;
-  if (st !== SIG_ST) { SIG_ST = st; SIG = sig; SMC = null; DCACHE = new Map(); CTC.clear(); CBC.clear(); TSM.clear(); TFM.clear(); TOKC.clear(); schedWarm(); }
+  if (st !== SIG_ST) { SIG_ST = st; SIG = sig; SMC = null; AUTOTRAP_C.list = null; DCACHE = new Map(); CTC.clear(); CBC.clear(); TSM.clear(); TFM.clear(); TOKC.clear(); schedWarm(); }
   else if (sig !== SIG) { SIG = sig; CBC.clear(); TSM.clear(); TOKC.clear(); }
 }
 // pemanasan di latar belakang: tunda sebentar setelah scan supaya tidak berebut CPU saat tempo game cepat
@@ -3616,6 +3620,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.222",
+      [
+        "Percepat scan ke hasil muncul (Bridge v47: prioritas OCR awalan di atas OCR bubble latar belakang, 1x tangkap layar, polling lebih cepat; App: cache DCACHE & autoTraps tetap hangat antar giliran, pool kandidat terukur tanpa reorder)."
+      ]
+    ],
     [
       "1.1.221",
       [
@@ -10804,7 +10814,7 @@ function search(fromScan = false, finishScan = false) {
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
   if (!wantA && !wantB) { cancelCandidateSources(); CURA = ''; CUR_END = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
-  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 120 : 200; RSTEP = isOne ? 100 : 300; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
+  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 90 : 140; RSTEP = isOne ? 100 : 300; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
   let res;
   if (wantA) {      // binary search di daftar kata terurut: <0,1 ms daripada memindai 800 ribu kata
     res = [];
@@ -11138,20 +11148,27 @@ function render(res, a, b, fromScan = false, quick = false) {
   let scanFirstRound = 0;
   if (fromScan) {
     let pool = res;
-    if (quick && res.length > 400) {
-      const words = new Set(Array.from({length:384}, (_, i) => res[Math.floor(i * res.length / 384)]));
+    if (res.length > 1500) {
+      const words = new Set();
+      const baseN = 900;
+      for (let i = 0; i < baseN; i++) words.add(res[Math.floor(i * res.length / baseN)]);
       const counts = new Map();
-      for (const word of res) {
-        for (const match of allMatches(word, SM)) {
-          const count = counts.get(match.gi) || 0;
-          if (count >= 8 || words.has(word)) continue;
-          counts.set(match.gi, count + 1);
+      const stride = Math.max(1, Math.floor(res.length / 4500));
+      for (let i = 0; i < res.length; i += stride) {
+        const word = res[i];
+        if (words.has(word)) continue;
+        const ms = allMatches(word, SM);
+        for (let j = 0; j < ms.length; j++) {
+          const gi = ms[j].gi, count = counts.get(gi) || 0;
+          if (count >= 12) continue;
+          counts.set(gi, count + 1);
           words.add(word);
+          break;
         }
       }
       pool = [...words];
     }
-    const sample = scanCandidateOrder(pool, SM, effOdds(), off, quick ? 64 : RBUD);
+    const sample = scanCandidateOrder(pool, SM, effOdds(), off, RBUD);
     todo = sample.order;
     scanFirstRound = sample.firstRound;
     cut = res.length - todo.length;
@@ -11188,7 +11205,7 @@ function render(res, a, b, fromScan = false, quick = false) {
   const risks = [...adZeroSolveRisks()];
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
-    if ((fromScan && nDone >= Math.max(16, Math.min(scanFirstRound, 24)) && performance.now() - tStart > 55) ||
+    if ((fromScan && nDone >= Math.max(18, Math.min(scanFirstRound, 24)) && performance.now() - tStart > 28) ||
         (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
     const hasUserTrap = allMatches(w, SM).some(m => m.gi >= 0);

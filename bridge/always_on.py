@@ -27,7 +27,7 @@ import numpy as np
 
 from postprocess import StepRead, TurnResult, WordDictionary, _levenshtein, _looks_like_freestyle_gibberish, resolve_turns_detailed
 from turn_tracking import TurnTracker
-from vision import StrikeCounter, find_window_bubble, grab_match_clock, grab_starts_with_box, ink_signature, signatures_differ
+from vision import StrikeCounter, extract_starts_with_box, find_window_bubble, grab_match_clock, grab_starts_with_box, ink_signature, signatures_differ
 
 warnings.filterwarnings("ignore")
 
@@ -111,6 +111,7 @@ class SharedOCRAdapter:
     def __init__(self, reader, ocr_lock: threading.Lock):
         self._reader = reader
         self._lock = ocr_lock
+        self._urgent_ev = threading.Event()
         self._torch = None
         self._f = None
         self._inv_mask = None
@@ -140,9 +141,22 @@ class SharedOCRAdapter:
         except Exception:
             pass
 
-    def read_one(self, gray: np.ndarray, allow_single: bool = True, upper_only: bool = False) -> tuple[str, float, float]:
+    def read_one(self, gray: np.ndarray, allow_single: bool = True, upper_only: bool = False, urgent: bool = False) -> tuple[str, float, float]:
         if gray is None or gray.size == 0:
             return "", 0.0, 0.0
+        if urgent:
+            self._urgent_ev.set()
+            try:
+                return self._read_one_locked(gray, allow_single, upper_only)
+            finally:
+                self._urgent_ev.clear()
+        if self._urgent_ev.is_set():
+            deadline = time.perf_counter() + 0.12
+            while self._urgent_ev.is_set() and time.perf_counter() < deadline:
+                time.sleep(0.004)
+        return self._read_one_locked(gray, allow_single, upper_only)
+
+    def _read_one_locked(self, gray: np.ndarray, allow_single: bool = True, upper_only: bool = False) -> tuple[str, float, float]:
         with self._lock:
             if self._torch is not None and self._reader is not None:
                 res = self._read_fast(gray, upper_only=upper_only)
@@ -258,18 +272,19 @@ class SharedOCRAdapter:
                     preds[:, :, mask] = 0.0
                     preds = preds / preds.sum(dim=2, keepdim=True).clamp_min(1e-9)
             txt, conf, weak = self._decode_preds(preds)[0]
-            if upper_only and txt and (weak < 0.88 or "c" in txt or "g" in txt):
-                alt_img = resized if bright else (255 - resized)
-                arr2 = (alt_img.astype(np.float32) * (1.0 / 127.5)) - 1.0
-                t2 = torch.from_numpy(arr2).unsqueeze(0).unsqueeze(0)
-                with torch.inference_mode():
-                    preds2 = self._reader.recognizer(t2, torch.zeros((1, 26), dtype=torch.long)).softmax(dim=2)
-                    if mask is not None:
-                        preds2[:, :, mask] = 0.0
-                        preds2 = preds2 / preds2.sum(dim=2, keepdim=True).clamp_min(1e-9)
-                txt2, conf2, weak2 = self._decode_preds(preds2)[0]
-                if txt2 and (conf2 > conf + 0.04 or (len(txt2) == len(txt) and txt2.replace("g", "c") == txt.replace("g", "c") and "g" in txt2 and conf2 >= 0.72)):
-                    txt, conf, weak = txt2, conf2, weak2
+            if upper_only and txt:
+                if weak < 0.85 or (conf < 0.90 and ("c" in txt or "g" in txt)):
+                    alt_img = resized if bright else (255 - resized)
+                    arr2 = (alt_img.astype(np.float32) * (1.0 / 127.5)) - 1.0
+                    t2 = torch.from_numpy(arr2).unsqueeze(0).unsqueeze(0)
+                    with torch.inference_mode():
+                        preds2 = self._reader.recognizer(t2, torch.zeros((1, 26), dtype=torch.long)).softmax(dim=2)
+                        if mask is not None:
+                            preds2[:, :, mask] = 0.0
+                            preds2 = preds2 / preds2.sum(dim=2, keepdim=True).clamp_min(1e-9)
+                    txt2, conf2, weak2 = self._decode_preds(preds2)[0]
+                    if txt2 and (conf2 > conf + 0.04 or (len(txt2) == len(txt) and txt2.replace("g", "c") == txt.replace("g", "c") and "g" in txt2 and conf2 >= 0.72)):
+                        txt, conf, weak = txt2, conf2, weak2
                 txt = self._disambiguate_cg(gray, txt)
             return txt, conf, weak
         except Exception:
@@ -977,14 +992,14 @@ class AlwaysOnEngine:
                     shot = np.array(sct.grab(sw_region))[:, :, :3]
                     small = cv2.resize(cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY), (28, 10), interpolation=cv2.INTER_AREA)
                     changed = last_thumb is None or float(np.mean(np.abs(small.astype(np.float32) - last_thumb.astype(np.float32)))) >= 4.5
-                    if changed or (pending_cand and t0 - last_ocr_ts >= 0.035):
+                    if changed or (pending_cand and t0 - last_ocr_ts >= 0.020):
                         last_thumb = small
                         last_ocr_ts = t0
-                        _, norm = grab_starts_with_box(sct, sw_region)
+                        _, norm = extract_starts_with_box(shot)
                         if norm is not None:
-                            prefix, conf, _ = self._ocr.read_one(norm, allow_single=True, upper_only=True)
+                            prefix, conf, _ = self._ocr.read_one(norm, allow_single=True, upper_only=True, urgent=True)
                             if _valid_prompt(prefix, conf):
-                                if prefix != last_emitted and (conf >= 0.96 or prefix == pending_cand):
+                                if prefix != last_emitted and (conf >= 0.91 or prefix == pending_cand):
                                     last_emitted = prefix
                                     pending_cand = ""
                                     self._notify_auto_prefix(prefix)
@@ -1001,8 +1016,8 @@ class AlwaysOnEngine:
                 except Exception:
                     pass
                 dt = time.perf_counter() - t0
-                if dt < 0.025:
-                    time.sleep(0.025 - dt)
+                if dt < 0.015:
+                    time.sleep(0.015 - dt)
 
     def _capture_loop(self):
         tracker = TurnTracker()
@@ -1169,7 +1184,7 @@ class AlwaysOnEngine:
                                 turn.record_auto_prefix("")
                             else:
                                 prompt_turn = turn
-                                prompt_read = scan_pool.submit(self._ocr.read_one, norm, True, True)
+                                prompt_read = scan_pool.submit(self._ocr.read_one, norm, True, True, True)
                         except Exception:
                             pass
 

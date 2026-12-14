@@ -758,12 +758,10 @@ def grab_typing_box(
     return crop_bgr, norm_gray, abs_bbox
 
 
-def grab_starts_with_box(
-    sct: mss.mss,
-    region: dict,
+def extract_starts_with_box(
+    shot: np.ndarray,
 ) -> tuple[np.ndarray | None, np.ndarray | None]:
-    """Read only a bordered white prompt inside the configured region."""
-    shot = np.array(sct.grab(region))[:, :, :3]
+    """Read only a bordered white prompt from an already-captured BGR frame."""
     gray = cv2.cvtColor(shot, cv2.COLOR_BGR2GRAY)
     height, width = gray.shape
     white = cv2.inRange(shot, (235, 235, 235), (255, 255, 255))
@@ -800,6 +798,15 @@ def grab_starts_with_box(
     _, _, crop, ink = max(candidates, key=lambda item: (item[0] * item[1], item[0]))
     ink = cv2.copyMakeBorder(ink, 4, 4, 4, 4, cv2.BORDER_REPLICATE)
     return crop, ink
+
+
+def grab_starts_with_box(
+    sct: mss.mss,
+    region: dict,
+) -> tuple[np.ndarray | None, np.ndarray | None]:
+    """Read only a bordered white prompt inside the configured region."""
+    shot = np.array(sct.grab(region))[:, :, :3]
+    return extract_starts_with_box(shot)
 
 
 def grab_match_clock(sct, window):

@@ -1,3 +1,3 @@
 [
-  "Hilangkan celah antara top bar Bridge dan tab Awalan/Ban/5-X, percepat menu Posisi (elipsis CSS tanpa reflow + debounce), dan simpan tanggal pesan Discord asli sebagai acuan override kata/trap."
+  "Percepat scan ke hasil muncul (Bridge v47: prioritas OCR awalan di atas OCR bubble latar belakang, 1x tangkap layar, polling lebih cepat; App: cache DCACHE & autoTraps tetap hangat antar giliran, pool kandidat terukur tanpa reorder)."
 ]
