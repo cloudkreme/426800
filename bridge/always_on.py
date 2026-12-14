@@ -199,17 +199,28 @@ class SharedOCRAdapter:
             return text
         if float(gray.mean()) < 140.0:
             return text
-        ink = (gray < 145).astype(np.uint8)
+        ink = (gray < 115).astype(np.uint8)
         n, _, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
         h_img = gray.shape[0]
         comps = []
         for i in range(1, n):
             x, y, cw, ch, area = (int(v) for v in stats[i])
-            if ch >= max(8, int(h_img * 0.35)) and area >= 18:
+            if ch >= max(8, int(h_img * 0.35)) and area >= 15:
                 comps.append((x, y, cw, ch))
-        if len(comps) != len(text):
-            return text
-        comps.sort(key=lambda c: c[0])
+        if len(comps) == len(text):
+            comps.sort(key=lambda c: c[0])
+        else:
+            ys, xs = np.where(ink > 0)
+            if xs.size == 0:
+                return text
+            x0, x1 = int(xs.min()), int(xs.max()) + 1
+            y0, y1 = int(ys.min()), int(ys.max()) + 1
+            tot_w = x1 - x0
+            ch = y1 - y0
+            if tot_w < len(text) * 6 or ch < 10:
+                return text
+            step = tot_w / len(text)
+            comps = [(int(round(x0 + i * step)), y0, max(6, int(round(step))), ch) for i in range(len(text))]
         out = list(text)
         for idx, (ch_pred, (x, y, cw, ch)) in enumerate(zip(out, comps)):
             if ch_pred not in ("c", "g") or cw < 6 or ch < 10:
@@ -220,7 +231,7 @@ class SharedOCRAdapter:
             if mid_r.size == 0:
                 continue
             density = float(mid_r.mean())
-            if ch_pred == "c" and density >= 0.30:
+            if ch_pred == "c" and density >= 0.28:
                 out[idx] = "g"
             elif ch_pred == "g" and density <= 0.10:
                 out[idx] = "c"

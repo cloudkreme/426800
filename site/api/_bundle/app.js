@@ -3627,6 +3627,18 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.218",
+      [
+        "Perbaiki salah baca G/C (nggi/nggol) di Always-On (Bridge v45 + koreksi kamus otomatis), hapus pergeseran urutan kartu 2-tahap saat sedang mengetik, dan pastikan semua kartu langsung menampilkan 2 baris info."
+      ]
+    ],
+    [
+      "1.1.217",
+      [
+        "Memperjelas penjelasan Batas Risiko, Balasan Ekor Kuat, dan tooltip Panjang Akhiran di pengaturan Syarat Jadi Trap."
+      ]
+    ],
+    [
       "1.1.216",
       [
         "Percepat Eksplor Trap, Validitas Trap (termasuk tab Blacklist), dan modal tempel Hasil Cek Trap/Kata dengan pagination awal 50 baris (+100 per klik) serta lazy-load dropdown grup."
@@ -10790,13 +10802,7 @@ function search(fromScan = false, finishScan = false) {
   } else {
     res = searchSuffixWords(b);
   }
-  const quick = fromScan === true && !finishScan && res.length > 80;
-  render(res, wantA ? a : '', wantB ? b : '', fromScan === true, quick);
-  if (quick) {
-    scanRankTimer = setTimeout(() => {
-      if (q === mode + '|' + clean($('a').value) + '|' + clean($('b').value)) search(true,true);
-    }, Math.max(180, scanQuietAfter - performance.now()));
-  }
+  render(res, wantA ? a : '', wantB ? b : '', fromScan === true, false);
 }
 
 // layout adaptif info di samping kata: sejajar di kanan kata kalau muat, kalau tidak turun ke bawah dengan garis pemisah
@@ -11174,7 +11180,6 @@ function render(res, a, b, fromScan = false, quick = false) {
     nDone++;
     const risk = risks.find(t => t.length < w.length && w.endsWith(t));
     const blocked = blockedRecommendation(w);
-    if (fromScan && (blocked || risk)) { nr.push({ w, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
     let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
     if (blocked || risk) { nr.push({ w, ts, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
     const sc = stratScore(ts);
@@ -12579,7 +12584,17 @@ function onBridgeMsg(m) {
     } else if (m.type === 'always_on_scanning') {
       if (BR_AO_PRE && Date.now() - LAST_MANUAL_SCAN > 500 && mode !== 'end') scanHudStart('ocr');
     } else if (m.type === 'always_on_prefix') {
-      const v = clean(m.prefix || '');
+      let v = clean(m.prefix || '');
+      if (v && v.length >= ocrMin() && startCount(v) === 0 && !kbHasPrefix(v) && !VALIDM.has(v)) {
+        const prevAt = mode === 'end' ? '' : INF.prev;
+        const cands = ocrCands(v).filter(c => c.length >= ocrMin() && c.length <= 7 && !BL.has(c) && startCount(c) > 0);
+        if (cands.length) {
+          const linkedCands = prevAt ? cands.filter(c => linked(prevAt, c)) : [];
+          const pool = linkedCands.length ? linkedCands : cands;
+          pool.sort((x, y) => startCount(y) - startCount(x));
+          v = pool[0];
+        }
+      }
       const staleInFlight = Date.now() - LAST_MANUAL_SCAN < 350 && v === LAST_AO_PREFIX.v;
       if (BR_AO_PRE && v && !staleInFlight && mode !== 'end') {
         const dupAoPre = v === LAST_AO_PREFIX.v && Date.now() - LAST_AO_PREFIX.t < 2500;
