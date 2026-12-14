@@ -3621,6 +3621,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.223",
+      [
+        "Ubah posisi kotak HUD Always-On agar selalu anchor bottom (tumbuh ke atas saat baris bertambah, tepi bawah tetap di posisi terakhir yang kamu geser)."
+      ]
+    ],
+    [
       "1.1.222",
       [
         "Percepat scan ke hasil muncul (Bridge v47: prioritas OCR awalan di atas OCR bubble latar belakang, 1x tangkap layar, polling lebih cepat; App: cache DCACHE & autoTraps tetap hangat antar giliran, pool kandidat terukur tanpa reorder)."
@@ -12157,7 +12163,10 @@ function scanHudLoadPos() {
   try {
     let p = lsGet(SCAN_HUD_POS_KEY, null);
     if (typeof p === 'string') p = JSON.parse(p);
-    return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null;
+    if (!p || !Number.isFinite(p.x)) return null;
+    if (Number.isFinite(p.b)) return { x: p.x, b: p.b };
+    if (Number.isFinite(p.y)) return { x: p.x, y: p.y };
+    return null;
   } catch (e) { return null; }
 }
 let SCAN_HUD_POS = scanHudLoadPos();
@@ -12169,28 +12178,29 @@ function scanHudApplyPos(el) {
   const w = r.width || Math.min(224, window.innerWidth - 24);
   const h = r.height || 86;
   const x = Math.max(8, Math.min(window.innerWidth - w - 8, Math.round(SCAN_HUD_POS.x)));
-  const y = Math.max(8, Math.min(window.innerHeight - h - 8, Math.round(SCAN_HUD_POS.y)));
+  const rawB = Number.isFinite(SCAN_HUD_POS.b) ? SCAN_HUD_POS.b : (window.innerHeight - SCAN_HUD_POS.y - h);
+  const b = Math.max(8, Math.min(window.innerHeight - h - 8, Math.round(rawB)));
   el.style.left = x + 'px';
-  el.style.top = y + 'px';
-  el.style.bottom = 'auto';
+  el.style.bottom = b + 'px';
+  el.style.top = 'auto';
   el.style.transform = 'none';
 }
 function scanHudBindDrag(el) {
   if (!el || el._hudDragBound) return;
   el._hudDragBound = true;
-  let holdT = 0, down = false, dragging = false, pid = null, sx = 0, sy = 0, ox = 0, oy = 0, lx = 0, ly = 0;
+  let holdT = 0, down = false, dragging = false, pid = null, sx = 0, sy = 0, ox = 0, oy = 0, lx = 0, lb = 0;
   const beginDrag = () => {
     if (dragging) return;
     clearTimeout(holdT); holdT = 0;
     const r = el.getBoundingClientRect();
     dragging = true;
     el._hudDragging = true;
-    ox = sx - r.left; oy = sy - r.top;
-    lx = Math.round(r.left); ly = Math.round(r.top);
+    ox = sx - r.left; oy = sy - r.bottom;
+    lx = Math.round(r.left); lb = Math.round(window.innerHeight - r.bottom);
     el.classList.add('dragging');
     el.style.left = lx + 'px';
-    el.style.top = ly + 'px';
-    el.style.bottom = 'auto';
+    el.style.bottom = lb + 'px';
+    el.style.top = 'auto';
     el.style.transform = 'none';
     if (pid != null) { try { el.setPointerCapture(pid); } catch (err) { } }
   };
@@ -12203,7 +12213,7 @@ function scanHudBindDrag(el) {
     el.classList.remove('dragging');
     if (pid != null) { try { el.releasePointerCapture(pid); } catch (e) { } pid = null; }
     if (save) {
-      SCAN_HUD_POS = { x: lx, y: ly };
+      SCAN_HUD_POS = { x: lx, b: lb };
       lsSet(SCAN_HUD_POS_KEY, SCAN_HUD_POS);
     }
   };
@@ -12223,10 +12233,11 @@ function scanHudBindDrag(el) {
     }
     const r = el.getBoundingClientRect();
     lx = Math.max(8, Math.min(window.innerWidth - r.width - 8, Math.round(e.clientX - ox)));
-    ly = Math.max(8, Math.min(window.innerHeight - r.height - 8, Math.round(e.clientY - oy)));
+    const newBottom = e.clientY - oy;
+    lb = Math.max(8, Math.min(window.innerHeight - r.height - 8, Math.round(window.innerHeight - newBottom)));
     el.style.left = lx + 'px';
-    el.style.top = ly + 'px';
-    el.style.bottom = 'auto';
+    el.style.bottom = lb + 'px';
+    el.style.top = 'auto';
     el.style.transform = 'none';
   });
   el.addEventListener('pointerup', () => stopDrag(true));
