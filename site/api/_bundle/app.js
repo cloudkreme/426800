@@ -3556,6 +3556,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.200",
+      [
+        "Perbaiki HUD agar tidak menggabungkan dua kata hasil eliminasi ke satu baris (mis. \"a, b\"), bersihkan bukti eliminasi saat Always-On mengonfirmasi kata agar tidak salah eliminasi, dan cegah baris kata ganda di HUD."
+      ]
+    ],
+    [
       "1.1.199",
       [
         "Perbaiki awalan Always-On terpindai ganda di HUD (dedup kirim awalan antara pemantau cepat & capture loop, hapus sinyal scanning duplikat, dan cegah baris ganda di HUD)."
@@ -11446,8 +11452,15 @@ function infRun(prev, v, entry, pick, samePromptWord = '') {
   const hits = infSolve(); if (!hits.length) return;
   USED_UNDO.push({ add: hits }); USED_REDO.length = 0;
   if (!entry.w && hits.length === 1 && C.includes(hits[0])) { entry.w = hits[0]; adSave(); }
-  LAST_ELIM_TURN = { start: prev, word: hits[0], t: Date.now() };
-  usedChanged(true); scanHudWord(hits.length === 1 ? hits[0] : hits.slice(0, 2).join(', ') + (hits.length > 2 ? ' +' + (hits.length - 2) : ''));
+  const curHit = hits.find(w => C.includes(w)) || (hits.length === 1 ? hits[0] : '');
+  LAST_ELIM_TURN = { start: prev, word: curHit || hits[0], t: Date.now() };
+  usedChanged(true);
+  for (const w of hits) {
+    const hint = (w === curHit && w.startsWith(prev)) ? prev : '';
+    if (hint || SCAN_HUD.rows.some(r => !r.word && !r.waiting && r.prefix && w.startsWith(r.prefix))) {
+      scanHudWord(w, hint);
+    }
+  }
 }
 // N kejadian yang kandidatnya hanya N kata yang sama berarti tiap kejadian memakai satu kata berbeda, jadi semua kata itu terpakai (mis. arjo lalu gun, arjo lalu ngun, kandidatnya arjowilangun dan arjowinangun)
 function infSolve() {
@@ -11821,6 +11834,16 @@ function scanHudWord(w, startHint = '', speaker = '') {
   if (!w) return;
   SCAN_HUD.on = true;
   const st = clean(startHint || '');
+  const existing = SCAN_HUD.rows.find(r => r.word === w || (st && r.prefix === st && r.word && r.word.startsWith(st)));
+  if (existing) {
+    if (speaker && existing.owner !== speaker) {
+      existing.owner = speaker;
+      const idx = SCAN_HUD.rows.indexOf(existing);
+      if (idx >= 0 && idx + 1 < SCAN_HUD.rows.length) SCAN_HUD.rows[idx + 1].owner = hudOtherOwner(speaker);
+    }
+    scanHudRender();
+    return;
+  }
   let target = null;
   for (let i = SCAN_HUD.rows.length - 1; i >= 0; i--) {
     const r = SCAN_HUD.rows[i];
@@ -12065,6 +12088,9 @@ function onBridgeMsg(m) {
         if (!dupTurn) {
           const isNew = !used.has(w);
           if (isNew) used.add(w);
+          if (st && Array.isArray(INF.ev) && INF.ev.length) {
+            INF.ev = INF.ev.filter(e => !(e.p === st && ((nx && e.v === nx) || (e.set && e.set.includes(w)))));
+          }
           if (st) LAST_ELIM_TURN = { start: st, word: w, t: Date.now() };
           aoFindOrPushLog(st, w, null);
           if (!WSET.has(w)) oodRecord(w, true);
