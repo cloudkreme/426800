@@ -199,8 +199,9 @@ class SharedOCRAdapter:
             return text
         if float(gray.mean()) < 140.0:
             return text
-        ink = (gray < 115).astype(np.uint8)
-        n, _, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+        ink_sep = (gray < 115).astype(np.uint8)
+        ink_val = (gray < 145).astype(np.uint8)
+        n, _, stats, _ = cv2.connectedComponentsWithStats(ink_sep, connectivity=8)
         h_img = gray.shape[0]
         comps = []
         for i in range(1, n):
@@ -210,7 +211,7 @@ class SharedOCRAdapter:
         if len(comps) == len(text):
             comps.sort(key=lambda c: c[0])
         else:
-            ys, xs = np.where(ink > 0)
+            ys, xs = np.where(ink_val > 0)
             if xs.size == 0:
                 return text
             x0, x1 = int(xs.min()), int(xs.max()) + 1
@@ -225,15 +226,15 @@ class SharedOCRAdapter:
         for idx, (ch_pred, (x, y, cw, ch)) in enumerate(zip(out, comps)):
             if ch_pred not in ("c", "g") or cw < 6 or ch < 10:
                 continue
-            sub = ink[y:y + ch, x:x + cw]
-            # Pita kanan-tengah: C kosong/terbuka (< 0.12), G punya palang horizontal + kaki kanan (>= 0.28)
-            mid_r = sub[int(ch * 0.44):int(ch * 0.66), int(cw * 0.56):int(cw * 0.96)]
+            sub = ink_val[y:y + ch, x:x + cw]
+            # Pita kanan-tengah: C terbuka (< 0.08), G punya palang horizontal + kaki kanan (>= 0.20)
+            mid_r = sub[int(ch * 0.44):int(ch * 0.68), int(cw * 0.56):int(cw * 0.96)]
             if mid_r.size == 0:
                 continue
             density = float(mid_r.mean())
-            if ch_pred == "c" and density >= 0.28:
+            if ch_pred == "c" and density >= 0.20:
                 out[idx] = "g"
-            elif ch_pred == "g" and density <= 0.10:
+            elif ch_pred == "g" and density <= 0.08:
                 out[idx] = "c"
         return "".join(out)
 

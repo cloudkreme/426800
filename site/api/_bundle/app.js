@@ -3627,6 +3627,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.220",
+      [
+        "Trap di grupmu (mis. idae) tidak lagi ditarik ke Dihindari akibat akhiran lain di Blacklist/0-solve (mis. didae), dan perbaiki deteksi G vs C (ngges/ngces) di Bridge v46 + koreksi khusus C/G."
+      ]
+    ],
+    [
       "1.1.219",
       [
         "Perketat ambang koreksi otomatis Always-On (hanya koreksi bila tak nyambung & kandidat unik kuat >=3-5 solve, anti-overcorrect) serta optimasi anggaran scan 55ms dan lazy tailScan untuk kartu Dihindari yang tampil."
@@ -11184,8 +11190,9 @@ function render(res, a, b, fromScan = false, quick = false) {
     if ((fromScan && nDone >= Math.max(16, Math.min(scanFirstRound, 24)) && performance.now() - tStart > 55) ||
         (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
-    const risk = risks.find(t => t.length < w.length && w.endsWith(t));
-    const blocked = blockedRecommendation(w);
+    const hasUserTrap = allMatches(w, SM).some(m => m.gi >= 0);
+    const risk = hasUserTrap ? '' : risks.find(t => t.length < w.length && w.endsWith(t));
+    const blocked = hasUserTrap ? BL.has(w) : blockedRecommendation(w);
     if (fromScan && (blocked || risk)) { nr.push({ w, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
     let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
     if (blocked || risk) { nr.push({ w, ts, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
@@ -12596,15 +12603,16 @@ function onBridgeMsg(m) {
       const prevAt = mode === 'end' ? '' : INF.prev;
       const rawLinked = !!(prevAt && v && linked(prevAt, v));
       if (v && v.length >= ocrMin() && startCount(v) === 0 && !kbHasPrefix(v) && !VALIDM.has(v) && !(CONF[v] > 0) && !rawLinked) {
-        const cands = ocrCands(v).filter(c => c.length === v.length && c.length >= ocrMin() && c.length <= 7 && !BL.has(c) && startCount(c) >= 3);
-        const linkedCands = prevAt ? cands.filter(c => linked(prevAt, c)) : [];
+        const isCg = c => c.replace(/g/g, 'c') === v.replace(/g/g, 'c');
+        const allCands = ocrCands(v).filter(c => c.length === v.length && c.length >= ocrMin() && c.length <= 7 && !BL.has(c) && startCount(c) >= (isCg(c) ? 1 : 3));
+        const linkedCands = prevAt ? allCands.filter(c => linked(prevAt, c)) : [];
         let best = '';
         if (linkedCands.length === 1) best = linkedCands[0];
         else if (linkedCands.length > 1) {
-          const cgLinked = linkedCands.filter(c => c.replace(/g/g, 'c') === v.replace(/g/g, 'c'));
+          const cgLinked = linkedCands.filter(isCg);
           if (cgLinked.length === 1) best = cgLinked[0];
         } else {
-          const cgStrong = cands.filter(c => c.replace(/g/g, 'c') === v.replace(/g/g, 'c') && startCount(c) >= 5);
+          const cgStrong = allCands.filter(c => isCg(c) && startCount(c) >= 2);
           if (cgStrong.length === 1) best = cgStrong[0];
         }
         if (best) { v = best; toast(`Dikoreksi: ${rawV} → ${best}`); }

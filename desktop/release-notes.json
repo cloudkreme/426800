@@ -1,3 +1,3 @@
 [
-  "Perketat ambang koreksi otomatis Always-On (hanya koreksi bila tak nyambung & kandidat unik kuat >=3-5 solve, anti-overcorrect) serta optimasi anggaran scan 55ms dan lazy tailScan untuk kartu Dihindari yang tampil."
+  "Trap di grupmu (mis. idae) tidak lagi ditarik ke Dihindari akibat akhiran lain di Blacklist/0-solve (mis. didae), dan perbaiki deteksi G vs C (ngges/ngces) di Bridge v46 + koreksi khusus C/G."
 ]
