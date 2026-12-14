@@ -3627,6 +3627,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.219",
+      [
+        "Perketat ambang koreksi otomatis Always-On (hanya koreksi bila tak nyambung & kandidat unik kuat >=3-5 solve, anti-overcorrect) serta optimasi anggaran scan 55ms dan lazy tailScan untuk kartu Dihindari yang tampil."
+      ]
+    ],
+    [
       "1.1.218",
       [
         "Perbaiki salah baca G/C (nggi/nggol) di Always-On (Bridge v45 + koreksi kamus otomatis), hapus pergeseran urutan kartu 2-tahap saat sedang mengetik, dan pastikan semua kartu langsung menampilkan 2 baris info."
@@ -10791,7 +10797,7 @@ function search(fromScan = false, finishScan = false) {
   const a = clean($('a').value), b = clean($('b').value);
   const wantA = mode !== 'end' && a, wantB = mode !== 'start' && b;
   if (!wantA && !wantB) { cancelCandidateSources(); CURA = ''; CUR_END = ''; $('out').className = 'empty'; $('out').textContent = 'Ketik atau scan untuk mencari.'; return; }
-  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 160 : 320; RSTEP = isOne ? 100 : 400; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
+  const q = mode + '|' + a + '|' + b; if (q !== LASTQ) { LASTQ = q; CAP = 40; const isOne = (!wantA || !wantB) && (wantA || wantB).length === 1; RBUD = isOne ? 120 : 200; RSTEP = isOne ? 100 : 300; }      // awalan satu huruf: tiap tahap 80 kata; awalan normal: tampilkan batch pertama secepat mungkin
   let res;
   if (wantA) {      // binary search di daftar kata terurut: <0,1 ms daripada memindai 800 ribu kata
     res = [];
@@ -11175,11 +11181,12 @@ function render(res, a, b, fromScan = false, quick = false) {
   const risks = [...adZeroSolveRisks()];
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
-    if ((fromScan && nDone >= Math.max(4, Math.min(scanFirstRound, 8)) && performance.now() - tStart > (quick ? 30 : 105)) ||
+    if ((fromScan && nDone >= Math.max(16, Math.min(scanFirstRound, 24)) && performance.now() - tStart > 55) ||
         (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
     const risk = risks.find(t => t.length < w.length && w.endsWith(t));
     const blocked = blockedRecommendation(w);
+    if (fromScan && (blocked || risk)) { nr.push({ w, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
     let ts = TSM.get(w); if (!ts) { ts = tailScan(w); TSM.set(w, ts); }
     if (blocked || risk) { nr.push({ w, ts, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
     const sc = stratScore(ts);
@@ -11238,7 +11245,7 @@ function render(res, a, b, fromScan = false, quick = false) {
   const avoidCap = fromScan ? 3 : subCap;
   if (nr.length) {
     left += `<div class="gh" style="--gc:#7b8094">${off ? 'Percuma' : 'Dihindari'} <span>(${nr.length.toLocaleString('id-ID')})</span></div>` +
-      nr.slice(0, avoidCap).map(x => `<div class="w lw dl" onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${cbWord(x.w, x.ts)}${x.ts ? sideInfo(x.ts, x.w) : ''}</div>`).join('') +
+      nr.slice(0, avoidCap).map(x => { const xts = x.ts || TSM.get(x.w) || (x.ts = tailScan(x.w), TSM.set(x.w, x.ts), x.ts); return `<div class="w lw dl" onclick="pick('${x.w}')"${x.why ? ` title="${x.why}"` : ''}>${cbWord(x.w, xts)}${sideInfo(xts, x.w)}</div>`; }).join('') +
       (nr.length > avoidCap ? `<div class="more" style="cursor:pointer" onclick="CAP+=300;search()">+${(nr.length - avoidCap).toLocaleString('id-ID')} · tampilkan</div>` : '');
   }
   const bncRow = ({ w, ts }) => `<div class="w lw dl" onclick="pick('${w}')">${cbWord(`<b>${w.slice(0, a.length)}</b>${w.slice(a.length)}`, ts)}${sideInfo(ts, w)}</div>`;
@@ -12584,16 +12591,23 @@ function onBridgeMsg(m) {
     } else if (m.type === 'always_on_scanning') {
       if (BR_AO_PRE && Date.now() - LAST_MANUAL_SCAN > 500 && mode !== 'end') scanHudStart('ocr');
     } else if (m.type === 'always_on_prefix') {
-      let v = clean(m.prefix || '');
-      if (v && v.length >= ocrMin() && startCount(v) === 0 && !kbHasPrefix(v) && !VALIDM.has(v)) {
-        const prevAt = mode === 'end' ? '' : INF.prev;
-        const cands = ocrCands(v).filter(c => c.length >= ocrMin() && c.length <= 7 && !BL.has(c) && startCount(c) > 0);
-        if (cands.length) {
-          const linkedCands = prevAt ? cands.filter(c => linked(prevAt, c)) : [];
-          const pool = linkedCands.length ? linkedCands : cands;
-          pool.sort((x, y) => startCount(y) - startCount(x));
-          v = pool[0];
+      const rawV = clean(m.prefix || '');
+      let v = rawV;
+      const prevAt = mode === 'end' ? '' : INF.prev;
+      const rawLinked = !!(prevAt && v && linked(prevAt, v));
+      if (v && v.length >= ocrMin() && startCount(v) === 0 && !kbHasPrefix(v) && !VALIDM.has(v) && !(CONF[v] > 0) && !rawLinked) {
+        const cands = ocrCands(v).filter(c => c.length === v.length && c.length >= ocrMin() && c.length <= 7 && !BL.has(c) && startCount(c) >= 3);
+        const linkedCands = prevAt ? cands.filter(c => linked(prevAt, c)) : [];
+        let best = '';
+        if (linkedCands.length === 1) best = linkedCands[0];
+        else if (linkedCands.length > 1) {
+          const cgLinked = linkedCands.filter(c => c.replace(/g/g, 'c') === v.replace(/g/g, 'c'));
+          if (cgLinked.length === 1) best = cgLinked[0];
+        } else {
+          const cgStrong = cands.filter(c => c.replace(/g/g, 'c') === v.replace(/g/g, 'c') && startCount(c) >= 5);
+          if (cgStrong.length === 1) best = cgStrong[0];
         }
+        if (best) { v = best; toast(`Dikoreksi: ${rawV} → ${best}`); }
       }
       const staleInFlight = Date.now() - LAST_MANUAL_SCAN < 350 && v === LAST_AO_PREFIX.v;
       if (BR_AO_PRE && v && !staleInFlight && mode !== 'end') {
