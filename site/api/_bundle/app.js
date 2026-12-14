@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.170",
+      [
+        "Perbaikan desain header: lebar tombol Command Palette disamakan dengan tombol hapus (40px), tombol sidebar trap & menu dibingkai dalam satu container melengkung, serta pill Bridge Always-On diseragamkan dengan border utuh dan placeholder."
+      ]
+    ],
+    [
       "1.1.169",
       [
         "Integrasi penuh Always-On OCR ke Match: giliran pertama otomatis terisi, pencatatan log & kata luar kamus diperbaiki, serta popup perbaikan kata perlu dicek lengkap dengan 1 foto bubble terakhir di Simpan Match & Detail Match."
@@ -11102,20 +11108,24 @@ function brAoRender() {
 function setAlwaysOn(on) { BR_AO = !!on; AO_STATE.enabled = BR_AO; brAoRender(); aoHeaderRender(); send({ type: 'set_bridge_opts', always_on: BR_AO }); }
 function setAlwaysOnPrefix(on) { BR_AO_PRE = !!on; brAoRender(); send({ type: 'set_bridge_opts', always_on_prefix: BR_AO_PRE }); }
 function aoHeaderRender() {
-  const tEl = $('aoTurn'), wEl = $('aoWord');
+  const seg = $('ocrSeg'), tEl = $('aoTurn'), wEl = $('aoWord');
   if (!tEl || !wEl) return;
   const on = !!(ws && ws.readyState === 1 && (BR_AO || AO_STATE.enabled));
+  if (seg) seg.classList.toggle('ao-on', on);
   if (!on) { tEl.hidden = true; wEl.hidden = true; return; }
   const owner = AO_STATE.owner === 'kamu' ? 'Aku' : AO_STATE.owner === 'lawan' ? 'Lawan' : '';
   tEl.textContent = owner || 'Siap';
   tEl.className = 'ao-turn' + (AO_STATE.owner === 'kamu' ? ' me' : AO_STATE.owner === 'lawan' ? ' opp' : '');
   tEl.hidden = false;
+  wEl.hidden = false;
   if (AO_STATE.last_word) {
     wEl.textContent = AO_STATE.last_word;
+    wEl.className = 'ao-word';
     wEl.title = AO_STATE.last_word;
-    wEl.hidden = false;
   } else {
-    wEl.hidden = true;
+    wEl.textContent = '—';
+    wEl.className = 'ao-word empty';
+    wEl.title = 'Belum ada kata tercatat';
   }
 }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah

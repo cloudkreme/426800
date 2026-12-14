@@ -1084,7 +1084,7 @@ header .odl input{width:42px;padding:4px 5px;text-align:center}
 header #a, header #b{font-size:18px;padding:7px 10px;min-width:0;width:0;flex:1 1 0%}
 input::placeholder{text-transform:none}
 header #usedIn{flex:none;width:96px;font-size:12px;font-weight:500;padding:7px 8px;letter-spacing:0;border-radius:var(--r-s)}
-header:has(.top){--header-action-size:32px;--header-action-gap:6px;--header-inset:12px}
+header:has(.top){--header-action-size:32px;--header-action-gap:6px;--header-inset:12px;--search-row-size:40px}
 header .top{gap:var(--header-action-gap);padding:12px var(--header-inset);border-bottom:1px solid var(--line);margin:0}
 header .srch{--search-row-size:40px;align-items:stretch;padding:0;margin:0;gap:0;flex-wrap:nowrap}
 header .srch .usw{align-self:stretch}
@@ -1920,14 +1920,21 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 .dbtools .dbsrch #dbMode,.dbtools .dbsrch input[type=search],.dbtools #dbSortBtn{height:36px;padding-top:0;padding-bottom:0;box-sizing:border-box}
 /* tombol ikon persegi 1:1 */
 #btnPalette,#sideBtn,#moreBtn,#discBack{width:var(--header-action-size);height:32px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
-#btnPalette{width:var(--search-row-size)}
-#hdrEndSeg{flex:none;height:32px;align-items:stretch}
-#hdrEndSeg>button{border:0;border-radius:0;height:100%!important;min-height:0}
-#hdrEndSeg>button+button{border-left:1px solid var(--line)}
-#ocrSeg .ao-turn,#ocrSeg .ao-word{display:inline-flex;align-items:center;height:30px;padding:0 9px;font-size:12px;font-weight:600;border-left:1px solid var(--line);white-space:nowrap}
+#btnPalette{width:var(--search-row-size);flex:none}
+#hdrEndSeg{flex:none;display:inline-flex;height:32px;align-items:stretch;border:1px solid var(--line);border-radius:var(--r-s);background:var(--card);overflow:hidden;box-sizing:border-box}
+#hdrEndSeg>button{border:0!important;border-radius:0!important;margin:0!important;height:100%!important;min-height:0;background:transparent}
+#hdrEndSeg>button:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
+#hdrEndSeg>button+button{border-left:1px solid var(--line)!important}
+#ocrSeg.ao-on{display:inline-flex;align-items:stretch;height:32px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--card);overflow:hidden;box-sizing:border-box}
+#ocrSeg.ao-on .bridge{border:0!important;border-radius:0!important;height:100%!important;min-height:0;background:transparent!important;opacity:1;width:30px}
+#ocrSeg.ao-on .bridge:hover{background:color-mix(in srgb,var(--text) 7%,transparent)!important}
+#ocrSeg .ao-turn,#ocrSeg .ao-word{display:inline-flex;align-items:center;height:100%;padding:0 10px;font-size:12px;font-weight:600;border-left:1px solid var(--line);white-space:nowrap;box-sizing:border-box}
+#ocrSeg .ao-turn[hidden],#ocrSeg .ao-word[hidden]{display:none}
+#ocrSeg .ao-turn{color:var(--mute)}
 #ocrSeg .ao-turn.me{color:var(--ok)}
 #ocrSeg .ao-turn.opp{color:var(--warn)}
 #ocrSeg .ao-word{color:var(--text);font-weight:500;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+#ocrSeg .ao-word.empty{color:var(--mute);font-weight:400}
 #btnPalette .ms,#sideBtn .ms,#moreBtn .ms,#discBack .ms{margin:0}
 @media (max-width:1099px){header #btnAd{width:32px;padding:0!important;gap:0;justify-content:center}header #btnAd .ms{margin:0}}
 /* Match the three toolbar buttons, two gaps, and right inset, plus the shared border. */
