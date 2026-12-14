@@ -550,6 +550,7 @@ function renderAds() {
       <div class="adsub choice-table">
         ${head('Eliminasi Kata Terpakai', 'Tandai kata terpakai dari scan berurutan.', inf, 'adInfToggle()')}
         ${head('Peringatan Trap Balik', 'Pindahkan jawaban yang berisiko dibalas trap ke Trap Barusan / Trap Lain.', BNC, 'bncToggle()')}
+        ${head('Target Kombo Ringkas', 'Tampilkan target kombo 2 langkah langsung di bawah kata jika ada.', CB_INLINE, 'cbInlineToggle()')}
       </div></div>` : ''}</section>
     <section class="adsx accp" data-acc="cmp">${head('Mode Compact', 'Batasi kata yang tampil per grup dan blok Adaptif.', CMP.on, 'cmpToggle()', 'cmp')}
     ${CMP.on ? `<div class="adopts accb">${cmpTable()}</div>` : ''}</section>`;
@@ -1996,7 +1997,19 @@ function comboDisplayOrder(ts) {
   return ts.comboDisplay ||= (ts.combos || []).filter(route => route.chance >= COMBO_MIN_CHANCE)
     .sort((a, b) => comboValue(b) - comboValue(a) || rankComboRoute(a, b)).slice(0, 3);
 }
-function cbWord(wordHtml) { return '<span>' + wordHtml + '</span>'; }
+let CB_INLINE = !!lsGet('wh_cbinline_v1', false);
+function cbInlineToggle() { CB_INLINE = !CB_INLINE; lsSet('wh_cbinline_v1', CB_INLINE); renderAds(); search(); }
+function cbWord(wordHtml, ts) {
+  const arr = CB_INLINE && ts && ts.combos && ts.combos.length ? [...ts.combos].sort((a, b) => comboValue(b) - comboValue(a) || rankComboRoute(a, b)) : null;
+  if (!arr || !arr.length) return '<span>' + wordHtml + '</span>';
+  const csv = arr.slice(0, 12).map(z => {
+    const col = z.pri === 3 ? AD0C : z.src === 'ad' ? ADC : 'var(--ok)';
+    const lbl = z.pri === 3 ? (z.selfKill ? 'habis setelah balas' : 'habis') : `sisa ${z.rem}`;
+    const tip = `${z.tail} (${z.c}/${z.m} · ${pc(z.chance)}) → ${z.x} → ${z.y} · ${lbl}`;
+    return `<span style="color:${col}" title="${esc(tip)}">${esc(z.T)}</span>`;
+  }).join(', ');
+  return `<span class="wcb"><span class="wcbm"><span class="wcbw">${wordHtml}</span><span class="wcbl">${csv}</span></span></span>`;
+}
 // skor menurut strategi (makin besar makin baik): defensif = sekecil mungkin dibalas; ofensif = peluang menjebak dikurangi peluang dibalas
 const stratScore = ts => CFG.strategy === 'off' ? ts.pNew - ts.pBack : -ts.pBack;      // defensif: murni seberapa kecil lawan bisa membalas; menjebak lawan hanya jadi penentu terakhir saat keamanannya setara
 function ocrMenu(ev) {      // satu tombol: pilih scan atau ganti area
@@ -2340,14 +2353,15 @@ function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awal
   return h;
 }
 function infoLine(html) { return '<div class="tails wr btm"><div class="tin">' + html + '</div></div>'; }
-function situationTable(solve, hit, counter, suffix, target, counterTrap) {
+const fmtSolveN = n => n >= 10000 ? Math.round(n / 1000) + 'K' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
+function situationTable(solve, hit, counter, suffix, target, counterTrap, rawRem, exactSolve) {
   const opacity = value => (.46 + .54 * Math.max(0, Math.min(1, Number(value) || 0))).toFixed(2);
-  const remaining = solve === '–' ? Infinity : Number(solve.split('/')[0]);
+  const remaining = solve === '–' ? Infinity : (Number.isFinite(rawRem) ? rawRem : Number(solve.split('/')[0]));
   const solveOpacity = opacity(1 - remaining / 6);
-  const wideSolve = /\d{3}/.test(solve);
+  const wideSolve = /\d{2,}|K/.test(solve);
   const hitBars = target ? cls4(tier(endCount(target), Math.max(0, solvesLeft(target)))) + 1 : lvl5(hit);
   return `<div class="tails wr btm situation-table" aria-label="Baca Situasi">
-    <span class="situation-cell situation-solve${wideSolve ? ' wide-solve' : ''}" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · Sisa / total jawaban' : 'Sisa / total jawaban'}"><span class="situation-solve-label">Solve</span><b class="situation-value">${solve}</b></span>
+    <span class="situation-cell situation-solve${wideSolve ? ' wide-solve' : ''}" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · ' + (exactSolve ? exactSolve + ' solve' : 'Sisa / total jawaban') : 'Sisa / total jawaban'}"><span class="situation-solve-label">Solve</span><b class="situation-value">${solve}</b></span>
     <span class="situation-cell situation-hit" style="--severity-opacity:${opacity(hitBars / 4)}" title="${target ? 'Target trap: ' + esc(target) + ' · ' + TIER_NAME[tier(endCount(target), Math.max(0, solvesLeft(target)))] : target === null ? 'Tidak ada target trap' : 'Peluang kena trap: ' + pc(hit)}"><span>${target ? esc(target) : target === null ? '–' : 'Kena'}</span>${target === null ? '' : sigSvg(hitBars)}</span>
     <span class="situation-cell situation-counter" style="--severity-opacity:${opacity(counter)}" title="${counterTrap ? 'Trap balik: ' + esc(counterTrap) + ' · ' + pc(counter) : 'Tidak ada trap balik terdeteksi'}"><span>${counterTrap ? esc(counterTrap) : '–'}</span>${counterTrap ? sigSvg(lvl5(counter)) : ''}</span>
   </div>`;
@@ -2362,9 +2376,12 @@ function renderAnswerInfo(ts, key, word) {
   const tails = (ts.tails || []).filter(t => t.ok && word.endsWith(t.t)).sort((a, b) => b.p - a.p);
   const target = tails.find(t => t.trap && t.p > 0)?.t ?? null;
   const suffix = target || tails[0]?.t;
-  const solve = suffix ? Math.max(0, solvesAfter(suffix, word)) + '/' + startCount(suffix) : '–';
+  const remN = suffix ? Math.max(0, solvesAfter(suffix, word)) : Infinity;
+  const totN = suffix ? startCount(suffix) : 0;
+  const solve = suffix ? fmtSolveN(remN) + '/' + fmtSolveN(totN) : '–';
+  const exactSolve = suffix ? remN.toLocaleString('id-ID') + '/' + totN.toLocaleString('id-ID') : '';
   const counter = situationCounter(ts);
-  return situationTable(solve, ts.pAny, counter?.p ?? 0, suffix, target, counter?.u);
+  return situationTable(solve, ts.pAny, counter?.p ?? 0, suffix, target, counter?.u, remN, exactSolve);
 }
 function closeCardInfoPreview() { $('cardInfoPreview').hidden = true; }
 function cardInfoPreviewStats() {
@@ -3345,6 +3362,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.186",
+      [
+        "Angka Solve besar diringkas (13K/13K) tanpa terpotong 'Sol...', kotak status disembunyikan saat popup terbuka, pilihan tunggal pakai bulatan hijau, dan opsi Target Kombo Ringkas gaya lama ditambahkan di Mode Adaptif."
+      ]
+    ],
     [
       "1.1.185",
       [
