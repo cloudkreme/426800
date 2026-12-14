@@ -1485,8 +1485,89 @@ function adLogValid(i) {      // awalan yang dianggap tidak valid ditandai valid
   e.c = 'seen'; AD.seen[e.t] = (AD.seen[e.t] || 0) + 1; adSave(); renderAd(); renderGroups(); search(); toast(`“${e.t}” ditandai valid`);
 }
 function adDismiss(t) { AD.manual = AD.manual.filter(prefix => prefix !== t); ADS.add(t); adSave(); renderGroups(); search(); }
+const MS_INBOX_SEL = new Set();
+function msInboxSelection(host) {
+  const ids = MATCH_INBOX.map(item => item.id);
+  for (const id of [...MS_INBOX_SEL]) if (!ids.includes(id)) MS_INBOX_SEL.delete(id);
+  const picked = ids.filter(id => MS_INBOX_SEL.has(id));
+  const root = host || ($('inboxModal')?.style.display === 'flex' && inboxTab === 'match' ? $('inboxBody') : $('adBody'));
+  const all = root && root.querySelector('.ms-inbox-all');
+  if (all) {
+    all.checked = ids.length > 0 && picked.length === ids.length;
+    all.indeterminate = picked.length > 0 && picked.length < ids.length;
+  }
+  const inModal = $('inboxModal')?.style.display === 'flex' && inboxTab === 'match';
+  const bar = $('inboxMatchActions');
+  if (bar) {
+    const show = inModal && picked.length > 0;
+    bar.hidden = !show;
+    if (show) {
+      $('inboxMatchSaveBtn').innerHTML = `<span class="ms" aria-hidden="true">save</span> Simpan (${picked.length})`;
+      $('inboxMatchDelBtn').innerHTML = `<span class="ms" aria-hidden="true">close</span> Keluarkan (${picked.length})`;
+    }
+  }
+  if ($('adModal')?.style.display === 'flex' && ADMAIN === 'inbox' && $('adBulk')) {
+    $('adBulk').innerHTML = picked.length ? `<div class="bulk-action-row"><button type="button" class="bt-seen" onclick="msInboxBulkSave()"><span class="ms" aria-hidden="true">save</span> Simpan (${picked.length})</button><button type="button" class="bulk-danger" onclick="msInboxBulkDrop()"><span class="ms" aria-hidden="true">close</span> Keluarkan (${picked.length})</button></div>` : '';
+  }
+}
+function msInboxSel(id, checked) {
+  if (checked) MS_INBOX_SEL.add(id); else MS_INBOX_SEL.delete(id);
+  msInboxSelection();
+}
+function msInboxSelAll(checked, el) {
+  MATCH_INBOX.forEach(item => checked ? MS_INBOX_SEL.add(item.id) : MS_INBOX_SEL.delete(item.id));
+  const tbl = el && el.closest('table');
+  if (tbl) tbl.querySelectorAll('input[data-inbox-match]').forEach(cb => { cb.checked = checked; });
+  msInboxSelection(tbl && tbl.parentElement);
+}
+function msInboxRefresh() {
+  const badge = $('inboxModal')?.querySelector('[data-inbox="match"] small');
+  if (badge) badge.textContent = MATCH_INBOX.length || '';
+  if ($('inboxModal')?.style.display === 'flex' && inboxTab === 'match') inboxOpen('match');
+  if ($('adModal')?.style.display === 'flex') renderAd();
+}
+function msInboxSave(id) {
+  const item = MATCH_INBOX.find(x => x.id === id);
+  if (!item) return;
+  MATCHES.unshift(item.match);
+  MATCH_INBOX = MATCH_INBOX.filter(x => x.id !== id);
+  MS_INBOX_SEL.delete(id);
+  msPersist(); storeInbox();
+  toast('Match disimpan');
+  msInboxRefresh();
+}
+function msInboxDrop(id) {
+  if (!MATCH_INBOX.some(x => x.id === id)) return;
+  MATCH_INBOX = MATCH_INBOX.filter(x => x.id !== id);
+  MS_INBOX_SEL.delete(id);
+  storeInbox();
+  toast('Match dikeluarkan dari Inbox');
+  msInboxRefresh();
+}
+function msInboxBulkSave() {
+  const picked = MATCH_INBOX.filter(x => MS_INBOX_SEL.has(x.id));
+  if (!picked.length) return;
+  const ids = new Set(picked.map(x => x.id));
+  for (let i = picked.length - 1; i >= 0; i--) MATCHES.unshift(picked[i].match);
+  MATCH_INBOX = MATCH_INBOX.filter(x => !ids.has(x.id));
+  ids.forEach(id => MS_INBOX_SEL.delete(id));
+  msPersist(); storeInbox();
+  toast(`${picked.length} match disimpan`);
+  msInboxRefresh();
+}
+function msInboxBulkDrop() {
+  const picked = MATCH_INBOX.filter(x => MS_INBOX_SEL.has(x.id));
+  if (!picked.length) return;
+  const ids = new Set(picked.map(x => x.id));
+  MATCH_INBOX = MATCH_INBOX.filter(x => !ids.has(x.id));
+  ids.forEach(id => MS_INBOX_SEL.delete(id));
+  storeInbox();
+  toast(`${picked.length} match dikeluarkan dari Inbox`);
+  msInboxRefresh();
+}
 function msInboxRender(host = $('adBody')) {
-  host.innerHTML = MATCH_INBOX.length ? `<table class="inbox-table"><thead><tr><th>Match</th><th class="table-action-heading inbox-actions-heading">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap · ${item.research?.length ?? 0} solve</small></td><td class="inbox-cell-action"><button type="button" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}">Tinjau</button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
+  host.innerHTML = MATCH_INBOX.length ? `<table class="bltab inbox-table inbox-words-table"><thead><tr><th class="sel" scope="col"><input type="checkbox" class="ms-inbox-all" aria-label="Pilih semua match" onchange="msInboxSelAll(this.checked,this)"></th><th scope="col">Match</th><th colspan="2" class="table-action-heading inbox-actions-heading" scope="colgroup">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td class="sel"><input type="checkbox" data-inbox-match="${esc(item.id)}" aria-label="Pilih match ${esc(item.match.opp || 'Lawan')}"${MS_INBOX_SEL.has(item.id) ? ' checked' : ''} onchange="msInboxSel(this.dataset.inboxMatch,this.checked)"></td><td class="inbox-match-cell" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}" title="Klik untuk tinjau match"><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap · ${item.research?.length ?? 0} solve</small></td><td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-add" title="Simpan jadi Match" aria-label="Simpan match ${esc(item.match.opp || 'Lawan')}" onclick="msInboxSave(this.dataset.id)" data-id="${esc(item.id)}"><span class="ms">save</span></button></td><td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-del" title="Keluarkan dari Inbox" aria-label="Keluarkan match ${esc(item.match.opp || 'Lawan')} dari Inbox" onclick="msInboxDrop(this.dataset.id)" data-id="${esc(item.id)}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
+  msInboxSelection(host);
 }
 function msReviewInbox(id) {
   const item = MATCH_INBOX.find(x => x.id === id);
@@ -3462,6 +3543,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.196",
+      [
+        "Tab Match di Inbox kini mendukung pilihan massal (Simpan / Keluarkan), aksi ikon Simpan & Keluarkan per baris, dan klik kolom Match langsung membuka tinjauan match."
+      ]
+    ],
     [
       "1.1.195",
       [
@@ -7989,6 +8076,7 @@ function inboxOpen(tab = 'words') {
     button.querySelector('small').textContent = counts[button.dataset.inbox] || '';
   });
   $('inboxWordActions').hidden = true;
+  $('inboxMatchActions').hidden = true;
   $('inboxTrapActions').hidden = true;
   $('researchDismiss').hidden = true;
   $('researchCopy').hidden = true;
@@ -8030,6 +8118,7 @@ function inboxOpen(tab = 'words') {
 function inboxClose(returnToSettings = true) {
   $('oodTrapPane').append($('oodTrapActionDock'));
   $('inboxWordActions').hidden = true;
+  $('inboxMatchActions').hidden = true;
   $('inboxTrapActions').hidden = true;
   $('inboxModal').style.display = 'none';
   if ($('oodReview').parentElement === $('inboxBody')) $('oodReviewHome').append($('oodReview'));

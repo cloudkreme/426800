@@ -4290,7 +4290,10 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 .inbox-words-table .inbox-act-add:hover{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .inbox-words-table .inbox-act-del{color:#ff5f7e}
 .inbox-words-table .inbox-act-del:hover{background:color-mix(in srgb,#ff5f7e 16%,transparent);color:#ff5f7e}
-#inboxWordActions[hidden]{display:none}
+.inbox-match-cell{cursor:pointer}
+.inbox-match-cell:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+.inbox-match-cell:hover strong{text-decoration:underline;text-underline-offset:3px}
+#inboxWordActions[hidden],#inboxMatchActions[hidden]{display:none}
 .ao-unk-sub{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:0;border:0;background:transparent;color:#fbbf24;font-size:11px;font-weight:500;text-transform:none;cursor:pointer}
 .ao-unk-sub:hover{text-decoration:underline}
 .mscell{align-items:center;gap:4px}
