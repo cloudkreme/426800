@@ -1,3 +1,3 @@
 [
-  "Hapus jeda blokir 2 detik Always-On setelah scan manual (\\) agar awalan baru dari giliran berikutnya langsung masuk ke kolom pencarian dan HUD tanpa pernah terlewat."
+  "Perbaiki pembedaan G vs C di Always-On (Bridge v43: polaritas terbalik + padding 4px + cek palang G), HUD kini bisa dipindah dengan tekan-tahan, dan HUD hanya tampil saat Always-On OCR aktif (scan manual kembali pakai toast/pil)."
 ]

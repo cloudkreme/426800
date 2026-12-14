@@ -171,6 +171,61 @@ class SharedOCRAdapter:
                 return "", 0.0, 0.0
             return txt, (sum(confs) / len(confs)), min(confs)
 
+    def _decode_preds(self, preds_tensor) -> list[tuple[str, float, float]]:
+        vals, idxs = preds_tensor.max(dim=2)
+        charset = self._reader.converter.character
+        results = []
+        for bi in range(preds_tensor.shape[0]):
+            chars = []
+            confs = []
+            prev = 0
+            for idx, val in zip(idxs[bi].tolist(), vals[bi].tolist()):
+                if idx != 0 and idx != prev and idx < len(charset):
+                    ch = charset[idx]
+                    if ch.isascii() and ch.isalpha():
+                        chars.append(ch.lower())
+                        confs.append(float(val))
+                prev = idx
+            if not chars:
+                results.append(("", 0.0, 0.0))
+            else:
+                results.append(("".join(chars), float(np.mean(confs)), float(np.min(confs))))
+        return results
+
+    @staticmethod
+    def _disambiguate_cg(gray: np.ndarray, text: str) -> str:
+        """Bedakan huruf kapital G vs C secara geometris pada kotak awalan putih (G punya palang kanan-tengah, C terbuka)."""
+        if not text or ("c" not in text and "g" not in text):
+            return text
+        if float(gray.mean()) < 140.0:
+            return text
+        ink = (gray < 145).astype(np.uint8)
+        n, _, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+        h_img = gray.shape[0]
+        comps = []
+        for i in range(1, n):
+            x, y, cw, ch, area = (int(v) for v in stats[i])
+            if ch >= max(8, int(h_img * 0.35)) and area >= 18:
+                comps.append((x, y, cw, ch))
+        if len(comps) != len(text):
+            return text
+        comps.sort(key=lambda c: c[0])
+        out = list(text)
+        for idx, (ch_pred, (x, y, cw, ch)) in enumerate(zip(out, comps)):
+            if ch_pred not in ("c", "g") or cw < 6 or ch < 10:
+                continue
+            sub = ink[y:y + ch, x:x + cw]
+            # Pita kanan-tengah: C kosong/terbuka (< 0.12), G punya palang horizontal + kaki kanan (>= 0.28)
+            mid_r = sub[int(ch * 0.44):int(ch * 0.66), int(cw * 0.56):int(cw * 0.96)]
+            if mid_r.size == 0:
+                continue
+            density = float(mid_r.mean())
+            if ch_pred == "c" and density >= 0.30:
+                out[idx] = "g"
+            elif ch_pred == "g" and density <= 0.10:
+                out[idx] = "c"
+        return "".join(out)
+
     def _read_fast(self, gray: np.ndarray, upper_only: bool = False) -> tuple[str, float, float] | None:
         try:
             torch = self._torch
@@ -180,7 +235,9 @@ class SharedOCRAdapter:
             nh = self._img_h
             nw = max(8, int(round(w * (nh / h))))
             resized = cv2.resize(gray, (nw, nh), interpolation=cv2.INTER_LINEAR)
-            arr = (resized.astype(np.float32) * (1.0 / 127.5)) - 1.0
+            bright = float(gray.mean()) >= 128.0
+            primary = (255 - resized) if (upper_only and bright) else resized
+            arr = (primary.astype(np.float32) * (1.0 / 127.5)) - 1.0
             t = torch.from_numpy(arr).unsqueeze(0).unsqueeze(0)
             mask = self._inv_mask_upper if upper_only else self._inv_mask
             with torch.inference_mode():
@@ -188,23 +245,21 @@ class SharedOCRAdapter:
                 if mask is not None:
                     preds[:, :, mask] = 0.0
                     preds = preds / preds.sum(dim=2, keepdim=True).clamp_min(1e-9)
-                vals, idxs = preds.max(dim=2)
-                idxs_np = idxs[0].tolist()
-                vals_np = vals[0].tolist()
-            chars = []
-            confs = []
-            prev = 0
-            charset = self._reader.converter.character
-            for idx, val in zip(idxs_np, vals_np):
-                if idx != 0 and idx != prev and idx < len(charset):
-                    ch = charset[idx]
-                    if ch.isascii() and ch.isalpha():
-                        chars.append(ch.lower())
-                        confs.append(float(val))
-                prev = idx
-            if not chars:
-                return "", 0.0, 0.0
-            return "".join(chars), float(np.mean(confs)), float(np.min(confs))
+            txt, conf, weak = self._decode_preds(preds)[0]
+            if upper_only and txt and (weak < 0.88 or "c" in txt or "g" in txt):
+                alt_img = resized if bright else (255 - resized)
+                arr2 = (alt_img.astype(np.float32) * (1.0 / 127.5)) - 1.0
+                t2 = torch.from_numpy(arr2).unsqueeze(0).unsqueeze(0)
+                with torch.inference_mode():
+                    preds2 = self._reader.recognizer(t2, torch.zeros((1, 26), dtype=torch.long)).softmax(dim=2)
+                    if mask is not None:
+                        preds2[:, :, mask] = 0.0
+                        preds2 = preds2 / preds2.sum(dim=2, keepdim=True).clamp_min(1e-9)
+                txt2, conf2, weak2 = self._decode_preds(preds2)[0]
+                if txt2 and (conf2 > conf + 0.04 or (len(txt2) == len(txt) and txt2.replace("g", "c") == txt.replace("g", "c") and "g" in txt2 and conf2 >= 0.72)):
+                    txt, conf, weak = txt2, conf2, weak2
+                txt = self._disambiguate_cg(gray, txt)
+            return txt, conf, weak
         except Exception:
             return None
 

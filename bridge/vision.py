@@ -798,6 +798,7 @@ def grab_starts_with_box(
     if not candidates:
         return None, None
     _, _, crop, ink = max(candidates, key=lambda item: (item[0] * item[1], item[0]))
+    ink = cv2.copyMakeBorder(ink, 4, 4, 4, 4, cv2.BORDER_REPLICATE)
     return crop, ink
 
 
