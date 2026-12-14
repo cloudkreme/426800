@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.181",
+      [
+        "Pindahkan kolom Giliran (lebar tetap) ke baris bawah kotak status (Giliran | awalan), tambah bayangan gelap & naikkan posisi, perbaiki warna/ikon kata terpakai, serta perbaiki konfirmasi giliran lokal saat lawan terlewat."
+      ]
+    ],
+    [
       "1.1.180",
       [
         "Kotak status 2 baris permanen di posisi toast (kata terpakai abu-abu di atas, status memindai kuning / awalan hijau di bawah) serta anti-eliminasi ganda manual vs Always-On."
@@ -11174,15 +11180,7 @@ function brAoRender() {
 function setAlwaysOn(on) { BR_AO = !!on; AO_STATE.enabled = BR_AO; brAoRender(); aoHeaderRender(); send({ type: 'set_bridge_opts', always_on: BR_AO }); }
 function setAlwaysOnPrefix(on) { BR_AO_PRE = !!on; brAoRender(); send({ type: 'set_bridge_opts', always_on_prefix: BR_AO_PRE }); }
 function aoHeaderRender() {
-  const seg = $('ocrSeg'), tEl = $('aoTurn');
-  if (!tEl) return;
-  const on = !!(ws && ws.readyState === 1 && (BR_AO || AO_STATE.enabled));
-  if (seg) seg.classList.toggle('ao-on', on);
-  if (!on) { tEl.hidden = true; return; }
-  const owner = AO_STATE.owner === 'kamu' ? 'Aku' : AO_STATE.owner === 'lawan' ? 'Lawan' : '';
-  tEl.textContent = owner || 'Giliran';
-  tEl.className = 'ao-turn' + (AO_STATE.owner === 'kamu' ? ' me' : AO_STATE.owner === 'lawan' ? ' opp' : '');
-  tEl.hidden = false;
+  if (typeof scanHudRender === 'function') scanHudRender();
 }
 const ocrMin = () => GM === 'brutal' ? 1 : 2;          // di Brutal awalan satu huruf bisa muncul (jarang), jadi tetap dianggap sah
 const dropsDup = (a, b) => a.length === b.length + 1 && [...a].some((c, i) => i > 0 && c === a[i - 1] && a.slice(0, i) + a.slice(i + 1) === b);
@@ -11312,21 +11310,26 @@ function scanHudRender() {
   if (!el) {
     el = document.createElement('div');
     el.id = 'scanHud';
-    el.innerHTML = '<div class="hud-r hud-word"><span class="hud-t"></span><span class="hud-ic"><span class="ms">block</span></span></div><div class="hud-r hud-scan"><span class="hud-t"></span><span class="hud-ic"></span></div>';
+    el.innerHTML = '<div class="hud-r hud-word"><span class="hud-t"></span><span class="hud-ic"><span class="ms">check_circle</span></span></div><div class="hud-r"><span class="hud-turn"></span><span class="hud-scan-cell"><span class="hud-t"></span><span class="hud-ic"></span></span></div>';
     h.appendChild(el);
   }
   if (!SCAN_HUD.on) { el.classList.remove('on'); return; }
   const r1 = el.children[0], r2 = el.children[1];
+  r1.className = 'hud-r hud-word' + (SCAN_HUD.word ? '' : ' empty');
   r1.children[0].textContent = SCAN_HUD.word || 'Belum ada kata';
   r1.children[0].title = SCAN_HUD.word || '';
+  const tEl = r2.children[0], sEl = r2.children[1];
+  const owner = AO_STATE.owner === 'kamu' ? 'Aku' : AO_STATE.owner === 'lawan' ? 'Lawan' : '';
+  tEl.textContent = owner || 'Giliran';
+  tEl.className = 'hud-turn' + (AO_STATE.owner === 'kamu' ? ' me' : AO_STATE.owner === 'lawan' ? ' opp' : '');
   if (SCAN_HUD.scanning) {
-    r2.className = 'hud-r hud-scan busy';
-    r2.children[0].textContent = SCAN_HUD.ban ? 'Memindai ban…' : 'Memindai…';
-    r2.children[1].innerHTML = '<span class="spin"></span>';
+    sEl.className = 'hud-scan-cell busy';
+    sEl.children[0].textContent = SCAN_HUD.ban ? 'Memindai ban…' : 'Memindai…';
+    sEl.children[1].innerHTML = '<span class="spin"></span>';
   } else {
-    r2.className = 'hud-r hud-scan ok';
-    r2.children[0].textContent = SCAN_HUD.prefix || '—';
-    r2.children[1].innerHTML = '<span class="ms">sensors</span>';
+    sEl.className = 'hud-scan-cell ok';
+    sEl.children[0].textContent = SCAN_HUD.prefix || '—';
+    sEl.children[1].innerHTML = '<span class="ms">sensors</span>';
   }
   h.appendChild(el);
   el.classList.add('on');

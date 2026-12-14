@@ -512,17 +512,21 @@ class AlwaysOnEngine:
                 or pkt.snapshots[-1].source != "local"):
             return None
         start, end = pkt.start_prefix_hint, pkt.next_prefix_hint
+        last_snap = pkt.snapshots[-1]
+        tile_n = 0
+        if last_snap.norm_gray is not None and last_snap.norm_gray.shape[0] == 46:
+            tn, rem = divmod(last_snap.norm_gray.shape[1] - 10, 32)
+            if rem == 0 and 3 <= tn <= 12:
+                tile_n = tn
+        # Pass 1: cocok langsung dengan next_prefix_hint (normal handoff)
         for raw in reversed(pkt.local_typed[-3:]):
             if not raw or not raw.isascii() or not raw.isalpha():
                 continue
             word = raw if (raw.startswith(start) and len(raw) > len(start)) else (start + raw)
             if len(word) < 3 or len(word) <= len(start) or not word.endswith(end) or word in used_words:
                 continue
-            last_snap = pkt.snapshots[-1]
-            if last_snap.norm_gray is not None and last_snap.norm_gray.shape[0] == 46:
-                tile_n, rem = divmod(last_snap.norm_gray.shape[1] - 10, 32)
-                if rem == 0 and 3 <= tile_n <= 12 and len(word) < tile_n:
-                    continue
+            if tile_n and len(word) < tile_n:
+                continue
             in_dict = word in self.dictionary
             in_extra = bool(self.extra_dictionary and word in self.extra_dictionary)
             if set(raw) <= set("wasd") and not in_dict and not in_extra:
@@ -530,6 +534,23 @@ class AlwaysOnEngine:
             if pkt.strike_count >= 4 and not in_dict and not in_extra and len(raw) < 3:
                 continue
             return TurnResult(word, [start, word], start, end, in_dict, True, False, "keystroke lokal")
+        # Pass 2: bila giliran lawan di tengah sempat terlewat (next_prefix_hint milik 2 giliran kemudian),
+        # konfirmasi HANYA jika ketikan Enter terakhir persis sama dengan bacaan OCR ubin putih & ada di kamus/dataset.
+        if pkt.strike_count < 4 and self._ocr is not None and last_snap.norm_gray is not None:
+            ocr_txt, ocr_conf, _ = self._read_snapshots([last_snap])[0]
+            if ocr_txt and ocr_conf >= 0.80:
+                for raw in reversed(pkt.local_typed[-2:]):
+                    if not raw or not raw.isascii() or not raw.isalpha():
+                        continue
+                    word = raw if (raw.startswith(start) and len(raw) > len(start)) else (start + raw)
+                    if len(word) < 3 or len(word) <= len(start) or word in used_words:
+                        continue
+                    if word != ocr_txt:
+                        continue
+                    in_dict = word in self.dictionary
+                    in_extra = bool(self.extra_dictionary and word in self.extra_dictionary)
+                    if in_dict or in_extra:
+                        return TurnResult(word, [start, word], start, "", in_dict, True, False, "keystroke + OCR lokal")
         return None
 
     # ---- OCR & Pemrosesan Giliran ----
@@ -840,6 +861,7 @@ class AlwaysOnEngine:
                                 if prefix != last_emitted and (conf >= 0.90 or prefix == pending_cand):
                                     last_emitted = prefix
                                     pending_cand = ""
+                                    self.notify_manual_scan(prefix)
                                     if callable(self._on_prefix):
                                         try:
                                             self._on_prefix(prefix)
