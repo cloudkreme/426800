@@ -2,10 +2,10 @@ from dataclasses import dataclass, field
 
 from vision import ink_signature, signatures_differ
 
-AUTO_SCAN_DELAY = .06
-AUTO_SCAN_INTERVAL = .07
+AUTO_SCAN_DELAY = .02
+AUTO_SCAN_INTERVAL = .04
 AUTO_SCAN_WINDOW = 1.20
-AUTO_SCAN_ATTEMPTS = 6
+AUTO_SCAN_ATTEMPTS = 7
 
 
 @dataclass
@@ -30,9 +30,12 @@ class ObservedTurn:
     def prefix(self):
         return self.manual_prefix or self.auto_prefix
 
-    def record_auto_prefix(self, prefix, confidence=1.0):
+    def record_auto_prefix(self, prefix, confidence=1.0, prev_prefix=""):
         if self.prefix:
             return False
+        if prefix and confidence >= .94 and prev_prefix and prefix != prev_prefix:
+            self.auto_prefix = prefix
+            return True
         if prefix and self.auto_candidate == prefix:
             self.auto_prefix = prefix
             return True
@@ -78,6 +81,7 @@ class TurnTracker:
         self.handoff_at = 0.0
         self.last_local = float("-inf")
         self.last_visible = float("-inf")
+        self.last_prefix = ""
         self.next_scan = None
 
     def observe(self, now, source, snapshot):
@@ -105,10 +109,12 @@ class TurnTracker:
             self.candidate_frames = 0
         self.candidate_frames += 1
         self.candidate.add(snapshot)
-        if self.candidate_frames >= 3:
+        if self.candidate_frames >= 2:
             if (self.active is not None and not self.active.prefix
-                    and self.active.auto_candidate and self.active.auto_candidate_conf >= .96):
+                    and self.active.auto_candidate and self.active.auto_candidate_conf >= .94):
                 self.active.auto_prefix = self.active.auto_candidate
+            if self.active is not None and self.active.prefix:
+                self.last_prefix = self.active.prefix
             self.previous = self.active
             self.active = self.candidate
             if self.next_scan is not None:
@@ -153,22 +159,38 @@ class TurnTracker:
                 or now - start > AUTO_SCAN_WINDOW):
             return False
         if turn.reacquired_at is not None:
-            if not prefix or prefix != turn.auto_candidate:
+            fast_ok = bool(prefix and confidence >= .94 and prefix != turn.prefix)
+            if not fast_ok and (not prefix or prefix != turn.auto_candidate):
                 turn.auto_candidate = prefix
                 turn.auto_candidate_conf = confidence if prefix else 0.0
                 return False
             if prefix != turn.prefix:
+                old_snaps = [s for s in turn.snapshots if s.ts < start]
+                old_turn = ObservedTurn(
+                    turn.source,
+                    snapshots=old_snaps,
+                    opening=list(turn.opening),
+                    manual_prefix=turn.manual_prefix,
+                    auto_prefix=turn.auto_prefix,
+                    last_strike=min(turn.last_strike, len(old_snaps) - 1),
+                    strike_count=turn.strike_count,
+                    timed_out=turn.timed_out,
+                )
                 fresh = ObservedTurn(turn.source, auto_prefix=prefix)
                 for snapshot in turn.snapshots:
                     if snapshot.ts >= start:
                         fresh.add(snapshot)
+                self.last_prefix = turn.prefix or self.last_prefix
+                self.previous = old_turn if old_snaps else None
                 self.active = fresh
-                self.previous = None
                 self.handoff_at = start
                 return True
             turn.reacquired_at = None
             return False
-        return turn.record_auto_prefix(prefix, confidence)
+        ok = turn.record_auto_prefix(prefix, confidence, self.last_prefix)
+        if ok:
+            self.last_prefix = turn.prefix
+        return ok
 
     def strike(self, count, visible_source):
         turn = self.active

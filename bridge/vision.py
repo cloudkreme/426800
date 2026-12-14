@@ -586,9 +586,9 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
         x, y, w, h = box
         return crop, gray, (window["left"] + x, window["top"] + y, w, h), "local"
     height, width = shot.shape[:2]
-    left, right = round(width * .10), round(width * .90)
-    top = round(height * .17)
-    search = shot[top:round(height * .40), left:right]
+    left, right = round(width * .08), round(width * .92)
+    top = round(height * .13)
+    search = shot[top:round(height * .47), left:right]
     if search.size == 0:
         return None, None, None, None
     small = cv2.resize(search, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
@@ -611,10 +611,10 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
     search_gray = None
     for contour, is_white, is_dark, is_pink in contours:
         x, y, w, h = cv2.boundingRect(contour)
-        near_center = abs(2 * x + w - search.shape[1] / 2) <= width * .10
+        near_center = abs(2 * x + w - search.shape[1] / 2) <= width * .18
         # Short colored bubbles can be square. Restrict them to the avatar area.
-        min_ratio = .85 if near_center else 1.25
-        if not (height * .022 <= h <= height * .075 and min_ratio <= w / max(h, 1) <= 13):
+        min_ratio = .82 if near_center else 1.25
+        if not (height * .015 <= h <= height * .090 and min_ratio <= w / max(h, 1) <= 14):
             continue
         minimum_fill = .72 if (is_dark or is_pink) and near_center and w <= 1.6 * h else .80
         if cv2.contourArea(contour) < minimum_fill * w * h:
@@ -632,7 +632,7 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
         if tracked_box is not None:
             tx, ty, tw, th = tracked_box
             distance = abs(center_x - (tx + tw / 2)) + abs(center_y - (ty + th / 2))
-            if distance > max(2 * th, width * .12):
+            if distance > max(2.5 * th, width * .18):
                 continue
             score += 2 * distance
         candidates.append((score, x, y, w, h, is_dark, is_pink))
@@ -694,13 +694,13 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
             continue
         absolute_x = window["left"] + left + bx + x
         absolute_y = window["top"] + top + by + y
-        near_avatar = abs(bx + x + w / 2 - center) <= width * .11
-        size_ok = height * .036 <= h <= height * .16 and .65 <= w / h <= 15
+        near_avatar = abs(bx + x + w / 2 - center) <= width * .20
+        size_ok = height * .028 <= h <= height * .18 and .65 <= w / h <= 15
         if near_avatar and size_ok:
             if tracked_box is not None:
                 tx, ty, tw, th = tracked_box
                 distance = abs(absolute_x + w / 2 - tx - tw / 2) + abs(absolute_y + h / 2 - ty - th / 2)
-                if distance > max(2.5 * th, width * .16):
+                if distance > max(2.8 * th, width * .20):
                     continue
             return crop, gray, (absolute_x, absolute_y, w, h), "opponent"
     return None, None, None, None

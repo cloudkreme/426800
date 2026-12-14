@@ -286,6 +286,12 @@ class AlwaysOnEngine:
         if not self._dicts_loaded:
             self._dicts_loaded = True
             self.dictionary.load_default(REPO_ROOT, self._data_dir)
+            if not self.dictionary.words:
+                cache = self._data_dir / "ao_words_cache.txt"
+                if cache.is_file() and cache.stat().st_size > 0:
+                    self.dictionary._load_files([cache])
+            if not self.dictionary.words:
+                self._emit_state()
             extra_files: list[Path] = []
             sumber_dir = REPO_ROOT / "sumber-kata"
             if sumber_dir.is_dir():
@@ -379,6 +385,21 @@ class AlwaysOnEngine:
         with self._manual_lock:
             self._manual_prompt = (p, time.perf_counter())
 
+    def load_words_text(self, text: str) -> int:
+        if not text:
+            return 0
+        cache = self._data_dir / "ao_words_cache.txt"
+        try:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(text, encoding="utf-8")
+            n = self.dictionary._load_files([cache])
+            self._dicts_loaded = True
+            self._log("ok", f"[Always-On] Kamus disinkronkan ({n:,} kata)")
+            self._emit_state()
+            return n
+        except Exception:
+            return 0
+
     def _emit_state(self):
         if callable(self._on_state):
             try:
@@ -387,6 +408,7 @@ class AlwaysOnEngine:
                     "auto_prefix": self.auto_prefix,
                     "owner": self._cur_owner,
                     "last_word": self._cur_last_word,
+                    "need_dict": len(self.dictionary.words) == 0,
                 })
             except Exception:
                 pass
@@ -837,7 +859,7 @@ class AlwaysOnEngine:
                     try:
                         crop, gray, box, source = find_window_bubble(
                             sct, viewport, [sw_region, strike_region],
-                            tracked_box if started - tracked_at <= 0.30 else None,
+                            tracked_box if started - tracked_at <= 0.45 else None,
                         )
                     except Exception:
                         pass
@@ -904,6 +926,8 @@ class AlwaysOnEngine:
                         prefix, confidence = "", 0.0
                     valid = prefix if _valid_prompt(prefix, confidence) else ""
                     if tracker.finish_auto_scan(prompt_turn, valid, source, started, confidence):
+                        if tracker.previous is not None:
+                            queue_handoff()
                         if retry_packet and tracker.active is retry_turn and tracker.candidate is None and started - retry_packet.handoff_at <= 3:
                             retry_packet.next_prefix_hint = valid
                             self._turn_queue.put(retry_packet)
@@ -950,5 +974,5 @@ class AlwaysOnEngine:
                         self._emit_state()
 
                 dt = time.perf_counter() - started
-                if dt < 0.04:
-                    time.sleep(0.04 - dt)
+                if dt < 0.03:
+                    time.sleep(0.03 - dt)

@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.175",
+      [
+        "Perbaikan Always-On OCR: auto-scan lebih cepat, sinkronisasi kamus otomatis ke Bridge agar kata tercatat di header/match, deteksi bubble lawan diperluas untuk jendela split-screen, dan pratinjau foto Area 5-X di Pengaturan diperbaiki."
+      ]
+    ],
+    [
       "1.1.174",
       [
         "Warna redup (tier longgar) pada palet grup sedikit diterangkan agar lebih nyaman dibaca di latar gelap namun tetap kalah mencolok dari tier ketat."
@@ -11412,6 +11418,14 @@ function onBridgeMsg(m) {
       if (typeof m.auto_prefix === 'boolean') BR_AO_PRE = m.auto_prefix;
       if (typeof m.owner === 'string') { AO_STATE.owner = m.owner; aoMarkFirst(m.owner); }
       if (typeof m.last_word === 'string') AO_STATE.last_word = m.last_word;
+      if (m.need_dict && !window.__aoDictSent) {
+        const pushDict = () => {
+          if (window.__aoDictSent || !(ws && ws.readyState === 1)) return;
+          if (Array.isArray(WORDS) && WORDS.length > 0) { window.__aoDictSent = true; send({ type: 'ao_dict', text: WORDS.join('\n') }); }
+          else setTimeout(pushDict, 1500);
+        };
+        pushDict();
+      }
       brAoRender(); aoHeaderRender();
     } else if (m.type === 'always_on_word') {
       const w = clean(m.word || '');
