@@ -1925,7 +1925,7 @@ button,select,input,textarea{transition:border-color .12s,background-color .12s,
 #hdrEndSeg>button{border:0!important;border-radius:0!important;margin:0!important;height:100%!important;min-height:0;background:transparent}
 #hdrEndSeg>button:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
 #hdrEndSeg>button+button{border-left:1px solid var(--line)!important}
-#ocrSeg.ao-on{display:inline-flex;align-items:stretch;height:32px;border:1px solid rgba(61,255,176,.4);border-radius:var(--r-s);background:rgba(61,255,176,.13);overflow:hidden;box-sizing:border-box}
+#ocrSeg.ao-on{display:inline-flex;align-items:stretch;height:32px;border:1px solid rgba(61,255,176,.4);border-radius:var(--r-s);background:var(--card);overflow:hidden;box-sizing:border-box}
 #ocrSeg.ao-on .bridge{border:0!important;border-radius:0!important;height:100%!important;min-height:0;background:transparent!important;opacity:1;width:30px}
 #ocrSeg.ao-on .bridge:hover{background:rgba(61,255,176,.12)!important}
 #ocrSeg .ao-turn,#ocrSeg .ao-word{display:inline-flex;align-items:center;height:100%;padding:0 10px;font-size:12px;font-weight:600;border-left:1px solid rgba(61,255,176,.28);white-space:nowrap;box-sizing:border-box}

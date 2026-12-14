@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.173",
+      [
+        "Latar belakang pill Bridge Always-On di header disamakan menjadi gelap (var(--card)) selaras dengan tombol Match dan mode di sebelahnya."
+      ]
+    ],
+    [
       "1.1.172",
       [
         "Saat opsi Hanya di Roblox aktif, hotkey pilih area scan dan area ban kini ikut dibatasi hanya di Roblox/426800 — hanya Command Palette yang tetap bisa dipakai di luar."
