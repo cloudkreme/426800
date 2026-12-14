@@ -999,8 +999,23 @@ function aoFindOrPushLog(start, word, unk) {
     target.aoUnk = unk;
   }
 }
-let MS_SCAN_FILT = false;
+let MS_SCAN_FILT = false, MS_SCAN_QO = false, MS_SCAN_Q = '', MS_SCAN_QM = 'all';
 function msScanFiltTog() { MS_SCAN_FILT = !MS_SCAN_FILT; msAoUnkRender(); }
+function msAoQToggle() { MS_SCAN_QO = !MS_SCAN_QO; if (!MS_SCAN_QO) MS_SCAN_Q = ''; msAoUnkRender(); if (MS_SCAN_QO) setTimeout(() => { const i = $('msAoQIn'); if (i) i.focus(); }, 10); }
+function msAoQInput(v) { MS_SCAN_Q = clean(v || ''); msAoUnkRender(); const i = $('msAoQIn'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+function msAoQMode(k) { MS_SCAN_QM = k; msAoUnkRender(); const i = $('msAoQIn'); if (i) i.focus(); }
+function aoScanDel(scope, idx) {
+  const matchObj = scope === 'edit' ? MATCHES.find(x => x.id === MSEDIT)
+    : scope === 'inbox' ? MATCH_INBOX.find(x => x.id === MS_INBOX_ID)?.match : null;
+  const log = matchObj ? matchObj.log : AD.log;
+  if (!Array.isArray(log) || idx < 0 || idx >= log.length) return;
+  log.splice(idx, 1);
+  if (scope === 'live') adSave();
+  else if (scope === 'inbox') storeInbox();
+  else msPersist();
+  msAoUnkRender();
+  if ($('msdModal').style.display === 'flex') msdRender();
+}
 function aoMarkValid(scope, idx) {
   if (scope === 'live') { adLogValid(idx); msAoUnkRender(); return; }
   const match = scope === 'inbox' ? MATCH_INBOX.find(x => x.id === MS_INBOX_ID)?.match : MATCHES.find(x => x.id === (scope === 'edit' ? MSEDIT : MSD));
@@ -1032,8 +1047,18 @@ function msAoUnkRender() {
   });
   const isU = r => (!r.a.w && !!r.e.t) || !!r.e.aoUnk;
   const unkCount = rows.filter(isU).length;
-  title.innerHTML = `<span class="ood-summary-label">Urutan Scan (${rows.length.toLocaleString('id-ID')})${unkCount ? ` · <span style="color:#fbbf24">${unkCount} perlu dicek</span>` : ''}</span><span class="ms ch" aria-hidden="true">expand_more</span>`;
-  const shown = MS_SCAN_FILT ? rows.filter(isU) : rows;
+  const countLabel = unkCount ? `${unkCount.toLocaleString('id-ID')}/${rows.length.toLocaleString('id-ID')}` : rows.length.toLocaleString('id-ID');
+  title.innerHTML = `<span class="ood-summary-label">Urutan Scan (${countLabel})</span><span class="ms ch" aria-hidden="true">expand_more</span>`;
+  let shown = MS_SCAN_FILT ? rows.filter(isU) : rows;
+  if (MS_SCAN_Q) {
+    const q = MS_SCAN_Q;
+    shown = shown.filter(r => {
+      const t = r.e.t || '', w = r.a.w || '';
+      if (MS_SCAN_QM === 'start') return t.includes(q);
+      if (MS_SCAN_QM === 'word') return w.includes(q);
+      return t.includes(q) || w.includes(q);
+    });
+  }
   const cell = r => {
     const e = r.e, w = r.a.w, t = e.t || '', L = t.length;
     const cand = r.a.c.concat(r.a.p.filter(x => !r.a.c.includes(x)));
@@ -1044,9 +1069,10 @@ function msAoUnkRender() {
     else main = `${t ? `<b class="dgr msp tl">${esc(t)}</b>` : '<span class="msp wd none">—</span>'}<span class="mspd${cand.length || e.aoUnk ? '' : ' off'}" data-tip="Klik untuk memperbaiki atau pilih rekomendasi kata" onclick="event.stopPropagation();aoFixOpen('${scope}',${r.i})">…</span>`;
     return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}"><span class="msmain">${main}</span>${sol}</div>`;
   };
-  const head = sides ? '<th class="n">#</th><th>Aku</th><th class="r">Lawan</th>' : '<th class="n">#</th><th>Scan</th>';
-  const trs = shown.map(r => `<tr class="${r.kill ? 'mskill' : ''}"><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}</tr>`).join('');
-  list.innerHTML = `<div class="msbt msurh ao-scan-bar"><span>${shown.length.toLocaleString('id-ID')} ronde</span><span class="msurr"><button type="button" class="msfilt${MS_SCAN_FILT ? ' on' : ''}" onclick="msScanFiltTog()" data-tip="Tampilkan hanya ronde yang perlu dicek"><span class="ms">filter_alt</span>Perlu Dicek <b>${unkCount.toLocaleString('id-ID')}</b></button></span></div>${shown.length ? `<table class="bltab mst ao-unk-table"><colgroup><col class="cn">${sides ? '<col><col>' : '<col>'}</colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : '<div class="status">Semua kata sudah terisi.</div>'}`;
+  const head = sides ? '<th class="n">#</th><th>Aku</th><th class="r">Lawan</th><th class="table-action-heading x msd-actions-heading" colspan="2" scope="colgroup">Aksi</th>' : '<th class="n">#</th><th>Scan</th><th class="table-action-heading x msd-actions-heading" colspan="2" scope="colgroup">Aksi</th>';
+  const trs = shown.map(r => `<tr class="${r.kill ? 'mskill' : ''}"><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed" onclick="aoFixOpen('${scope}',${r.i})" title="Edit kata"><span class="ms">edit</span></button></td><td class="x"><button type="button" class="msx2 del" onclick="aoScanDel('${scope}',${r.i})" title="Hapus ronde"><span class="ms">close</span></button></td></tr>`).join('');
+  const searchBar = MS_SCAN_QO ? `<div class="msq"><span class="ms">search</span><input id="msAoQIn" type="text" value="${esc(MS_SCAN_Q)}" placeholder="${MS_SCAN_QM === 'start' ? 'Cari awalan' : MS_SCAN_QM === 'word' ? 'Cari kata' : 'Cari awalan atau kata'}" autocomplete="off" spellcheck="false" oninput="msAoQInput(this.value)"><span class="seg">${[['all', 'Semua'], ['start', 'Awalan'], ['word', 'Kata']].map(([k, n2]) => `<button type="button" class="dbt${MS_SCAN_QM === k ? ' active' : ''}" onclick="msAoQMode('${k}')">${n2}</button>`).join('')}</span></div>` : '';
+  list.innerHTML = `<div class="msbt msurh ao-scan-bar"><span>${shown.length.toLocaleString('id-ID')} ronde</span><span class="msurr"><button type="button" class="msfilt${MS_SCAN_QO ? ' on' : ''}" onclick="msAoQToggle()" data-tip="Cari awalan atau kata"><span class="ms">search</span></button><button type="button" class="msfilt${MS_SCAN_FILT ? ' on' : ''}" onclick="msScanFiltTog()" data-tip="Tampilkan hanya ronde yang perlu dicek"><span class="ms">filter_alt</span>Perlu Dicek <b>${unkCount.toLocaleString('id-ID')}</b></button></span></div>${searchBar}${shown.length ? `<table class="bltab mst ao-unk-table"><colgroup><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : `<div class="status">${MS_SCAN_Q ? 'Tidak ada yang cocok.' : 'Semua kata sudah terisi.'}</div>`}`;
 }
 let AO_FIX = null;
 function aoFixTarget() {
@@ -3433,6 +3459,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.194",
+      [
+        "Inbox Kata kini punya pilihan massal (Salin ke Bot, Tambah, Hapus), aksi ikon berwarna tanpa kolom Unchecked, dan klik kata buka info kata. Akordion & tabel Urutan Scan di Simpan Match diselaraskan dengan Detail Match."
+      ]
+    ],
     [
       "1.1.193",
       [
@@ -7841,8 +7873,99 @@ function readInbox() {
     /^[a-z]{1,7}$/.test(t) && item.ts && !BL.has(t) && !VALIDM.has(t)).map(([t, item]) => [t, { ts: item.ts }])) };
 }
 let inboxTab = '';
+const INBOX_WORD_SEL = new Set();
+let INBOX_WORD_CP = 0;
 function inboxEmpty(text) {
   return `<div class="inbox-empty status"><span class="ms" aria-hidden="true">inbox</span>${text}</div>`;
+}
+function inboxWordList() {
+  const queue = readInbox();
+  return Object.entries(queue.words).filter(([w]) => /^[a-z]{2,}$/.test(w)).sort((a, b) => b[1].ts - a[1].ts || a[0].localeCompare(b[0]));
+}
+function inboxWordSelection() {
+  const words = inboxWordList().map(([w]) => w);
+  for (const w of [...INBOX_WORD_SEL]) if (!words.includes(w)) INBOX_WORD_SEL.delete(w);
+  const picked = words.filter(w => INBOX_WORD_SEL.has(w));
+  const all = $('inboxWordAll');
+  if (all) {
+    all.checked = words.length > 0 && picked.length === words.length;
+    all.indeterminate = picked.length > 0 && picked.length < words.length;
+  }
+  const bar = $('inboxWordActions');
+  if (!bar) return;
+  const show = inboxTab === 'words' && picked.length > 0;
+  bar.hidden = !show;
+  if (!show) return;
+  const pages = Math.ceil(picked.length / KB_COPY_BATCH);
+  setBotCopyLabel($('inboxWordCopyBtn'), kbCopyPageLabel(pages ? INBOX_WORD_CP % pages : 0, pages));
+  $('inboxWordAddBtn').innerHTML = `<span class="ms" aria-hidden="true">add</span> Tambah (${picked.length})`;
+  $('inboxWordDelBtn').innerHTML = `<span class="ms" aria-hidden="true">close</span> Hapus (${picked.length})`;
+}
+function inboxWordSel(w, checked) {
+  if (checked) INBOX_WORD_SEL.add(w); else INBOX_WORD_SEL.delete(w);
+  INBOX_WORD_CP = 0;
+  inboxWordSelection();
+}
+function inboxWordSelAll(checked) {
+  INBOX_WORD_CP = 0;
+  const words = inboxWordList().map(([w]) => w);
+  words.forEach(w => checked ? INBOX_WORD_SEL.add(w) : INBOX_WORD_SEL.delete(w));
+  $('inboxBody').querySelectorAll('input[data-inbox-word]').forEach(el => { el.checked = checked; });
+  inboxWordSelection();
+}
+function inboxWordCopy(w) {
+  if (!w) return;
+  kbWriteClipboard('sk cek ' + w, () => toast(`Disalin: sk cek ${w}`));
+}
+function inboxWordBulkCopy() {
+  const picked = inboxWordList().map(([w]) => w).filter(w => INBOX_WORD_SEL.has(w));
+  if (!picked.length) return;
+  const pages = Math.ceil(picked.length / KB_COPY_BATCH), i = INBOX_WORD_CP % pages;
+  const batch = picked.slice(i * KB_COPY_BATCH, (i + 1) * KB_COPY_BATCH);
+  kbWriteClipboard('sk cek ' + batch.join(' '), () => {
+    INBOX_WORD_CP = (i + 1) % pages;
+    inboxWordSelection();
+    toast(`Disalin ${batch.length} kata` + (pages > 1 ? ` (${i + 1}/${pages})` : ''));
+  });
+}
+function inboxWordBulkAdd() {
+  const queue = readInbox();
+  const picked = inboxWordList().map(([w]) => w).filter(w => INBOX_WORD_SEL.has(w));
+  if (!picked.length) return;
+  if (!CLOUD && ws?.readyState !== 1) { toast('Bridge belum jalan'); return; }
+  const changes = lsGet('wh_entry_changes_v1', {});
+  const toAdd = [], toRemBase = [], toRemCustom = [];
+  for (const w of picked) {
+    const item = queue.words[w];
+    if (!item) continue;
+    if ((changes['word:' + w]?.ts || 0) <= item.ts) {
+      if (item.ok !== false && !WSET.has(w)) toAdd.push(w);
+      if (item.ok === false && WSET.has(w)) {
+        if (dbWords('base').includes(w)) toRemBase.push(w);
+        if (dbWords('custom').includes(w)) toRemCustom.push(w);
+      }
+    }
+    delete queue.words[w];
+    INBOX_WORD_SEL.delete(w);
+  }
+  const ops = [];
+  if (toAdd.length) ops.push({ tab: 'custom', remove: [], add: toAdd });
+  if (toRemBase.length) ops.push({ tab: 'base', remove: toRemBase, add: [] });
+  if (toRemCustom.length) ops.push({ tab: 'custom', remove: toRemCustom, add: [] });
+  if (ops.length) dbRun(ops, `${picked.length} kata diterapkan`);
+  lsSet(DISCORD_INBOX_KEY, queue);
+  INBOX_WORD_CP = 0;
+  inboxOpen('words');
+}
+function inboxWordBulkDel() {
+  const queue = readInbox();
+  const picked = inboxWordList().map(([w]) => w).filter(w => INBOX_WORD_SEL.has(w));
+  if (!picked.length) return;
+  for (const w of picked) { delete queue.words[w]; INBOX_WORD_SEL.delete(w); }
+  lsSet(DISCORD_INBOX_KEY, queue);
+  INBOX_WORD_CP = 0;
+  toast(`${picked.length} kata dihapus dari Inbox`);
+  inboxOpen('words');
 }
 function inboxOpen(tab = 'words') {
   closeSettings();
@@ -7856,6 +7979,7 @@ function inboxOpen(tab = 'words') {
     button.classList.toggle('active', button.dataset.inbox === tab);
     button.querySelector('small').textContent = counts[button.dataset.inbox] || '';
   });
+  $('inboxWordActions').hidden = true;
   $('inboxTrapActions').hidden = true;
   $('researchDismiss').hidden = true;
   $('researchCopy').hidden = true;
@@ -7872,11 +7996,14 @@ function inboxOpen(tab = 'words') {
     researchRender();
   }
   if (tab === 'words') {
-    const words = Object.entries(queue.words).filter(([w]) => /^[a-z]{2,}$/.test(w)).sort((a, b) => b[1].ts - a[1].ts || a[0].localeCompare(b[0]));
-    body.innerHTML = words.length ? `<table class="inbox-table"><thead><tr><th>Kata</th><th>Status</th><th colspan="2" class="table-action-heading inbox-actions-heading">Aksi</th></tr></thead><tbody>${words.map(([w, item]) => `<tr>
-      <td><strong>${esc(w)}</strong><small>${msDate(item.ts)}</small></td><td class="${item.ok === false ? 'invalid' : item.ok === true ? 'valid' : 'muted'}">${item.ok === false ? 'Tidak Valid' : item.ok === true ? 'Valid' : 'Unchecked'}</td>
-      <td class="inbox-cell-action"><button type="button" onclick="inboxWord(this.dataset.word,true)" data-word="${w}">${item.ok === false ? 'Hapus dari Kamus' : 'Tambah'}</button></td>
-      <td class="inbox-cell-icon"><button type="button" class="sm sq" aria-label="Keluarkan ${w} dari Inbox" onclick="inboxWord(this.dataset.word,false)" data-word="${w}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada kata di Inbox.');
+    const words = inboxWordList();
+    body.innerHTML = words.length ? `<table class="bltab inbox-table inbox-words-table"><thead><tr><th class="sel" scope="col"><input type="checkbox" id="inboxWordAll" aria-label="Pilih semua kata" onchange="inboxWordSelAll(this.checked)"></th><th scope="col">Kata</th><th colspan="3" class="table-action-heading inbox-actions-heading" scope="colgroup">Aksi</th></tr></thead><tbody>${words.map(([w, item]) => `<tr>
+      <td class="sel"><input type="checkbox" data-inbox-word="${esc(w)}" aria-label="Pilih ${esc(w)}"${INBOX_WORD_SEL.has(w) ? ' checked' : ''} onchange="inboxWordSel(this.dataset.inboxWord,this.checked)"></td>
+      <td><button type="button" class="inbox-word-btn" onclick="wdOpen('${esc(w)}')" title="Lihat informasi kata">${esc(w)}</button><small>${msDate(item.ts)}</small></td>
+      <td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-bot" title="Salin ke Bot" aria-label="Salin ${esc(w)} ke Bot" onclick="inboxWordCopy('${esc(w)}')"><span class="ms">content_copy</span></button></td>
+      <td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-add" title="${item.ok === false ? 'Hapus dari Kamus' : 'Tambah ke Kamus'}" aria-label="${item.ok === false ? 'Hapus ' + esc(w) + ' dari Kamus' : 'Tambah ' + esc(w) + ' ke Kamus'}" onclick="inboxWord(this.dataset.word,true)" data-word="${esc(w)}"><span class="ms">${item.ok === false ? 'delete' : 'add'}</span></button></td>
+      <td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-del" title="Hapus dari Inbox" aria-label="Keluarkan ${esc(w)} dari Inbox" onclick="inboxWord(this.dataset.word,false)" data-word="${esc(w)}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada kata di Inbox.');
+    inboxWordSelection();
   }
   if (tab === 'traps') {
     const traps = Object.entries(queue.traps).filter(([t]) => /^[a-z]{1,7}$/.test(t)).map(([t, item]) =>
@@ -7893,6 +8020,7 @@ function inboxOpen(tab = 'words') {
 }
 function inboxClose(returnToSettings = true) {
   $('oodTrapPane').append($('oodTrapActionDock'));
+  $('inboxWordActions').hidden = true;
   $('inboxTrapActions').hidden = true;
   $('inboxModal').style.display = 'none';
   if ($('oodReview').parentElement === $('inboxBody')) $('oodReviewHome').append($('oodReview'));
@@ -7910,6 +8038,7 @@ function inboxWord(w, apply) {
     }
   }
   delete queue.words[w];
+  INBOX_WORD_SEL.delete(w);
   lsSet(DISCORD_INBOX_KEY, queue);
   inboxOpen('words');
 }
