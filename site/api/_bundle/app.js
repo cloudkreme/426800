@@ -3626,6 +3626,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.213",
+      [
+        "Rapikan urutan sumber Eksplor Kata: Wiktionary & Wikipedia (Indonesia di atas, Inggris di bawah) berdekatan, GBIF & Imbuhan tetap di paling bawah, dan label memakai format Kateglo/KBBI & PASTI/Istilah tanpa spasi."
+      ]
+    ],
+    [
       "1.1.212",
       [
         "Tambah 9 sumber baru di Eksplor Kata: Obat & Farmasi (RxNav/openFDA), Istilah Medis (NLM/ICD-10), Biologi+ (iNaturalist/CoL/WoRMS), Wiktionary EN, Wikipedia EN, Wikidata, Bahasa Daerah Lain, Kateglo/KBBI, dan PASTI/Istilah."
@@ -7060,7 +7066,7 @@ function kbCands(p, eq, md, localOnly = false) {      // md: 'start' (bawaan) at
   if (KB.idx) for (let i = kbLower(KB.idx, p); i < KB.idx.length && KB.idx[i].w.startsWith(p); i++) put(KB.idx[i].w, KB.idx[i].src, KB.idx[i].plant);
   if (KBCFG.affix) kbAffixGen(p, eq).forEach(w => put(w, ['Imbuhan'], false));
   const o = localOnly ? null : KBO[p];
-  if (o) { o.wikt.forEach(w => put(w, ['Wiktionary'], false)); o.wiki.forEach(w => put(w, ['Wikipedia'], false)); o.gbif.forEach(w => put(w, ['GBIF'], true)); (o.pubchem || []).forEach(w => put(w, ['PubChem'], true)); (o.chebi || []).forEach(w => put(w, ['ChEBI'], true)); (o.glr || []).forEach(w => put(w, ['Google LR'], false)); (o.alay || []).forEach(w => put(w, ['Kamus Alay'], false)); (o.wilayah || []).forEach(w => put(w, ['Wilayah ID'], false)); (o.javlex || []).forEach(w => put(w, ['Leksikon Jawa'], false)); (o.singkatan || []).forEach(w => put(w, ['Singkatan ID'], false)); (o.wikten || []).forEach(w => put(w, ['Wiktionary EN'], false)); (o.wikien || []).forEach(w => put(w, ['Wikipedia EN'], false)); (o.wikidata || []).forEach(w => put(w, ['Wikidata'], false)); (o.bio || []).forEach(w => put(w, ['Biologi+'], true)); (o.rxnav || []).forEach(w => put(w, ['Obat & Farmasi'], true)); (o.medis || []).forEach(w => put(w, ['Istilah Medis'], true)); (o.daerah || []).forEach(w => put(w, ['Bahasa Daerah'], false)); (o.kateglo || []).forEach(w => put(w, ['Kateglo / KBBI'], false)); (o.pasti || []).forEach(w => put(w, ['PASTI / Istilah'], false)); }      // kata yang sama dari beberapa sumber tampil sekali, sumbernya digabung
+  if (o) { o.wikt.forEach(w => put(w, ['Wiktionary'], false)); o.wiki.forEach(w => put(w, ['Wikipedia'], false)); o.gbif.forEach(w => put(w, ['GBIF'], true)); (o.pubchem || []).forEach(w => put(w, ['PubChem'], true)); (o.chebi || []).forEach(w => put(w, ['ChEBI'], true)); (o.glr || []).forEach(w => put(w, ['Google LR'], false)); (o.alay || []).forEach(w => put(w, ['Kamus Alay'], false)); (o.wilayah || []).forEach(w => put(w, ['Wilayah ID'], false)); (o.javlex || []).forEach(w => put(w, ['Leksikon Jawa'], false)); (o.singkatan || []).forEach(w => put(w, ['Singkatan ID'], false)); (o.wikten || []).forEach(w => put(w, ['Wiktionary EN'], false)); (o.wikien || []).forEach(w => put(w, ['Wikipedia EN'], false)); (o.wikidata || []).forEach(w => put(w, ['Wikidata'], false)); (o.bio || []).forEach(w => put(w, ['Biologi+'], true)); (o.rxnav || []).forEach(w => put(w, ['Obat & Farmasi'], true)); (o.medis || []).forEach(w => put(w, ['Istilah Medis'], true)); (o.daerah || []).forEach(w => put(w, ['Bahasa Daerah'], false)); (o.kateglo || []).forEach(w => put(w, ['Kateglo/KBBI'], false)); (o.pasti || []).forEach(w => put(w, ['PASTI/Istilah'], false)); }      // kata yang sama dari beberapa sumber tampil sekali, sumbernya digabung
   const arr = [...out.values()];
   arr.forEach(e => {
     e.bad = kbCheck(e.w, e.plant); e.aff = !e.plant && kbAffix(e.w); e.p = p.length;
@@ -7444,7 +7450,7 @@ async function kbPasti(p, o) {      // PASTI / Glosarium istilah Indonesia (Wikt
   const terms = [];
   let ok = 0;
   res.forEach(r => { if (r.status === 'fulfilled' && Array.isArray(r.value)) { ok++; terms.push(...r.value); } });
-  if (!ok) throw new Error('Gagal memuat PASTI / Istilah');
+  if (!ok) throw new Error('Gagal memuat PASTI/Istilah');
   kbNameWords(terms, p, o.pasti);
 }
 async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat): Wiktionary, Wikipedia, GBIF genus dan famili. Tahap 2: sumber tambahan yang diaktifkan di pengaturan.
@@ -7480,8 +7486,8 @@ async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat): Wiktion
   if (KBCFG.rxnav) more.push(kbRxnav(p, o).catch(error => kbSourceFailure(o, 'Obat & Farmasi', error)).then(part));
   if (KBCFG.medis) more.push(kbMedis(p, o).catch(error => kbSourceFailure(o, 'Istilah Medis', error)).then(part));
   if (KBCFG.daerah) more.push(kbDaerah(p, o).catch(error => kbSourceFailure(o, 'Bahasa Daerah', error)).then(part));
-  if (KBCFG.kateglo) more.push(kbKateglo(p, o).catch(error => kbSourceFailure(o, 'Kateglo / KBBI', error)).then(part));
-  if (KBCFG.pasti) more.push(kbPasti(p, o).catch(error => kbSourceFailure(o, 'PASTI / Istilah', error)).then(part));
+  if (KBCFG.kateglo) more.push(kbKateglo(p, o).catch(error => kbSourceFailure(o, 'Kateglo/KBBI', error)).then(part));
+  if (KBCFG.pasti) more.push(kbPasti(p, o).catch(error => kbSourceFailure(o, 'PASTI/Istilah', error)).then(part));
   if (more.length) { o.more = true; part(); await Promise.race([Promise.all(more), new Promise(r => setTimeout(r, 7000))]); o.more = false; part(); }
 }
 // ---- Kata di luar kamus yang pernah terdeteksi OCR (disimpan permanen sampai ditambahkan ke kamus) ----
@@ -8787,8 +8793,8 @@ function oodAddSelected() {
   OOD_UI.sel.clear();
   oodRender();
 }
-const NET_RANK = { 'Pernah Terscan': -1, GBIF: 0, 'Biologi+': 0, Wikipedia: 1, Wiktionary: 2, 'Kateglo / KBBI': 2, 'PASTI / Istilah': 2, 'Singkatan ID': 3, 'Wilayah ID': 3, 'Leksikon Jawa': 3, 'Bahasa Daerah': 3, 'Google LR': 3, 'Kamus Alay': 3, 'Obat & Farmasi': 4, 'Istilah Medis': 4, PubChem: 4, ChEBI: 5, 'Wiktionary EN': 5, 'Wikipedia EN': 5, Wikidata: 5, Imbuhan: 999 };
-const NET_COL = { 'Pernah Terscan': '#3dffb0', GBIF: '#22c55e', 'Biologi+': '#4ade80', Wikipedia: '#38bdf8', 'Wikipedia EN': '#60a5fa', Wiktionary: '#a78bfa', 'Wiktionary EN': '#c084fc', Wikidata: '#818cf8', 'Kateglo / KBBI': '#2dd4bf', 'PASTI / Istilah': '#14b8a6', 'Singkatan ID': '#f43f5e', 'Wilayah ID': '#34d399', 'Leksikon Jawa': '#facc15', 'Bahasa Daerah': '#fde047', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', 'Obat & Farmasi': '#f97316', 'Istilah Medis': '#fb7185', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
+const NET_RANK = { 'Pernah Terscan': -1, GBIF: 0, 'Biologi+': 0, Wikipedia: 1, Wiktionary: 2, 'Kateglo/KBBI': 2, 'PASTI/Istilah': 2, 'Singkatan ID': 3, 'Wilayah ID': 3, 'Leksikon Jawa': 3, 'Bahasa Daerah': 3, 'Google LR': 3, 'Kamus Alay': 3, 'Obat & Farmasi': 4, 'Istilah Medis': 4, PubChem: 4, ChEBI: 5, 'Wiktionary EN': 5, 'Wikipedia EN': 5, Wikidata: 5, Imbuhan: 999 };
+const NET_COL = { 'Pernah Terscan': '#3dffb0', GBIF: '#22c55e', 'Biologi+': '#4ade80', Wikipedia: '#38bdf8', 'Wikipedia EN': '#60a5fa', Wiktionary: '#a78bfa', 'Wiktionary EN': '#c084fc', Wikidata: '#818cf8', 'Kateglo/KBBI': '#2dd4bf', 'PASTI/Istilah': '#14b8a6', 'Singkatan ID': '#f43f5e', 'Wilayah ID': '#34d399', 'Leksikon Jawa': '#facc15', 'Bahasa Daerah': '#fde047', 'Google LR': '#22d3ee', 'Kamus Alay': '#b8e61a', 'Obat & Farmasi': '#f97316', 'Istilah Medis': '#fb7185', PubChem: '#fb923c', ChEBI: '#f472b6', Imbuhan: '#fbbf24' };
 var NET_TMR = null, CUR_END = '', sourceView = null, sourceTimer = 0;
 function cancelCandidateSources() {
   sourceView = null;
@@ -8947,8 +8953,8 @@ async function kbFind(p) {
   if (KBCFG.rxnav) more.push(kbRxnav(p, o).catch(error => kbSourceFailure(o, 'Obat & Farmasi', error)).then(() => renderCandidates()));
   if (KBCFG.medis) more.push(kbMedis(p, o).catch(error => kbSourceFailure(o, 'Istilah Medis', error)).then(() => renderCandidates()));
   if (KBCFG.daerah) more.push(kbDaerah(p, o).catch(error => kbSourceFailure(o, 'Bahasa Daerah', error)).then(() => renderCandidates()));
-  if (KBCFG.kateglo) more.push(kbKateglo(p, o).catch(error => kbSourceFailure(o, 'Kateglo / KBBI', error)).then(() => renderCandidates()));
-  if (KBCFG.pasti) more.push(kbPasti(p, o).catch(error => kbSourceFailure(o, 'PASTI / Istilah', error)).then(() => renderCandidates()));
+  if (KBCFG.kateglo) more.push(kbKateglo(p, o).catch(error => kbSourceFailure(o, 'Kateglo/KBBI', error)).then(() => renderCandidates()));
+  if (KBCFG.pasti) more.push(kbPasti(p, o).catch(error => kbSourceFailure(o, 'PASTI/Istilah', error)).then(() => renderCandidates()));
   if (more.length) { o.more = true; renderCandidates(); await Promise.all(more); o.more = false; renderCandidates(); }
 }
 
@@ -9396,11 +9402,11 @@ function kbFitLines() {      // maksimal 2 baris per daftar; sisanya ringkas jad
 }
 (function () { let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('v-kb')) { kbFitLines(); } }, 120); }); })();
 let kbSourceOptions = '';
-const KB_ONLINE_TAGS = { wikt:'Wiktionary', wiki:'Wikipedia', pubchem:'PubChem', chebi:'ChEBI',
-  singkatan:'Singkatan ID', wilayah:'Wilayah ID', javlex:'Leksikon Jawa', glr:'Google LR',
-  alay:'Kamus Alay', gbif:'GBIF', bio:'Biologi+', rxnav:'Obat & Farmasi', medis:'Istilah Medis',
-  wikten:'Wiktionary EN', wikien:'Wikipedia EN', wikidata:'Wikidata', daerah:'Bahasa Daerah',
-  kateglo:'Kateglo / KBBI', pasti:'PASTI / Istilah', affix:'Imbuhan' };
+const KB_ONLINE_TAGS = { wikt:'Wiktionary', wikten:'Wiktionary EN', wiki:'Wikipedia', wikien:'Wikipedia EN',
+  wikidata:'Wikidata', kateglo:'Kateglo/KBBI', pasti:'PASTI/Istilah', singkatan:'Singkatan ID',
+  wilayah:'Wilayah ID', javlex:'Leksikon Jawa', daerah:'Bahasa Daerah', glr:'Google LR',
+  alay:'Kamus Alay', pubchem:'PubChem', chebi:'ChEBI', rxnav:'Obat & Farmasi',
+  medis:'Istilah Medis', bio:'Biologi+', gbif:'GBIF', affix:'Imbuhan' };
 function kbMoveOnlineSource(key, offset) {
   const order = kbOrderSources(Object.keys(KB_ONLINE_TAGS), 'wh_kbonline_order_v1', value => value);
   const index = order.indexOf(key), next = index + offset;
@@ -9413,7 +9419,9 @@ function kbMoveOnlineSource(key, offset) {
 }
 function kbOrderSources(items, storeKey, idOf) {
   const saved = lsGet(storeKey, []);
-  const index = new Map((Array.isArray(saved) ? saved : []).map((id, i) => [id, i]));
+  if (!Array.isArray(saved) || !saved.length) return items.slice();
+  if (storeKey === 'wh_kbonline_order_v1' && items.some(it => !saved.includes(idOf(it)))) return items.slice();
+  const index = new Map(saved.map((id, i) => [id, i]));
   return items.slice().sort((a, b) => (index.get(idOf(a)) ?? Infinity) - (index.get(idOf(b)) ?? Infinity));
 }
 function kbMovePrivateSource(index, offset) {
@@ -9482,24 +9490,24 @@ function renderKbSettings() {
   const check = (key, label, description) => `<label class="kbchk"><input type="checkbox"${KBCFG[key] !== undefined ? (KBCFG[key] ? ' checked' : '') : key === 'afxSmart' ? ' checked' : ''} onchange="kbCfg('${key}',this.checked)"><span><b>${label}</b><small>${description}</small></span></label>`;
   const sources = [
     ['wikt','Wiktionary Indonesia','Entri bahasa Indonesia dari Wiktionary.'],
+    ['wikten','Wiktionary Inggris','Entri lintas bahasa dari Wiktionary Inggris.'],
     ['wiki','Wikipedia Indonesia','Judul artikel berbahasa Indonesia.'],
-    ['pubchem','PubChem','Nama senyawa dari PubChem.'],
-    ['chebi','ChEBI','Nama senyawa dari basis data ChEBI.'],
-    ['singkatan','Wiktionary','Singkatan dan kepanjangan yang tercatat.'],
-    ['wilayah','Wilayah Indonesia','Nama desa, kecamatan, kabupaten, dan provinsi.'],
-    ['javlex','Wiktionary Jawa','Kosakata bahasa Jawa.'],
-    ['glr','Google LR','Kosakata bahasa Jawa dan Sunda.'],
-    ['alay','Kamus Alay','Singkatan dan padanan kata.'],
-    ['gbif','GBIF','Nama ilmiah tumbuhan dan hewan.'],
-    ['bio','Biologi & Taksonomi+','iNaturalist, Catalogue of Life, dan WoRMS.'],
-    ['rxnav','Obat & Farmasi','Nama obat & zat aktif dari RxNav dan openFDA.'],
-    ['medis','Istilah Medis','Istilah penyakit & klinis dari NLM dan ICD-10.'],
-    ['wikten','Wiktionary Internasional','Entri lintas bahasa dari Wiktionary Inggris.'],
     ['wikien','Wikipedia Inggris','Judul artikel ensiklopedia berbahasa Inggris.'],
     ['wikidata','Wikidata','Entitas dan konsep dari basis data Wikidata.'],
+    ['kateglo','Kateglo/KBBI','Daftar lema kamus dan glosarium bahasa Indonesia.'],
+    ['pasti','PASTI/Istilah','Glosarium dan padanan istilah bahasa Indonesia.'],
+    ['singkatan','Wiktionary Singkatan','Singkatan dan kepanjangan yang tercatat.'],
+    ['wilayah','Wilayah Indonesia','Nama desa, kecamatan, kabupaten, dan provinsi.'],
+    ['javlex','Wiktionary Jawa','Kosakata bahasa Jawa.'],
     ['daerah','Bahasa Daerah Lain','Wiktionary Sunda, Melayu, Minang, Banjar, dan Bali.'],
-    ['kateglo','Kateglo / KBBI','Daftar lema kamus dan glosarium bahasa Indonesia.'],
-    ['pasti','PASTI / Istilah','Glosarium dan padanan istilah bahasa Indonesia.'],
+    ['glr','Google LR','Kosakata bahasa Jawa dan Sunda.'],
+    ['alay','Kamus Alay','Singkatan dan padanan kata.'],
+    ['pubchem','PubChem','Nama senyawa dari PubChem.'],
+    ['chebi','ChEBI','Nama senyawa dari basis data ChEBI.'],
+    ['rxnav','Obat & Farmasi','Nama obat & zat aktif dari RxNav dan openFDA.'],
+    ['medis','Istilah Medis','Istilah penyakit & klinis dari NLM dan ICD-10.'],
+    ['bio','Biologi & Taksonomi+','iNaturalist, Catalogue of Life, dan WoRMS.'],
+    ['gbif','GBIF','Nama ilmiah tumbuhan dan hewan.'],
     ['affix','Imbuhan','Bentuk kata dari kata dasar dalam kamus.']
   ];
   const optionButton = key => `<button type="button" class="kb-source-gear" aria-label="Pengaturan ${key === 'gbif' ? 'GBIF' : 'Imbuhan'}" data-source-options="${key}" aria-expanded="${kbSourceOptions === key}" onclick="toggleKbSourceOptions('${key}')"><span class="ms" aria-hidden="true">expand_more</span></button>`;
