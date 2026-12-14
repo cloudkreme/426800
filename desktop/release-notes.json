@@ -1,3 +1,3 @@
 [
-  "Trap di grupmu (mis. idae) tidak lagi ditarik ke Dihindari akibat akhiran lain di Blacklist/0-solve (mis. didae), dan perbaiki deteksi G vs C (ngges/ngces) di Bridge v46 + koreksi khusus C/G."
+  "Hilangkan celah antara top bar Bridge dan tab Awalan/Ban/5-X, percepat menu Posisi (elipsis CSS tanpa reflow + debounce), dan simpan tanggal pesan Discord asli sebagai acuan override kata/trap."
 ]

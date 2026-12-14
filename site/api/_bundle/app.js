@@ -488,29 +488,16 @@ function adRk(g) {      // peringkat urutan: slot k = disisipkan sebelum grup ke
   return slot - 0.5 + sub * 0.01;
 }
 function closeAds() { closeView(); }
-function adsFit() {      // daftar kata di blok grup: hanya kata yang muat utuh, sisanya diganti titik-titik supaya terlihat masih banyak isinya
-  const position = document.querySelector('#viewModal [data-acc="pos"]');
-  if (!position?.classList.contains('open')) return;
-  document.querySelectorAll('#adsBody .adb small.adws').forEach(el => {
-    const width = el.clientWidth;
-    if (!width) return;
-    const w = (el.dataset.w || '').split('|').filter(Boolean); if (!w.length) return;
-    const ws = w.slice(0, 60), more = w.length > 60, txt = k => ws.slice(0, k).join(', ') + (more || k < ws.length ? ', …' : '');
-    el.textContent = txt(ws.length); if (el.scrollWidth <= width + 1) return;
-    let low = 1, high = ws.length;
-    while (low + 1 < high) {
-      const mid = (low + high) >> 1;
-      el.textContent = txt(mid);
-      if (el.scrollWidth <= width + 1) low = mid;
-      else high = mid;
-    }
-    el.textContent = txt(low);
-  });
-}
+function adsFit() {}      // pemotongan elipsis kini murni lewat CSS (#adsBody .adb small.adws) tanpa layout reflow
 addEventListener('resize', () => { if ($('viewModal').style.display === 'flex') adsFit(); });
 function adSetTog() { openView('match'); }
 function adsRefresh() { if ($('viewModal').style.display === 'flex') { renderAds(); adsFit(); } }
-function adLaySave(lay) { AD.lay = lay; adSave(); renderAds(); adsFit(); renderGroups(); search(); }
+let _adLayTmr = 0;
+function adLaySave(lay) {
+  AD.lay = lay; adSave(); renderAds();
+  clearTimeout(_adLayTmr);
+  _adLayTmr = setTimeout(() => { renderGroups(); search(); }, 120);
+}
 function adMove(t, d) {      // geser di antara blok yang tampil terpisah (blok yang digabung tidak ikut)
   const lay = adLayout().slice(), vis = lay.filter(x => !adMerged(x)), vi = vis.indexOf(t), vj = vi + d; if (vi < 0 || vj < 0 || vj >= vis.length) return;
   const i = lay.indexOf(t), j = lay.indexOf(vis[vj]); [lay[i], lay[j]] = [lay[j], lay[i]]; adLaySave(lay);
@@ -1762,14 +1749,17 @@ const getSM = () => SMC || (SMC = sufMap());
 const BL = new Set(lsGet('wh_bl_v1', []));
 const VALIDM = new Set(lsGet('wh_valid_v1', []));          // trap yang kamu tandai valid sendiri (selain yang terverifikasi lewat scan)
 const ENTRY_CHANGES = lsGet('wh_entry_changes_v1', {}) || {};
-function entryRecord(kind, changes) {
+let ENTRY_CUSTOM_TS = null;
+function entryRecord(kind, changes, tsMap) {
   if (!changes.length) return;
   for (const [key, value] of Object.entries(lsGet('wh_entry_changes_v1', {}) || {})) {
     if (!ENTRY_CHANGES[key] || value.ts > ENTRY_CHANGES[key].ts) ENTRY_CHANGES[key] = value;
   }
-  const ts = Date.now();
+  const now = Date.now(), map = tsMap || ENTRY_CUSTOM_TS;
   for (const [word, action] of changes) {
     const key = kind + ':' + word, previous = ENTRY_CHANGES[key];
+    const customTs = map && map.get(key);
+    const ts = Number.isSafeInteger(customTs) && customTs > 0 ? customTs : now;
     ENTRY_CHANGES[key] = { action, ts, history: { ...previous?.history, [action]: ts } };
   }
   lsSet('wh_entry_changes_v1', ENTRY_CHANGES);
@@ -3626,6 +3616,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.221",
+      [
+        "Hilangkan celah antara top bar Bridge dan tab Awalan/Ban/5-X, percepat menu Posisi (elipsis CSS tanpa reflow + debounce), dan simpan tanggal pesan Discord asli sebagai acuan override kata/trap."
+      ]
+    ],
     [
       "1.1.220",
       [
@@ -8224,13 +8220,15 @@ function discordSelected(kind) {
 }
 function discordReviewStatus(message) { $('discordReviewStatus').textContent = message; }
 function discordApplyWords(ok) {
-  const words = discordSelected('words').filter(([word, row]) => row.ok === ok && WSET.has(word) !== ok).map(([word]) => word);
+  const pickedRows = discordSelected('words').filter(([word, row]) => row.ok === ok && WSET.has(word) !== ok);
+  const words = pickedRows.map(([word]) => word);
   if (!words.length) return discordReviewStatus('Pilih kata dengan status yang sesuai.');
   if (!CLOUD && ws?.readyState !== 1) return discordReviewStatus('Bridge belum jalan.');
-  if (ok) dbRun([{ tab:'custom', remove:[], add:words.filter(word => !WSET.has(word)) }], 'Kata valid ditambahkan');
+  const tsMap = new Map(pickedRows.map(([word, row]) => ['word:' + word, row.ts]));
+  if (ok) dbRun([{ tab:'custom', remove:[], add:words.filter(word => !WSET.has(word)) }], 'Kata valid ditambahkan', tsMap);
   else {
     const selected = new Set(words);
-    dbRun(['base', 'custom'].map(tab => ({ tab, remove:dbWords(tab).filter(word => selected.has(word)), add:[] })), 'Kata tidak valid dihapus');
+    dbRun(['base', 'custom'].map(tab => ({ tab, remove:dbWords(tab).filter(word => selected.has(word)), add:[] })), 'Kata tidak valid dihapus', tsMap);
   }
   words.forEach(word => discordReview.words.delete(word));
   renderDiscordReview();
@@ -8258,11 +8256,14 @@ function discordApplyTraps(action, key = '') {
   if (action === 'stats') rows = rows.filter(([, row]) => row.sol !== undefined || row.trig !== undefined);
   if (!rows.length) return discordReviewStatus('Pilih trap yang ingin diproses.');
   const keys = rows.map(([key]) => key);
-  if (action === 'group') {
-    const destination = discordReview.group;
-    if (!destination) return discordReviewStatus('Pilih grup tujuan dulu.');
-    if (!placeBotTraps(keys, discordReview.preset, destination)) return discordReviewStatus('Trap sudah berada di grup tujuan.');
-  } else if (action !== 'stats') blMove(keys, action);
+  ENTRY_CUSTOM_TS = new Map(rows.map(([k, row]) => ['trap:' + k, row.ts]));
+  try {
+    if (action === 'group') {
+      const destination = discordReview.group;
+      if (!destination) return discordReviewStatus('Pilih grup tujuan dulu.');
+      if (!placeBotTraps(keys, discordReview.preset, destination)) return discordReviewStatus('Trap sudah berada di grup tujuan.');
+    } else if (action !== 'stats') blMove(keys, action);
+  } finally { ENTRY_CUSTOM_TS = null; }
   storeDiscordStats(rows);
   if (action !== 'stats') keys.forEach(key => discordReview.traps.delete(key));
   renderDiscordReview();
@@ -10706,20 +10707,20 @@ function dbSelInfo() {
 function dbTick(w, on) { on ? DB.sel.add(w) : DB.sel.delete(w); dbSelInfo(); }
 function dbSelAll(on) { DB.vis.slice(0, DB.shown).forEach(w => on ? DB.sel.add(w) : DB.sel.delete(w)); dbRender(); }
 // ---- operasi: kirim ke bridge, simpan kebalikannya untuk Urungkan ----
-function dbSend(ops) {
+function dbSend(ops, tsMap) {
   if (!CLOUD && (!ws || ws.readyState !== 1)) { toast('Bridge belum jalan'); return false; }
-  entryRecord('word', ops.flatMap(o => [...o.remove.map(w => [w, 'removed']), ...o.add.map(w => [w, 'added'])]));
+  entryRecord('word', ops.flatMap(o => [...o.remove.map(w => [w, 'removed']), ...o.add.map(w => [w, 'added'])]), tsMap);
   if (CLOUD) { ops.forEach(o => { if (o.remove.length || o.add.length) (o.tab === 'custom' ? cloudEditCustom : cloudEditBase)(o.remove, o.add); }); return true; }
   ops.forEach(o => { if (o.remove.length || o.add.length) ws.send(JSON.stringify({ type: o.tab === 'custom' ? 'edit_custom' : 'edit_base', remove: o.remove, add: o.add })); });
   return true;
 }
-function dbRun(ops, label) {
+function dbRun(ops, label, tsMap) {
   ops = ops.filter(o => o.remove.length || o.add.length); if (!ops.length) return;
   scanPill('work', 'Memproses…', CLOUD ? 15000 : 4000);                       // pil tampil dulu, pekerjaan berat menyusul
-  setTimeout(() => { try { dbRunNow(ops, label); } catch (e) { scanPill(null); throw e; } if (CLOUD) scanPill(null); }, 40);
+  setTimeout(() => { try { dbRunNow(ops, label, tsMap); } catch (e) { scanPill(null); throw e; } if (CLOUD) scanPill(null); }, 40);
 }
-function dbRunNow(ops, label) {
-  if (!dbSend(ops)) { scanPill(null); return; }
+function dbRunNow(ops, label, tsMap) {
+  if (!dbSend(ops, tsMap)) { scanPill(null); return; }
   DBUNDO.push(ops.map(o => ({ tab: o.tab, remove: o.add, add: o.remove })).reverse()); if (DBUNDO.length > 30) DBUNDO.shift();
   toast(label);
 }
