@@ -3627,6 +3627,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.215",
+      [
+        "Dukung format CEK TRAP Sierra dengan status \"Bisa Muncul\" / \"Tidak Bisa Muncul\" di aplikasi Web/Desktop dan Userscript Discord v2.8.1."
+      ]
+    ],
+    [
       "1.1.214",
       [
         "Konsolidasi sumber online Eksplor Kata ke 7 kategori rapi (bisa dibuka untuk atur per sumber), tambah sinkronisasi kamus lokal di Bridge v44, dan hubungkan userscript Discord v2.8.0 ke aplikasi Desktop secara lokal."
@@ -5101,6 +5107,12 @@ const DOWNLOAD_HISTORY = {
     ]
   ],
   "us": [
+    [
+      "2.8.1",
+      [
+        "Dukung format CEK TRAP Sierra dengan status \"Bisa Muncul\" / \"Tidak Bisa Muncul\" dan \"Jumlah Solve\"."
+      ]
+    ],
     [
       "2.8.0",
       [
@@ -9830,8 +9842,8 @@ function ctParse(text) {
     if (!w || !status || traps.has(w)) continue;
     const number = field => { const value = block.match(new RegExp(field + '\\s*:\\s*([\\d.,]+)', 'i'))?.[1]; return value === undefined ? undefined : Number(value.replace(/[.,]/g,'')); };
     const sol = number('Solve'), trig = number('Trigger');
-    if (/tidak\s*(?:bisa\s*spawn|valid)|\binvalid\b/i.test(status)) traps.set(w, {w,spawn:false,sol,trig});
-    else if (/bisa\s*spawn|\bvalid\b/i.test(status)) traps.set(w, {w,spawn:true,sol,trig});
+    if (/tidak\s*(?:bisa\s*(?:spawn|muncul)|valid)|\binvalid\b/i.test(status)) traps.set(w, {w,spawn:false,sol,trig});
+    else if (/bisa\s*(?:spawn|muncul)|\bvalid\b/i.test(status)) traps.set(w, {w,spawn:true,sol,trig});
   }
   return [...traps.values()];
 }

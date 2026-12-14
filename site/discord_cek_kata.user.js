@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         426800 - Discord Search Sync
 // @namespace    https://426800.vercel.app
-// @version      2.8.0
+// @version      2.8.1
 // @description  Kumpulkan hasil CEK KATA, CEK TRAP, CARI SOLVE, dan CARI TRIGGER dari panel Search Discord Web lalu kirim ke 426800.
 // @author       426800
 // @match        https://discord.com/*
@@ -261,8 +261,8 @@
         };
         const st = block.match(/Status\s*:\s*([^\n]+)/i)?.[1] || '';
         if (!t) continue;
-        const inv = /tidak\s+bisa\s+spawn|tidak\s+valid|error/i.test(st);
-        const val = !inv && /bisa\s+spawn|\bvalid\b/i.test(st);
+        const inv = /tidak\s+bisa\s+(?:spawn|muncul)|tidak\s+valid|\binvalid\b|error/i.test(st);
+        const val = !inv && /bisa\s+(?:spawn|muncul)|\bvalid\b/i.test(st);
         if (val || inv) setTrapIfNewer(t, val, parseCount('Trigger'), parseCount('Solve'), ts);
       }
     }
