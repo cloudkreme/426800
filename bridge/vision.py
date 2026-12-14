@@ -633,15 +633,18 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
             continue
         center_x = window["left"] + left + 2 * x + w
         center_y = window["top"] + top + 2 * y + h
-        score = abs(2 * x + w - search.shape[1] / 2)
+        # Utamakan bubble lebar/nyata daripada lencana statis kecil (mis. "cf"/"jcf")
+        # yang kebetulan lebih dekat ke garis tengah.
+        score = abs(2 * x + w - search.shape[1] / 2) - min(w, int(width * .24)) * 1.35
+        if w < height * .045:
+            score += 180.0
         if tracked_box is not None:
             tx, ty, tw, th = tracked_box
             distance = abs(center_x - (tx + tw / 2)) + abs(center_y - (ty + th / 2))
-            if distance > max(2.5 * th, width * .18):
-                continue
-            score += 2 * distance
+            if distance <= max(2.5 * th, width * .18):
+                score -= 55.0
         candidates.append((score, x, y, w, h, is_dark, is_pink))
-    for _, x, y, w, h, is_dark, is_pink in sorted(candidates)[:4]:
+    for _, x, y, w, h, is_dark, is_pink in sorted(candidates)[:6]:
         pad = max(3, round(h * .13))
         side_pad = max(2, round(h * .07)) if is_pink or w >= 1.6 * h else pad
         crop = search[2 * y + pad:2 * (y + h) - pad, 2 * x + side_pad:2 * (x + w) - side_pad]

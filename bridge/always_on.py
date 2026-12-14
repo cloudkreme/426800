@@ -27,7 +27,7 @@ import numpy as np
 
 from postprocess import StepRead, TurnResult, WordDictionary, _levenshtein, _looks_like_freestyle_gibberish, resolve_turns_detailed
 from turn_tracking import TurnTracker
-from vision import StrikeCounter, find_window_bubble, grab_match_clock, grab_starts_with_box
+from vision import StrikeCounter, find_window_bubble, grab_match_clock, grab_starts_with_box, ink_signature, signatures_differ
 
 warnings.filterwarnings("ignore")
 
@@ -264,7 +264,8 @@ class AlwaysOnEngine:
         self._stop = threading.Event()
         self._reset_ev = threading.Event()
         self._manual_lock = threading.Lock()
-        self._manual_prompt: tuple[str, float] | None = None
+        self._manual_prompt: tuple[str, float, bool] | None = None
+        self._last_manual_override: str = ""
 
         self._ocr: SharedOCRAdapter | None = None
         self.dictionary = WordDictionary()
@@ -403,7 +404,15 @@ class AlwaysOnEngine:
         if not p or not self.enabled:
             return
         with self._manual_lock:
-            self._manual_prompt = (p, time.perf_counter())
+            self._manual_prompt = (p, time.perf_counter(), True)
+            self._last_manual_override = p
+
+    def _notify_auto_prefix(self, prefix: str):
+        p = (prefix or "").strip().lower()
+        if not p or not self.enabled:
+            return
+        with self._manual_lock:
+            self._manual_prompt = (p, time.perf_counter(), False)
 
     def load_words_text(self, text: str) -> int:
         if not text:
@@ -884,7 +893,7 @@ class AlwaysOnEngine:
                                 if prefix != last_emitted and (conf >= 0.96 or prefix == pending_cand):
                                     last_emitted = prefix
                                     pending_cand = ""
-                                    self.notify_manual_scan(prefix)
+                                    self._notify_auto_prefix(prefix)
                                     self._log("i", f"[Always-On] Awalan: {prefix}")
                                     if callable(self._on_prefix):
                                         try:
@@ -910,6 +919,8 @@ class AlwaysOnEngine:
         strikes = StrikeCounter()
         tracked_box = None
         tracked_at = 0.0
+        tracked_sig = None
+        tracked_changed_at = 0.0
         retry_packet = None
         retry_turn = None
         prompt_read = None
@@ -979,20 +990,29 @@ class AlwaysOnEngine:
                         pass
 
                 if source == "opponent":
-                    tracked_box, tracked_at = box, started
+                    sig = ink_signature(gray) if gray is not None else None
+                    if sig is not None and signatures_differ(tracked_sig, sig):
+                        tracked_sig = sig
+                        tracked_changed_at = started
+                    if tracked_box is not None and started - tracked_changed_at >= 0.55:
+                        tracked_box = None
+                        tracked_sig = None
+                    else:
+                        tracked_box, tracked_at = box, started
                     if tracker.active is None or tracker.active.source != "local":
                         self._set_local_turn_active(False)
                 elif source == "local":
                     tracked_box = None
+                    tracked_sig = None
                     self._set_local_turn_active(True)
 
-                # Sinkronisasi jika user menekan hotkey scan manual (\)
+                # Sinkronisasi jika user menekan hotkey scan manual (\) atau auto-prefix
                 with self._manual_lock:
                     mp = self._manual_prompt
                     self._manual_prompt = None
                 if mp is not None:
-                    mp_prefix, mp_ts = mp
-                    if tracker.scan(mp_prefix, source, mp_ts) == "current":
+                    mp_prefix, mp_ts, mp_is_manual = mp
+                    if tracker.scan(mp_prefix, source, mp_ts, force_override=mp_is_manual) == "current":
                         if retry_packet and tracker.active is retry_turn and tracker.candidate is None and started - retry_packet.handoff_at <= 3:
                             retry_packet.next_prefix_hint = mp_prefix
                             self._turn_queue.put(retry_packet)

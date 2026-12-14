@@ -125,14 +125,18 @@ class TurnTracker:
             self.candidate = None
             self.handoff_at = now
 
-    def scan(self, prefix, visible_source, now):
-        """Hold a changed prompt until the next turn becomes visible."""
+    def scan(self, prefix, visible_source, now, force_override=False):
+        """Hold a changed prompt until the next turn becomes visible (or override on manual rescan)."""
         if self.candidate is not None and self.candidate.source == visible_source:
             self.candidate.manual_prefix = prefix
             return "current"
         if self.active is None or self.active.source != visible_source:
             self.next_scan = (prefix, now)
             return "next"
+        if force_override:
+            self.active.manual_prefix = prefix
+            self.last_prefix = prefix
+            return "current"
         if self.active.manual_prefix and self.active.manual_prefix != prefix:
             self.next_scan = (prefix, now)
             return "next"

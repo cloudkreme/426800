@@ -3556,6 +3556,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.198",
+      [
+        "Rescan manual tidak lagi membalik giliran dan langsung menimpa awalan salah baca Always-On (Bridge v41). Deteksi bubble lawan diperbaiki agar tidak terkunci pada elemen UI statis dan kata lawan lebih konsisten muncul di HUD."
+      ]
+    ],
+    [
       "1.1.197",
       [
         "Header Aksi di Inbox Kata & Match rata tengah, warna ikon aksi (+/simpan hijau, × merah) diperbaiki, dan paginasi +tampilkan ditambahkan ke semua daftar besar (Inbox Kata/Match/Trap/Solve, Simpan Match, Arsip, Urutan Scan, Catatan)."
@@ -11760,11 +11766,12 @@ function scanHudRender() {
   SCAN_HUD.lastNewId = 0;
   el.classList.add('on');
 }
-function scanHudStart(what) {
+function scanHudStart(what, isManual = false) {
   clearTimeout(SCANP_T);
   SCAN_HUD.on = true;
   const cur = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
-  if (cur && (cur.waiting || cur.scanning)) {
+  const sameTurnRescan = isManual && BR_AO_PRE && cur && !cur.word && !cur.waiting && cur.prefix && (!AO_STATE.owner || cur.owner === AO_STATE.owner);
+  if (cur && (cur.waiting || cur.scanning || sameTurnRescan)) {
     cur.waiting = false; cur.scanning = true; cur.ban = (what === 'ban');
   } else {
     const id = ++HUD_SEQ;
@@ -11782,12 +11789,13 @@ function scanHudStart(what) {
     }
   }, 6000);
 }
-function scanHudPrefix(v) {
+function scanHudPrefix(v, isManual = false) {
   clearTimeout(SCANP_T);
   if (!v) return;
   SCAN_HUD.on = true;
   const cur = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
-  if (cur && (cur.scanning || cur.waiting)) {
+  const sameTurnRescan = isManual && BR_AO_PRE && cur && !cur.word && !cur.waiting && cur.prefix && (!AO_STATE.owner || cur.owner === AO_STATE.owner);
+  if (cur && (cur.scanning || cur.waiting || sameTurnRescan)) {
     cur.scanning = false; cur.waiting = false; cur.ban = false; cur.prefix = v;
   } else if (cur && !cur.word && cur.prefix === v) {
     // same active prefix
@@ -11806,7 +11814,10 @@ function scanHudWord(w, startHint = '', speaker = '') {
   let target = null;
   for (let i = SCAN_HUD.rows.length - 1; i >= 0; i--) {
     const r = SCAN_HUD.rows[i];
-    if (!r.word && !r.waiting && (!st ? (!r.prefix || w.startsWith(r.prefix)) : (r.prefix === st || (!r.prefix && r.scanning)))) {
+    if (!r.word && (
+      (!r.waiting && (!st ? (!r.prefix || w.startsWith(r.prefix)) : (r.prefix === st || (!r.prefix && r.scanning)))) ||
+      (r.waiting && speaker && r.owner === speaker)
+    )) {
       target = r; break;
     }
   }
@@ -11867,7 +11878,7 @@ function scanPill(what) {
     }
     return;
   }
-  scanHudStart(what);
+  scanHudStart(what, true);
 }
 function onBridgeMsg(m) {
   {
@@ -11972,7 +11983,16 @@ function onBridgeMsg(m) {
         return;
       }
       AOS = mode === 'end' ? null : { a: v };
-      scanHudPrefix(v);
+      const aoRescanReplace = mode !== 'end' && BR_AO_PRE && prevAt && prevAt !== v &&
+        prevAt === LAST_AO_PREFIX.v && Date.now() - LAST_AO_PREFIX.t < 8000 &&
+        previous && previous.t === prevAt && !previous.w;
+      scanHudPrefix(v, true);
+      if (aoRescanReplace) {
+        LAST_AO_PREFIX = { v, t: Date.now() };
+        ocrCorrect(prevAt, v, m);
+        committedOcr = { id: m.scan_id, entry: previous };
+        return;
+      }
       let needGrp = false;
       if (mode === 'end') $('b').value = v;
       else {
