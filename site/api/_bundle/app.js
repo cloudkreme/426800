@@ -2000,10 +2000,12 @@ function comboDisplayOrder(ts) {
 let CB_INLINE = !!lsGet('wh_cbinline_v1', false);
 function cbInlineToggle() { CB_INLINE = !CB_INLINE; lsSet('wh_cbinline_v1', CB_INLINE); renderAds(); search(); }
 function cbWord(wordHtml, ts) {
-  const arr = CB_INLINE && ts && ts.combos && ts.combos.length ? [...ts.combos].sort((a, b) => comboValue(b) - comboValue(a) || rankComboRoute(a, b)) : null;
+  const arr = CB_INLINE && ts && ts.combos && ts.combos.length
+    ? ts.combos.filter(z => z.src === 'ad' && z.chance >= COMBO_MIN_CHANCE).sort((a, b) => b.pri - a.pri || b.chance - a.chance || a.rem - b.rem)
+    : null;
   if (!arr || !arr.length) return '<span>' + wordHtml + '</span>';
-  const csv = arr.slice(0, 12).map(z => {
-    const col = z.pri === 3 ? AD0C : z.src === 'ad' ? ADC : 'var(--ok)';
+  const csv = arr.slice(0, 8).map(z => {
+    const col = z.pri === 3 ? AD0C : ADC;
     const lbl = z.pri === 3 ? (z.selfKill ? 'habis setelah balas' : 'habis') : `sisa ${z.rem}`;
     const tip = `${z.tail} (${z.c}/${z.m} · ${pc(z.chance)}) → ${z.x} → ${z.y} · ${lbl}`;
     return `<span style="color:${col}" title="${esc(tip)}">${esc(z.T)}</span>`;
@@ -3362,6 +3364,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.188",
+      [
+        "Target Kombo Ringkas kembali khusus trap Adaptif (formula lama), urutan baris kotak status kini menyisipkan kata giliran sebelumnya di atas baris aktif agar giliran selalu bergantian rapi, plus border gradien memudar ke atas."
+      ]
+    ],
     [
       "1.1.187",
       [
@@ -11456,18 +11464,37 @@ function scanHudWord(w, startHint = '', speaker = '') {
     target.waiting = false;
     if (!target.prefix && st) target.prefix = st;
     if (speaker) target.owner = speaker;
+    const idx = SCAN_HUD.rows.indexOf(target);
+    if (idx >= 0 && idx + 1 < SCAN_HUD.rows.length && target.owner) {
+      SCAN_HUD.rows[idx + 1].owner = hudOtherOwner(target.owner);
+    }
   } else {
     const id = ++HUD_SEQ;
-    const prev = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
-    target = { id, owner: speaker || hudNextOwner(prev), prefix: st, word: w, scanning: false, waiting: false, ban: false };
-    if (prev && prev.waiting) SCAN_HUD.rows.pop();
-    SCAN_HUD.rows.push(target);
+    const last = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+    // Jika awalan giliran baru sudah masuk duluan (karena pemantau awalan cepat), sisipkan kata giliran sebelumnya tepat DI ATAS baris aktif
+    if (last && !last.word && !last.waiting && last.prefix && (!st || last.prefix !== st) && !w.startsWith(last.prefix)) {
+      const prevRow = SCAN_HUD.rows.length >= 2 ? SCAN_HUD.rows[SCAN_HUD.rows.length - 2] : null;
+      const own = speaker || (prevRow && prevRow.owner ? hudOtherOwner(prevRow.owner) : hudOtherOwner(last.owner));
+      target = { id, owner: own, prefix: st, word: w, scanning: false, waiting: false, ban: false };
+      SCAN_HUD.rows.splice(SCAN_HUD.rows.length - 1, 0, target);
+      if (own) last.owner = hudOtherOwner(own);
+    } else {
+      if (last && last.waiting) SCAN_HUD.rows.pop();
+      const prev = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+      target = { id, owner: speaker || hudNextOwner(prev), prefix: st, word: w, scanning: false, waiting: false, ban: false };
+      SCAN_HUD.rows.push(target);
+    }
   }
-  const last = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
-  if (last === target && target.owner) {
+  const tail = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+  if (tail === target && target.owner) {
     const nid = ++HUD_SEQ;
     SCAN_HUD.rows.push({ id: nid, owner: hudOtherOwner(target.owner), prefix: '', word: '', scanning: false, waiting: true, ban: false });
     SCAN_HUD.lastNewId = nid;
+  }
+  // Pastikan urutan giliran tidak pernah kembar pada baris aktif
+  if (SCAN_HUD.rows.length >= 2) {
+    const a = SCAN_HUD.rows[SCAN_HUD.rows.length - 2], b = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
+    if (a.owner && b.owner === a.owner && !b.word) b.owner = hudOtherOwner(a.owner);
   }
   if (SCAN_HUD.rows.length > 3) SCAN_HUD.rows = SCAN_HUD.rows.slice(-3);
   scanHudRender();
