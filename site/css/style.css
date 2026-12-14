@@ -51,12 +51,12 @@
   #out { flex:1; min-height:0; }
   .col h3 { font-size:12px; letter-spacing:0; color:var(--mute); font-weight:500; margin-bottom:8px; }
   .list { display:flex; flex-direction:column; gap:10px; }
-  .w { background:var(--card); border:1px solid var(--line); border-radius:var(--r-s); padding:7px 12px; font-weight:400; font-size:14px; cursor:pointer; user-select:none; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .w { background:transparent; border:1px solid var(--line); border-radius:var(--r-s); padding:7px 12px; font-weight:400; font-size:14px; cursor:pointer; user-select:none; display:flex; justify-content:space-between; align-items:center; gap:10px; }
   .w:hover { border-color:var(--ok); }
   .w b { color:var(--ok); font-weight:400; }
   .w .end { color:var(--warn); font-weight:400; }
   .w .bd { color:var(--mute); font-size:11px; font-weight:400; white-space:nowrap; }
-  .w.g { background:var(--card); border-color:color-mix(in srgb, var(--gc) 55%, var(--line)); }   /* kartu trap: hanya border yang mengikuti warna grup, latar netral */
+  .w.g { background:transparent; border-color:color-mix(in srgb, var(--gc) 55%, var(--line)); }   /* kartu trap: hanya border yang mengikuti warna grup, latar transparan */
   .w.g .sfx { color:var(--gc); font-weight:400; }
   .w.g:hover { border-color:var(--gc); }
   .w.g .bd { color:var(--gc); opacity:.85; }
