@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 28
+BRIDGE_VERSION = 29
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -325,9 +325,9 @@ def save_config():
 def _action_fn(name):
     return {
         "scan": lambda: do_scan(True),
-        "region": do_reselect,
+        "region": lambda: do_reselect(True),
         "scan_ban": lambda: do_scan_ban(True),
-        "region_ban": do_reselect_ban,
+        "region_ban": lambda: do_reselect_ban(True),
         "cmd": do_cmd_overlay,
         "cmd_pin": _cmd_toggle_pin,
         "cmd_focus": _cmd_focus_req,
@@ -878,8 +878,10 @@ def select_area_with_preview(kind):
         area_picker_lock.release()
 
 
-def do_reselect():
+def do_reselect(from_hotkey=False):
     global region
+    if from_hotkey and not _scan_allowed(True):
+        return
     r = select_area_with_preview("scan")
     if r:
         region = r
@@ -1122,8 +1124,10 @@ def do_scan_ban(from_hotkey=False):
     broadcast({"type": "ban_result", "you": you, "opp": opp})
 
 
-def do_reselect_ban():
+def do_reselect_ban(from_hotkey=False):
     global ban_region
+    if from_hotkey and not _scan_allowed(True):
+        return
     r = select_area_with_preview("ban")
     if r:
         ban_region = r

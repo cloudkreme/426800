@@ -3346,6 +3346,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.172",
+      [
+        "Saat opsi Hanya di Roblox aktif, hotkey pilih area scan dan area ban kini ikut dibatasi hanya di Roblox/426800 — hanya Command Palette yang tetap bisa dipakai di luar."
+      ]
+    ],
+    [
       "1.1.171",
       [
         "Penyelarasan tepi kiri tombol Command Palette dengan tombol hapus di bawahnya, serta pill Bridge Always-On kini tetap berborder hijau dengan placeholder Giliran & Kata (abu-abu saat kosong, hijau saat sudah terisi)."
