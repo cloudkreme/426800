@@ -4279,17 +4279,17 @@ body #disc .dtable :is(th,td).trap-inbox-cell{width:var(--trap-inbox-square);min
 .ao-unk-table tr:hover td{background:color-mix(in srgb,var(--text) 4%,transparent)}
 .inbox-words-table{border:0;border-radius:0}
 .inbox-words-table th.sel,.inbox-words-table td.sel{width:42px;padding:0;border-right:1px solid var(--line)}
-.inbox-words-table th.inbox-actions-heading{border-left:1px solid var(--line)}
+.inbox-words-table th.inbox-actions-heading{text-align:center;border-left:1px solid var(--line)}
 .inbox-words-table .inbox-word-btn{all:unset;cursor:pointer;display:inline-block;max-width:100%;font-weight:600;color:var(--text);overflow-wrap:anywhere}
 .inbox-words-table .inbox-word-btn:hover{text-decoration:underline;text-underline-offset:3px}
 .inbox-words-table td.inbox-cell-icon{width:44px;height:1px;padding:0;border-left:1px solid var(--line)}
 .inbox-words-table td.inbox-cell-icon>button{width:44px;height:100%;min-height:46px;display:flex;align-items:center;justify-content:center}
-.inbox-words-table .inbox-act-bot{color:var(--mute)}
-.inbox-words-table .inbox-act-bot:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
-.inbox-words-table .inbox-act-add{color:var(--ok)}
-.inbox-words-table .inbox-act-add:hover{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
-.inbox-words-table .inbox-act-del{color:#ff5f7e}
-.inbox-words-table .inbox-act-del:hover{background:color-mix(in srgb,#ff5f7e 16%,transparent);color:#ff5f7e}
+.inbox-words-table td.inbox-cell-icon>button.inbox-act-bot{color:var(--mute)}
+.inbox-words-table td.inbox-cell-icon>button.inbox-act-bot:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.inbox-words-table td.inbox-cell-icon>button.inbox-act-add{color:var(--ok)}
+.inbox-words-table td.inbox-cell-icon>button.inbox-act-add:hover{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.inbox-words-table td.inbox-cell-icon>button.inbox-act-del{color:#ff5f7e}
+.inbox-words-table td.inbox-cell-icon>button.inbox-act-del:hover{background:color-mix(in srgb,#ff5f7e 16%,transparent);color:#ff5f7e}
 .inbox-match-cell{cursor:pointer}
 .inbox-match-cell:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
 .inbox-match-cell:hover strong{text-decoration:underline;text-underline-offset:3px}

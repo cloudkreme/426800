@@ -774,9 +774,11 @@ function msSubmit(toInbox = false) {
 async function msDel(id) { const m = MATCHES.find(x => x.id === id); if (!m || !await window.whConfirm(`Hapus match melawan ${msOppNorm(m.opp) || 'Lawan'}? Tidak bisa dikembalikan.`)) return; MATCHES = MATCHES.filter(x => x.id !== id); msPersist(); renderAd(); }
 function msTogOpen(id) { msdOpen(id); }
 // ---- detail match: popup tersendiri (Back / tombol Back browser kembali ke daftar), tabel statistik, ban, urutan scan yang bisa diedit ----
-let MSD = '';
-function msdClose() { $('msdModal').style.display = 'none'; MSD = ''; MSDO.clear(); MSBO.clear(); MSDE.clear(); }
-function msdOpen(id) { MSD = id; msdRender(); $('msdModal').style.display = 'flex'; }
+let MSD = '', MSD_LIMIT = 80;
+const SCAN_PAGE_SIZE = 80;
+function msdShowMore() { MSD_LIMIT += SCAN_PAGE_SIZE; const b = $('msdBody'), y = b ? b.scrollTop : 0; msdRender(); if (b) b.scrollTop = y; }
+function msdClose() { $('msdModal').style.display = 'none'; MSD = ''; MSD_LIMIT = SCAN_PAGE_SIZE; MSDO.clear(); MSBO.clear(); MSDE.clear(); }
+function msdOpen(id) { MSD = id; MSD_LIMIT = SCAN_PAGE_SIZE; msdRender(); $('msdModal').style.display = 'flex'; }
 function msprClose() { $('msprModal').style.display = 'none'; }
 // ---- cari player (Alt+P): kotak pencarian dengan saran dari player yang sudah disimpan; pilih untuk membuka profilnya ----
 let PLSEL = 0;
@@ -883,7 +885,8 @@ function msdRender() {
   const NC = sides ? 6 : 5;
   const isU = r => (!r.a.w && r.e.t) || !!r.e.aoUnk, unfilled = rows.filter(isU).length;
   let shown = MSDF ? rows.filter(r => isU(r) || MSDE.has(r.i)) : rows; if (MSQ) shown = shown.filter(r => MSDE.has(r.i) || msqHit(r));
-  const trs = shown.map((r, k) => `<tr data-i="${r.i}" class="${r.kill ? 'mskill' : ''}${MSDE.has(r.i) ? ' editing' : ''}"><td class="g">${MSDF || MSQ ? '' : `<span class="msdrag" title="Seret untuk memindah" onmousedown="this.closest('tr').draggable=true"><span class="ms">drag_indicator</span></span>`}</td><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed${MSDE.has(r.i) ? ' on' : ''}" onclick="msdEditRow(${r.i})" title="${MSDE.has(r.i) ? 'Selesai edit' : 'Edit awalan dan kata'}"><span class="ms">${MSDE.has(r.i) ? 'check' : 'edit'}</span></button></td><td class="x">${MSDE.has(r.i) ? `<button type="button" class="msx2 cancel" onclick="msdCancelRow(${r.i})" title="Batal (kembalikan perubahan)"><span class="ms">undo</span></button>` : `<button type="button" class="msx2 del" onclick="msdDel(${r.i})" title="Hapus ronde"><span class="ms">close</span></button>`}</td></tr>${MSDO.has(r.i) && r.e.t && !MSDE.has(r.i) ? blDetail(r.e.t, NC) : ''}`).join('');
+  const msdPage = shown.slice(0, MSD_LIMIT), msdRem = shown.length - msdPage.length;
+  const trs = msdPage.map((r, k) => `<tr data-i="${r.i}" class="${r.kill ? 'mskill' : ''}${MSDE.has(r.i) ? ' editing' : ''}"><td class="g">${MSDF || MSQ ? '' : `<span class="msdrag" title="Seret untuk memindah" onmousedown="this.closest('tr').draggable=true"><span class="ms">drag_indicator</span></span>`}</td><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed${MSDE.has(r.i) ? ' on' : ''}" onclick="msdEditRow(${r.i})" title="${MSDE.has(r.i) ? 'Selesai edit' : 'Edit awalan dan kata'}"><span class="ms">${MSDE.has(r.i) ? 'check' : 'edit'}</span></button></td><td class="x">${MSDE.has(r.i) ? `<button type="button" class="msx2 cancel" onclick="msdCancelRow(${r.i})" title="Batal (kembalikan perubahan)"><span class="ms">undo</span></button>` : `<button type="button" class="msx2 del" onclick="msdDel(${r.i})" title="Hapus ronde"><span class="ms">close</span></button>`}</td></tr>${MSDO.has(r.i) && r.e.t && !MSDE.has(r.i) ? blDetail(r.e.t, NC) : ''}`).join('');
   const bo = msBans(m).opp, bm = msBans(m).me, BN = Math.max(bo.length, bm.length);
   const GRAD = 'linear-gradient(90deg,#4ade80,#ff5f7e)';
   const kind = t => {      // defensif = awalan yang diban itu sendiri trap menurut pengaturan; ofensif = diban supaya awalan x+t (mis. ella dari lla) bisa dipakai menyerang; Mixed = keduanya
@@ -904,7 +907,7 @@ function msdRender() {
     ${(m.gm || 'ranked') === 'ranked' ? `<table class="bltab mst msbt2"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><thead><tr><th>Ban Kamu</th><th class="r">Ban Lawan</th></tr></thead><tbody>${banRows}</tbody></table>` : ''}
     <div class="msbt msurh"><span>Urutan Scan</span><span class="msurr"><button type="button" class="msfilt${MSQO ? ' on' : ''}" onclick="msqToggle()" data-tip="Cari awalan atau kata"><span class="ms">search</span></button><button type="button" class="msfilt${MSDF ? ' on' : ''}" onclick="msdFilt()" data-tip="Tampilkan hanya ronde yang perlu dicek"><span class="ms">filter_alt</span>Perlu Dicek <b>${n(unfilled)}</b></button><button type="button" class="msplus" onclick="msdAddRow()" title="Tambah ronde"><span class="ms">add</span></button></span></div>
     ${MSQO ? `<div class="msq"><span class="ms">search</span><input id="msqIn" type="text" value="${esc(MSQ)}" placeholder="${MSQM === 'start' ? 'Cari awalan' : MSQM === 'word' ? 'Cari kata' : 'Cari awalan atau kata'}" autocomplete="off" spellcheck="false" oninput="msqInput(this.value)"><span class="seg">${[['all', 'Semua'], ['start', 'Awalan'], ['word', 'Kata']].map(([k, n2]) => `<button type="button" class="dbt${MSQM === k ? ' active' : ''}" onclick="msqMode('${k}')">${n2}</button>`).join('')}</span></div>` : ''}
-    ${rows.length && !shown.length ? `<div class="status">${MSQ ? 'Tidak ada yang cocok.' : 'Semua kata sudah terisi.'}</div>` : rows.length ? `<table class="bltab mst" id="msdTbl"><colgroup><col class="cg"><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : '<div class="status">Belum ada ronde. Klik + untuk menambah.</div>'}`;
+    ${rows.length && !shown.length ? `<div class="status">${MSQ ? 'Tidak ada yang cocok.' : 'Semua kata sudah terisi.'}</div>` : rows.length ? `<table class="bltab mst" id="msdTbl"><colgroup><col class="cg"><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>${msdRem > 0 ? `<button type="button" class="more" onclick="msdShowMore()">+${msdRem.toLocaleString('id-ID')} tampilkan</button>` : ''}` : '<div class="status">Belum ada ronde. Klik + untuk menambah.</div>'}`;
   blFitDet();
 }
 (function () {      // setelah fokus keluar dari tabel, hitung ulang (kata cocok, solve, trap pembunuh)
@@ -999,11 +1002,12 @@ function aoFindOrPushLog(start, word, unk) {
     target.aoUnk = unk;
   }
 }
-let MS_SCAN_FILT = false, MS_SCAN_QO = false, MS_SCAN_Q = '', MS_SCAN_QM = 'all';
-function msScanFiltTog() { MS_SCAN_FILT = !MS_SCAN_FILT; msAoUnkRender(); }
-function msAoQToggle() { MS_SCAN_QO = !MS_SCAN_QO; if (!MS_SCAN_QO) MS_SCAN_Q = ''; msAoUnkRender(); if (MS_SCAN_QO) setTimeout(() => { const i = $('msAoQIn'); if (i) i.focus(); }, 10); }
-function msAoQInput(v) { MS_SCAN_Q = clean(v || ''); msAoUnkRender(); const i = $('msAoQIn'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
-function msAoQMode(k) { MS_SCAN_QM = k; msAoUnkRender(); const i = $('msAoQIn'); if (i) i.focus(); }
+let MS_SCAN_FILT = false, MS_SCAN_QO = false, MS_SCAN_Q = '', MS_SCAN_QM = 'all', MS_SCAN_LIMIT = 80;
+function msAoScanMore() { MS_SCAN_LIMIT += SCAN_PAGE_SIZE; msAoUnkRender(); }
+function msScanFiltTog() { MS_SCAN_FILT = !MS_SCAN_FILT; MS_SCAN_LIMIT = SCAN_PAGE_SIZE; msAoUnkRender(); }
+function msAoQToggle() { MS_SCAN_QO = !MS_SCAN_QO; if (!MS_SCAN_QO) MS_SCAN_Q = ''; MS_SCAN_LIMIT = SCAN_PAGE_SIZE; msAoUnkRender(); if (MS_SCAN_QO) setTimeout(() => { const i = $('msAoQIn'); if (i) i.focus(); }, 10); }
+function msAoQInput(v) { MS_SCAN_Q = clean(v || ''); MS_SCAN_LIMIT = SCAN_PAGE_SIZE; msAoUnkRender(); const i = $('msAoQIn'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+function msAoQMode(k) { MS_SCAN_QM = k; MS_SCAN_LIMIT = SCAN_PAGE_SIZE; msAoUnkRender(); const i = $('msAoQIn'); if (i) i.focus(); }
 function aoScanDel(scope, idx) {
   const matchObj = scope === 'edit' ? MATCHES.find(x => x.id === MSEDIT)
     : scope === 'inbox' ? MATCH_INBOX.find(x => x.id === MS_INBOX_ID)?.match : null;
@@ -1070,9 +1074,10 @@ function msAoUnkRender() {
     return `<div class="mscell${r.side === 'opp' ? ' opp' : ''}"><span class="msmain">${main}</span>${sol}</div>`;
   };
   const head = sides ? '<th class="n">#</th><th>Aku</th><th class="r">Lawan</th><th class="table-action-heading x msd-actions-heading" colspan="2" scope="colgroup">Aksi</th>' : '<th class="n">#</th><th>Scan</th><th class="table-action-heading x msd-actions-heading" colspan="2" scope="colgroup">Aksi</th>';
-  const trs = shown.map(r => `<tr class="${r.kill ? 'mskill' : ''}"><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed" onclick="aoFixOpen('${scope}',${r.i})" title="Edit kata"><span class="ms">edit</span></button></td><td class="x"><button type="button" class="msx2 del" onclick="aoScanDel('${scope}',${r.i})" title="Hapus ronde"><span class="ms">close</span></button></td></tr>`).join('');
+  const scanPage = shown.slice(0, MS_SCAN_LIMIT), scanRem = shown.length - scanPage.length;
+  const trs = scanPage.map(r => `<tr class="${r.kill ? 'mskill' : ''}"><td class="n msn">${r.i + 1}</td>${sides ? `<td colspan="2" class="${r.side === 'opp' ? 'r' : ''}">${cell(r)}</td>` : `<td>${cell(r)}</td>`}<td class="x"><button type="button" class="msx2 ed" onclick="aoFixOpen('${scope}',${r.i})" title="Edit kata"><span class="ms">edit</span></button></td><td class="x"><button type="button" class="msx2 del" onclick="aoScanDel('${scope}',${r.i})" title="Hapus ronde"><span class="ms">close</span></button></td></tr>`).join('');
   const searchBar = MS_SCAN_QO ? `<div class="msq"><span class="ms">search</span><input id="msAoQIn" type="text" value="${esc(MS_SCAN_Q)}" placeholder="${MS_SCAN_QM === 'start' ? 'Cari awalan' : MS_SCAN_QM === 'word' ? 'Cari kata' : 'Cari awalan atau kata'}" autocomplete="off" spellcheck="false" oninput="msAoQInput(this.value)"><span class="seg">${[['all', 'Semua'], ['start', 'Awalan'], ['word', 'Kata']].map(([k, n2]) => `<button type="button" class="dbt${MS_SCAN_QM === k ? ' active' : ''}" onclick="msAoQMode('${k}')">${n2}</button>`).join('')}</span></div>` : '';
-  list.innerHTML = `<div class="msbt msurh ao-scan-bar"><span>${shown.length.toLocaleString('id-ID')} ronde</span><span class="msurr"><button type="button" class="msfilt${MS_SCAN_QO ? ' on' : ''}" onclick="msAoQToggle()" data-tip="Cari awalan atau kata"><span class="ms">search</span></button><button type="button" class="msfilt${MS_SCAN_FILT ? ' on' : ''}" onclick="msScanFiltTog()" data-tip="Tampilkan hanya ronde yang perlu dicek"><span class="ms">filter_alt</span>Perlu Dicek <b>${unkCount.toLocaleString('id-ID')}</b></button></span></div>${searchBar}${shown.length ? `<table class="bltab mst ao-unk-table"><colgroup><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>` : `<div class="status">${MS_SCAN_Q ? 'Tidak ada yang cocok.' : 'Semua kata sudah terisi.'}</div>`}`;
+  list.innerHTML = `<div class="msbt msurh ao-scan-bar"><span>${shown.length.toLocaleString('id-ID')} ronde</span><span class="msurr"><button type="button" class="msfilt${MS_SCAN_QO ? ' on' : ''}" onclick="msAoQToggle()" data-tip="Cari awalan atau kata"><span class="ms">search</span></button><button type="button" class="msfilt${MS_SCAN_FILT ? ' on' : ''}" onclick="msScanFiltTog()" data-tip="Tampilkan hanya ronde yang perlu dicek"><span class="ms">filter_alt</span>Perlu Dicek <b>${unkCount.toLocaleString('id-ID')}</b></button></span></div>${searchBar}${shown.length ? `<table class="bltab mst ao-unk-table"><colgroup><col class="cn">${sides ? '<col><col>' : '<col>'}<col class="ce"><col class="cx"></colgroup><thead><tr>${head}</tr></thead><tbody>${trs}</tbody></table>${scanRem > 0 ? `<button type="button" class="more" onclick="msAoScanMore()">+${scanRem.toLocaleString('id-ID')} tampilkan</button>` : ''}` : `<div class="status">${MS_SCAN_Q ? 'Tidak ada yang cocok.' : 'Semua kata sudah terisi.'}</div>`}`;
 }
 let AO_FIX = null;
 function aoFixTarget() {
@@ -1352,6 +1357,9 @@ async function msSelDel() {
   if (!await window.whConfirm(`Hapus ${ids.length} match? Tidak bisa dikembalikan.`)) return;
   MATCHES = MATCHES.filter(m => !MSSEL.has(m.id)); MSSEL.clear(); msPersist(); msStore();
 }
+const MS_LIST_PAGE = 50;
+let MS_LIST_LIMIT = MS_LIST_PAGE;
+function msListMore() { MS_LIST_LIMIT += MS_LIST_PAGE; const b = $('adBody'), y = b ? b.scrollTop : 0; msStore(); if (b) b.scrollTop = y; }
 function mslTable(list, fromProfile) {
   const st = m => m.res === 'win' ? 0 : m.res === 'lose' ? 1 : 2, md = m => ({ normal: 0, brutal: 1, ranked: 2 }[m.gm || 'ranked'] * 10 + ((m.gm || 'ranked') === 'ranked' ? msRl(m) : 0)), key = { p: m => (m.opp || 'Lawan').toLowerCase(), d: m => new Date(m.ts).getTime() || 0, m: md, s: st }[MSS.k];
   const a = list.slice().sort((x, y) => { const u = key(x), v = key(y); return (u < v ? -1 : u > v ? 1 : 0) * MSS.d || (new Date(y.ts) - new Date(x.ts)); });
@@ -1360,7 +1368,8 @@ function mslTable(list, fromProfile) {
   if (!fromProfile) { MSVIS = a.map(m => m.id); [...MSSEL].forEach(id => { if (!MATCHES.some(m => m.id === id)) MSSEL.delete(id); }); }
   const nsel = fromProfile ? 0 : MSVIS.filter(id => MSSEL.has(id)).length, allsel = !fromProfile && MSVIS.length > 0 && nsel === MSVIS.length;
   const selTh = fromProfile ? '' : `<th class="sel"><input type="checkbox" onclick="msSelAll(this.checked)" aria-label="Pilih semua"${allsel ? ' checked' : ''}></th>`;
-  return `<table class="bltab mst mslt"><thead><tr>${selTh}${th('p', 'Pemain')}${th('d', 'Waktu')}${th('m', 'Mode', 'mode-right')}${th('s', 'Status', 'r')}</tr></thead><tbody>${a.map(m => `<tr onclick="${fromProfile ? 'msprClose();' : ''}msdOpen('${m.id}')">${fromProfile ? '' : `<td class="sel" onclick="event.stopPropagation()"><input type="checkbox" onchange="msSelTog('${m.id}',this.checked)"${MSSEL.has(m.id) ? ' checked' : ''}></td>`}<td class="mspn"><b>${esc(msOppNorm(m.opp) || 'Lawan')}</b>${m.desc ? `<small>${esc(m.desc)}</small>` : ''}</td><td class="msdt2">${msShort(m.ts)}</td><td class="msmd" style="color:${msModeCol(m)}">${esc(msModeLbl(m))}</td><td class="r">${badge(m.res)}</td></tr>`).join('')}</tbody></table>`;
+  const page = fromProfile ? a : a.slice(0, MS_LIST_LIMIT), rem = fromProfile ? 0 : a.length - page.length;
+  return `<table class="bltab mst mslt"><thead><tr>${selTh}${th('p', 'Pemain')}${th('d', 'Waktu')}${th('m', 'Mode', 'mode-right')}${th('s', 'Status', 'r')}</tr></thead><tbody>${page.map(m => `<tr onclick="${fromProfile ? 'msprClose();' : ''}msdOpen('${m.id}')">${fromProfile ? '' : `<td class="sel" onclick="event.stopPropagation()"><input type="checkbox" onchange="msSelTog('${m.id}',this.checked)"${MSSEL.has(m.id) ? ' checked' : ''}></td>`}<td class="mspn"><b>${esc(msOppNorm(m.opp) || 'Lawan')}</b>${m.desc ? `<small>${esc(m.desc)}</small>` : ''}</td><td class="msdt2">${msShort(m.ts)}</td><td class="msmd" style="color:${msModeCol(m)}">${esc(msModeLbl(m))}</td><td class="r">${badge(m.res)}</td></tr>`).join('')}</tbody></table>${rem > 0 ? `<button type="button" class="more" onclick="msListMore()">+${rem.toLocaleString('id-ID')} tampilkan</button>` : ''}`;
 }
 function msbReset() { MSF.res = ''; MSF.mode = ''; MSF.banMe.clear(); MSF.banOpp.clear(); MSF.q_opp = ''; MSF.q_me = ''; MSF.open = ''; msStore(); }
 function msbExp(side) { MSF.bx = MSF.bx || {}; MSF.bx[side] = !MSF.bx[side]; msStore(); }
@@ -1485,7 +1494,9 @@ function adLogValid(i) {      // awalan yang dianggap tidak valid ditandai valid
   e.c = 'seen'; AD.seen[e.t] = (AD.seen[e.t] || 0) + 1; adSave(); renderAd(); renderGroups(); search(); toast(`“${e.t}” ditandai valid`);
 }
 function adDismiss(t) { AD.manual = AD.manual.filter(prefix => prefix !== t); ADS.add(t); adSave(); renderGroups(); search(); }
-const MS_INBOX_SEL = new Set();
+const MS_INBOX_SEL = new Set(), MS_INBOX_PAGE = 50;
+let MS_INBOX_LIMIT = MS_INBOX_PAGE;
+function msInboxMore() { MS_INBOX_LIMIT += MS_INBOX_PAGE; const b = $('inboxModal')?.style.display === 'flex' && inboxTab === 'match' ? $('inboxBody') : $('adBody'), y = b ? b.scrollTop : 0; msInboxRender(b); if (b) b.scrollTop = y; }
 function msInboxSelection(host) {
   const ids = MATCH_INBOX.map(item => item.id);
   for (const id of [...MS_INBOX_SEL]) if (!ids.includes(id)) MS_INBOX_SEL.delete(id);
@@ -1566,7 +1577,8 @@ function msInboxBulkDrop() {
   msInboxRefresh();
 }
 function msInboxRender(host = $('adBody')) {
-  host.innerHTML = MATCH_INBOX.length ? `<table class="bltab inbox-table inbox-words-table"><thead><tr><th class="sel" scope="col"><input type="checkbox" class="ms-inbox-all" aria-label="Pilih semua match" onchange="msInboxSelAll(this.checked,this)"></th><th scope="col">Match</th><th colspan="2" class="table-action-heading inbox-actions-heading" scope="colgroup">Aksi</th></tr></thead><tbody>${MATCH_INBOX.map(item => `<tr><td class="sel"><input type="checkbox" data-inbox-match="${esc(item.id)}" aria-label="Pilih match ${esc(item.match.opp || 'Lawan')}"${MS_INBOX_SEL.has(item.id) ? ' checked' : ''} onchange="msInboxSel(this.dataset.inboxMatch,this.checked)"></td><td class="inbox-match-cell" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}" title="Klik untuk tinjau match"><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap · ${item.research?.length ?? 0} solve</small></td><td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-add" title="Simpan jadi Match" aria-label="Simpan match ${esc(item.match.opp || 'Lawan')}" onclick="msInboxSave(this.dataset.id)" data-id="${esc(item.id)}"><span class="ms">save</span></button></td><td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-del" title="Keluarkan dari Inbox" aria-label="Keluarkan match ${esc(item.match.opp || 'Lawan')} dari Inbox" onclick="msInboxDrop(this.dataset.id)" data-id="${esc(item.id)}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada match di Inbox.');
+  const page = MATCH_INBOX.slice(0, MS_INBOX_LIMIT), rem = MATCH_INBOX.length - page.length;
+  host.innerHTML = MATCH_INBOX.length ? `<table class="bltab inbox-table inbox-words-table"><thead><tr><th class="sel" scope="col"><input type="checkbox" class="ms-inbox-all" aria-label="Pilih semua match" onchange="msInboxSelAll(this.checked,this)"></th><th scope="col">Match</th><th colspan="2" class="table-action-heading inbox-actions-heading" scope="colgroup">Aksi</th></tr></thead><tbody>${page.map(item => `<tr><td class="sel"><input type="checkbox" data-inbox-match="${esc(item.id)}" aria-label="Pilih match ${esc(item.match.opp || 'Lawan')}"${MS_INBOX_SEL.has(item.id) ? ' checked' : ''} onchange="msInboxSel(this.dataset.inboxMatch,this.checked)"></td><td class="inbox-match-cell" onclick="msReviewInbox(this.dataset.id)" data-id="${esc(item.id)}" title="Klik untuk tinjau match"><strong>${esc(item.match.opp || 'Lawan')}</strong><small>${msDate(item.match.ts)} · ${item.words.length} kata · ${item.traps.length} trap · ${item.research?.length ?? 0} solve</small></td><td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-add" title="Simpan jadi Match" aria-label="Simpan match ${esc(item.match.opp || 'Lawan')}" onclick="msInboxSave(this.dataset.id)" data-id="${esc(item.id)}"><span class="ms">save</span></button></td><td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-del" title="Keluarkan dari Inbox" aria-label="Keluarkan match ${esc(item.match.opp || 'Lawan')} dari Inbox" onclick="msInboxDrop(this.dataset.id)" data-id="${esc(item.id)}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>${rem > 0 ? `<button type="button" class="more" onclick="msInboxMore()">+${rem.toLocaleString('id-ID')} tampilkan</button>` : ''}` : inboxEmpty('Belum ada match di Inbox.');
   msInboxSelection(host);
 }
 function msReviewInbox(id) {
@@ -3543,6 +3555,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.197",
+      [
+        "Header Aksi di Inbox Kata & Match rata tengah, warna ikon aksi (+/simpan hijau, × merah) diperbaiki, dan paginasi +tampilkan ditambahkan ke semua daftar besar (Inbox Kata/Match/Trap/Solve, Simpan Match, Arsip, Urutan Scan, Catatan)."
+      ]
+    ],
     [
       "1.1.196",
       [
@@ -7319,7 +7337,9 @@ function queueInboxSolve(prefixes) {
 function inboxSolveButton(action, label = '', cls = '') {
   return `<button type="button" class="inbox-solve-add ${cls}" aria-label="Masukkan ke Inbox Solve" title="Masukkan ke Inbox Solve" onclick="event.stopPropagation();${action}">${label ? compactActionLabel('inbox',label) : '<span class="ms" aria-hidden="true">inbox</span>'}</button>`;
 }
-const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', triggerStatus:'', sort: {key:'date',dir:-1}, copy: 0 };
+const SOLVE_INBOX_PAGE = 50;
+const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', triggerStatus:'', sort: {key:'date',dir:-1}, copy: 0, limit: SOLVE_INBOX_PAGE };
+function researchShowMore() { SOLVE_INBOX_UI.limit += SOLVE_INBOX_PAGE; const b = $('inboxBody'), y = b ? b.scrollTop : 0; researchRender(); if (b) b.scrollTop = y; }
 function solveCounts(t) {
   const local = localStartCount(t), bot = botCount(t, 'sol');
   return { local, bot, same: bot !== undefined && bot === local, different: bot !== undefined && bot !== local };
@@ -7513,11 +7533,11 @@ function solveGroupAdd(review) {
 }
 function researchRender() {
   $('inboxModal').querySelector('[data-inbox="solve"] small').textContent = Object.keys(SOLVE_INVENTORY).length || '';
-  const rows = researchRows();
-  $('researchList').innerHTML = rows.length ? `<table class="bltab inbox-table ood-trap-table solve-inbox-table">${solveTableContent(rows)}</table>` : inboxEmpty('Belum ada awalan yang cocok.');
+  const rows = researchRows(), page = rows.slice(0, SOLVE_INBOX_UI.limit), rem = rows.length - page.length;
+  $('researchList').innerHTML = rows.length ? `<table class="bltab inbox-table ood-trap-table solve-inbox-table">${solveTableContent(page)}</table>${rem > 0 ? `<button type="button" class="more" onclick="researchShowMore()">+${rem.toLocaleString('id-ID')} tampilkan</button>` : ''}` : inboxEmpty('Belum ada awalan yang cocok.');
   researchUpdateActions(rows);
 }
-function researchSort(key) { setInboxSort(SOLVE_INBOX_UI.sort,key); SOLVE_INBOX_UI.copy = 0; researchRender(); }
+function researchSort(key) { setInboxSort(SOLVE_INBOX_UI.sort,key); SOLVE_INBOX_UI.copy = 0; SOLVE_INBOX_UI.limit = SOLVE_INBOX_PAGE; researchRender(); }
 function oodResearchSort(key) { setInboxSort(OOD_UI.researchSort,key); OOD_UI.researchCopy = 0; oodRender(); }
 function researchUpdateActions(rows = researchRows()) {
   const selected = rows.filter(({t}) => SOLVE_INBOX_UI.selected.has(t)).map(({t}) => t);
@@ -7969,8 +7989,9 @@ function readInbox() {
     /^[a-z]{1,7}$/.test(t) && item.ts && !BL.has(t) && !VALIDM.has(t)).map(([t, item]) => [t, { ts: item.ts }])) };
 }
 let inboxTab = '';
-const INBOX_WORD_SEL = new Set();
-let INBOX_WORD_CP = 0;
+const INBOX_WORD_SEL = new Set(), INBOX_WORD_PAGE = 50;
+let INBOX_WORD_CP = 0, INBOX_WORD_LIMIT = INBOX_WORD_PAGE;
+function inboxWordMore() { INBOX_WORD_LIMIT += INBOX_WORD_PAGE; const b = $('inboxBody'), y = b ? b.scrollTop : 0; inboxOpen('words', true); if (b) b.scrollTop = y; }
 function inboxEmpty(text) {
   return `<div class="inbox-empty status"><span class="ms" aria-hidden="true">inbox</span>${text}</div>`;
 }
@@ -8063,8 +8084,9 @@ function inboxWordBulkDel() {
   toast(`${picked.length} kata dihapus dari Inbox`);
   inboxOpen('words');
 }
-function inboxOpen(tab = 'words') {
+function inboxOpen(tab = 'words', keepPage = false) {
   closeSettings();
+  if (!keepPage) { INBOX_WORD_LIMIT = INBOX_WORD_PAGE; MS_INBOX_LIMIT = MS_INBOX_PAGE; SOLVE_INBOX_UI.limit = SOLVE_INBOX_PAGE; }
   const body = $('inboxBody'), review = $('oodReview');
   if ($('oodTrapActionDock').parentElement === $('inboxTrapActions')) $('oodTrapPane').append($('oodTrapActionDock'));
   if (review.parentElement === body) $('oodReviewHome').append(review);
@@ -8093,13 +8115,13 @@ function inboxOpen(tab = 'words') {
     researchRender();
   }
   if (tab === 'words') {
-    const words = inboxWordList();
-    body.innerHTML = words.length ? `<table class="bltab inbox-table inbox-words-table"><thead><tr><th class="sel" scope="col"><input type="checkbox" id="inboxWordAll" aria-label="Pilih semua kata" onchange="inboxWordSelAll(this.checked)"></th><th scope="col">Kata</th><th colspan="3" class="table-action-heading inbox-actions-heading" scope="colgroup">Aksi</th></tr></thead><tbody>${words.map(([w, item]) => `<tr>
+    const words = inboxWordList(), page = words.slice(0, INBOX_WORD_LIMIT), rem = words.length - page.length;
+    body.innerHTML = words.length ? `<table class="bltab inbox-table inbox-words-table"><thead><tr><th class="sel" scope="col"><input type="checkbox" id="inboxWordAll" aria-label="Pilih semua kata" onchange="inboxWordSelAll(this.checked)"></th><th scope="col">Kata</th><th colspan="3" class="table-action-heading inbox-actions-heading" scope="colgroup">Aksi</th></tr></thead><tbody>${page.map(([w, item]) => `<tr>
       <td class="sel"><input type="checkbox" data-inbox-word="${esc(w)}" aria-label="Pilih ${esc(w)}"${INBOX_WORD_SEL.has(w) ? ' checked' : ''} onchange="inboxWordSel(this.dataset.inboxWord,this.checked)"></td>
       <td><button type="button" class="inbox-word-btn" onclick="wdOpen('${esc(w)}')" title="Lihat informasi kata">${esc(w)}</button><small>${msDate(item.ts)}</small></td>
       <td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-bot" title="Salin ke Bot" aria-label="Salin ${esc(w)} ke Bot" onclick="inboxWordCopy('${esc(w)}')"><span class="ms">content_copy</span></button></td>
       <td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-add" title="${item.ok === false ? 'Hapus dari Kamus' : 'Tambah ke Kamus'}" aria-label="${item.ok === false ? 'Hapus ' + esc(w) + ' dari Kamus' : 'Tambah ' + esc(w) + ' ke Kamus'}" onclick="inboxWord(this.dataset.word,true)" data-word="${esc(w)}"><span class="ms">${item.ok === false ? 'delete' : 'add'}</span></button></td>
-      <td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-del" title="Hapus dari Inbox" aria-label="Keluarkan ${esc(w)} dari Inbox" onclick="inboxWord(this.dataset.word,false)" data-word="${esc(w)}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>` : inboxEmpty('Belum ada kata di Inbox.');
+      <td class="inbox-cell-icon"><button type="button" class="sm sq inbox-act-del" title="Hapus dari Inbox" aria-label="Keluarkan ${esc(w)} dari Inbox" onclick="inboxWord(this.dataset.word,false)" data-word="${esc(w)}"><span class="ms">close</span></button></td></tr>`).join('')}</tbody></table>${rem > 0 ? `<button type="button" class="more" onclick="inboxWordMore()">+${rem.toLocaleString('id-ID')} tampilkan</button>` : ''}` : inboxEmpty('Belum ada kata di Inbox.');
     inboxWordSelection();
   }
   if (tab === 'traps') {
@@ -8161,7 +8183,7 @@ function oodPrepare(words = [], traps = [], research = [], inbox = false) {
   const cur = activePreset(GM);
   OOD_UI = { words: words.slice(), sel: new Set(words), cp: 0, tcp: 0, researchCopy: 0,
     traps: traps.slice(), tsel: new Set(), pre: cur?.id || PRE[GM].active, grp: '',
-    filters: { lengths: new Set() }, trapLimit: inbox ? INBOX_TRAP_PAGE_SIZE : Infinity, sort: inbox ? trapInboxSort : {key:'ratio',dir:-1}, actions: new Map(), solveActions: new Map(), researchSort: {key:'t',dir:1}, queuedTraps: readInbox().traps, queuedSolves: Object.fromEntries(research.map(([t])=>[t,SOLVE_INVENTORY[t]?.ts])), addWords: new Set(), research, inbox, researchSelected: new Set(), mode: GM };
+    filters: { lengths: new Set() }, trapLimit: INBOX_TRAP_PAGE_SIZE, wordLimit: INBOX_TRAP_PAGE_SIZE, researchLimit: INBOX_TRAP_PAGE_SIZE, sort: inbox ? trapInboxSort : {key:'ratio',dir:-1}, actions: new Map(), solveActions: new Map(), researchSort: {key:'t',dir:1}, queuedTraps: readInbox().traps, queuedSolves: Object.fromEntries(research.map(([t])=>[t,SOLVE_INVENTORY[t]?.ts])), addWords: new Set(), research, inbox, researchSelected: new Set(), mode: GM };
   $('oodWordSection').open = !!words.length;
   $('oodTrapSection').open = !words.length && !!traps.length;
   $('oodResearchSection').open = !words.length && !traps.length && !!research.length;
@@ -8189,8 +8211,10 @@ function oodTrapToggle(t) {
   OOD_UI.tcp = 0; oodRender();
 }
 const OOD_TRAP_BATCH = 5;
-const INBOX_TRAP_PAGE_SIZE = 120;
+const INBOX_TRAP_PAGE_SIZE = 50;
 function oodShowMoreTraps() { OOD_UI.trapLimit += INBOX_TRAP_PAGE_SIZE; oodRender(); }
+function oodShowMoreWords() { OOD_UI.wordLimit += INBOX_TRAP_PAGE_SIZE; oodRender(); }
+function oodShowMoreResearch() { OOD_UI.researchLimit += INBOX_TRAP_PAGE_SIZE; oodRender(); }
 const trapFields = [['tot', 'Solve'], ['ec', 'Trigger'], ['ratio', 'Rasio']];
 const oodStatusOrder = {
   dictionary: ['Valid', 'Blacklist', 'Unchecked'],
@@ -8349,7 +8373,9 @@ function oodRender() {
   $('oodWordSection').hidden = !OOD_UI.words.length;
   $('oodTrapSection').hidden = !OOD_UI.traps.length;
   const reviewSolves = OOD_UI.research.filter(([t]) => !OOD_UI.solveActions.has(t)).map(([t,initial]) => [t,{initial}]);
-  $('oodResearchTable').innerHTML = solveTableContent(solveRows(reviewSolves,OOD_UI.researchSort,true),true);
+  const reviewSolveRows = solveRows(reviewSolves,OOD_UI.researchSort,true);
+  const reviewSolvePage = reviewSolveRows.slice(0, OOD_UI.researchLimit), reviewSolveRem = reviewSolveRows.length - reviewSolvePage.length;
+  $('oodResearchTable').innerHTML = solveTableContent(reviewSolvePage,true) + (reviewSolveRem > 0 ? `<tfoot><tr><td colspan="7" style="padding:0;border:0"><button type="button" class="more" onclick="oodShowMoreResearch()">+${reviewSolveRem.toLocaleString('id-ID')} tampilkan</button></td></tr></tfoot>` : '');
   $('oodResearchSection').hidden = !reviewSolves.length;
   $('oodResearchTitle').querySelector('.ood-summary-label').textContent = 'Solve (' + reviewSolves.length + ')';
   oodResearchActions();
@@ -8367,10 +8393,11 @@ function oodRender() {
     const sel = OOD_UI.sel, allOn = ws.length > 0 && sel.size === ws.length;
     $('oodTogBtn').textContent = allOn ? 'Hapus pilihan' : 'Pilih semua';
     $('oodSelInfo').textContent = `${sel.size}/${ws.length} dipilih`;
-    $('oodList').innerHTML = '<table class="bltab ood-trap-table"><thead><tr><th class="sel" scope="col" aria-label="Pilihan"></th><th scope="col">Kata</th><th class="table-action-heading inbox-row-action" scope="col">Aksi</th></tr></thead><tbody>' + ws.map(w => {
+    const wsPage = ws.slice(0, OOD_UI.wordLimit), wsRem = ws.length - wsPage.length;
+    $('oodList').innerHTML = '<table class="bltab ood-trap-table"><thead><tr><th class="sel" scope="col" aria-label="Pilihan"></th><th scope="col">Kata</th><th class="table-action-heading inbox-row-action" scope="col">Aksi</th></tr></thead><tbody>' + wsPage.map(w => {
       const on = sel.has(w), n = (OOD[w] && OOD[w].n) || 1;
       return `<tr><td class="sel"><input type="checkbox" aria-label="Pilih ${esc(w)}"${on ? ' checked' : ''} onchange="oodToggle('${esc(w)}')"></td><td><span><b>${esc(w)}</b></span>${n > 1 ? `<small>${n}× terscan</small>` : ''}</td><td class="inbox-row-action"><button type="button" class="trap-row-square" aria-label="Ke Inbox Kata: ${esc(w)}" title="${Object.hasOwn(queuedWords,w) ? 'Sudah di Inbox Kata' : 'Ke Inbox Kata'}" onclick="oodQueueWords(this.dataset.word)" data-word="${esc(w)}"${Object.hasOwn(queuedWords,w) ? ' disabled' : ''}><span class="ms" aria-hidden="true">inbox</span></button></td></tr>`;
-    }).join('') + '</tbody></table>';
+    }).join('') + '</tbody></table>' + (wsRem > 0 ? `<button type="button" class="more" onclick="oodShowMoreWords()">+${wsRem.toLocaleString('id-ID')} tampilkan</button>` : '');
     const ab = $('oodAddBtn');
     ab.disabled = !sel.size;
     ab.innerHTML = `<span class="ms">add</span> ${allOn ? `Tambah Semua (${ws.length})` : `Tambah Terpilih (${sel.size})`}`;
@@ -12411,7 +12438,9 @@ function renderNotes() {
     list.innerHTML = `<div class="status" style="padding:18px 8px;text-align:center">${NOTES.length ? 'Tidak ada catatan yang cocok.' : 'Belum ada catatan. Ketik di atas atau tekan Ctrl+K.'}</div>`;
     return;
   }
-  list.innerHTML = `<table class="notes-table"><thead><tr><th scope="col" class="note-select"><input id="noteSelectAll" type="checkbox" aria-label="Pilih semua catatan yang tampil" onchange="noteSelectAll(this.checked)"${rows.every(note => noteSelected.has(note.id)) ? ' checked' : ''}></th><th scope="col">Catatan</th><th scope="col" class="table-action-heading note-action-title">Aksi</th></tr></thead><tbody>` + rows.map((n, index) => {
+  if (typeof window.NOTE_LIMIT !== 'number') window.NOTE_LIMIT = 50;
+  const notePage = rows.slice(0, window.NOTE_LIMIT), noteRem = rows.length - notePage.length;
+  list.innerHTML = `<table class="notes-table"><thead><tr><th scope="col" class="note-select"><input id="noteSelectAll" type="checkbox" aria-label="Pilih semua catatan yang tampil" onchange="noteSelectAll(this.checked)"${rows.every(note => noteSelected.has(note.id)) ? ' checked' : ''}></th><th scope="col">Catatan</th><th scope="col" class="table-action-heading note-action-title">Aksi</th></tr></thead><tbody>` + notePage.map((n, index) => {
     const att = attSet.has(n.id);
     return `<tr class="noteit${n.done ? ' done' : ''}">
       <td class="note-select"><input type="checkbox" aria-label="Pilih catatan" onchange="noteSelect(visibleNoteIds[${index}],this.checked)"${noteSelected.has(n.id) ? ' checked' : ''}></td>
@@ -12429,7 +12458,7 @@ function renderNotes() {
         <button type="button" onclick="noteMenu(event,${index})" aria-label="Aksi Catatan"><span class="ms">more_vert</span></button>
       </div></td>
     </tr>`;
-  }).join('') + '</tbody></table>';
+  }).join('') + '</tbody></table>' + (noteRem > 0 ? `<button type="button" class="more" onclick="window.NOTE_LIMIT=(window.NOTE_LIMIT||50)+50;renderNotes()">+${noteRem.toLocaleString('id-ID')} tampilkan</button>` : '');
   $('noteSelectAll').indeterminate = rows.some(note => noteSelected.has(note.id)) && !rows.every(note => noteSelected.has(note.id));
 }
 
