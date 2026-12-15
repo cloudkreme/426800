@@ -3656,6 +3656,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.244",
+      [
+        "Pembaruan transisi untuk menyiapkan reset versi ke rilis publik v1.0 — pasang pembaruan ini agar aplikasi otomatis menerima v1.0 saat dirilis."
+      ]
+    ],
+    [
       "1.1.243",
       [
         "Posisi toast kini adaptif ke sisi kiri (boleh 2 baris) saat kotak HUD Always-On berada di kanan bawah, ke sisi kanan saat HUD di kiri, dan naik ke atas HUD saat HUD berada di tengah."

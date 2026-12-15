@@ -14,10 +14,11 @@ const UPDATE_FILES = [
   'site/js/gate.js', 'site/api/_bundle/app.html', 'site/api/_bundle/app.js', 'site/discord_cek_kata.user.js'
 ];
 
-function newer(version, installed) {
+function newer(version, installed, reset = false) {
   const candidate = VERSION.exec(version);
   const current = VERSION.exec(installed);
   if (!candidate || !current) return false;
+  if (reset && Number(current[1]) === 1 && Number(current[2]) === 1 && version !== installed) return true;
   for (let i = 1; i <= 3; i += 1) {
     if (candidate[i] !== current[i]) return Number(candidate[i]) > Number(current[i]);
   }
@@ -72,7 +73,7 @@ async function getUpdate({ fetch, authorization, installedVersion }) {
   const release = JSON.parse(await readLimited(response, 4096));
   if (!validRelease(release)) throw Error('Invalid desktop release metadata');
   if (release.kind !== 'app-data' || release.runtime !== 1 || release.size > PART_SIZE ||
-      !newer(release.version, installedVersion)) return null;
+      !newer(release.version, installedVersion, release.reset === true)) return null;
   if (!Array.isArray(release.notes) || !release.notes.length ||
       release.notes.some(note => typeof note !== 'string' || !note.trim() || note.length > 240)) {
     throw Error('Invalid desktop release notes');
