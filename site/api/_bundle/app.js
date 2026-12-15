@@ -3638,6 +3638,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.236",
+      [
+        "Perbaiki rekomendasi faulty di Brutal: kata yang hanya menyisakan awalan 1 huruf (mis. akhiran 2+ huruf di-blacklist/tak bisa spawn) otomatis masuk Dihindari, dan cegah trap grup yang tak bisa spawn membypass blacklist."
+      ]
+    ],
+    [
       "1.1.235",
       [
         "Perbaiki bug kritis ReferenceError (tailF tidak terdefinisi di bounceList) yang menyebabkan hasil pencarian tidak muncul saat scan/ketik."
@@ -11233,7 +11239,7 @@ function scanCandidateOrder(words, trapMap, odds, offensive, budget) {
   const scoreOrder = (a, b) => b.score - a.score || a.index - b.index;
   for (let index = 0; index < words.length; index++) {
     const word = words[index];
-    let group, attack = 0, back = 0, weight = 0, hasTwo = false;
+    let group, attack = 0, back = 0, weight = 0, hasTwo = false, hasMulti = false;
     for (let len = Math.min(limit, word.length - 1); len >= 1; len--) {
       const chance = +odds[len] || 0;
       if (!chance || (len === 1 && hasTwo)) continue;
@@ -11253,13 +11259,14 @@ function scanCandidateOrder(words, trapMap, odds, offensive, budget) {
       }
       if (!estimate) continue;
       if (len === 2) hasTwo = true;
+      if (len >= 2) hasMulti = true;
       const match = estimate.match;
       if (match && (!group || rkOf(match) < rkOf(group))) group = match;
       attack += chance * estimate.attack;
       back += chance * estimate.back;
       weight += chance;
     }
-    const score = weight ? (offensive ? (attack - back) / weight : (-back + attack * .2) / weight) : -Infinity;
+    const score = (weight && (hasMulti || group)) ? (offensive ? (attack - back) / weight : (-back + attack * .2) / weight) : -Infinity;
     const row = {word, score, index};
     if (!group) { left.push(row); continue; }
     let bucket = groups.get(group.gi);
@@ -11365,13 +11372,13 @@ function render(res, a, b, fromScan = false, quick = false) {
     const twTop = tw.slice(0, RBUD).map(x => x[1]), m2 = Math.max(twTop.length, samp.length); todo = []; for (let k = 0; k < m2; k++) { if (k < twTop.length) todo.push(twTop[k]); if (k < samp.length) todo.push(samp[k]); }
     cut = Math.max(tw.length - RBUD, 0) + Math.max(rest.length - samp.length, 0);
   }
-  const risks = [...adZeroSolveRisks()];
+  const risks = [...adZeroSolveRisks()], curOdds = effOdds(), curBans = banSet();
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
     if ((fromScan && nDone >= Math.max(18, Math.min(scanFirstRound, 24)) && performance.now() - tStart > 28) ||
         (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
-    const hasUserTrap = allMatches(w, SM).some(m => m.gi >= 0);
+    const hasUserTrap = allMatches(w, SM).some(m => m.gi >= 0 && !BL.has(m.suf) && !curBans.has(m.suf) && !capHit(m.suf) && !adDead(m.suf, solvesAfter(m.suf, w)) && (+curOdds[m.suf.length] || 0) > 0);
     const risk = hasUserTrap ? '' : risks.find(t => t.length < w.length && w.endsWith(t));
     const blocked = hasUserTrap ? BL.has(w) : blockedRecommendation(w);
     if (fromScan && (blocked || risk)) { nr.push({ w, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
@@ -11380,11 +11387,13 @@ function render(res, a, b, fromScan = false, quick = false) {
     const sc = stratScore(ts);
     // akhiran grupmu yang benar-benar BISA muncul: ekor dengan solve >= 2 dan panjangnya punya peluang di ronde ini
     const ms = allMatches(w, SM).filter(m => ts.tails.some(x => x.ok && x.t === m.suf));
+    const onlyOneLetter = ts.nValid > 0 && ts.tails.every(x => !x.ok || x.L === 1);
     if (ms.length) {
       const p = ms.reduce((x, y) => (rkOf(y) < rkOf(x) || (rkOf(y) === rkOf(x) && y.si < x.si)) ? y : x);   // grup & urutan paling prioritas
       // pReg = peluang lawan mendapat salah satu awalan trapmu (jumlah peluang semua ekor yang cocok dengan grupmu)
       trap.push({ w, ms, p, rem: solvesAfter(p.suf, w), pReg: ts.pReg, ts, sc, hy: !riskyTail(ts) && (strongLen(ts) > 0 || ts.pBack < 0.25) && (ts.cbScore > 0 || (off && ts.pReg >= 0.5)), bn: bnOn ? bncOf(w, ts) : null });
     } else if (!ts.nValid) nr.push({ w, ts, why: 'tidak ada awalan yang bisa muncul' });
+    else if (onlyOneLetter) nr.push({ w, ts, why: 'hanya tersisa awalan 1 huruf' });
     else if (ts.live) live.push({ w, t: ts.live.t, ec: ts.live.ec, p: ts.live.p, bn: bnOn ? bncOf(w, ts) : null });
     // defensif: lawan hampir pasti bisa menjebak balik -> jangan diarahkan
     else if (!off && ts.pBack >= 0.6) { const bw = bnOn ? bncOf(w, ts) : null; if (bw) (bw.now ? bncN : bncA).push({ w, ts, sc, bn: bw }); else nr.push({ w, ts, why: '' }); }

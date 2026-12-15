@@ -1,3 +1,3 @@
 [
-  "Perbaiki bug kritis ReferenceError (tailF tidak terdefinisi di bounceList) yang menyebabkan hasil pencarian tidak muncul saat scan/ketik."
+  "Perbaiki rekomendasi faulty di Brutal: kata yang hanya menyisakan awalan 1 huruf (mis. akhiran 2+ huruf di-blacklist/tak bisa spawn) otomatis masuk Dihindari, dan cegah trap grup yang tak bisa spawn membypass blacklist."
 ]
