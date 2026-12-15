@@ -3637,6 +3637,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.229",
+      [
+        "Tampilkan format lokal/bot (mis. 6/7) pada judul Sudah Ada di Eksplor Kata bila jumlah kata di kamus lokal berbeda dengan jumlah Bot."
+      ]
+    ],
+    [
       "1.1.228",
       [
         "Tambahkan filter Jumlah Huruf, Grup, dan Status Solve di tab Solve Inbox, serta ratakan lebar kolom filter Asal di Eksplor Trap agar tidak ada ruang kosong."
@@ -9391,7 +9397,7 @@ function kbDetailEnd(r) {
       <div class="kbbox">${table || '<div class="kbmute">Belum ada kandidat dari file unggahan.</div>'}${ignored.length ? '<div class="kbgh kb-inline-heading">Diabaikan</div>' + kbExploreIgnored(r.s, ignored) : ''}<div class="kbmute">Untuk mencari akhiran baru, unggah daftar kata dari panel Sumber Kata.</div></div>
     </section>
     <section class="kbsec kb-existing">
-      <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${n(r.e)})</span></h4><div class="kblinks"><button class="kblink" aria-label="Pencarian" onclick="discOpenEnd('${r.s}')"><span class="ms">search</span><span class="kblink-label"> Pencarian</span></button></div></div>
+      <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${localEndCount(r.s) !== r.e ? `${n(localEndCount(r.s))}/${n(r.e)}` : n(r.e)})</span></h4><div class="kblinks"><button class="kblink" aria-label="Pencarian" onclick="discOpenEnd('${r.s}')"><span class="ms">search</span><span class="kblink-label"> Pencarian</span></button></div></div>
       ${kbExistingPills(words, r.e, !expanded)}
     </section>
   </div>`;
@@ -9520,7 +9526,7 @@ function kbDetail(r) {
       <div class="kbbox">${pills ? `<div class="kbstat">${pills}</div>` : ''}${content}</div>
     </section>
     <section class="kbsec kb-existing">
-      <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" aria-label="Dicek" aria-pressed="${KBCHK.has(r.s)}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? esc(kbCheckedTip(r.s)) + ' · klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span><span class="kblink-label"> Dicek</span></button><button class="kblink" aria-label="Pencarian" onclick="discOpen('${r.s}')"><span class="ms">search</span><span class="kblink-label"> Pencarian</span></button></div></div>
+      <div class="kbsh"><h4>Sudah Ada <span class="kbn">(${solveWords.length !== r.tot ? `${n(solveWords.length)}/${n(r.tot)}` : n(r.tot)})</span></h4><div class="kblinks"><button class="kblink${KBCHK.has(r.s) ? ' on' : ''}" aria-label="Dicek" aria-pressed="${KBCHK.has(r.s)}" onclick="kbToggleChk('${r.s}')" data-tip="${KBCHK.has(r.s) ? esc(kbCheckedTip(r.s)) + ' · klik untuk membatalkan' : 'Tandai awalan ini sudah dicek'}"><span class="ms">${KBCHK.has(r.s) ? 'check_circle' : 'task_alt'}</span><span class="kblink-label"> Dicek</span></button><button class="kblink" aria-label="Pencarian" onclick="discOpen('${r.s}')"><span class="ms">search</span><span class="kblink-label"> Pencarian</span></button></div></div>
       ${solves}
     </section>
   </div>`;
