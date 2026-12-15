@@ -3687,7 +3687,8 @@ function renderReleaseNotes(id, notes) {
 function releaseHistoryHtml(type, ...updates) {
   const releases = new Map(DOWNLOAD_HISTORY[type]);
   for (const release of updates) {
-    if (release?.version && !releases.has(release.version) && Array.isArray(release.notes) && release.notes.length) releases.set(release.version, release.notes);
+    const ver = String(release?.version || '').replace(/^(\d+\.\d+)\.0$/, '$1');
+    if (ver && !releases.has(ver) && Array.isArray(release.notes) && release.notes.length) releases.set(ver, release.notes);
   }
   const history = [...releases].filter(([, changes]) => changes.length)
     .sort(([a], [b]) => b.localeCompare(a, 'en', {numeric:true}));
@@ -3704,7 +3705,7 @@ function renderDl() {
   const b = $('dlBtn');
   $('dlPatch').hidden = DLT !== 'app' || !desktopPatch;
   $('dlPatch').disabled = patchBusy;
-  $('dlPatchVersion').textContent = desktopPatch ? 'v' + desktopPatch.version : '';
+  $('dlPatchVersion').textContent = desktopPatch ? 'v' + String(desktopPatch.version || '').replace(/^(\d+\.\d+)\.0$/, '$1') : '';
   if (DLT === 'app') {
     $('dlBody').innerHTML = releaseHistoryHtml('app', desktopRelease, desktopPatch) + '<p class="status" id="desktopDlStatus" role="status"></p>';
     b.textContent = 'Unduh Installer Windows';

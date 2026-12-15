@@ -1,9 +1,12 @@
 {
-  "version": "1.1.64",
+  "version": "1.0.0",
   "platform": "win32-x64",
-  "sha256": "69fc9132b6f4bec462ddef7936c43d10f4a87c0d7129c30176aa4030e1f8b1bf",
-  "size": 525609615,
+  "sha256": "6b2a7a52864486e7b3dcdf58acc52064fa961d3dbf62a11e4eafd9d34ad23fc9",
+  "size": 525583326,
   "notes": [
-    "Seret file .426800patch ke aplikasi Windows untuk memverifikasi dan menyiapkan pembaruan."
+    "Rilis publik pertama 426800 v1.0 — asisten Sambung Kata lengkap dengan ranking strategi Defensif/Ofensif, kartu Baca Situasi & Trap Untukku adaptif, serta Target Kombo 2 langkah.",
+    "Bridge OCR v1.0 dengan Always-On OCR (deteksi giliran, awalan otomatis, pelacakan kata & tangkapan thumbnail bubble) serta Command Palette overlay cepat (Ctrl+K).",
+    "Manajemen Grup Trap, Mode Adaptif, Pertahanan Asimetris (solve lokal vs bot), Validitas Trap, Eksplor Trap, Eksplor Kata (20 sumber online dalam 7 kategori), Database Kata, dan Arsip/Inbox Match.",
+    "Dukungan penuh aplikasi Desktop Windows (pembaruan otomatis terverifikasi, Klik Tanpa Pindah Fokus, dan sembunyikan dari Share Screen)."
   ]
 }
