@@ -1872,6 +1872,7 @@ function tailDangerWeight(t, L, own, c, O, SM) {      // bobot bahaya (0..1) jik
   }
   return 0;
 }
+const tailF = (t, L, own, c, O, SM) => tailDangerWeight(t, L, own, c, O, SM) > 0;
 function trapTailsOf(x) {                     // semua awalan trap yang akan diterima pemain berikutnya kalau x dijawab (selaras dengan sendsTrap)
   const n = x.length, M = Math.min(MAXLEN[GM], n - 1), c = CFG[GM], O = effOdds(), SM = getSM(), isUsed = used.has(x), out = [];
   for (let L = M; L >= 1; L--) {
@@ -3636,6 +3637,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.235",
+      [
+        "Perbaiki bug kritis ReferenceError (tailF tidak terdefinisi di bounceList) yang menyebabkan hasil pencarian tidak muncul saat scan/ketik."
+      ]
+    ],
     [
       "1.1.234",
       [
