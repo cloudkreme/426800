@@ -1,3 +1,3 @@
 [
-  "Selaraskan warna baris Baca Situasi: sel tengah mengikuti warna grup/tingkat trap target, dan sel kanan (trap balik) mengikuti warna tingkat bahaya pil di Trap Untukku (putih/ungu/merah/oranye/kuning)."
+  "Posisi toast kini adaptif ke sisi kiri (boleh 2 baris) saat kotak HUD Always-On berada di kanan bawah, ke sisi kanan saat HUD di kiri, dan naik ke atas HUD saat HUD berada di tengah."
 ]

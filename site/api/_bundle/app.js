@@ -3656,6 +3656,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.243",
+      [
+        "Posisi toast kini adaptif ke sisi kiri (boleh 2 baris) saat kotak HUD Always-On berada di kanan bawah, ke sisi kanan saat HUD di kiri, dan naik ke atas HUD saat HUD berada di tengah."
+      ]
+    ],
+    [
       "1.1.242",
       [
         "Selaraskan warna baris Baca Situasi: sel tengah mengikuti warna grup/tingkat trap target, dan sel kanan (trap balik) mengikuti warna tingkat bahaya pil di Trap Untukku (putih/ungu/merah/oranye/kuning)."
@@ -11742,17 +11748,36 @@ const toastVis = () => [...$('toast').children].filter(e => e.id !== 'scanPill' 
 function toastAvoidHud() {
   const t = $('toast'), hud = $('scanHud');
   if (!t) return;
-  if (!hud || !hud.classList.contains('on')) { t.style.bottom = ''; return; }
+  const reset = () => { t.style.bottom = ''; t.style.left = ''; t.style.right = ''; t.style.transform = ''; t.style.maxWidth = ''; t.style.alignItems = ''; };
+  if (!hud || !hud.classList.contains('on')) { reset(); return; }
   const hr = hud.getBoundingClientRect();
-  if (!hr.width || !hr.height) { t.style.bottom = ''; return; }
-  const tw = Math.max(t.offsetWidth || 0, 220);
-  const tLeft = (window.innerWidth - tw) / 2, tRight = tLeft + tw;
-  const xHit = hr.left < tRight + 12 && hr.right > tLeft - 12;
-  const nearBottom = hr.bottom > window.innerHeight - 135;
-  if (xHit && nearBottom && hr.top > 72) {
-    t.style.bottom = Math.round(window.innerHeight - hr.top + 10) + 'px';
+  if (!hr.width || !hr.height) { reset(); return; }
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const nearBottom = hr.bottom > vh - 135;
+  if (!nearBottom) { reset(); return; }
+  const leftSpace = Math.floor(hr.left - 24);
+  const rightSpace = Math.floor(vw - hr.right - 24);
+  const hudCenter = (hr.left + hr.right) / 2;
+  const isCentered = Math.abs(hudCenter - vw / 2) < Math.min(56, vw * 0.12);
+  if (!isCentered && leftSpace >= 140 && leftSpace >= rightSpace) {
+    t.style.bottom = '26px';
+    t.style.left = '14px';
+    t.style.right = 'auto';
+    t.style.transform = 'none';
+    t.style.maxWidth = leftSpace + 'px';
+    t.style.alignItems = 'flex-start';
+  } else if (!isCentered && rightSpace >= 140) {
+    t.style.bottom = '26px';
+    t.style.left = 'auto';
+    t.style.right = '14px';
+    t.style.transform = 'none';
+    t.style.maxWidth = rightSpace + 'px';
+    t.style.alignItems = 'flex-end';
+  } else if (hr.top > 72) {
+    reset();
+    t.style.bottom = Math.round(vh - hr.top + 10) + 'px';
   } else {
-    t.style.bottom = '';
+    reset();
   }
 }
 function toastLayout() { toastVis().reverse().forEach((e, i) => { e.style.setProperty('--tf', TOAST_OP[Math.min(i, TOAST_OP.length - 1)]); if (!e._gone) e.style.opacity = 1; }); toastAvoidHud(); }      // yang lama dipudarkan lewat warna teks dan border, bukan opacity elemen, supaya latarnya tetap solid dan isi di belakangnya tidak tembus
