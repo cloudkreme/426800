@@ -3651,6 +3651,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.241",
+      [
+        "Perbaiki Klik Tanpa Pindah Fokus (Bridge v52): lepas setFocusable(false) agar semua tombol/centang tetap bisa diklik normal, dan kembalikan fokus ke Roblox otomatis 50 ms setelah klik."
+      ]
+    ],
+    [
       "1.1.240",
       [
         "Kirim thumbnail tangkapan bubble terbaik dari Bridge v51 untuk giliran terkonfirmasi (kamu & lawan) maupun Perlu Dicek, dan tampilkan di modal Perbaiki Kata."
@@ -12186,9 +12192,27 @@ async function setDesktopWindowOption(option) {
 }
 
 let focusModeRequest = 0;
+let _refocusRbxTmr = 0;
+function scheduleRefocusRoblox(delay = 50) {
+  clearTimeout(_refocusRbxTmr);
+  if (!BR_KEEP_FOCUS || !DESKTOP_WINDOW || ws?.readyState !== 1) return;
+  _refocusRbxTmr = setTimeout(() => {
+    if (BR_KEEP_FOCUS && DESKTOP_WINDOW && ws?.readyState === 1) {
+      try { ws.send(JSON.stringify({ type: 'refocus_roblox' })); } catch (e) { }
+    }
+  }, delay);
+}
+if (DESKTOP_WINDOW) {
+  document.addEventListener('pointerup', e => {
+    if (!BR_KEEP_FOCUS) return;
+    if (e.target && e.target.closest('select')) return;
+    scheduleRefocusRoblox(50);
+  }, true);
+}
 function applyKeepGameFocus(on) {
   BR_KEEP_FOCUS = on;
-  if (!on) setDesktopInput(null);
+  if (!on) { clearTimeout(_refocusRbxTmr); setDesktopInput(null); }
+  else scheduleRefocusRoblox(80);
   $('brKeepFocus').checked = on;
 }
 window.resetKeepGameFocus = () => {

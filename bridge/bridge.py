@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 51
+BRIDGE_VERSION = 52
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -3850,6 +3850,10 @@ async def ws_handler(ws):
                     ),
                     daemon=True,
                 ).start()
+            elif msg.get("type") == "refocus_roblox" and DESKTOP:
+                rbx = _find_roblox_hwnd()
+                if rbx:
+                    _focus_hwnd(rbx)
             elif msg.get("type") == "desktop_input" and DESKTOP and _desktop_app_hwnd:
                 if msg.get("active") is True:
                     _ensure_cmd_key_hook()
