@@ -1310,7 +1310,7 @@ function msprRender() {
     <section class="msps mspm"><div class="msbt">Riwayat Match <small id="msprCnt"></small></div><div class="mspr-history-card">
       <div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div>
       <details class="profile-filter"${MSP_FILTER_OPEN ? ' open' : ''} ontoggle="MSP_FILTER_OPEN=this.open">
-        <summary class="azacc"><span class="ms">tune</span>Filter<span class="azsum">${MSPF.res || MSPF.mode ? 'Aktif' : 'Default'}</span><span class="ms ch">expand_more</span></summary>
+        <summary class="azacc"><span class="ms">tune</span>Filter<span class="azsum">${MSPF.res || MSPF.mode ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.preventDefault();event.stopPropagation();MSPF.res=\'\';MSPF.mode=\'\';msprKeep()">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></summary>
         <div class="msfil3">${msDD('res','mspr')}${msDD('mode','mspr')}<button type="button" onclick="MSPF.res='';MSPF.mode='';msprKeep()">Reset Filter</button></div>
       </details><div id="msprList"></div></div></section>` : '';
   msprListRender();
@@ -3636,6 +3636,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.232",
+      [
+        "Cegah akordion filter terpotong di semua halaman/modal, jadikan label Aktif bisa diklik untuk reset ke Default di semua filter, dan buat PASTI/Istilah lebih andal dengan prefixsearch + retry ringan."
+      ]
+    ],
     [
       "1.1.231",
       [
@@ -6273,7 +6279,7 @@ function openClean() {
 }
 function closeClean() { if (DISC.tab === 'mine' && $('discModal').style.display === 'flex') setView('search'); }
 function cleanSort(k) { cleanResetPage(); CLN.lsort = ''; cleanFiltUi(); if (CLN.sk === k) CLN.sd = -CLN.sd; else { CLN.sk = k; CLN.sd = (k === 'g' || k === 'r' || k === 'w') ? 1 : -1; } cleanRender(); }
-function cleanSet(k, v) { cleanResetPage(); CLN[k] = k === 'cat' ? (/^-?\d+$/.test(v) ? +v : v) : k === 'grp' || k === 'len' ? +v : ['one','hideUnv','derived'].includes(k) ? v === 'true' : v; CLN.off = new Set(); $('clnFilters').querySelector('.azsum').textContent = Object.keys(cleanFilterDefaults).some(key=>CLN[key] !== cleanFilterDefaults[key]) ? 'Aktif' : 'Default'; cleanRender(); }
+function cleanSet(k, v) { cleanResetPage(); CLN[k] = k === 'cat' ? (/^-?\d+$/.test(v) ? +v : v) : k === 'grp' || k === 'len' ? +v : ['one','hideUnv','derived'].includes(k) ? v === 'true' : v; CLN.off = new Set(); { const _s = $('clnFilters').querySelector('.azsum'); if (_s) _s.innerHTML = Object.keys(cleanFilterDefaults).some(key=>CLN[key] !== cleanFilterDefaults[key]) ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();cleanPreset(\'reset\')">Aktif</b>' : 'Default'; } cleanRender(); }
 function cleanPreset(p) {
   cleanResetPage();
   if (p === 'reset') Object.assign(CLN,cleanFilterDefaults);
@@ -6284,7 +6290,7 @@ function cleanPreset(p) {
 }
 function cleanFilterHeading() {
   const active = Object.keys(cleanFilterDefaults).some(key => CLN[key] !== cleanFilterDefaults[key]);
-  return `<button type="button" class="azacc${CLN.fOpen ? ' open' : ''}" aria-expanded="${CLN.fOpen}" onclick="cleanFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${active ? 'Aktif' : 'Default'}</span><span class="ms ch">expand_more</span></button>`;
+  return `<button type="button" class="azacc${CLN.fOpen ? ' open' : ''}" aria-expanded="${CLN.fOpen}" onclick="cleanFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${active ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();cleanPreset(\'reset\')">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>`;
 }
 function cleanFiltUi() {
   if (!CLN.fOpen) {
@@ -7348,7 +7354,7 @@ async function kbWikimediaFetch(url) {
     const header = response.headers.get('Retry-After');
     const now = Date.now();
     const retry = header && Number.isFinite(Number(header)) ? Number(header) * 1000 : Date.parse(header) - now;
-    wikiRetryAt = Math.max(wikiRetryAt, now + Math.max(5000, Number.isFinite(retry) ? retry : 15000));
+    wikiRetryAt = Math.max(wikiRetryAt, now + Math.min(8000, Math.max(2500, Number.isFinite(retry) ? retry : 4000)));
   }
   if (!response.ok) throw new Error('HTTP ' + response.status);
   return response;
@@ -7584,9 +7590,16 @@ async function kbKateglo(p, o) {      // Kateglo / korpus KBBI terbuka (di-cache
   }
   for (const w of KB_KATEGLO_CACHE) { if (w.length > p.length && w.startsWith(p) && !o.kateglo.includes(w)) o.kateglo.push(w); }
 }
-async function kbPasti(p, o) {      // PASTI / Glosarium istilah Indonesia (Wiktionary ID Lampiran/Indeks, 1 request hemat kuota Wikimedia)
-  const j = await kbWikimediaJson(`https://id.wiktionary.org/w/api.php?action=query&list=allpages&apprefix=${encodeURIComponent(p)}&apnamespace=100&aplimit=50&format=json&origin=*`);
-  const terms = ((j && j.query && j.query.allpages) || []).map(x => String(x.title || '').replace(/^[^:]+:/, ''));
+async function kbPasti(p, o) {      // PASTI / Glosarium istilah Indonesia (prefixsearch Wiktionary ID, case-insensitive + 1x retry ringan)
+  const url = `https://id.wiktionary.org/w/api.php?action=query&list=prefixsearch&pssearch=${encodeURIComponent(p)}&pslimit=50&format=json&origin=*`;
+  let j;
+  try {
+    j = await kbWikimediaJson(url);
+  } catch (err) {
+    await new Promise(r => setTimeout(r, 700));
+    j = await kbWikimediaJson(url);
+  }
+  const terms = ((j && j.query && j.query.prefixsearch) || []).map(x => String(x.title || '').replace(/^[^:]+:/, ''));
   kbNameWords(terms, p, o.pasti);
 }
 async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat): Wiktionary, Wikipedia, GBIF genus dan famili. Tahap 2: sumber tambahan yang diaktifkan di pengaturan.
@@ -7977,6 +7990,7 @@ function researchFilter() {
   SOLVE_INBOX_UI.triggerStatus = $('researchTriggerStatus')?.value || '';
   SOLVE_INBOX_UI.copy = 0;
   SOLVE_INBOX_UI.limit = SOLVE_INBOX_PAGE;
+  inboxFilterSync('solve');
   researchRender();
 }
 async function researchCopyToBot() {
@@ -8653,8 +8667,51 @@ function oodTrapStatusCell(status, date = '') {
   const label = status + (date ? ' · ' + date : '');
   return `<td class="ood-trap-status ${tone}" title="${esc(label)}" aria-label="${status}"><span class="ood-trap-status-text">${status}</span><span class="ms ood-trap-status-icon" aria-hidden="true">${icon}</span></td>`;
 }
+function inboxFilterIsActive(key) {
+  if (key === 'solve') return !!(SOLVE_INBOX_UI.len || SOLVE_INBOX_UI.group || SOLVE_INBOX_UI.count || SOLVE_INBOX_UI.bot || SOLVE_INBOX_UI.solveStatus || SOLVE_INBOX_UI.triggerStatus);
+  if (key === 'ood') {
+    const f = OOD_UI.filters;
+    return !!(f.lengths.size || f.dictionary || f.bot || f.solveStatus || f.triggerStatus || f.totMin != null || f.totMax != null || f.ecMin != null || f.ecMax != null || f.ratioMin != null || f.ratioMax != null);
+  }
+  if (key === 'discordTrap') {
+    const f = discordReview.filters;
+    return !!(f.length || f.status || f.solveStatus || f.triggerStatus || f.totMin != null || f.totMax != null || f.ecMin != null || f.ecMax != null || f.ratioMin != null || f.ratioMax != null);
+  }
+  return false;
+}
+function inboxFilterSumHtml(key) {
+  return inboxFilterIsActive(key) ? `<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();inboxFilterReset('${key}')">Aktif</b>` : 'Default';
+}
+function inboxFilterSync(key) {
+  const el = $(key + 'FilterSum');
+  if (el) el.innerHTML = inboxFilterSumHtml(key);
+}
+function inboxFilterReset(key) {
+  if (key === 'solve') {
+    Object.assign(SOLVE_INBOX_UI, { len: '', group: '', count: '', bot: '', solveStatus: '', triggerStatus: '', copy: 0, limit: SOLVE_INBOX_PAGE });
+    ['researchLen', 'researchGroup', 'researchCount', 'researchBot', 'researchSolveStatus', 'researchTriggerStatus'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+    inboxFilterSync('solve');
+    researchRender();
+    return;
+  }
+  if (key === 'ood') {
+    OOD_UI.filters = { lengths: new Set(), dictionary: '', bot: '', solveStatus: '', triggerStatus: '', totMin: null, totMax: null, ecMin: null, ecMax: null, ratioMin: null, ratioMax: null };
+    const box = $('oodFilterOverlay');
+    if (box) box.querySelectorAll('select,input').forEach(el => { el.value = ''; });
+    inboxFilterSync('ood');
+    oodRefreshTrapPage();
+    return;
+  }
+  if (key === 'discordTrap') {
+    discordReview.filters = { length: '', status: '', solveStatus: '', triggerStatus: '', totMin: null, totMax: null, ecMin: null, ecMax: null, ratioMin: null, ratioMax: null };
+    const box = $('discordTrapFilterOverlay');
+    if (box) box.querySelectorAll('select,input').forEach(el => { el.value = ''; });
+    inboxFilterSync('discordTrap');
+    renderDiscordReview();
+  }
+}
 function inboxFilterMarkup(key, controls) {
-  return `<div class="dfwrap inbox-filter"><button type="button" class="azacc" aria-expanded="false" aria-controls="${key}FilterOverlay" onclick="toggleInboxFilter(this)"><span class="ms">tune</span><span>Filter</span><span class="ms ch">expand_more</span></button><div class="dfilters" id="${key}FilterOverlay" hidden>${controls}</div></div>`;
+  return `<div class="dfwrap inbox-filter"><button type="button" class="azacc" aria-expanded="false" aria-controls="${key}FilterOverlay" onclick="toggleInboxFilter(this)"><span class="ms">tune</span><span>Filter</span><span class="azsum" id="${key}FilterSum">${inboxFilterSumHtml(key)}</span><span class="ms ch">expand_more</span></button><div class="dfilters" id="${key}FilterOverlay" hidden>${controls}</div></div>`;
 }
 function toggleInboxFilter(button) {
   const panel = $(button.getAttribute('aria-controls'));
@@ -8698,9 +8755,9 @@ function oodRefreshTrapPage() {
   OOD_UI.tcp = 0; oodRender();
 }
 function oodSort(metric) { setInboxSort(OOD_UI.sort,metric,['ratio','ec']); oodRefreshTrapPage(); }
-function oodFilterStatus(source, value) { OOD_UI.filters[source] = value; oodRefreshTrapPage(); }
-function oodFilterLength(len) { OOD_UI.filters.lengths = new Set(len ? [Number(len)] : []); oodRefreshTrapPage(); }
-function oodFilterValue(key, value) { OOD_UI.filters[key] = value === '' ? null : Number(value); oodRefreshTrapPage(); }
+function oodFilterStatus(source, value) { OOD_UI.filters[source] = value; inboxFilterSync('ood'); oodRefreshTrapPage(); }
+function oodFilterLength(len) { OOD_UI.filters.lengths = new Set(len ? [Number(len)] : []); inboxFilterSync('ood'); oodRefreshTrapPage(); }
+function oodFilterValue(key, value) { OOD_UI.filters[key] = value === '' ? null : Number(value); inboxFilterSync('ood'); oodRefreshTrapPage(); }
 function oodQueueSelectedSolve() { queueInboxSolve(oodShownTraps().filter(({t}) => OOD_UI.tsel.has(t)).map(({t}) => t)); }
 function oodTrapToggleAll() {
   const shown = oodShownTraps(), all = shown.every(item => OOD_UI.tsel.has(item.t));
