@@ -1,6 +1,6 @@
 {
   "name": "426800-desktop",
-  "version": "1.1.226",
+  "version": "1.1.227",
   "private": true,
   "productName": "426800",
   "main": "launch.cjs",

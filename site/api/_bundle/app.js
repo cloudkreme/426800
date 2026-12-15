@@ -213,6 +213,7 @@ function solvesLeft(t) {
   if (observed > 0 && c >= 1) c = Math.max(1, Math.min(c, startCount(t) - observed));
   return c;
 }
+const mySolvesLeft = t => Math.min(Math.max(solvesLeft(t), 0), localSolvesLeft(t));
 // jumlah solve prefix `t` setelah kata `w` dipakai (w sendiri ikut menghabiskan solve kalau berawalan t)
 const solvesAfter = (t, w) => solvesLeft(t) - (w.startsWith(t) && !used.has(w) ? 1 : 0);
 
@@ -1859,34 +1860,37 @@ function blSortBy(k) { if (BLF.sort === k) BLF.dir = -BLF.dir; else { BLF.sort =
 const blth = (k, t, cls, tip) => t === 'Solve' || t === 'Trigger' ?
   `<th class="${cls}">${trapMetricHead(t,{key:BLF.sort,dir:BLF.dir},'blSortBy','bth')}</th>` : `<th class="${cls}"><button${tip ? ` data-tip="${tip}"` : ''} class="bth${BLF.sort === k ? ' on' : ''}" onclick="blSortBy('${k}')">${t}${BLF.sort === k ? `<span class="ms">${BLF.dir > 0 ? 'arrow_upward' : 'arrow_downward'}</span>` : ''}</button></th>`;
 function blTab(t) { BLT = t; BLCAP = BL_PAGE; BLOPEN = ''; BLSEL.clear(); renderBl(); }
-function tailF(t, L, own, c, O, SM) {      // apakah t (panjang L) akan jadi trap bagi pemain berikutnya; own = kata yang dijawab juga berawalan t (satu solve ikut terpakai)
+function tailDangerWeight(t, L, own, c, O, SM) {      // bobot bahaya (0..1) jika lawan mengirim awalan t ke kita (hitung sisa solve LOKAL kita, bukan hanya solve bot)
   const tot = startCount(t), rem = solvesLeft(t) - (own ? 1 : 0);
   if (!capHit(t) && !banSet().has(t) && !BL.has(t) && !adDead(t, rem) && !(tot <= 1 && !SM.has(t)) && (+O[L] || 0) > 0) {
+    const myRem = Math.min(Math.max(rem, 0), Math.max(0, localSolvesLeft(t) - (own ? 1 : 0)));
     const ec = endCount(t), few = rem <= CFG.maxSolve;
     const ratio = endOk(t, ec, rem) && few ? ec / Math.max(rem, 0.5) : 0;
-    return (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
+    const asymLethal = myRem <= 1 && (myRem < rem || (endOk(t, ec, myRem) && L >= c.minLen && L <= c.maxLen));
+    const f = asymLethal || (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
+    if (f) return trapDanger(t, SM, myRem).w;
   }
-  return false;
+  return 0;
 }
-function trapTailsOf(x) {                     // semua awalan trap yang akan diterima pemain berikutnya kalau x dijawab (versi daftar dari sendsTrap)
+function trapTailsOf(x) {                     // semua awalan trap yang akan diterima pemain berikutnya kalau x dijawab (selaras dengan sendsTrap)
   const n = x.length, M = Math.min(MAXLEN[GM], n - 1), c = CFG[GM], O = effOdds(), SM = getSM(), isUsed = used.has(x), out = [];
   for (let L = M; L >= 1; L--) {
     const t = x.slice(n - L), own = !isUsed && x.startsWith(t);
-    if (!own) { const m = TFM.get(t); if (m !== undefined) { if (m) out.push(t); continue; } }
-    const f = tailF(t, L, own, c, O, SM);
-    if (!own) TFM.set(t, f);
-    if (f) out.push(t);
+    if (!own) { const m = TFM.get(t); if (m !== undefined) { if (m > 0) out.push(t); continue; } }
+    const w = tailDangerWeight(t, L, own, c, O, SM);
+    if (!own) TFM.set(t, w);
+    if (w > 0) out.push(t);
   }
   return out;
 }
 function counterTraps(t) {                    // kalau lawan menjawab dengan awalan t: trap apa saja yang bisa dia kirim balik ke kita (+ berapa jawaban yang bisa)
   if (CTC.has(t)) return CTC.get(t);
-  let lo = 0, hi = WORDS.length;
-  while (lo < hi) { const mid = (lo + hi) >> 1; if (WORDS[mid] < t) lo = mid + 1; else hi = mid; }
-  const cnt = new Map(); let n = 0;
-  for (let i = lo; i < WORDS.length && n < CFG.K && WORDS[i].startsWith(t); i++) {
+  const lo = bsearchStart(t);
+  const cnt = new Map(); let scanned = 0;
+  for (let i = lo; i < WORDS.length && scanned < 600 && WORDS[i].startsWith(t); i++) {
     const x = WORDS[i]; if (x === t || used.has(x)) continue;
-    const tt = trapTailsOf(x); if (tt.length) { n++; tt.forEach(u => cnt.set(u, (cnt.get(u) || 0) + 1)); }
+    scanned++;
+    const tt = trapTailsOf(x); if (tt.length) { tt.forEach(u => cnt.set(u, (cnt.get(u) || 0) + 1)); }
   }
   CTC.set(t, cnt); return cnt;
 }
@@ -1945,7 +1949,7 @@ function sendsTrapSlow(x) {
 // 5 tingkat bahaya trap counter (tanpa hijau): Adaptif (ungu) > Kritis 0-1 solve (merah) > Bahaya 2 solve (oranye) > Waspada 3-4 solve (kuning) > Ringan 5+ solve (abu lembut)
 function trapDanger(u, SM, remOv) {
   const m = SM.get(u), ad = !!(m && m.gi < 0 && m.gi !== -5);
-  const rem = remOv !== undefined ? Math.max(remOv, 0) : Math.max(solvesLeft(u), 0);
+  const rem = remOv !== undefined ? Math.max(remOv, 0) : mySolvesLeft(u);
   if (ad && rem <= 0) return { pri: 7, col: AD0C, lbl: 'Adaptif · Habis', w: 1.0 };
   if (rem <= 0) return { pri: 6, col: AD0C, lbl: 'Habis', w: 0.96 };
   if (ad && rem === 1) return { pri: 5, col: ADC, lbl: 'Adaptif · Sisa 1', w: 0.92 };
@@ -1965,31 +1969,31 @@ function sendsTrap(x) {                       // bobot bahaya terbesar (0..1) ji
       const m = TFM.get(t);
       if (m !== undefined) { if (m > mx) { mx = m; if (mx >= 1) return 1; } continue; }
     }
-    let w = 0;
-    const tot = startCount(t), rem = solvesLeft(t) - (own ? 1 : 0);
-    if (!capHit(t) && !banSet().has(t) && !BL.has(t) && !adDead(t, rem) && !(tot <= 1 && !SM.has(t)) && (+O[L] || 0) > 0) {
-      const ec = endCount(t), few = rem <= CFG.maxSolve;
-      const ratio = endOk(t, ec, rem) && few ? ec / Math.max(rem, 0.5) : 0;
-      const f = (!BL.has(t) && endOk(t, ec, rem) && (rem <= 0 || (few && ratio >= CFG.trap && L >= c.minLen && L <= c.maxLen))) || SM.has(t);
-      if (f) w = trapDanger(t, SM, rem).w;
-    }
+    const w = tailDangerWeight(t, L, own, c, O, SM);
     if (!own) TFM.set(t, w);
     if (w > mx) { mx = w; if (mx >= 1) return 1; }
   }
   return mx;
 }
-function trapSolves(t) {                      // jumlah jawaban untuk awalan t yang bisa menjebak kita (+ rata-rata tingkat bahayanya)
+function trapSolves(t) {                      // jumlah jawaban untuk awalan t yang bisa menjebak kita (+ tingkat bahaya tertingginya)
   if (DCACHE.has(t)) return DCACHE.get(t);
   const lo = bsearchStart(t);
-  let n = 0, m = 0, sSum = 0; const ex = [];
-  for (let i = lo; i < WORDS.length && n < CFG.K && WORDS[i].startsWith(t); i++) {
+  let n = 0, m = 0, sSum = 0, sMax = 0, scanned = 0; const ex = [];
+  for (let i = lo; i < WORDS.length && scanned < 600 && WORDS[i].startsWith(t); i++) {
     const x = WORDS[i]; if (x === t || used.has(x)) continue;
-    m++; const sw = sendsTrap(x);
-    if (sw > 0) { n++; sSum += sw; if (ex.length < 3) ex.push(x); }          // simpan 3 contoh supaya bisa dicek
+    scanned++;
+    if (n < CFG.K) m++;
+    const sw = sendsTrap(x);
+    if (sw > 0) {
+      if (sw > sMax) sMax = sw;
+      if (n < CFG.K) { n++; sSum += sw; if (ex.length < 3) ex.push(x); }
+      else if (sw >= 0.85) { ex[0] = x; break; }
+    }
+    if (n >= CFG.K && sMax >= 0.85) break;
   }
   // b = seberapa terpaksa lawan menjebak balik: kalau semua solve yang tersisa berbahaya (mis. arius: ariusi, ariusia) = 1, walau jumlahnya cuma 2. Kalau solve masih banyak, n dibagi K seperti biasa
   const b = n >= CFG.K ? 1 : !m ? 0 : n === m ? 1 : n > 0 && m <= 3 ? Math.max(0.75, n / m) : n / Math.min(CFG.K, m);      // solve sedikit (<= 3) dan ada yang berbahaya: lawan pasti memilih yang menjebak, jadi minimal 0,75 (semua berbahaya = 1)
-  const sev = n ? b * (sSum / n) : 0;      // 0..1: seberapa mematikan trap balasan lawan (membedakan counter kuning/abu vs merah/adaptif)
+  const sev = n ? b * Math.max(sSum / n, sMax * 0.9) : 0;      // 0..1: seberapa mematikan trap balasan lawan (membedakan counter kuning/abu vs merah/adaptif/0-lokal)
   const r = { n, m, b, sev, ex }; DCACHE.set(t, r); return r;
 }
 function tailScan(w) {
@@ -2503,11 +2507,11 @@ function dpList(ts) {      // daftar trap defensif Trap Untukku (dipakai dpills 
   const cut = Math.max(0.12, pMax * 0.3), minP = 0.05;      // tetap hitung ekor valid (mis. 2 huruf seperti ab di late game) selama peluangnya >= 5%
   const tr = [...tally].map(([u, w]) => {
     const bo = !!CURA && u === CURA, m = SM.get(u);
-    const rem = Math.max(solvesLeft(u), 0), tot = startCount(u);
+    const botRem = Math.max(solvesLeft(u), 0), rem = mySolvesLeft(u), tot = startCount(u);
     const dg = trapDanger(u, SM, rem);      // 5 tingkat: Habis (putih, pri 6-7) > Adaptif Sisa 1 (ungu, pri 5) > Kritis 1 solve (merah, pri 4) > lainnya (pri 0-3)
     const p = pMap.get(u) || 0, hi = p >= cut ? 1 : 0;
-    return { u, w, p, hi, bo, m, adaptive: !!(m && m.gi < 0 && m.gi !== -5), pri: dg.pri, col: dg.col, lbl: dg.lbl, rem, tot };
-  }).sort((a, b) => b.p - a.p || b.bo - a.bo || b.pri - a.pri || b.hi - a.hi || a.rem - b.rem || b.w - a.w || b.u.length - a.u.length).filter(x => x.bo || x.p >= minP);
+    return { u, w, p, hi, bo, m, adaptive: !!(m && m.gi < 0 && m.gi !== -5), pri: dg.pri, col: dg.col, lbl: dg.lbl, rem, botRem, tot };
+  }).sort((a, b) => Math.round(b.p * 10) - Math.round(a.p * 10) || b.bo - a.bo || b.pri - a.pri || b.p - a.p || b.hi - a.hi || a.rem - b.rem || b.w - a.w || b.u.length - a.u.length).filter(x => x.bo || x.p >= minP);
   ts._dp = tr; ts._dpA = CURA;
   return tr;
 }
@@ -2521,9 +2525,10 @@ function counterPillStyle(remaining, adaptive) {
 function dpills(ts) {
   const tr = dpList(ts);
   if (!tr.length) return '';
-  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 12).map(({ u, bo, m, adaptive, rem, tot, p }) => {
+  return `<div class="tails wr btm dp"><span class="ms dpic" title="Trap yang bisa dibalikkan lawan ke kamu" aria-hidden="true">repeat</span><div class="tin" data-all="${tr.length}">${tr.slice(0, 12).map(({ u, bo, m, adaptive, rem, botRem, tot, p }) => {
     const label = rem <= 0 ? 'Habis' : adaptive ? 'Adaptif' : 'Trap balik';
-    const tip = `${label} · ${tot === 0 ? '0 di kamus' : (rem === tot ? tot : rem + '/' + tot) + ' solve'} · peluang ${pc(p)}`;
+    const solveTxt = botRem !== undefined && rem < botRem ? `${rem} lokal (bot ${botRem})` : (tot === 0 ? '0 di kamus' : (rem === tot ? tot : rem + '/' + tot) + ' solve');
+    const tip = `${label} · ${solveTxt} · peluang ${pc(p)}`;
     const {level,color:col} = counterPillStyle(rem,adaptive);
     if (bo) return `<i class="tp trap-route-pill${level} bounce" oncontextmenu="return false" style="--trap-tone:${col}" title="Bolak-balik (trap yang sama) · ${tip}"><span class="ms">all_inclusive</span>${u}</i>`;
     return `<i class="tp trap-route-pill${level}" ${m ? '' : `oncontextmenu="blMenu(event,'${u}');return false"`} style="--trap-tone:${col}" title="${tip}">${u}</i>`;
@@ -3631,6 +3636,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.227",
+      [
+        "Cegah hasil scan berubah/hilang saat mengetik akibat always_on_word giliran sebelumnya, pisahkan pertahanan solve lokal vs bot (0/1 lokal jadi bahaya kritis termasuk fi→isme), perkuat gradien bawah HUD & geser toast adaptif."
+      ]
+    ],
     [
       "1.1.226",
       [
@@ -11471,12 +11482,14 @@ function resetBtnState() {       // redup bila belum ada yang bisa direset; bera
 }
 setInterval(resetBtnState, 500);
 let infRefresh = 0;
-function usedChanged(inferred = false) {
+function usedChanged(inferred = false, eliminatedWord = '') {
   ADLK = null; resetBtnState(); rebuildUsed(); $('usedN').textContent = used.size;
   cancelAnimationFrame(infRefresh);
   if (inferred) {
+    const affectsCurrent = !eliminatedWord || (CURA && eliminatedWord.startsWith(CURA)) || (CUR_END && eliminatedWord.endsWith(CUR_END));
     infRefresh = requestAnimationFrame(() => {
-      search(true); renderGroups(); refreshDisc();
+      if (affectsCurrent) search(true);
+      renderGroups(); refreshDisc();
     });
   } else {
     renderGroups(); search(); refreshDisc();
@@ -11546,7 +11559,23 @@ document.addEventListener('keydown', e => {
 
 const TOAST_OP = [1, 0.55, 0.3, 0.15];      // toast yang saling bertumpuk: yang baru di posisi normal (paling bawah), yang lama naik ke atas dan makin pudar
 const toastVis = () => [...$('toast').children].filter(e => e.id !== 'scanPill' || e.classList.contains('on'));      // pil "Memindai…" ikut tumpukan selama tampil
-function toastLayout() { toastVis().reverse().forEach((e, i) => { e.style.setProperty('--tf', TOAST_OP[Math.min(i, TOAST_OP.length - 1)]); if (!e._gone) e.style.opacity = 1; }); }      // yang lama dipudarkan lewat warna teks dan border, bukan opacity elemen, supaya latarnya tetap solid dan isi di belakangnya tidak tembus
+function toastAvoidHud() {
+  const t = $('toast'), hud = $('scanHud');
+  if (!t) return;
+  if (!hud || !hud.classList.contains('on')) { t.style.bottom = ''; return; }
+  const hr = hud.getBoundingClientRect();
+  if (!hr.width || !hr.height) { t.style.bottom = ''; return; }
+  const tw = Math.max(t.offsetWidth || 0, 220);
+  const tLeft = (window.innerWidth - tw) / 2, tRight = tLeft + tw;
+  const xHit = hr.left < tRight + 12 && hr.right > tLeft - 12;
+  const nearBottom = hr.bottom > window.innerHeight - 135;
+  if (xHit && nearBottom && hr.top > 72) {
+    t.style.bottom = Math.round(window.innerHeight - hr.top + 10) + 'px';
+  } else {
+    t.style.bottom = '';
+  }
+}
+function toastLayout() { toastVis().reverse().forEach((e, i) => { e.style.setProperty('--tf', TOAST_OP[Math.min(i, TOAST_OP.length - 1)]); if (!e._gone) e.style.opacity = 1; }); toastAvoidHud(); }      // yang lama dipudarkan lewat warna teks dan border, bukan opacity elemen, supaya latarnya tetap solid dan isi di belakangnya tidak tembus
 function toast(t) {
   const h = $('toast'), vis = toastVis().filter(e => e.id !== 'scanPill' && e.id !== 'scanHud'), last = vis[vis.length - 1];
   if (last && last.textContent === t && !last._gone) { clearTimeout(last._t); last._t = setTimeout(() => toastGone(last), 2000); return; }      // pesan yang sama: cukup perpanjang
@@ -12216,6 +12245,7 @@ function scanHudApplyPos(el) {
   el.style.bottom = b + 'px';
   el.style.top = 'auto';
   el.style.transform = 'none';
+  toastAvoidHud();
 }
 function scanHudBindDrag(el) {
   if (!el || el._hudDragBound) return;
@@ -12248,6 +12278,7 @@ function scanHudBindDrag(el) {
       SCAN_HUD_POS = { x: lx, b: lb };
       lsSet(SCAN_HUD_POS_KEY, SCAN_HUD_POS);
     }
+    toastAvoidHud();
   };
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
@@ -12643,7 +12674,7 @@ function onBridgeMsg(m) {
           if (!WSET.has(w)) oodRecord(w, true);
           adSave();
           scanHudWord(w, st, m.speaker || '');
-          if (isNew) usedChanged();
+          if (isNew) usedChanged(true, w);
           if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
         }
       }
