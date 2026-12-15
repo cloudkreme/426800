@@ -167,10 +167,14 @@ function setKeepGameFocus(window, enabled) {
     if (focusMode) return;
     const wasAlwaysOnTop = window.isAlwaysOnTop();
     window.setAlwaysOnTop(true);
+    window.setFocusable(false);
+    if (window.isFocused()) window.blur();
+    window.showInactive();
     focusMode = { wasAlwaysOnTop };
     return;
   }
   if (!focusMode) return;
+  window.setFocusable(true);
   window.setAlwaysOnTop(focusMode.wasAlwaysOnTop);
   focusMode = null;
 }
