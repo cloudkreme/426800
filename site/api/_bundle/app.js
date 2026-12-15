@@ -3637,6 +3637,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.228",
+      [
+        "Tambahkan filter Jumlah Huruf, Grup, dan Status Solve di tab Solve Inbox, serta ratakan lebar kolom filter Asal di Eksplor Trap agar tidak ada ruang kosong."
+      ]
+    ],
+    [
       "1.1.227",
       [
         "Cegah hasil scan berubah/hilang saat mengetik akibat always_on_word giliran sebelumnya, pisahkan pertahanan solve lokal vs bot (0/1 lokal jadi bahaya kritis termasuk fi→isme), perkuat gradien bawah HUD & geser toast adaptif."
@@ -6763,7 +6769,7 @@ function renderDisc(focusId) { setTimeout(() => document.querySelectorAll('#disc
         ${solveStatusFilter("discSet('triggerStatus',this.value)",DISC.triggerStatus,true)}
         <label>Solve 1<select class="num" onchange="discSet('one',this.value==='1')"><option value="0"${DISC.one ? '' : ' selected'}>Sembunyikan</option><option value="1"${DISC.one ? ' selected' : ''}>Tampilkan</option></select></label>
         <label>Belum Terverifikasi<select class="num" onchange="discSet('hideUnv',this.value==='1');lsSet('wh_hideunv',DISC.hideUnv)"><option value="0"${DISC.hideUnv ? '' : ' selected'}>Perlihatkan</option><option value="1"${DISC.hideUnv ? ' selected' : ''}>Sembunyikan</option></select></label>
-        <label class="lr">Asal<select class="num" onchange="discSet('derived',this.value==='1')"><option value="0"${DISC.derived ? '' : ' selected'}>Semua</option><option value="1"${DISC.derived ? ' selected' : ''}>Turunan trapku</option></select></label>
+        <label class="lr full">Asal<select class="num" onchange="discSet('derived',this.value==='1')"><option value="0"${DISC.derived ? '' : ' selected'}>Semua</option><option value="1"${DISC.derived ? ' selected' : ''}>Turunan trapku</option></select></label>
       </div>`;
   const fAct = Number(!!DISC.solveStatus) + Number(!!DISC.triggerStatus) + (DISC.len ? 1 : 0) + (DISC.lsort ? 1 : 0) + (DISC.minE !== CFG.minEnd || isFinite(DISC.maxE) ? 1 : 0) + (DISC.minS > 0 || DISC.maxS !== 5 ? 1 : 0) + (DISC.rmin > 0 || isFinite(DISC.rmax) ? 1 : 0) + (DISC.one ? 1 : 0) + (DISC.hideUnv ? 1 : 0) + (DISC.derived ? 1 : 0);
   const filtersBlock = `<div class="dfwrap"><button class="azacc${DISC.fOpen ? ' open' : ''}" onclick="discFTog()"><span class="ms">tune</span><span>Filter</span><span class="azsum">${fAct ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.stopPropagation();discFReset()">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></button>${DISC.fOpen ? filters : ''}</div>`;
@@ -7711,7 +7717,7 @@ function inboxSolveButton(action, label = '', cls = '') {
   return `<button type="button" class="inbox-solve-add ${cls}" aria-label="Masukkan ke Inbox Solve" title="Masukkan ke Inbox Solve" onclick="event.stopPropagation();${action}">${label ? compactActionLabel('inbox',label) : '<span class="ms" aria-hidden="true">inbox</span>'}</button>`;
 }
 const SOLVE_INBOX_PAGE = 50;
-const SOLVE_INBOX_UI = { selected: new Set(), count: '', bot: '', triggerStatus:'', sort: {key:'date',dir:-1}, copy: 0, limit: SOLVE_INBOX_PAGE };
+const SOLVE_INBOX_UI = { selected: new Set(), len: '', group: '', count: '', bot: '', solveStatus: '', triggerStatus:'', sort: {key:'date',dir:-1}, copy: 0, limit: SOLVE_INBOX_PAGE };
 function researchShowMore() { SOLVE_INBOX_UI.limit += SOLVE_INBOX_PAGE; const b = $('inboxBody'), y = b ? b.scrollTop : 0; researchRender(); if (b) b.scrollTop = y; }
 function solveCounts(t) {
   const local = localStartCount(t), bot = botCount(t, 'sol');
@@ -7819,9 +7825,21 @@ function solveRows(entries, sort, review = false) {
     const {local,bot,different} = solveCounts(t), trigger = localEndCount(t);
     const ratioTrigger = endCount(t), ratioSolve = review ? item.initial : local;
     return {t,local,bot,different,trigger,initial:item.initial,ratioTrigger,ratioSolve,ratio:inboxRatio(ratioTrigger,ratioSolve),group:inboxGroup(t,groups),date:item.ts};
-  }).filter(row => review || ((!SOLVE_INBOX_UI.count || row.local === Number(SOLVE_INBOX_UI.count)) &&
-    (!SOLVE_INBOX_UI.triggerStatus || trapTriggerStatus(row.t) === SOLVE_INBOX_UI.triggerStatus) &&
-    (!SOLVE_INBOX_UI.bot || (SOLVE_INBOX_UI.bot === 'unknown' ? row.bot === undefined : row.different)))),sort);
+  }).filter(row => {
+    if (review) return true;
+    if (SOLVE_INBOX_UI.len && row.t.length !== Number(SOLVE_INBOX_UI.len)) return false;
+    if (SOLVE_INBOX_UI.group) {
+      const gi = groups.findIndex(g => g.suffixes.includes(row.t));
+      if (SOLVE_INBOX_UI.group === 'none' && gi >= 0) return false;
+      else if (SOLVE_INBOX_UI.group === 'any' && gi < 0) return false;
+      else if (SOLVE_INBOX_UI.group !== 'none' && SOLVE_INBOX_UI.group !== 'any' && gi !== Number(SOLVE_INBOX_UI.group)) return false;
+    }
+    if (SOLVE_INBOX_UI.count && row.local !== Number(SOLVE_INBOX_UI.count)) return false;
+    if (SOLVE_INBOX_UI.solveStatus && trapSolveStatus(row.t) !== SOLVE_INBOX_UI.solveStatus) return false;
+    if (SOLVE_INBOX_UI.triggerStatus && trapTriggerStatus(row.t) !== SOLVE_INBOX_UI.triggerStatus) return false;
+    if (SOLVE_INBOX_UI.bot && !(SOLVE_INBOX_UI.bot === 'unknown' ? row.bot === undefined : row.different)) return false;
+    return true;
+  }),sort);
 }
 function researchRows() {
   return solveRows(Object.entries(SOLVE_INVENTORY).filter(([t]) => /^[a-z]{1,7}$/.test(t)),SOLVE_INBOX_UI.sort);
@@ -7940,10 +7958,14 @@ function researchToggleAll(checked) {
   $('researchAll')?.focus();
 }
 function researchFilter() {
+  SOLVE_INBOX_UI.len = $('researchLen')?.value || '';
+  SOLVE_INBOX_UI.group = $('researchGroup')?.value || '';
   SOLVE_INBOX_UI.count = $('researchCount').value;
   SOLVE_INBOX_UI.bot = $('researchBot').value;
+  SOLVE_INBOX_UI.solveStatus = $('researchSolveStatus')?.value || '';
   SOLVE_INBOX_UI.triggerStatus = $('researchTriggerStatus')?.value || '';
   SOLVE_INBOX_UI.copy = 0;
+  SOLVE_INBOX_UI.limit = SOLVE_INBOX_PAGE;
   researchRender();
 }
 async function researchCopyToBot() {
@@ -8484,10 +8506,18 @@ function inboxOpen(tab = 'words', keepPage = false) {
   body.replaceChildren();
   if (tab === 'match') msInboxRender(body);
   if (tab === 'solve') {
+    const solveGroups = activePreset(GM)?.groups || [];
+    const lenOpts = Array.from({ length: 7 }, (_, i) => `<option value="${i + 1}">${i + 1} huruf</option>`).join('');
+    const grpOpts = solveGroups.map((g, i) => `<option value="${i}">#${i + 1}${g.name ? ' ' + esc(g.name) : ''}</option>`).join('');
     body.innerHTML = inboxFilterMarkup('solve', `
-      <label class="ood-length filter-span-two">Jumlah Solve di Kamus <select class="num" id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
+      <label class="ood-length">Jumlah Huruf <select class="num" id="researchLen" onchange="researchFilter()"><option value="">Semua</option>${lenOpts}</select></label>
+      <label class="ood-length">Grup <select class="num" id="researchGroup" onchange="researchFilter()"><option value="">Semua</option><option value="any">Sudah di grup</option><option value="none">Belum di grup</option>${grpOpts}</select></label>
+      <label class="ood-length">Jumlah Solve di Kamus <select class="num" id="researchCount" onchange="researchFilter()"><option value="">Semua</option><option value="1">1 solve</option><option value="2">2 solve</option></select></label>
       <label class="ood-length">Status Bot <select class="num" id="researchBot" onchange="researchFilter()"><option value="">Semua</option><option value="unknown">Belum diketahui</option><option value="different">Berbeda dari Kamus</option></select></label>
+      ${solveStatusFilter('researchFilter()',SOLVE_INBOX_UI.solveStatus,false,'id="researchSolveStatus"')}
       ${solveStatusFilter('researchFilter()',SOLVE_INBOX_UI.triggerStatus,true,'id="researchTriggerStatus"')}`) + '<div id="researchList"></div>';
+    $('researchLen').value = SOLVE_INBOX_UI.len;
+    $('researchGroup').value = SOLVE_INBOX_UI.group;
     $('researchCount').value = SOLVE_INBOX_UI.count;
     $('researchBot').value = SOLVE_INBOX_UI.bot;
     researchRender();

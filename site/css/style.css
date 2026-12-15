@@ -929,7 +929,7 @@ header .top>button,header .top #ocrSeg .bridge,header .top #gmDrop{height:32px!i
 .dsrch input[type=search]:focus{border-color:var(--ok)}.dsrch .count{color:var(--mute);font-size:12px;white-space:nowrap;flex:none}
 .dfwrap{container-type:inline-size;border-bottom:1px solid var(--line)}
 .dfwrap .dfilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 12px 14px;border-bottom:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
-.dfwrap .dfilters label{min-width:0;width:auto;align-items:stretch}.dfwrap .dfilters .num{width:100%;box-sizing:border-box}.dfwrap .dfilters label.lr{grid-column:span 1}.dfwrap .rng .rf{padding:0 8px;gap:6px}
+.dfwrap .dfilters label{min-width:0;width:auto;align-items:stretch}.dfwrap .dfilters label.full{grid-column:1/-1}.dfwrap .dfilters .num{width:100%;box-sizing:border-box}.dfwrap .dfilters label.lr{grid-column:span 1}.dfwrap .rng .rf{padding:0 8px;gap:6px}
 @container (min-width: 640px){.dfwrap .dfilters{grid-template-columns:repeat(4,minmax(0,1fr))}.dfwrap .dfilters label.lw,.dfwrap .dfilters label.lr{grid-column:span 2}.dfwrap .rng .rf{padding:0 10px;gap:8px}}
 @media (max-width:900px){.dtable thead th:nth-child(2),.dtable td.pw{width:36%}.dtable td{padding-left:4px;padding-right:4px}}.mck{min-width:0}.mck .mdot{width:10px;height:10px;border-radius:50%;flex:none}
 .tg{font-weight:inherit}.mck input{accent-color:var(--ok);margin:0}
