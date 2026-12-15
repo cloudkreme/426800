@@ -3637,6 +3637,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.231",
+      [
+        "Perbaiki PASTI/Istilah yang sering gagal akibat antrean Wikimedia (kurangi request duplikat + percepat jeda antrean) dan rapikan kotak pesan sumber tidak merespons dengan padding serta border bawah."
+      ]
+    ],
+    [
       "1.1.230",
       [
         "Dukung perintah hapus + shortcut singkat di Command Palette: hapus k <kata>, hapus t <trap>, hapus v <valid>, dan hapus b <blacklist>."
@@ -7334,7 +7340,7 @@ function kbWikimediaJson(url) {
 async function kbWikimediaFetch(url) {
   if (Date.now() < wikiRetryAt) throw new Error('HTTP 429');
   const start = Math.max(Date.now(), wikiNextRequest);
-  wikiNextRequest = start + 500;
+  wikiNextRequest = start + 250;
   if (start > Date.now()) await new Promise(resolve => setTimeout(resolve, start - Date.now()));
   if (Date.now() < wikiRetryAt) throw new Error('HTTP 429');
   const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -7578,16 +7584,9 @@ async function kbKateglo(p, o) {      // Kateglo / korpus KBBI terbuka (di-cache
   }
   for (const w of KB_KATEGLO_CACHE) { if (w.length > p.length && w.startsWith(p) && !o.kateglo.includes(w)) o.kateglo.push(w); }
 }
-async function kbPasti(p, o) {      // PASTI / Glosarium istilah Indonesia (Wiktionary ID Indeks/Lampiran & Wikipedia ID)
-  const jobs = [
-    kbWikimediaJson(`https://id.wiktionary.org/w/api.php?action=query&list=allpages&apprefix=${encodeURIComponent(p)}&apnamespace=100&aplimit=50&format=json&origin=*`).then(j => ((j && j.query && j.query.allpages) || []).map(x => String(x.title || '').replace(/^[^:]+:/, ''))),
-    kbWikimediaJson(`https://id.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(p)}&limit=50&namespace=0&format=json&origin=*`).then(j => Array.isArray(j && j[1]) ? j[1] : [])
-  ];
-  const res = await Promise.allSettled(jobs);
-  const terms = [];
-  let ok = 0;
-  res.forEach(r => { if (r.status === 'fulfilled' && Array.isArray(r.value)) { ok++; terms.push(...r.value); } });
-  if (!ok) throw new Error('Gagal memuat PASTI/Istilah');
+async function kbPasti(p, o) {      // PASTI / Glosarium istilah Indonesia (Wiktionary ID Lampiran/Indeks, 1 request hemat kuota Wikimedia)
+  const j = await kbWikimediaJson(`https://id.wiktionary.org/w/api.php?action=query&list=allpages&apprefix=${encodeURIComponent(p)}&apnamespace=100&aplimit=50&format=json&origin=*`);
+  const terms = ((j && j.query && j.query.allpages) || []).map(x => String(x.title || '').replace(/^[^:]+:/, ''));
   kbNameWords(terms, p, o.pasti);
 }
 async function kbFindQ(p, onPart) {      // bertingkat. Tahap 1 (cepat): Wiktionary, Wikipedia, GBIF genus dan famili. Tahap 2: sumber tambahan yang diaktifkan di pengaturan.
