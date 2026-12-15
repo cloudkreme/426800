@@ -1311,7 +1311,7 @@ function msprRender() {
       <div class="msfil"><input type="search" id="msprQ" placeholder="Cari deskripsi atau kode replay…" autocomplete="off" spellcheck="false" value="${esc(MSPF.q)}" oninput="MSPF.q=this.value;msprListRender()"></div>
       <details class="profile-filter"${MSP_FILTER_OPEN ? ' open' : ''} ontoggle="MSP_FILTER_OPEN=this.open">
         <summary class="azacc"><span class="ms">tune</span>Filter<span class="azsum">${MSPF.res || MSPF.mode ? '<b class="azreset" data-tip="Klik untuk kembali ke default" onclick="event.preventDefault();event.stopPropagation();MSPF.res=\'\';MSPF.mode=\'\';msprKeep()">Aktif</b>' : 'Default'}</span><span class="ms ch">expand_more</span></summary>
-        <div class="msfil3">${msDD('res','mspr')}${msDD('mode','mspr')}<button type="button" onclick="MSPF.res='';MSPF.mode='';msprKeep()">Reset Filter</button></div>
+        <div class="msfil3">${msDD('res','mspr')}${msDD('mode','mspr')}</div>
       </details><div id="msprList"></div></div></section>` : '';
   msprListRender();
   blFitDet();
@@ -3636,6 +3636,18 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.234",
+      [
+        "Kembalikan semua akordion filter ke mode overlay (tidak mendorong tabel ke bawah) dengan min-height kontainer modal yang cukup memuat akordion penuh, dan hapus tombol Reset Filter yang redundan."
+      ]
+    ],
+    [
+      "1.1.233",
+      [
+        "Ubah akordion filter #clnFilters (Trapku), .profile-filter, dan .ms-filter-overlay menjadi aliran normal (position: static) agar tidak pernah terpotong tepi bawah modal."
+      ]
+    ],
     [
       "1.1.232",
       [
@@ -6315,7 +6327,7 @@ function cleanFiltUi() {
     ${sel('Asal','derived',[[false,'Semua'],[true,'Turunan trapku']],CLN.derived)}
     ${sel('Status Trigger','triggerStatus',[['','Semua'],...Object.entries(TRIGGER_STATUS_LABELS)],CLN.triggerStatus)}</div>
     <div class="frow">${rg('Rasio', 'rmin', '0', 'rmax', String(CFG.trap))}${rg('Akhiran', 'emin', '0', 'emax', '∞')}${rg('Solve', 'smin', '0', 'smax', '∞')}${rg('Sisa Solve', 'remMin', '0', 'remMax', '∞')}</div>`;
-  $('clnFilters').innerHTML = cleanFilterHeading() + `<div class="cfbody">${fbody}<div class="bulk-action-row"><button type="button" onclick="cleanPreset('reset')">Reset Filter</button></div></div>`;
+  $('clnFilters').innerHTML = cleanFilterHeading() + `<div class="cfbody">${fbody}</div>`;
   $('clnFilters').querySelectorAll('select.gcol').forEach(gcolSync);
 }
 function cleanRender(vis = cleanVis(), selectionOnly = false) {

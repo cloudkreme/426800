@@ -914,7 +914,7 @@ button:disabled,[disabled],.gbtn:disabled,.kbbtn:disabled{cursor:default}
 .tsw input:checked+i::after{transform:translateX(18px);background:var(--ok)}
 .tsw input:focus-visible+i{outline:2px solid color-mix(in srgb,var(--ok) 55%,transparent);outline-offset:2px}
 .dbaz,.dfwrap{position:relative}
-.dbaz>.azbody,.dfwrap>.dfilters{position:static;z-index:auto;background:var(--card);border-top:1px solid var(--line);border-radius:0;box-shadow:none;max-height:none;overflow:visible}
+.dbaz>.azbody,.dfwrap>.dfilters{position:absolute;left:0;right:0;top:100%;z-index:14;background:var(--card);border-bottom:1px solid var(--line);border-radius:0 0 var(--r-m) var(--r-m);box-shadow:0 18px 24px -8px rgba(0,0,0,.7);max-height:min(70vh,560px);overflow-y:auto}
 .dbaz>.azbody{padding:2px 12px 12px}
 .w.g.at4,.w.g.at3{box-shadow:none}
 .w.g.at2{box-shadow:0 4px 16px color-mix(in srgb,color-mix(in srgb,var(--gc) 72%,#6b3fa0) 32%,transparent)}
@@ -2141,7 +2141,7 @@ td.tact{height:1px}
 #adTop .seg{min-width:0;border:0;border-radius:0}
 #adBody{padding-top:12px}
 #adBody .msban{position:relative;flex:none}
-.ms-filter-overlay{position:static;max-height:none;overflow:visible;background:var(--card);border:0;border-top:1px solid var(--line);box-shadow:none}
+.ms-filter-overlay{position:absolute;z-index:6;top:100%;left:0;right:0;max-height:min(44dvh,365px);overflow:auto;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 22px #0009}
 #adBody .msban[open]{z-index:8}
 :root,*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mute,#808595) 45%,transparent) transparent}
 #noteQ{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r-s);font:inherit;padding:8px 10px;outline:none;min-width:0}
@@ -2737,7 +2737,7 @@ td.tact{height:1px}
 #notesModal .notefil input[type=search]{min-width:0}
 #notesModal .note-filter-panel{border:0;border-radius:0;border-block:1px solid var(--line);overflow:visible}
 #notesModal .note-filter-panel>summary{padding-inline:14px}
-#notesModal .note-filter-panel>.dfilters{position:static;z-index:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 14px;gap:8px;background:var(--card);border:0;border-top:1px solid var(--line);box-shadow:none}
+#notesModal .note-filter-panel>.dfilters{position:absolute;inset:100% 0 auto;z-index:8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 14px;gap:8px;background:var(--card);border:0;border-bottom:1px solid var(--line);box-shadow:0 10px 18px #0008}
 #notesModal .note-filter-panel:not([open])>.dfilters{display:none}
 #notesModal .note-filter-panel>summary .ch{transition:transform .15s}
 #notesModal .note-filter-panel[open]>summary .ch{transform:rotate(180deg)}
@@ -2896,7 +2896,7 @@ header .top>:is(#btnPalette,#sideBtn,#moreBtn){flex:none}
 #msprBody .mspm #msprList>.mslt{border:0;border-radius:0}
 .profile-filter{position:relative;z-index:3;border-bottom:1px solid var(--line)}
 .profile-filter>summary{list-style:none}
-.profile-filter>.msfil3{position:static;padding:10px 14px;background:var(--card);border-top:1px solid var(--line);border-bottom:0;box-shadow:none}
+.profile-filter>.msfil3{position:absolute;inset:100% 0 auto;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 8px 16px #0008}
 .profile-filter>.msfil3>button{grid-column:1/-1}
 #msdBody .msbt2 :is(td,th),#adBody .msban .msbp{font-size:var(--fs-s)}
 
@@ -2916,7 +2916,10 @@ header .top>:is(#btnPalette,#sideBtn,#moreBtn){flex:none}
 #sideStk{padding-bottom:8px}
 
 #discMine #clnFilters{margin:0;border-bottom:1px solid var(--line);position:relative;z-index:4}
-#clnFilters .cfbody{position:static;background:var(--card);max-height:none;overflow:visible;box-shadow:none;border-bottom:0}
+#clnFilters .cfbody{position:absolute;inset:100% 0 auto;background:var(--card);max-height:min(65vh,420px);overflow:auto;box-shadow:0 12px 20px #0009;border-bottom:1px solid var(--line)}
+#discModal>.modal,#inboxModal>.modal,#discordReview>.modal,#blModal>.modal,#adModal>.modal,#msprModal>.modal{min-height:min(540px,85vh)}
+#notesModal>.modal{min-height:min(440px,85vh)}
+#discModal #disc,#inboxModal #inboxBody{flex:1 1 auto}
 #discMine #clnStats{padding:12px 16px}
 #discMine .ctable{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
 #discMine :is(.chead,.crow)>input[type=checkbox]{border:0;border-radius:0;border-right:1px solid var(--line)}
