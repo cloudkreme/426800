@@ -2619,7 +2619,7 @@ function situationTable(solve, hit, counter, suffix, target, counterTrap, rawRem
   const wideSolve = /\d{2,}|K/.test(solve);
   const hitBars = target ? cls4(tier(endCount(target), Math.max(0, solvesLeft(target)))) + 1 : lvl5(hit);
   const hitTone = hitColor || (target ? SIG4[Math.max(0, Math.min(3, hitBars - 1))] : '');
-  const cntOp = counterDeadly ? '1' : opacity(counter);
+  const cntOp = opacity(counter);
   return `<div class="tails wr btm situation-table" aria-label="Baca Situasi">
     <span class="situation-cell situation-solve${wideSolve ? ' wide-solve' : ''}" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · ' + (exactSolve ? exactSolve + ' solve' : 'Sisa / total jawaban') : 'Sisa / total jawaban'}"><span class="situation-solve-label">Solve</span><b class="situation-value">${solve}</b></span>
     <span class="situation-cell situation-hit" style="--severity-opacity:${opacity(hitBars / 4)}${hitTone ? ';--situation-hit:' + hitTone : ''}" title="${target ? 'Target trap: ' + esc(target) + ' · ' + TIER_NAME[tier(endCount(target), Math.max(0, solvesLeft(target)))] : target === null ? 'Tidak ada target trap' : 'Peluang kena trap: ' + pc(hit)}"><span>${target ? esc(target) : target === null ? '–' : 'Kena'}</span>${target === null ? '' : sigSvg(hitBars)}</span>
@@ -3655,6 +3655,16 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1",
+      [
+        "Bridge OCR v1.1 lebih selektif membedakan bubble lawan dari latar dan ikon mahkota. Huruf I berulang dan singkatan tanpa vokal seperti KPKNL juga lebih mudah dikenali.",
+        "Always-On OCR mencocokkan awalan saat giliran berganti cepat. HUD langsung menampilkan awalan berikutnya saat terbaca, dan kata seperti ensisensis tetap masuk daftar terpakai meski awalannya sama dengan akhirannya.",
+        "Perlu Dicek kini menyertakan cuplikan bubble untuk kata yang terdeteksi dari ketikanmu jika gambarnya tersedia.",
+        "Baca Situasi tetap memakai warna trap untuk serangan balik. Terang redupnya mengikuti peluang, termasuk untuk trap berwarna putih.",
+        "Hasil cek trap dari Discord bisa ditempel lagi di Inbox. Filter dan daftar hasil ikut diperbarui saat pilihan berubah."
+      ]
+    ],
     [
       "1.0",
       [
@@ -6473,7 +6483,8 @@ function reviewDiscordPayload(text) {
     if (filterButton.getAttribute('aria-expanded') === 'true') toggleInboxFilter(filterButton);
     for (const [kind, section] of Object.entries(discordReviewSections)) {
       $(section + 'Filter').reset();
-      discordReviewViews[kind].shown = discordReviewChunk;
+      if (kind === 'traps') inboxFilterSync('discordTrap');
+  discordReviewViews[kind].shown = discordReviewChunk;
     }
     discordReviewStatus('');
   }
@@ -6542,6 +6553,7 @@ function discordRenderRanges() {
     lengths + '</select></label>' + range('solve', 'Solve') + range('trigger', 'Trigger') + solveStatusFilter('', '', true, 'name="triggerStatus"'));
 }
 function discordFilterChanged(kind) {
+  if (kind === 'traps') inboxFilterSync('discordTrap');
   discordReviewViews[kind].shown = discordReviewChunk;
   discordRenderSection(kind);
   $(discordReviewSections[kind] + 'List').scrollTop = 0;
@@ -7080,8 +7092,8 @@ function inboxFilterIsActive(key) {
     return !!(f.lengths.size || f.dictionary || f.bot || f.solveStatus || f.triggerStatus || f.totMin != null || f.totMax != null || f.ecMin != null || f.ecMax != null || f.ratioMin != null || f.ratioMax != null);
   }
   if (key === 'discordTrap') {
-    const f = discordReview.filters;
-    return !!(f.length || f.status || f.solveStatus || f.triggerStatus || f.totMin != null || f.totMax != null || f.ecMin != null || f.ecMax != null || f.ratioMin != null || f.ratioMax != null);
+    const box = $('discordTrapFilterOverlay');
+    return !!box && [...box.querySelectorAll('select,input')].some(el => String(el.value || '').trim() !== '');
   }
   return false;
 }
@@ -7109,7 +7121,7 @@ function inboxFilterReset(key) {
     return;
   }
   if (key === 'discordTrap') {
-    discordReview.filters = { length: '', status: '', solveStatus: '', triggerStatus: '', totMin: null, totMax: null, ecMin: null, ecMax: null, ratioMin: null, ratioMax: null };
+
     const box = $('discordTrapFilterOverlay');
     if (box) box.querySelectorAll('select,input').forEach(el => { el.value = ''; });
     inboxFilterSync('discordTrap');
@@ -10746,16 +10758,31 @@ const SCAN_HUD = { on: false, rows: [], lastNewId: 0 };
 let HUD_SEQ = 0;
 let LAST_AO_PREFIX = { v: '', t: 0 };
 let LAST_ELIM_TURN = { start: '', next: '', word: '', speaker: '', t: 0 };
-function aoHasTurnWord(start, next, speaker = '') {
-  const st = clean(start || ''), nx = clean(next || '');
+const aoLev = (a, b) => {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 3) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+};
+function aoHasTurnWord(start, next, speaker = '', word = '') {
+  const st = clean(start || ''), nx = clean(next || ''), w = clean(word || '');
   if (!st) return false;
+  // Awalan sama dengan akhiran (mis. ensis -> ... -> ensis): kata beda = giliran baru, bukan bacaan ganda.
+  const selfLoop = !!w && st === nx;
+  const sameTurn = other => !selfLoop || !other || aoLev(other, w) <= 2;
   if (LAST_ELIM_TURN.start === st && Date.now() - LAST_ELIM_TURN.t < 4000 &&
       (!nx || !LAST_ELIM_TURN.next || LAST_ELIM_TURN.next === nx) &&
-      (!speaker || !LAST_ELIM_TURN.speaker || LAST_ELIM_TURN.speaker === speaker)) return true;
+      (!speaker || !LAST_ELIM_TURN.speaker || LAST_ELIM_TURN.speaker === speaker) &&
+      sameTurn(LAST_ELIM_TURN.word)) return true;
   const log = AD.log || [], back = Math.max(0, log.length - 3);
   for (let i = log.length - 1; i >= back; i--) {
     const e = log[i];
-    if (e && e.w && (e.t === st || (nx && e.t === nx)) && e.w.startsWith(st) && (!nx || e.w.endsWith(nx))) return true;
+    if (e && e.w && (e.t === st || (nx && e.t === nx)) && e.w.startsWith(st) && (!nx || e.w.endsWith(nx)) && sameTurn(e.w)) return true;
   }
   return false;
 }
@@ -10938,7 +10965,7 @@ function scanHudPrefix(v, isManual = false) {
   }
   scanHudRender();
 }
-function scanHudWord(w, startHint = '', speaker = '') {
+function scanHudWord(w, startHint = '', speaker = '', nextHint = '') {
   if (!BR_AO || !w) return;
   SCAN_HUD.on = true;
   const st = clean(startHint || '');
@@ -10992,8 +11019,13 @@ function scanHudWord(w, startHint = '', speaker = '') {
   const tail = SCAN_HUD.rows[SCAN_HUD.rows.length - 1];
   if (tail === target && target.owner) {
     const nid = ++HUD_SEQ;
-    SCAN_HUD.rows.push({ id: nid, owner: hudOtherOwner(target.owner), prefix: '', word: '', scanning: false, waiting: true, ban: false });
+    const nx = clean(nextHint || '');
+    SCAN_HUD.rows.push({ id: nid, owner: hudOtherOwner(target.owner), prefix: nx, word: '', scanning: false, waiting: !nx, ban: false, createdAt: Date.now() });
     SCAN_HUD.lastNewId = nid;
+  }
+  if (nextHint && tail && tail !== target && !tail.word && (tail.waiting || !tail.prefix)) {
+    const nx = clean(nextHint || '');
+    if (nx) { tail.prefix = nx; tail.waiting = false; tail.scanning = false; tail.createdAt = Date.now(); }
   }
   // Pastikan urutan giliran tidak pernah kembar pada baris aktif
   if (SCAN_HUD.rows.length >= 2) {
@@ -11208,7 +11240,7 @@ function onBridgeMsg(m) {
         aoMarkFirst(m.speaker);
         AO_STATE.last_word = w;
         aoHeaderRender();
-        const dupTurn = st && aoHasTurnWord(st, nx, m.speaker || '') && !used.has(w);
+        const dupTurn = st && aoHasTurnWord(st, nx, m.speaker || '', w) && !used.has(w);
         if (!dupTurn) {
           const isNew = !used.has(w);
           if (isNew) used.add(w);
@@ -11220,7 +11252,17 @@ function onBridgeMsg(m) {
           aoFindOrPushLog(st, w, null, nx, wImg);
           if (!WSET.has(w)) oodRecord(w, true);
           adSave();
-          scanHudWord(w, st, m.speaker || '');
+          scanHudWord(w, st, m.speaker || '', nx);
+          if (BR_AO_PRE && nx && mode !== 'end' && $('a') && $('a').value === st && $('a').value !== nx) {
+            const lastLog = AD.log && AD.log.at(-1);
+            const dupLog = lastLog && lastLog.t === nx && Date.now() - (lastLog.scannedAt || 0) < 2500;
+            LAST_AO_PREFIX = { v: nx, t: Date.now() };
+            AOS = { a: nx };
+            $('a').value = nx;
+            if (!dupLog && !adIsDup(nx)) { blHitSeen(nx); confSeen(nx); adSeen(nx); rndTick(nx); infScan(nx); }
+            if (document.body.classList.contains('v-db')) dbScan(nx);
+            scheduleOcrSearch(true);
+          }
           if (isNew) usedChanged(true, w);
           if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
         }

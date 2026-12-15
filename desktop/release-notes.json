@@ -1,6 +1,7 @@
 [
-  "Rilis publik pertama 426800 v1.0 — asisten Sambung Kata lengkap dengan ranking strategi Defensif/Ofensif, kartu Baca Situasi & Trap Untukku adaptif, serta Target Kombo 2 langkah.",
-  "Bridge OCR v1.0 dengan Always-On OCR (deteksi giliran, awalan otomatis, pelacakan kata & tangkapan thumbnail bubble) serta Command Palette overlay cepat (Ctrl+K).",
-  "Manajemen Grup Trap, Mode Adaptif, Pertahanan Asimetris (solve lokal vs bot), Validitas Trap, Eksplor Trap, Eksplor Kata (20 sumber online dalam 7 kategori), Database Kata, dan Arsip/Inbox Match.",
-  "Dukungan penuh aplikasi Desktop Windows (pembaruan otomatis terverifikasi, Klik Tanpa Pindah Fokus, dan sembunyikan dari Share Screen)."
+  "Bridge OCR v1.1 lebih selektif membedakan bubble lawan dari latar dan ikon mahkota. Huruf I berulang dan singkatan tanpa vokal seperti KPKNL juga lebih mudah dikenali.",
+  "Always-On OCR mencocokkan awalan saat giliran berganti cepat. HUD langsung menampilkan awalan berikutnya saat terbaca, dan kata seperti ensisensis tetap masuk daftar terpakai meski awalannya sama dengan akhirannya.",
+  "Perlu Dicek kini menyertakan cuplikan bubble untuk kata yang terdeteksi dari ketikanmu jika gambarnya tersedia.",
+  "Baca Situasi tetap memakai warna trap untuk serangan balik. Terang redupnya mengikuti peluang, termasuk untuk trap berwarna putih.",
+  "Hasil cek trap dari Discord bisa ditempel lagi di Inbox. Filter dan daftar hasil ikut diperbarui saat pilihan berubah."
 ]

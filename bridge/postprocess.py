@@ -242,11 +242,12 @@ def _looks_like_freestyle_gibberish(word: str) -> bool:
     if len(word) < 4:
         return False
     vowels = sum(1 for ch in word if ch in "aeiouy")
-    if vowels == 0:
+    # Izinkan singkatan/akronim 4-6 huruf tanpa vokal (mis. kpknl, mdbs, bsnp, wpgmc)
+    if len(word) >= 7 and vowels == 0:
         return True
-    if len(word) >= 5 and _CONSONANT_RUN_RE.search(word):
+    if len(word) >= 7 and _CONSONANT_RUN_RE.search(word):
         return True
-    if len(word) >= 6 and (vowels / len(word)) < 0.12:
+    if len(word) >= 7 and (vowels / len(word)) < 0.12:
         return True
     return False
 

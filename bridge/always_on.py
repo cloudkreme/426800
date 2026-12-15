@@ -68,6 +68,7 @@ class Snapshot:
     duration_ms: float = 0.0
     source: str = ""
     reading: tuple[str, float, float] | None = None
+    box: tuple[int, int, int, int] | None = None
 
 
 def _best_thumb_snap(pkt: TurnPacket, raw_steps=None) -> Snapshot | None:
@@ -235,36 +236,54 @@ class SharedOCRAdapter:
     @staticmethod
     def _detect_pure_i(gray: np.ndarray) -> str:
         """Deteksi geometris murni untuk awalan yang seluruh hurufnya 'I' (I, II, III, ...).
-        EasyOCR CTC sering menggabungkan batang vertikal 'II'/'III' menjadi 'I'; secara geometris hanya huruf kapital 'I' berupa batang vertikal penuh."""
+        Tahan lintas resolusi, scaling DPI (125%/150%), anti-aliasing, dan artefak sudut kotak putih."""
         if gray is None or gray.size == 0 or float(gray.mean()) < 140.0:
             return ""
         h, w = gray.shape[:2]
         if h < 12 or w < 10:
             return ""
-        ink = (gray <= 130).astype(np.uint8)
-        n, _, st, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
-        comps = []
-        for i in range(1, n):
-            x, y, cw, ch, area = (int(v) for v in st[i])
-            if area < 15:
+        p05 = float(np.percentile(gray, 5))
+        p90 = float(np.percentile(gray, 90))
+        if p90 - p05 < 55.0:
+            return ""
+        base_thr = int(np.clip((p05 + p90) * 0.50, 105.0, 180.0))
+        for thr in (base_thr, max(80, base_thr - 30)):
+            ink = (gray <= thr).astype(np.uint8)
+            n, _, st, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+            comps = []
+            aborted = False
+            min_area = max(8, int(h * 0.25))
+            for i in range(1, n):
+                x, y, cw, ch, area = (int(v) for v in st[i])
+                if area < min_area:
+                    continue
+                if ch < 0.22 * h and (x <= 2 or y <= 2 or x + cw >= w - 2 or y + ch >= h - 2):
+                    continue
+                if x <= 1 or y <= 1 or x + cw >= w - 1 or y + ch >= h - 1:
+                    aborted = True
+                    break
+                comps.append((x, y, cw, ch, area))
+            if aborted or not (1 <= len(comps) <= 7):
                 continue
-            if x <= 1 or y <= 1 or x + cw >= w - 1 or y + ch >= h - 1:
-                return ""
-            comps.append((x, y, cw, ch, area))
-        if not (1 <= len(comps) <= 7):
-            return ""
-        ws, hs, ys = [c[2] for c in comps], [c[3] for c in comps], [c[1] for c in comps]
-        if max(hs) - min(hs) > max(3, int(0.12 * h)) or max(ys) - min(ys) > max(3, int(0.12 * h)) or max(ws) - min(ws) > max(2, int(0.08 * h)):
-            return ""
-        for x, y, cw, ch, area in comps:
-            if ch < 0.34 * h or ch / max(cw, 1) < 2.2 or area / max(cw * ch, 1) < 0.80:
-                return ""
-        return "i" * len(comps)
+            comps.sort(key=lambda c: c[0])
+            ws, hs, ys = [c[2] for c in comps], [c[3] for c in comps], [c[1] for c in comps]
+            if (max(hs) - min(hs) > max(4, int(0.16 * h))
+                    or max(ys) - min(ys) > max(4, int(0.16 * h))
+                    or max(ws) - min(ws) > max(3, int(0.14 * h))):
+                continue
+            ok = True
+            for x, y, cw, ch, area in comps:
+                if ch < 0.32 * h or ch / max(cw, 1) < 2.0 or area / max(cw * ch, 1) < 0.72:
+                    ok = False
+                    break
+            if ok:
+                return "i" * len(comps)
+        return ""
 
     @staticmethod
     def _fix_double_i(gray: np.ndarray, text: str) -> str:
-        """Pulihkan 'ii' di dalam awalan campuran (mis. SII -> si, IIA -> ia) bila CTC menggabungkan dua batang 'I' terpisah."""
-        if not text or "i" not in text or len(text) >= 7 or float(gray.mean()) < 140.0:
+        """Pulihkan huruf 'i' yang hilang (mis. SIK -> sk, SII -> si, IIA -> ia) bila CTC menjatuhkan/menggabungkan batang 'I'."""
+        if not text or len(text) >= 7 or float(gray.mean()) < 140.0:
             return text
         h, w = gray.shape[:2]
         ink = (gray <= 130).astype(np.uint8)
@@ -272,29 +291,57 @@ class SharedOCRAdapter:
         comps = []
         for i in range(1, n):
             x, y, cw, ch, area = (int(v) for v in st[i])
-            if ch >= max(8, int(h * 0.34)) and area >= 15:
+            if ch >= max(8, int(h * 0.34)) and area >= 15 and x > 1 and x + cw < w - 1:
                 comps.append((x, y, cw, ch, area))
         if len(comps) != len(text) + 1:
             return text
         comps.sort(key=lambda c: c[0])
-        is_bar = [c[3] / max(c[2], 1) >= 2.2 and c[4] / max(c[2] * c[3], 1) >= 0.80 for c in comps]
+        hs = sorted(c[3] for c in comps)
+        ys = sorted(c[1] for c in comps)
+        med_h = hs[len(hs) // 2]
+        med_y = ys[len(ys) // 2]
+        is_bar = [
+            c[3] / max(c[2], 1) >= 2.2
+            and c[4] / max(c[2] * c[3], 1) >= 0.78
+            and abs(c[3] - med_h) <= max(3, int(0.16 * h))
+            and abs(c[1] - med_y) <= max(3, int(0.16 * h))
+            for c in comps
+        ]
         if sum(is_bar) != text.count("i") + 1:
             return text
-        # Cari satu posisi 'i' dalam text yang di komponennya muncul sebagai 2 batang I bersebelahan
+        # Selaraskan text dengan komponen: sisipkan tepat satu 'i' pada batang 'I' ekstra
         out = []
         ci = 0
-        expanded = False
+        inserted = False
         for ch_pred in text:
             if ci >= len(comps):
                 return text
-            if ch_pred == "i" and not expanded and ci + 1 < len(comps) and is_bar[ci] and is_bar[ci + 1]:
-                out.append("ii")
-                ci += 2
-                expanded = True
+            if ch_pred == "i":
+                if not inserted and ci + 1 < len(comps) and is_bar[ci] and is_bar[ci + 1]:
+                    out.append("ii")
+                    ci += 2
+                    inserted = True
+                elif is_bar[ci]:
+                    out.append("i")
+                    ci += 1
+                else:
+                    return text
             else:
+                if not inserted and is_bar[ci]:
+                    out.append("i")
+                    ci += 1
+                    inserted = True
+                    if ci >= len(comps):
+                        return text
+                if is_bar[ci]:
+                    return text
                 out.append(ch_pred)
                 ci += 1
-        return "".join(out) if (expanded and ci == len(comps)) else text
+        if not inserted and ci == len(comps) - 1 and is_bar[ci]:
+            out.append("i")
+            ci += 1
+            inserted = True
+        return "".join(out) if (inserted and ci == len(comps)) else text
 
     @staticmethod
     def _disambiguate_cg(gray: np.ndarray, text: str) -> str:
@@ -445,6 +492,7 @@ class AlwaysOnEngine:
         self._emitted_prefix_lock = threading.Lock()
         self._last_emitted_prefix: str = ""
         self._last_emitted_prefix_ts: float = 0.0
+        self._prefix_hist: list[tuple[str, float]] = []
 
         self._ocr: SharedOCRAdapter | None = None
         self.dictionary = WordDictionary()
@@ -462,6 +510,8 @@ class AlwaysOnEngine:
         self._last_chain_prompt: tuple[str, str | None, float] = ("", None, 0.0)
         self._oov_seen: set[str] = set()
         self._oov_lock = threading.Lock()
+        self._false_boxes_lock = threading.Lock()
+        self._false_boxes: list[tuple[tuple[int, int, int, int], float]] = []
 
         # Keystroke lokal (0 ms, anti-chat, anti-WASD)
         self._ks_lock = threading.Lock()
@@ -575,11 +625,31 @@ class AlwaysOnEngine:
         self._last_accepted_ts = 0.0
         self._last_chain_prompt = ("", None, 0.0)
         self._cur_last_word = ""
+        self._prefix_hist = []
         with self._emitted_prefix_lock:
             self._last_emitted_prefix = ""
             self._last_emitted_prefix_ts = 0.0
         self._consume_local_keystrokes()
+        with self._false_boxes_lock:
+            self._false_boxes.clear()
         self._emit_state()
+
+    def _add_false_box(self, box: tuple[int, int, int, int] | None, ttl: float = 15.0):
+        if not box:
+            return
+        now = time.perf_counter()
+        exp = now + max(1.0, float(ttl))
+        with self._false_boxes_lock:
+            self._false_boxes = [(b, t) for b, t in self._false_boxes if t > now and b != box][-7:]
+            self._false_boxes.append((box, exp))
+
+    def _active_false_boxes(self, now: float) -> list[tuple[int, int, int, int]]:
+        with self._false_boxes_lock:
+            if not self._false_boxes:
+                return []
+            alive = [(b, t) for b, t in self._false_boxes if t > now]
+            self._false_boxes = alive
+            return [b for b, _ in alive]
 
     def notify_manual_scan(self, prefix: str):
         p = (prefix or "").strip().lower()
@@ -597,13 +667,46 @@ class AlwaysOnEngine:
         p = (prefix or "").strip().lower()
         if not p or not self.enabled:
             return
+        self._remember_prefix(p)
         with self._manual_lock:
             self._manual_prompt = (p, time.perf_counter(), False)
+
+    def _remember_prefix(self, p: str):
+        now = time.perf_counter()
+        hist = [(q, t) for q, t in self._prefix_hist if now - t <= 30.0]
+        if not hist or hist[-1][0] != p:
+            hist.append((p, now))
+        self._prefix_hist = hist[-8:]
+
+    def _reconcile_start_hint(self, pkt, raw_steps) -> None:
+        """Awalan giliran bisa basi (giliran cepat terlewat). Bila bacaan OCR yakin konsisten diawali awalan
+        lain yang baru saja terlihat, pakai awalan itu (mis. 'aid' basi padahal giliran sebenarnya 'ii')."""
+        start = pkt.start_prefix_hint
+        if not start or not self._prefix_hist:
+            return
+        tail = [s for s in raw_steps[max(0, pkt.last_strike_snap_idx + 1):] if s.text and s.conf >= 0.70]
+        if len(tail) < 2:
+            return
+        if any(s.text.startswith(start) and len(s.text) > len(start) for s in tail):
+            return
+        longest = max(tail, key=lambda s: len(s.text)).text
+        end = pkt.next_prefix_hint
+        if end and not longest.endswith(end):
+            return
+        now = time.perf_counter()
+        for q, t in reversed(self._prefix_hist):
+            if q == start or len(q) < 2 or now - t > 30.0:
+                continue
+            supporters = sum(1 for s in tail if s.text.startswith(q) and len(s.text) > len(q))
+            if supporters >= max(2, len(tail) // 2) and longest.startswith(q):
+                pkt.start_prefix_hint = q
+                return
 
     def _emit_prefix(self, prefix: str) -> bool:
         p = (prefix or "").strip().lower()
         if not p:
             return False
+        self._remember_prefix(p)
         now = time.perf_counter()
         with self._emitted_prefix_lock:
             if p == self._last_emitted_prefix and now - self._last_emitted_prefix_ts < 4.0:
@@ -997,7 +1100,8 @@ class AlwaysOnEngine:
         if pkt.local_typed and pkt.snapshots[-1].source == "local":
             ks_res = self._resolve_local_keystrokes(pkt, used_snap)
             if ks_res is not None:
-                self._emit_confirmed(ks_res, "kamu", pkt.packet_id)
+                img_uri = _encode_unchecked_thumb(_best_thumb_snap(pkt), max_w=320, quality=68)
+                self._emit_confirmed(ks_res, "kamu", pkt.packet_id, img_uri)
                 return
 
         fast_samples = self._quick_visual_samples(pkt)
@@ -1005,6 +1109,7 @@ class AlwaysOnEngine:
         reads = self._read_snapshots(samples)
         raw_steps = [StepRead(txt, conf, min_c, snap.duration_ms) for (txt, conf, min_c), snap in zip(reads, samples)]
 
+        self._reconcile_start_hint(pkt, raw_steps)
         results, _ = resolve_turns_detailed(
             raw_steps,
             pkt.start_prefix_hint,
@@ -1034,6 +1139,15 @@ class AlwaysOnEngine:
                 tail_texts = [s.text for s in raw_steps[pkt.last_strike_snap_idx + 1 :] if s.text]
                 all_texts = [s.text for s in raw_steps if s.text]
                 preview = tail_texts[-1] if tail_texts else (all_texts[-1] if all_texts else pkt.start_prefix_hint)
+                # Jika kotak lawan sama sekali tidak pernah terbaca mulai dengan huruf awalan giliran
+                # (mis. latar cokelat + mahkota / nametag), tandai koordinatnya agar giliran berikutnya dilewati.
+                if speaker == "lawan" and pkt.start_prefix_hint and all_texts:
+                    p0 = pkt.start_prefix_hint[0]
+                    matched_prefix = any(t.startswith(pkt.start_prefix_hint) or (len(pkt.start_prefix_hint) >= 2 and t.startswith(p0)) for t in all_texts)
+                    if not matched_prefix:
+                        bad_box = next((s.box for s in reversed(pkt.snapshots) if s.box is not None), None)
+                        if bad_box is not None:
+                            self._add_false_box(bad_box, ttl=20.0)
                 img_uri = _encode_unchecked_thumb(_best_thumb_snap(pkt, raw_steps))
                 if callable(self._on_unconfirmed):
                     try:
@@ -1195,6 +1309,7 @@ class AlwaysOnEngine:
                         crop, gray, box, source = find_window_bubble(
                             sct, viewport, [sw_region, strike_region],
                             tracked_box if started - tracked_at <= 0.45 else None,
+                            ignored_boxes=self._active_false_boxes(started),
                         )
                     except Exception:
                         pass
@@ -1293,7 +1408,7 @@ class AlwaysOnEngine:
                         except Exception:
                             pass
 
-                snap = Snapshot(gray, crop, started, source=source) if gray is not None else None
+                snap = Snapshot(gray, crop, started, source=source, box=box) if gray is not None else None
                 before = tracker.active
                 tracker.observe(started, source, snap)
                 if tracker.active is not before:

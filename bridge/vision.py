@@ -582,7 +582,26 @@ def _find_local_typing_row(shot):
     return None, None, visible_box
 
 
-def find_window_bubble(sct, window, excludes=None, tracked_box=None):
+def _box_matches_ignored(box: tuple[int, int, int, int], ignored_boxes: list[tuple[int, int, int, int]] | None) -> bool:
+    if not ignored_boxes:
+        return False
+    x, y, w, h = box
+    cx, cy = x + w * 0.5, y + h * 0.5
+    for ix, iy, iw, ih in ignored_boxes:
+        icx, icy = ix + iw * 0.5, iy + ih * 0.5
+        if abs(cy - icy) <= max(24.0, ih * 0.65) and abs(cx - icx) <= max(48.0, iw * 0.45):
+            return True
+        x0, y0 = max(x, ix), max(y, iy)
+        x1, y1 = min(x + w, ix + iw), min(y + h, iy + ih)
+        if x1 > x0 and y1 > y0:
+            inter = (x1 - x0) * (y1 - y0)
+            union = w * h + iw * ih - inter
+            if union > 0 and inter / union >= 0.25:
+                return True
+    return False
+
+
+def find_window_bubble(sct, window, excludes=None, tracked_box=None, ignored_boxes=None):
     """Cari bubble di beberapa pita sekitar posisi avatar, dalam koordinat jendela."""
     shot = np.array(sct.grab(window))[:, :, :3]
     _mask_excluded_regions(shot, window, excludes)
@@ -604,17 +623,18 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
     pale_pink = cv2.inRange(hsv, (135, 20, 185), (174, 115, 255))
     # The grape skin is an opaque purple tile, including when it is square.
     purple = cv2.inRange(hsv, (130, 140, 95), (154, 255, 210))
-    gold = cv2.inRange(hsv, (14, 130, 100), (29, 255, 205))
+    # Hanya emas terang (V >= 155) agar latar 3D cokelat/rambut/kayu + mahkota tidak tertangkap.
+    gold = cv2.inRange(hsv, (16, 130, 155), (30, 255, 240))
     # Skin terang/pastel (mis. krem/kuning pucat BGR 206,248,255, mint, biru muda, dll.)
     pastel = cv2.inRange(hsv, (0, 10, 215), (179, 95, 255))
     contours = []
     for mask in (white, dark, gold, pale_pink, purple, pastel):
         closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
         found, _ = cv2.findContours(closed, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-        contours.extend((contour, mask is white, mask is dark, mask is pale_pink or mask is purple or mask is pastel, mask is pastel) for contour in found)
+        contours.extend((contour, mask is white, mask is dark, mask is pale_pink or mask is purple or mask is pastel, mask is pastel, mask is gold) for contour in found)
     candidates = []
     search_gray = None
-    for contour, is_white, is_dark, is_pink, is_pastel in contours:
+    for contour, is_white, is_dark, is_pink, is_pastel, is_gold in contours:
         x, y, w, h = cv2.boundingRect(contour)
         near_center = abs(2 * x + w - search.shape[1] / 2) <= width * .18
         # Short colored bubbles can be square. Restrict them to the avatar area.
@@ -624,20 +644,25 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
         minimum_fill = .84 if (is_pastel and w <= 1.35 * h) else (.72 if (is_dark or is_pink) and near_center and w <= 1.6 * h else .80)
         if cv2.contourArea(contour) < minimum_fill * w * h:
             continue
-        if is_white and w < 1.25 * h:
+        if (is_white and w < 1.25 * h) or is_gold:
             if search_gray is None:
                 search_gray = cv2.cvtColor(search, cv2.COLOR_BGR2GRAY)
             if not _has_dark_outline(search_gray, 2 * x, 2 * y, 2 * w, 2 * h):
                 continue
         if not near_center:
             continue
-        center_x = window["left"] + left + 2 * x + w
-        center_y = window["top"] + top + 2 * y + h
+        abs_box = (window["left"] + left + 2 * x, window["top"] + top + 2 * y, 2 * w, 2 * h)
+        if _box_matches_ignored(abs_box, ignored_boxes):
+            continue
+        center_x = abs_box[0] + w
+        center_y = abs_box[1] + h
         # Utamakan bubble lebar/nyata daripada lencana statis kecil (mis. "cf"/"jcf")
         # yang kebetulan lebih dekat ke garis tengah.
         score = abs(2 * x + w - search.shape[1] / 2) - min(w, int(width * .24)) * 1.35
         if w < height * .045:
             score += 180.0
+        if is_gold:
+            score += 45.0
         if tracked_box is not None:
             tx, ty, tw, th = tracked_box
             distance = abs(center_x - (tx + tw / 2)) + abs(center_y - (ty + th / 2))
@@ -672,11 +697,14 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
             continue
         # Skin gradasi memudar ke putih di bawah; mask warna hanya menangkap bagian atas.
         bottom = min(search.shape[0], 2 * y + max(2 * h, round(height * .078)))
+        abs_box = (window["left"] + left + 2 * x, window["top"] + top + 2 * y, 2 * w, bottom - 2 * y)
+        if _box_matches_ignored(abs_box, ignored_boxes):
+            continue
         crop = search[2 * y:bottom, 2 * x + 4:2 * (x + w) - 4]
         if crop.size:
             gray, metrics = normalize_bubble_for_ocr(crop)
             if _metrics_look_like_bubble(metrics):
-                return crop, gray, (window["left"] + left + 2 * x, window["top"] + top + 2 * y, 2 * w, bottom - 2 * y), "opponent"
+                return crop, gray, abs_box, "opponent"
     # Detektor bentuk universal (100% bebas warna/skin): mendeteksi kotak bertepi tajam
     # di sekitar avatar untuk semua skin (solid, gradasi, gelap, terang, maupun skin baru).
     center = search.shape[1] // 2
@@ -707,6 +735,9 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
             continue
         absolute_x = window["left"] + left + bx + x
         absolute_y = window["top"] + top + by + y
+        abs_box = (absolute_x, absolute_y, w, h)
+        if _box_matches_ignored(abs_box, ignored_boxes):
+            continue
         near_avatar = abs(bx + x + w / 2 - center) <= width * .20
         size_ok = height * .028 <= h <= height * .18 and .65 <= w / h <= 15
         if near_avatar and size_ok:
@@ -715,7 +746,7 @@ def find_window_bubble(sct, window, excludes=None, tracked_box=None):
                 distance = abs(absolute_x + w / 2 - tx - tw / 2) + abs(absolute_y + h / 2 - ty - th / 2)
                 if distance > max(2.8 * th, width * .20):
                     continue
-            return crop, gray, (absolute_x, absolute_y, w, h), "opponent"
+            return crop, gray, abs_box, "opponent"
     return None, None, None, None
 
 
