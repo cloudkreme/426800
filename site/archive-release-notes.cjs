@@ -16,7 +16,8 @@ function archiveReleaseNotes(desktop) {
       ? history[key].filter(([version]) => version.localeCompare(release.version, 'en', { numeric: true }) < 0).flatMap(([, notes]) => notes)
       : []);
     const notes = release.notes.filter(note => !olderNotes.has(note));
-    if (notes.length) versions.set(release.version, notes);
+    const verKey = String(release.version || '').replace(/^(\d+\.\d+)\.0$/, '$1');
+    if (notes.length) versions.set(verKey, notes);
     history[key] = [...versions].sort(([a], [b]) => b.localeCompare(a, 'en', { numeric: true }));
   }
   const updated = app.replace(historyPattern, () => 'const DOWNLOAD_HISTORY = ' + JSON.stringify(history, null, 2) + ';');

@@ -1,7 +1,7 @@
 {
-  "version": "2.8.1",
+  "version": "1.0",
   "notes": [
-    "Dukung format CEK TRAP Sierra dengan status \"Bisa Muncul\" / \"Tidak Bisa Muncul\" dan \"Jumlah Solve\".",
-    "Terhubung otomatis ke kamus aplikasi Desktop 426800 lewat Bridge lokal (127.0.0.1:6789) dan disimpan di cache Tampermonkey, sehingga hitungan Sesuai Kamus dan status trap langsung muncul real-time tanpa perlu klik Kirim ke Web."
+    "Rilis publik pertama Userscript 426800 v1.0 — kumpulkan hasil CEK KATA, CEK TRAP (termasuk format Sierra), CARI SOLVE, dan CARI TRIGGER langsung dari Discord Web.",
+    "Sinkronisasi real-time dengan kamus aplikasi Desktop 426800 lewat Bridge lokal (127.0.0.1:6789) serta pengiriman satu klik ke Web atau clipboard aplikasi."
   ]
 }

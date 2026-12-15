@@ -14,7 +14,7 @@ const files = Object.fromEntries(UPDATE_FILES.map(name => {
 }));
 const payload = gzipSync(JSON.stringify(files), { level: 9 });
 const release = {
-  kind: 'app-data', runtime: 1, version, notes, platform: 'win32-x64',
+  kind: 'app-data', runtime: 1, version, ...(version === '1.0.0' ? { reset: true } : {}), notes, platform: 'win32-x64',
   size: payload.length, sha256: createHash('sha256').update(payload).digest('hex')
 };
 fs.writeFileSync(path.join(root, 'site/api/_bundle/desktop-update.json'), JSON.stringify({

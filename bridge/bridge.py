@@ -78,7 +78,7 @@ def banner(version):
     print(f"\n      {_C(1)}426800 - Bridge OCR Engine{_C(0)}  {_C(90)}v{version}{_C(0)}\n", flush=True)
 
 # ---- pembaruan otomatis (hanya paket teman; salinan kerja admin yang punya index.html tidak pernah menimpa dirinya)
-BRIDGE_VERSION = 52
+BRIDGE_VERSION = "1.0"
 UPDATE_PUBKEY = "orxWU5h/Im+EqaesWss3YDTWfQmNkNj7T2s9rHdUn5c="   # kunci publik; kunci privatnya hanya ada di komputer admin
 UPDATABLE = not DESKTOP and not (HERE / "index.html").exists()
 _updated = False
@@ -89,18 +89,20 @@ def apply_update(msg) -> str:
     global _updated
     if not UPDATABLE or _updated:
         return "Pembaruan tidak berlaku di sini"
+    def _vkey(v):
+        return tuple(int(x) for x in re.findall(r"\d+", str(v))) or (0,)
     try:
         import ed25519_pure
-        ver = int(msg["version"])
+        ver_raw = str(msg["version"]).strip()
         code = base64.b64decode(msg["code"])
         sig = base64.b64decode(msg["sig"])
     except Exception:
         return "Data pembaruan rusak"
-    if ver <= BRIDGE_VERSION:
+    if _vkey(ver_raw) <= _vkey(BRIDGE_VERSION):
         return "Sudah versi terbaru"
-    if not ed25519_pure.verify(base64.b64decode(UPDATE_PUBKEY), b"426800-bridge-update|%d|" % ver + code, sig):
+    if not ed25519_pure.verify(base64.b64decode(UPDATE_PUBKEY), b"426800-bridge-update|" + ver_raw.encode("ascii") + b"|" + code, sig):
         return "Tanda tangan pembaruan tidak sah, ditolak"
-    if not re.search(rb"^BRIDGE_VERSION\s*=\s*%d\s*$" % ver, code, re.M):
+    if not re.search(rb'^BRIDGE_VERSION\s*=\s*["\']?' + re.escape(ver_raw.encode("ascii")) + rb'["\']?\s*$', code, re.M):
         return "Versi di dalam kode tidak cocok, ditolak"
     try:
         compile(code, "bridge.py", "exec")

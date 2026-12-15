@@ -1,3 +1,6 @@
 [
-  "Pembaruan transisi untuk menyiapkan reset versi ke rilis publik v1.0 — pasang pembaruan ini agar aplikasi otomatis menerima v1.0 saat dirilis."
+  "Rilis publik pertama 426800 v1.0 — asisten Sambung Kata lengkap dengan ranking strategi Defensif/Ofensif, kartu Baca Situasi & Trap Untukku adaptif, serta Target Kombo 2 langkah.",
+  "Bridge OCR v1.0 dengan Always-On OCR (deteksi giliran, awalan otomatis, pelacakan kata & tangkapan thumbnail bubble) serta Command Palette overlay cepat (Ctrl+K).",
+  "Manajemen Grup Trap, Mode Adaptif, Pertahanan Asimetris (solve lokal vs bot), Validitas Trap, Eksplor Trap, Eksplor Kata (20 sumber online dalam 7 kategori), Database Kata, dan Arsip/Inbox Match.",
+  "Dukungan penuh aplikasi Desktop Windows (pembaruan otomatis terverifikasi, Klik Tanpa Pindah Fokus, dan sembunyikan dari Share Screen)."
 ]

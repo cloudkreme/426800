@@ -279,7 +279,7 @@ async function showReadyUpdate(window) {
 function showWhatsNew(window, version, notes, installed = false) {
   return showUpdateDialog(window, {
     title: installed ? 'Yang Baru di 426800' : 'Update Tersedia',
-    heading: 'Versi ' + version,
+    heading: 'Versi ' + String(version || '').replace(/^(\d+\.\d+)\.0$/, '$1'),
     notes,
     action: installed ? 'Update Berhasil' : 'Update Otomatis',
     installed,
