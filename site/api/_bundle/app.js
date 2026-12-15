@@ -3649,6 +3649,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.239",
+      [
+        "Perbaiki trap grup yang juga masuk Adaptif (seperti gaan) agar tidak terseret ke kolom kiri (Dihindari) ketika akhiran lain di kata yang sama masuk blacklist/risiko."
+      ]
+    ],
+    [
       "1.1.238",
       [
         "Sel trap balik di baris Baca Situasi kini menyorot trap paling mematikan (Habis/0 solve putih > Adaptif/Kritis > Bahaya) meski peluangnya kecil, bukan sekadar yang paling mungkin muncul."
@@ -11401,7 +11407,7 @@ function render(res, a, b, fromScan = false, quick = false) {
     if ((fromScan && nDone >= Math.max(18, Math.min(scanFirstRound, 24)) && performance.now() - tStart > 28) ||
         (!fromScan && todo.length > 64 && nDone >= 48 && performance.now() - tStart > tLim)) { cut += todo.length - nDone; break; }      // anggaran waktu 24 ms pada tampilan pertama supaya pengetikan & scan selalu instan
     nDone++;
-    const hasUserTrap = allMatches(w, SM).some(m => m.gi >= 0 && !BL.has(m.suf) && !curBans.has(m.suf) && !capHit(m.suf) && !adDead(m.suf, solvesAfter(m.suf, w)) && (+curOdds[m.suf.length] || 0) > 0);
+    const hasUserTrap = allMatches(w, SM).some(m => !BL.has(m.suf) && !curBans.has(m.suf) && !capHit(m.suf) && !adDead(m.suf, solvesAfter(m.suf, w)) && (+curOdds[m.suf.length] || 0) > 0);
     const risk = hasUserTrap ? '' : risks.find(t => t.length < w.length && w.endsWith(t));
     const blocked = hasUserTrap ? BL.has(w) : blockedRecommendation(w);
     if (fromScan && (blocked || risk)) { nr.push({ w, why: blocked ? 'kata atau akhiran diblacklist' : risk + ' · 0 solve di kamus' }); continue; }
