@@ -1,3 +1,3 @@
 [
-  "Perbaiki Always-On OCR (Bridge v49) yang salah membaca II/III menjadi I akibat CTC collapse, dengan deteksi geometris batang I murni dan pemulihan II pada awalan campuran."
+  "Perbaiki konfirmasi kata OOV cepat di Always-On (Bridge v50: batas awalan+akhiran >=2 huruf dengan conf >=0,88 langsung terkonfirmasi) dan cegah baris urutan scan terbalik/duplikat saat hasil giliran masuk setelah awalan berikutnya."
 ]

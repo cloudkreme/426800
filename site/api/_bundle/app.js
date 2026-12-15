@@ -967,20 +967,31 @@ function aoMarkFirst(who) {
   AD.first = v;
   adSave();
 }
-function aoFindOrPushLog(start, word, unk) {
+function aoFindOrPushLog(start, word, unk, nextHint = '') {
   if (!Array.isArray(AD.log)) AD.log = [];
-  const st = clean(start || '');
-  const back = Math.max(0, AD.log.length - 3);
+  const st = clean(start || ''), nx = clean(nextHint || (unk && unk.next) || '');
+  const back = Math.max(0, AD.log.length - 4);
+  if (word) {
+    for (let i = AD.log.length - 1; i >= back; i--) {
+      if (AD.log[i]?.w === word) return;
+    }
+  }
   let target = null;
   for (let i = AD.log.length - 1; i >= back; i--) {
     const e = AD.log[i];
     if (e && !e.w && (!st || e.t === st)) { target = e; break; }
   }
-  if (!target && word && AD.log.length && AD.log[AD.log.length - 1]?.w === word) return;
   if (!target) {
     if (!st) return;
     target = { t: st, c: AD.on ? (adReal(st) ? 'seen' : 'skip') : 'off', scannedAt: Date.now(), initialSolve: startCount(st) };
-    AD.log.push(target);
+    let insAt = -1;
+    if (nx && nx !== st) {
+      for (let i = AD.log.length - 1; i >= back; i--) {
+        if (AD.log[i]?.t === nx) { insAt = i; break; }
+      }
+    }
+    if (insAt >= 0) AD.log.splice(insAt, 0, target);
+    else AD.log.push(target);
   }
   if (word) {
     target.w = word;
@@ -3620,6 +3631,18 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.226",
+      [
+        "Perbaiki konfirmasi kata OOV cepat di Always-On (Bridge v50: batas awalan+akhiran >=2 huruf dengan conf >=0,88 langsung terkonfirmasi) dan cegah baris urutan scan terbalik/duplikat saat hasil giliran masuk setelah awalan berikutnya."
+      ]
+    ],
+    [
+      "1.1.225",
+      [
+        "Perbaiki Always-On OCR (Bridge v49) yang salah membaca II/III menjadi I akibat CTC collapse, dengan deteksi geometris batang I murni dan pemulihan II pada awalan campuran."
+      ]
+    ],
     [
       "1.1.224",
       [
@@ -12616,7 +12639,7 @@ function onBridgeMsg(m) {
             INF.ev = INF.ev.filter(e => !(e.p === st && ((nx && e.v === nx) || (e.set && e.set.includes(w)))));
           }
           if (st) LAST_ELIM_TURN = { start: st, next: nx, word: w, speaker: m.speaker || '', t: Date.now() };
-          aoFindOrPushLog(st, w, null);
+          aoFindOrPushLog(st, w, null, nx);
           if (!WSET.has(w)) oodRecord(w, true);
           adSave();
           scanHudWord(w, st, m.speaker || '');
@@ -12629,7 +12652,7 @@ function onBridgeMsg(m) {
       aoMarkFirst(m.speaker);
       const validImg = typeof m.img === 'string' && m.img.startsWith('data:image/jpeg;base64,') && m.img.length < 150000 ? m.img : '';
       if (st && !aoHasTurnWord(st, nx)) {
-        aoFindOrPushLog(st, '', { preview: pv, next: nx, speaker: m.speaker || '', img: validImg });
+        aoFindOrPushLog(st, '', { preview: pv, next: nx, speaker: m.speaker || '', img: validImg }, nx);
         adSave();
         if ($('msModal').style.display === 'flex' && !MSEDIT && !MS_INBOX_ID) msAoUnkRender();
       }

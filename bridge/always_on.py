@@ -861,7 +861,16 @@ class AlwaysOnEngine:
             exact = self._has_exact_oov_evidence(word, samples, reads, pkt.last_strike_snap_idx)
             strong_growth = len(raw) >= 8 and len({r for r in prior_reads if len(r) >= len(raw) - 3}) >= 2
             terminal_read = raw == trajectory[-1] and confidence >= 0.88 and (weakest >= 0.65 or (strong_growth and weakest >= 0.50))
-            clean_boundary = start != end and terminal_read and typing_growth
+            fast_oov_boundary = (
+                start != end
+                and len(start) >= 2
+                and len(end) >= 2
+                and raw == trajectory[-1]
+                and confidence >= 0.88
+                and weakest >= 0.62
+                and not _looks_like_freestyle_gibberish(word)
+            )
+            clean_boundary = (start != end and terminal_read and typing_growth) or fast_oov_boundary
             if in_dict or exact or clean_boundary:
                 note = "Awalan dikoreksi" if word != raw else "Terkonfirmasi"
                 candidates[word] = TurnResult(word, trajectory, start, end, in_dict, True, word != raw, note)
