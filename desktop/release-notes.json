@@ -1,3 +1,3 @@
 [
-  "Cegah akordion filter terpotong di semua halaman/modal, jadikan label Aktif bisa diklik untuk reset ke Default di semua filter, dan buat PASTI/Istilah lebih andal dengan prefixsearch + retry ringan."
+  "Ubah akordion filter #clnFilters (Trapku), .profile-filter, dan .ms-filter-overlay menjadi aliran normal (position: static) agar tidak pernah terpotong tepi bawah modal."
 ]

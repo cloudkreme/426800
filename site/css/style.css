@@ -2141,7 +2141,7 @@ td.tact{height:1px}
 #adTop .seg{min-width:0;border:0;border-radius:0}
 #adBody{padding-top:12px}
 #adBody .msban{position:relative;flex:none}
-.ms-filter-overlay{position:absolute;z-index:6;top:100%;left:0;right:0;max-height:min(44dvh,365px);overflow:auto;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 22px #0009}
+.ms-filter-overlay{position:static;max-height:none;overflow:visible;background:var(--card);border:0;border-top:1px solid var(--line);box-shadow:none}
 #adBody .msban[open]{z-index:8}
 :root,*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mute,#808595) 45%,transparent) transparent}
 #noteQ{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r-s);font:inherit;padding:8px 10px;outline:none;min-width:0}
@@ -2896,7 +2896,7 @@ header .top>:is(#btnPalette,#sideBtn,#moreBtn){flex:none}
 #msprBody .mspm #msprList>.mslt{border:0;border-radius:0}
 .profile-filter{position:relative;z-index:3;border-bottom:1px solid var(--line)}
 .profile-filter>summary{list-style:none}
-.profile-filter>.msfil3{position:absolute;inset:100% 0 auto;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 8px 16px #0008}
+.profile-filter>.msfil3{position:static;padding:10px 14px;background:var(--card);border-top:1px solid var(--line);border-bottom:0;box-shadow:none}
 .profile-filter>.msfil3>button{grid-column:1/-1}
 #msdBody .msbt2 :is(td,th),#adBody .msban .msbp{font-size:var(--fs-s)}
 
@@ -2916,7 +2916,7 @@ header .top>:is(#btnPalette,#sideBtn,#moreBtn){flex:none}
 #sideStk{padding-bottom:8px}
 
 #discMine #clnFilters{margin:0;border-bottom:1px solid var(--line);position:relative;z-index:4}
-#clnFilters .cfbody{position:absolute;inset:100% 0 auto;background:var(--card);max-height:48dvh;overflow:auto;box-shadow:0 12px 20px #0009;border-bottom:1px solid var(--line)}
+#clnFilters .cfbody{position:static;background:var(--card);max-height:none;overflow:visible;box-shadow:none;border-bottom:0}
 #discMine #clnStats{padding:12px 16px}
 #discMine .ctable{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
 #discMine :is(.chead,.crow)>input[type=checkbox]{border:0;border-radius:0;border-right:1px solid var(--line)}
