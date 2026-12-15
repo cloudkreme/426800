@@ -309,7 +309,7 @@ function confSeen(v) {
   CONF[v] = (CONF[v] || 0) + 1; confSave();
   if ($('blModal').style.display === 'flex' && BLT !== 'bl') renderBl();
 }
-const adSave = () => { ADLK = null; answeredScans = null; lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, manual: AD.manual, spent: [...ADS], log: AD.log, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', player: AD.player || '', off: AD.off || 0, inf: AD.inf !== false, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
+const adSave = () => { ADLK = null; answeredScans = null; const logClean = (AD.log || []).map(e => e && e.img ? (({ img, ...rest }) => rest)(e) : e); lsSet('wh_adapt_v1', { mg: AD.mg || {}, on: AD.on, seen: AD.seen, manual: AD.manual, spent: [...ADS], log: logClean, ood: Array.isArray(AD.ood) ? AD.ood : [], note: Array.isArray(AD.note) ? AD.note : [], noteIds: Array.isArray(AD.noteIds) ? AD.noteIds : [], lim: Array.isArray(AD.lim) ? AD.lim : [], first: AD.first || '', player: AD.player || '', off: AD.off || 0, inf: AD.inf !== false, imv: 1, lay: AD.lay || null, mgv: AD.mgv || 2, at: AD.at || {}, im: AD.im === 'sure' ? 'sure' : 'count', sc: ['mine', 'valid'].includes(AD.sc) ? AD.sc : 'all' }); };
 const adMerged = t => t[0] !== 'g' && (AD.mg && AD.mg[t] !== undefined ? !!AD.mg[t] : true);      // di sidebar, blok ini ikut kotak Adaptif paling atas (bawaan: ya)
 function adMergeTog(t) { AD.mg = Object.assign({}, AD.mg || {}); AD.mg[t] = !adMerged(t); adSave(); renderAds(); adsFit(); renderGroups(); }
 const localSolvesLeft = t => Math.max(0, localStartCount(t) - localUsedSolves(t));
@@ -968,7 +968,7 @@ function aoMarkFirst(who) {
   AD.first = v;
   adSave();
 }
-function aoFindOrPushLog(start, word, unk, nextHint = '') {
+function aoFindOrPushLog(start, word, unk, nextHint = '', img = '') {
   if (!Array.isArray(AD.log)) AD.log = [];
   const st = clean(start || ''), nx = clean(nextHint || (unk && unk.next) || '');
   const back = Math.max(0, AD.log.length - 4);
@@ -996,6 +996,8 @@ function aoFindOrPushLog(start, word, unk, nextHint = '') {
   }
   if (word) {
     target.w = word;
+    if (img) target.img = img;
+    else if (target.aoUnk?.img && !target.img) target.img = target.aoUnk.img;
     delete target.aoUnk;
   } else if (unk) {
     target.aoUnk = unk;
@@ -1102,8 +1104,8 @@ function aoFixOpen(scope, idx) {
   const left = `<span class="ao-fix-left"><span class="ao-fix-rn">#${idx + 1}</span>${e.t ? `<b class="ao-fix-pre${preCls}">${esc(e.t)}</b>` : ''}${nx ? `<span class="ms ao-fix-arr" aria-hidden="true">arrow_forward</span><b>${esc(nx)}</b>` : ''}</span>`;
   const right = u.preview ? `<span class="ao-fix-ocr"><b>${esc(u.preview)}</b> (OCR)</span>` : '';
   $('aoFixMeta').innerHTML = left + right;
-  const img = $('aoFixImg'), empty = $('aoFixImgEmpty');
-  if (u.img) { img.src = u.img; img.hidden = false; if (empty) empty.hidden = true; }
+  const img = $('aoFixImg'), empty = $('aoFixImgEmpty'), thumb = u.img || e.img || '';
+  if (thumb) { img.src = thumb; img.hidden = false; if (empty) empty.hidden = true; }
   else { img.removeAttribute('src'); img.hidden = true; if (empty) empty.hidden = false; }
   $('aoFixDismissBtn').hidden = !e.aoUnk;
   const inp = $('aoFixIn');
@@ -3648,6 +3650,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.240",
+      [
+        "Kirim thumbnail tangkapan bubble terbaik dari Bridge v51 untuk giliran terkonfirmasi (kamu & lawan) maupun Perlu Dicek, dan tampilkan di modal Perbaiki Kata."
+      ]
+    ],
     [
       "1.1.239",
       [
@@ -12825,7 +12833,8 @@ function onBridgeMsg(m) {
             INF.ev = INF.ev.filter(e => !(e.p === st && ((nx && e.v === nx) || (e.set && e.set.includes(w)))));
           }
           if (st) LAST_ELIM_TURN = { start: st, next: nx, word: w, speaker: m.speaker || '', t: Date.now() };
-          aoFindOrPushLog(st, w, null, nx);
+          const wImg = typeof m.img === 'string' && m.img.startsWith('data:image/jpeg;base64,') && m.img.length < 150000 ? m.img : '';
+          aoFindOrPushLog(st, w, null, nx, wImg);
           if (!WSET.has(w)) oodRecord(w, true);
           adSave();
           scanHudWord(w, st, m.speaker || '');

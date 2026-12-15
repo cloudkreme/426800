@@ -70,7 +70,33 @@ class Snapshot:
     reading: tuple[str, float, float] | None = None
 
 
-def _encode_unchecked_thumb(snap: Snapshot, max_w: int = 480, quality: int = 82) -> str:
+def _best_thumb_snap(pkt: TurnPacket, raw_steps=None) -> Snapshot | None:
+    if not pkt.snapshots:
+        return None
+    tail_start = max(0, pkt.last_strike_snap_idx + 1)
+    cands = pkt.snapshots[tail_start:] or pkt.snapshots
+    best = None
+    best_score = (-1, -1)
+    if raw_steps and len(raw_steps) == len(pkt.snapshots):
+        for idx in range(tail_start, len(pkt.snapshots)):
+            sn = pkt.snapshots[idx]
+            has_bgr = 1 if (sn.raw_bgr is not None and sn.raw_bgr.size > 0) else 0
+            tlen = len(raw_steps[idx].text or "")
+            sc = (has_bgr, tlen)
+            if sc >= best_score:
+                best_score = sc
+                best = sn
+    if best is not None:
+        return best
+    for sn in reversed(cands):
+        if sn.raw_bgr is not None and sn.raw_bgr.size > 0:
+            return sn
+    return cands[-1]
+
+
+def _encode_unchecked_thumb(snap: Snapshot | None, max_w: int = 380, quality: int = 74) -> str:
+    if snap is None:
+        return "" 
     """Ambil 1 foto bubble terakhir (khusus kata yang perlu dicek) sebagai data URI JPEG ringkas."""
     img = snap.raw_bgr if (snap.raw_bgr is not None and snap.raw_bgr.size > 0) else snap.norm_gray
     if img is None or img.size == 0:
@@ -935,7 +961,7 @@ class AlwaysOnEngine:
             return next(iter(candidates.values()))
         return None
 
-    def _emit_confirmed(self, res: TurnResult, speaker: str, pkt_id: int):
+    def _emit_confirmed(self, res: TurnResult, speaker: str, pkt_id: int, img_uri: str = ''):
         self._confirmed_packets.add(pkt_id)
         self._last_accepted_word = res.word
         self._last_accepted_ts = time.perf_counter()
@@ -954,6 +980,7 @@ class AlwaysOnEngine:
                     "start": res.start_prefix,
                     "next": res.next_prefix,
                     "note": res.note,
+                    "img": img_uri,
                 })
             except Exception:
                 pass
@@ -1007,7 +1034,7 @@ class AlwaysOnEngine:
                 tail_texts = [s.text for s in raw_steps[pkt.last_strike_snap_idx + 1 :] if s.text]
                 all_texts = [s.text for s in raw_steps if s.text]
                 preview = tail_texts[-1] if tail_texts else (all_texts[-1] if all_texts else pkt.start_prefix_hint)
-                img_uri = _encode_unchecked_thumb(pkt.snapshots[-1])
+                img_uri = _encode_unchecked_thumb(_best_thumb_snap(pkt, raw_steps))
                 if callable(self._on_unconfirmed):
                     try:
                         self._on_unconfirmed({
@@ -1025,7 +1052,8 @@ class AlwaysOnEngine:
         if res.word == self._last_accepted_word:
             return
         speaker = "kamu" if pkt.snapshots[-1].source == "local" else "lawan"
-        self._emit_confirmed(res, speaker, pkt.packet_id)
+        img_uri = _encode_unchecked_thumb(_best_thumb_snap(pkt, raw_steps), max_w=320, quality=68)
+        self._emit_confirmed(res, speaker, pkt.packet_id, img_uri)
 
     def _worker_loop(self):
         while not self._stop.is_set():
