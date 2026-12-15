@@ -1,3 +1,3 @@
 [
-  "Tampilkan format lokal/bot (mis. 6/7) pada judul Sudah Ada di Eksplor Kata bila jumlah kata di kamus lokal berbeda dengan jumlah Bot."
+  "Dukung perintah hapus + shortcut singkat di Command Palette: hapus k <kata>, hapus t <trap>, hapus v <valid>, dan hapus b <blacklist>."
 ]

@@ -3637,6 +3637,12 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.230",
+      [
+        "Dukung perintah hapus + shortcut singkat di Command Palette: hapus k <kata>, hapus t <trap>, hapus v <valid>, dan hapus b <blacklist>."
+      ]
+    ],
+    [
       "1.1.229",
       [
         "Tampilkan format lokal/bot (mis. 6/7) pada judul Sudah Ada di Eksplor Kata bila jumlah kata di kamus lokal berbeda dengan jumlah Bot."
@@ -13356,7 +13362,7 @@ function cmdParseCore(raw) {
   }
 
   // 4) Whitelist Trap (unb / unbl / unblacklist / whitelist / white / lepas blacklist)
-  if ((m = trimmed.match(/^(unb|unbl|unblacklist|whitelist|white|(?:lepas|hapus|keluarin|keluarkan|batal)\s+(?:bl|blacklist))\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(unb|unbl|unblacklist|whitelist|white|(?:lepas|hapus|del|rm|buang|keluarin|keluarkan|batal)\s+(?:b|bl|blacklist))\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#60a5fa');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
@@ -13387,7 +13393,7 @@ function cmdParseCore(raw) {
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
     return { kind: 'delBan', side, ok: items.length > 0, items, badge: 'Hapus Ban', color: '#ff5f7e', title: items.join(', ') || '…', sub: side === 'opp' ? 'dari ban lawan' : side === 'me' ? 'dari ban kamu' : 'dari daftar ban', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(hk|hs|(?:hapus|del|rm|buang)\s+(?:kata|word|kamus))\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(hk|hs|(?:hapus|del|rm|buang)\s+(?:k|tk|kata|word|kamus))\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 2, 40), items = [...new Set(toks.map(x => x.w))];
@@ -13395,14 +13401,14 @@ function cmdParseCore(raw) {
     const found = items.filter(w => WSET.has(w));
     return { kind: 'delWord', ok: items.length > 0, items, found, badge: 'Hapus Kata', color: '#ff5f7e', title: items.join(', ') || '…', sub: found.length ? `${found.length} ada di kamus` : (items.length ? 'tidak ada di kamus' : ''), chips: items, spans };
   }
-  if ((m = trimmed.match(/^(unvalid|(?:hapus|del|rm|buang)\s+valid(?:\s+trap)?)\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(unvalid|(?:hapus|del|rm|buang)\s+(?:v|valid(?:\s+trap)?))\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
     const bodyStart = lead + trimmed.indexOf(m[2], m[1].length);
     const toks = cmdTokSpans(m[2], bodyStart, 1, 7), items = [...new Set(toks.map(x => x.w))];
     toks.forEach(x => cmdAddSpans(spans, x.s, x.e, '#ff5f7e'));
     return { kind: 'delValid', ok: items.length > 0, items, badge: 'Hapus Valid', color: '#ff5f7e', title: items.join(', ') || '…', sub: '', chips: items, spans };
   }
-  if ((m = trimmed.match(/^(ht|(?:hapus|del|rm|buang)\s+trap)\s+(.+)$/i))) {
+  if ((m = trimmed.match(/^(ht|(?:hapus|del|rm|buang)\s+(?:t|trap))\s+(.+)$/i))) {
     cmdAddSpans(spans, lead, lead + m[1].length, '#ff5f7e');
     const bodyOff = lead + trimmed.indexOf(m[2], m[1].length);
     let work = m[2], presetSpec = '', grpSpec = '';
