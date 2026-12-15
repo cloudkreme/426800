@@ -2612,16 +2612,18 @@ function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awal
 }
 function infoLine(html) { return '<div class="tails wr btm"><div class="tin">' + html + '</div></div>'; }
 const fmtSolveN = n => n >= 10000 ? Math.round(n / 1000) + 'K' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
-function situationTable(solve, hit, counter, suffix, target, counterTrap, rawRem, exactSolve, counterLbl) {
+function situationTable(solve, hit, counter, suffix, target, counterTrap, rawRem, exactSolve, counterLbl, hitColor = '', counterColor = '', counterDeadly = false) {
   const opacity = value => (.46 + .54 * Math.max(0, Math.min(1, Number(value) || 0))).toFixed(2);
   const remaining = solve === '–' ? Infinity : (Number.isFinite(rawRem) ? rawRem : Number(solve.split('/')[0]));
   const solveOpacity = opacity(1 - remaining / 6);
   const wideSolve = /\d{2,}|K/.test(solve);
   const hitBars = target ? cls4(tier(endCount(target), Math.max(0, solvesLeft(target)))) + 1 : lvl5(hit);
+  const hitTone = hitColor || (target ? SIG4[Math.max(0, Math.min(3, hitBars - 1))] : '');
+  const cntOp = counterDeadly ? '1' : opacity(counter);
   return `<div class="tails wr btm situation-table" aria-label="Baca Situasi">
     <span class="situation-cell situation-solve${wideSolve ? ' wide-solve' : ''}" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · ' + (exactSolve ? exactSolve + ' solve' : 'Sisa / total jawaban') : 'Sisa / total jawaban'}"><span class="situation-solve-label">Solve</span><b class="situation-value">${solve}</b></span>
-    <span class="situation-cell situation-hit" style="--severity-opacity:${opacity(hitBars / 4)}" title="${target ? 'Target trap: ' + esc(target) + ' · ' + TIER_NAME[tier(endCount(target), Math.max(0, solvesLeft(target)))] : target === null ? 'Tidak ada target trap' : 'Peluang kena trap: ' + pc(hit)}"><span>${target ? esc(target) : target === null ? '–' : 'Kena'}</span>${target === null ? '' : sigSvg(hitBars)}</span>
-    <span class="situation-cell situation-counter" style="--severity-opacity:${opacity(counter)}" title="${counterTrap ? 'Trap balik paling mematikan: ' + esc(counterTrap) + (counterLbl ? ' · ' + esc(counterLbl) : '') + ' · peluang ' + pc(counter) : 'Tidak ada trap balik terdeteksi'}"><span>${counterTrap ? esc(counterTrap) : '–'}</span>${counterTrap ? sigSvg(lvl5(counter)) : ''}</span>
+    <span class="situation-cell situation-hit" style="--severity-opacity:${opacity(hitBars / 4)}${hitTone ? ';--situation-hit:' + hitTone : ''}" title="${target ? 'Target trap: ' + esc(target) + ' · ' + TIER_NAME[tier(endCount(target), Math.max(0, solvesLeft(target)))] : target === null ? 'Tidak ada target trap' : 'Peluang kena trap: ' + pc(hit)}"><span>${target ? esc(target) : target === null ? '–' : 'Kena'}</span>${target === null ? '' : sigSvg(hitBars)}</span>
+    <span class="situation-cell situation-counter" style="--severity-opacity:${cntOp}${counterColor ? ';--situation-counter:' + counterColor : ''}" title="${counterTrap ? 'Trap balik paling mematikan: ' + esc(counterTrap) + (counterLbl ? ' · ' + esc(counterLbl) : '') + ' · peluang ' + pc(counter) : 'Tidak ada trap balik terdeteksi'}"><span>${counterTrap ? esc(counterTrap) : '–'}</span>${counterTrap ? sigSvg(lvl5(counter)) : ''}</span>
   </div>`;
 }
 function situationCounter(ts) {
@@ -2649,7 +2651,10 @@ function renderAnswerInfo(ts, key, word) {
   const solve = suffix ? fmtSolveN(remN) + '/' + fmtSolveN(totN) : '–';
   const exactSolve = suffix ? remN.toLocaleString('id-ID') + '/' + totN.toLocaleString('id-ID') : '';
   const counter = situationCounter(ts);
-  return situationTable(solve, ts.pAny, counter?.p ?? 0, suffix, target, counter?.u, remN, exactSolve, counter?.lbl);
+  const targetMatch = target ? getSM().get(target) : null;
+  const hitColor = targetMatch ? gcolor(targetMatch.gi) : '';
+  const counterColor = counter ? counterPillStyle(counter.rem, counter.adaptive).color : '';
+  return situationTable(solve, ts.pAny, counter?.p ?? 0, suffix, target, counter?.u, remN, exactSolve, counter?.lbl, hitColor, counterColor, !!(counter && counter.rem <= 0));
 }
 function closeCardInfoPreview() { $('cardInfoPreview').hidden = true; }
 function cardInfoPreviewStats() {
@@ -3650,6 +3655,12 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.242",
+      [
+        "Selaraskan warna baris Baca Situasi: sel tengah mengikuti warna grup/tingkat trap target, dan sel kanan (trap balik) mengikuti warna tingkat bahaya pil di Trap Untukku (putih/ungu/merah/oranye/kuning)."
+      ]
+    ],
     [
       "1.1.241",
       [
