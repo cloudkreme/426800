@@ -2610,7 +2610,7 @@ function sumWord(w, ts, na) {      // mode Ringkasan: huruf akhir yang jadi awal
 }
 function infoLine(html) { return '<div class="tails wr btm"><div class="tin">' + html + '</div></div>'; }
 const fmtSolveN = n => n >= 10000 ? Math.round(n / 1000) + 'K' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
-function situationTable(solve, hit, counter, suffix, target, counterTrap, rawRem, exactSolve) {
+function situationTable(solve, hit, counter, suffix, target, counterTrap, rawRem, exactSolve, counterLbl) {
   const opacity = value => (.46 + .54 * Math.max(0, Math.min(1, Number(value) || 0))).toFixed(2);
   const remaining = solve === '–' ? Infinity : (Number.isFinite(rawRem) ? rawRem : Number(solve.split('/')[0]));
   const solveOpacity = opacity(1 - remaining / 6);
@@ -2619,11 +2619,22 @@ function situationTable(solve, hit, counter, suffix, target, counterTrap, rawRem
   return `<div class="tails wr btm situation-table" aria-label="Baca Situasi">
     <span class="situation-cell situation-solve${wideSolve ? ' wide-solve' : ''}" style="--severity-opacity:${solveOpacity}" title="${suffix ? 'Awalan lawan: ' + esc(suffix) + ' · ' + (exactSolve ? exactSolve + ' solve' : 'Sisa / total jawaban') : 'Sisa / total jawaban'}"><span class="situation-solve-label">Solve</span><b class="situation-value">${solve}</b></span>
     <span class="situation-cell situation-hit" style="--severity-opacity:${opacity(hitBars / 4)}" title="${target ? 'Target trap: ' + esc(target) + ' · ' + TIER_NAME[tier(endCount(target), Math.max(0, solvesLeft(target)))] : target === null ? 'Tidak ada target trap' : 'Peluang kena trap: ' + pc(hit)}"><span>${target ? esc(target) : target === null ? '–' : 'Kena'}</span>${target === null ? '' : sigSvg(hitBars)}</span>
-    <span class="situation-cell situation-counter" style="--severity-opacity:${opacity(counter)}" title="${counterTrap ? 'Trap balik: ' + esc(counterTrap) + ' · ' + pc(counter) : 'Tidak ada trap balik terdeteksi'}"><span>${counterTrap ? esc(counterTrap) : '–'}</span>${counterTrap ? sigSvg(lvl5(counter)) : ''}</span>
+    <span class="situation-cell situation-counter" style="--severity-opacity:${opacity(counter)}" title="${counterTrap ? 'Trap balik paling mematikan: ' + esc(counterTrap) + (counterLbl ? ' · ' + esc(counterLbl) : '') + ' · peluang ' + pc(counter) : 'Tidak ada trap balik terdeteksi'}"><span>${counterTrap ? esc(counterTrap) : '–'}</span>${counterTrap ? sigSvg(lvl5(counter)) : ''}</span>
   </div>`;
 }
 function situationCounter(ts) {
-  return dpList(ts)[0] ?? null;
+  const list = dpList(ts);
+  if (!list.length) return null;
+  let best = list[0];
+  for (let i = 1; i < list.length; i++) {
+    const x = list[i];
+    if (x.pri !== best.pri ? x.pri > best.pri
+      : x.rem !== best.rem ? x.rem < best.rem
+      : x.bo !== best.bo ? x.bo > best.bo
+      : x.p !== best.p ? x.p > best.p
+      : x.w > best.w) best = x;
+  }
+  return best;
 }
 function renderAnswerInfo(ts, key, word) {
   if (key === 'def') return dpills(ts);
@@ -2636,7 +2647,7 @@ function renderAnswerInfo(ts, key, word) {
   const solve = suffix ? fmtSolveN(remN) + '/' + fmtSolveN(totN) : '–';
   const exactSolve = suffix ? remN.toLocaleString('id-ID') + '/' + totN.toLocaleString('id-ID') : '';
   const counter = situationCounter(ts);
-  return situationTable(solve, ts.pAny, counter?.p ?? 0, suffix, target, counter?.u, remN, exactSolve);
+  return situationTable(solve, ts.pAny, counter?.p ?? 0, suffix, target, counter?.u, remN, exactSolve, counter?.lbl);
 }
 function closeCardInfoPreview() { $('cardInfoPreview').hidden = true; }
 function cardInfoPreviewStats() {
@@ -3637,6 +3648,18 @@ function syncDlProgress() {
 }
 const DOWNLOAD_HISTORY = {
   "app": [
+    [
+      "1.1.238",
+      [
+        "Sel trap balik di baris Baca Situasi kini menyorot trap paling mematikan (Habis/0 solve putih > Adaptif/Kritis > Bahaya) meski peluangnya kecil, bukan sekadar yang paling mungkin muncul."
+      ]
+    ],
+    [
+      "1.1.237",
+      [
+        "Perbaiki mode Klik Tanpa Pindah Fokus di aplikasi desktop dengan mengaktifkan kembali setFocusable(false) + showInactive() agar klik di jendela 426800 tidak mencuri fokus dari Roblox."
+      ]
+    ],
     [
       "1.1.236",
       [
