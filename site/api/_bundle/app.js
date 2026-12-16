@@ -3656,6 +3656,13 @@ function syncDlProgress() {
 const DOWNLOAD_HISTORY = {
   "app": [
     [
+      "1.1.1",
+      [
+        "Urutan trap dalam grup kini mengikuti nomor yang kamu atur. Jika arius di #1 dan idae di #4, rekomendasi arius tampil lebih dulu saat keduanya bisa muncul.",
+        "Pencarian manual dan hasil OCR di Ranked memperhitungkan ban sejak pemilihan kandidat, termasuk saat ada ribuan kata yang cocok."
+      ]
+    ],
+    [
       "1.1",
       [
         "Bridge OCR v1.1 lebih selektif membedakan bubble lawan dari latar dan ikon mahkota. Huruf I berulang dan singkatan tanpa vokal seperti KPKNL juga lebih mudah dikenali.",
@@ -9626,6 +9633,34 @@ function blockedRecommendation(word) {
   for (let len = 1; len <= Math.min(MAXLEN[GM], word.length - 1); len++) if (BL.has(word.slice(-len))) return true;
   return false;
 }
+// Manual order is authoritative within a preset group. Adaptive tiers keep strategy ordering.
+function trapPriority(a, b) {
+  return rkOf(a) - rkOf(b) || (a.gi >= 0 && a.gi === b.gi ? a.si - b.si : 0);
+}
+function preferredMatch(word, map, odds, bans) {
+  let best;
+  for (const m of allMatches(word, map)) {
+    if (bans.has(m.suf) || BL.has(m.suf) || !(odds[m.suf.length] > 0)) continue;
+    if (!best || trapPriority(m, best) < 0) best = m;
+  }
+  return best;
+}
+// Keep the highest-priority candidate even if the evenly spaced sample misses it.
+function priorityBlocks(words, map, odds, bans, rest) {
+  const groups = new Map();
+  for (const w of words) {
+    const m = preferredMatch(w, map, odds, bans);
+    if (!m || BL.has(w)) { if (rest) rest.push(w); continue; }
+    let group = groups.get(m.gi);
+    if (!group) groups.set(m.gi, group = {best:m, ws:[]});
+    if (trapPriority(m, group.best) < 0) {
+      group.best = m;
+      group.ws.push(group.ws[0]);
+      group.ws[0] = w;
+    } else group.ws.push(w);
+  }
+  return [...groups.values()].sort((a,b) => trapPriority(a.best,b.best));
+}
 function scanCandidateOrder(words, trapMap, odds, offensive, budget) {
   const suffixes = new Map(), groups = new Map(), left = [];
   const limit = MAXLEN[GM], bans = banSet();
@@ -9654,19 +9689,19 @@ function scanCandidateOrder(words, trapMap, odds, offensive, budget) {
       if (len === 2) hasTwo = true;
       if (len >= 2) hasMulti = true;
       const match = estimate.match;
-      if (match && (!group || rkOf(match) < rkOf(group))) group = match;
+      if (match && (!group || trapPriority(match, group) < 0)) group = match;
       attack += chance * estimate.attack;
       back += chance * estimate.back;
       weight += chance;
     }
     const score = (weight && (hasMulti || group)) ? (offensive ? (attack - back) / weight : (-back + attack * .2) / weight) : -Infinity;
-    const row = {word, score, index};
+    const row = {word, score, index, group};
     if (!group) { left.push(row); continue; }
     let bucket = groups.get(group.gi);
     if (!bucket) groups.set(group.gi, bucket = { rank:rkOf(group), rows:[] });
     bucket.rows.push(row);
   }
-  const buckets = [...groups.values()].sort((a, b) => a.rank - b.rank).map(({rows}) => rows.sort(scoreOrder));
+  const buckets = [...groups.values()].sort((a, b) => a.rank - b.rank).map(({rows}) => rows.sort((a,b) => trapPriority(a.group,b.group) || scoreOrder(a,b)));
   left.sort(scoreOrder);
   const withGroups = buckets.length > 0;
   if (left.length) buckets.splice(withGroups ? 1 : 0, 0, left);
@@ -9709,25 +9744,15 @@ function render(res, a, b, fromScan = false, quick = false) {
   const BIGN = 400, one = (!a || !b) && (a || b).length === 1 && res.length > 300; let todo = res, cut = 0;
   CMPF = one; if (!one || fromScan) BTOT = {};
   let scanFirstRound = 0;
+  const curOdds = effOdds(), curBans = banSet();
   if (fromScan) {
     let pool = res;
     if (res.length > 1500) {
       const words = new Set();
       const baseN = 900;
       for (let i = 0; i < baseN; i++) words.add(res[Math.floor(i * res.length / baseN)]);
-      const counts = new Map();
-      const stride = Math.max(1, Math.floor(res.length / 4500));
-      for (let i = 0; i < res.length; i += stride) {
-        const word = res[i];
-        if (words.has(word)) continue;
-        const ms = allMatches(word, SM);
-        for (let j = 0; j < ms.length; j++) {
-          const gi = ms[j].gi, count = counts.get(gi) || 0;
-          if (count >= 12) continue;
-          counts.set(gi, count + 1);
-          words.add(word);
-          break;
-        }
+      for (const {ws} of priorityBlocks(res, SM, curOdds, curBans)) {
+        for (let i = 0; i < Math.min(12, ws.length); i++) words.add(ws[i]);
       }
       pool = [...words];
     }
@@ -9736,10 +9761,10 @@ function render(res, a, b, fromScan = false, quick = false) {
     scanFirstRound = sample.firstRound;
     cut = res.length - todo.length;
   } else if (one) {      // awalan satu huruf: Compact otomatis, tiap grup dan blok Adaptif dapat jatah hitungan sendiri supaya semuanya kebagian, plus contoh tersebar merata tanpa memindai 60 ribu kata secara sinkron
-    const SM1 = SM, byBlk = new Map(), rest1 = []; BTOT = {};
-    for (let i = 0, rn = res.length; i < rn; i++) { const w = res[i], ms1 = allMatches(w, SM1); if (ms1.length) { const bm = ms1.reduce((x, y) => rkOf(y) < rkOf(x) ? y : x); let e = byBlk.get(bm.gi); if (!e) byBlk.set(bm.gi, e = { rk: rkOf(bm), ws: [] }); e.ws.push(w); } else rest1.push(w); }
-    const sel = []; let trapTot = 0;
-    [...byBlk.entries()].sort((p, q) => p[1].rk - q[1].rk).forEach(([gi, e]) => {
+    const rest1 = [], sel = []; BTOT = {};
+    let trapTot = 0;
+    priorityBlocks(res, SM, curOdds, curBans, rest1).forEach(e => {
+      const gi = e.best.gi;
       const tok = cmpTok(gi); BTOT[tok] = e.ws.length; trapTot += e.ws.length;
       const q = CMPX.has(tok) ? Math.min(e.ws.length, CAP) : Math.min(e.ws.length, Math.max(cmpLimOf(gi) * 3, 12)), st = e.ws.length / q;
       for (let k = 0; k < q; k++) sel.push(e.ws[Math.floor(k * st)]);      // tersebar merata di dalam blok
@@ -9757,15 +9782,23 @@ function render(res, a, b, fromScan = false, quick = false) {
     const sp1 = samp1.slice(0, RBUD), m1 = Math.max(sel.length, sp1.length); todo = []; for (let k = 0; k < m1; k++) { if (k < sel.length) todo.push(sel[k]); if (k < sp1.length) todo.push(sp1[k]); }
     cut = (trapTot - sel.length) + Math.max(rest1.length - RBUD, 0);
   } else if (res.length > BIGN) {      // hasil sangat banyak: hitung sebagian dulu. Kata berakhiran grup trap dan Adaptif diprioritaskan menurut urutan kolom kanan (Adaptif dulu, lalu grup #1, #2, ...); sisanya contoh yang tersebar merata di seluruh daftar. Sisanya lewat tombol muat lagi
-    const SM0 = SM, tw = [], rest = [];
-    for (let i = 0, rn = res.length; i < rn; i++) { const w = res[i], ms0 = allMatches(w, SM0); if (ms0.length) { let best = Infinity; for (let j = 0; j < ms0.length; j++) { const k = rkOf(ms0[j]); if (k < best) best = k; } tw.push([best, w]); } else rest.push(w); }
-    tw.sort((p, q) => p[0] - q[0]);
+    const tw = [], rest = [];
+    for (const w of res) {
+      const m = preferredMatch(w, SM, curOdds, curBans);
+      if (m && !BL.has(w)) tw.push([m, w]); else rest.push(w);
+    }
+    tw.sort((p, q) => trapPriority(p[0], q[0]));
     const K = Math.max(1, Math.ceil(rest.length / Math.max(RBUD, 300))), samp = [];
     for (let r0 = 0; r0 < K && samp.length < RBUD; r0++) for (let i0 = r0; i0 < rest.length && samp.length < RBUD; i0 += K) samp.push(rest[i0]);
     const twTop = tw.slice(0, RBUD).map(x => x[1]), m2 = Math.max(twTop.length, samp.length); todo = []; for (let k = 0; k < m2; k++) { if (k < twTop.length) todo.push(twTop[k]); if (k < samp.length) todo.push(samp[k]); }
     cut = Math.max(tw.length - RBUD, 0) + Math.max(rest.length - samp.length, 0);
   }
-  const risks = [...adZeroSolveRisks()], curOdds = effOdds(), curBans = banSet();
+  if (!fromScan && !one && res.length > 64 && res.length <= BIGN) {
+    // The time budget can stop even a medium-sized search after 48 words.
+    const first = new Set(priorityBlocks(res, SM, curOdds, curBans).map(g => g.ws[0]));
+    if (first.size) todo = [...first, ...res.filter(w => !first.has(w))];
+  }
+  const risks = [...adZeroSolveRisks()];
   const tStart = performance.now(), tLim = RBUD > 260 ? 110 : 24; let nDone = 0;
   for (const w of todo) {
     if ((fromScan && nDone >= Math.max(18, Math.min(scanFirstRound, 24)) && performance.now() - tStart > 28) ||
@@ -9795,9 +9828,9 @@ function render(res, a, b, fromScan = false, quick = false) {
     else { const bw = bnOn ? bncOf(w, ts) : null; if (bw) (bw.now ? bncN : bncA).push({ w, ts, sc, bn: bw }); else safe.push({ w, ts, sc }); }
   }
   const _p1 = performance.now();
-  // urutan mengikuti strategi. Di kolom kanan, urutan grup tetap yang utama; di dalam grup, Hybrid paling atas lalu prioritas strategi
+  // urutan mengikuti strategi. Di kolom kanan, urutan grup tetap yang utama; di dalam grup manual, nomor trap mendahului Hybrid dan skor strategi
   const abc = (x, y) => (x.w < y.w ? -1 : 1);
-  trap.sort((x, y) => rkOf(x.p) - rkOf(y.p) || (x.bn ? 1 : 0) - (y.bn ? 1 : 0) || (y.hy ? 1 : 0) - (x.hy ? 1 : 0) || (off ? (y.ts.cbScore - x.ts.cbScore || y.pReg - x.pReg || y.sc - x.sc) : (Math.round(y.sc * 20) - Math.round(x.sc * 20) || Math.round((x.ts.pSev || 0) * 20) - Math.round((y.ts.pSev || 0) * 20) || y.ts.cbScore - x.ts.cbScore || y.pReg - x.pReg)) || y.ms.length - x.ms.length || x.p.si - y.p.si || abc(x, y));
+  trap.sort((x, y) => trapPriority(x.p, y.p) || (x.bn ? 1 : 0) - (y.bn ? 1 : 0) || (y.hy ? 1 : 0) - (x.hy ? 1 : 0) || (off ? (y.ts.cbScore - x.ts.cbScore || y.pReg - x.pReg || y.sc - x.sc) : (Math.round(y.sc * 20) - Math.round(x.sc * 20) || Math.round((x.ts.pSev || 0) * 20) - Math.round((y.ts.pSev || 0) * 20) || y.ts.cbScore - x.ts.cbScore || y.pReg - x.pReg)) || y.ms.length - x.ms.length || x.p.si - y.p.si || abc(x, y));
   { const lcN = {}, lcSeen = new Set(); trap.forEach(x => { if (x.p.last) lcN[x.p.suf] = (lcN[x.p.suf] || 0) + 1; });      // kesempatan terakhir: hanya SATU kata (yang terbaik menurut urutan) per trap yang ditampilkan, sisanya disembunyikan
     const keep = trap.filter(x => { if (!x.p.last) return true; if (lcSeen.has(x.p.suf)) return false; lcSeen.add(x.p.suf); x.lcHid = lcN[x.p.suf] - 1; return true; });
     trap.length = 0; keep.forEach(x => trap.push(x)); }

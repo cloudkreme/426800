@@ -1,7 +1,4 @@
 [
-  "Bridge OCR v1.1 lebih selektif membedakan bubble lawan dari latar dan ikon mahkota. Huruf I berulang dan singkatan tanpa vokal seperti KPKNL juga lebih mudah dikenali.",
-  "Always-On OCR mencocokkan awalan saat giliran berganti cepat. HUD langsung menampilkan awalan berikutnya saat terbaca, dan kata seperti ensisensis tetap masuk daftar terpakai meski awalannya sama dengan akhirannya.",
-  "Perlu Dicek kini menyertakan cuplikan bubble untuk kata yang terdeteksi dari ketikanmu jika gambarnya tersedia.",
-  "Baca Situasi tetap memakai warna trap untuk serangan balik. Terang redupnya mengikuti peluang, termasuk untuk trap berwarna putih.",
-  "Hasil cek trap dari Discord bisa ditempel lagi di Inbox. Filter dan daftar hasil ikut diperbarui saat pilihan berubah."
+  "Urutan trap dalam grup kini mengikuti nomor yang kamu atur. Jika arius di #1 dan idae di #4, rekomendasi arius tampil lebih dulu saat keduanya bisa muncul.",
+  "Pencarian manual dan hasil OCR di Ranked memperhitungkan ban sejak pemilihan kandidat, termasuk saat ada ribuan kata yang cocok."
 ]
